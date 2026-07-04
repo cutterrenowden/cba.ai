@@ -1,1 +1,114 @@
 # cba.ai
+
+AI-Powered Intern-vs-AI Cost-Benefit **Decision Support** System.
+
+This monorepo implements the authenticated client platform and shared packages described in [`intern_ai_cost_benefit_blueprint/`](./intern_ai_cost_benefit_blueprint/). The blueprint markdown files are the product source of truth; application code must preserve those boundaries.
+
+**Decision support only.** The system does not make final hiring, compensation, or employment decisions. Human review is required for employment-affecting outputs. Protected traits and proxies are prohibited.
+
+## Workspace layout
+
+| Path | Purpose | README |
+|---|---|---|
+| [`apps/marketing`](./apps/marketing/) | Public product discovery / marketing site | [apps/marketing/README.md](./apps/marketing/README.md) |
+| [`apps/client`](./apps/client/) | Authenticated Next.js client platform (UI + route handlers + server actions) | [apps/client/README.md](./apps/client/README.md) |
+| [`packages/core`](./packages/core/) | Deterministic cost formulas, scoring, sensitivity, safety gates | [packages/core/README.md](./packages/core/README.md) |
+| [`packages/db`](./packages/db/) | Prisma schema, SQLite/Postgres access, seed data | [packages/db/README.md](./packages/db/README.md) |
+| [`packages/api`](./packages/api/) | Server-side domain services (analysis, review, reports, integrations) | [packages/api/README.md](./packages/api/README.md) |
+| [`packages/ai`](./packages/ai/) | Agent interfaces, Zod schemas, mock agent implementations | [packages/ai/README.md](./packages/ai/README.md) |
+| [`packages/integrations`](./packages/integrations/) | Slack and company-system provider interfaces/mocks | [packages/integrations/README.md](./packages/integrations/README.md) |
+| [`packages/ui`](./packages/ui/) | Shared React UI primitives (banners, badges, panels) | [packages/ui/README.md](./packages/ui/README.md) |
+| [`intern_ai_cost_benefit_blueprint/`](./intern_ai_cost_benefit_blueprint/) | Product/system specification (do not treat as runtime code) | [blueprint README](./intern_ai_cost_benefit_blueprint/README.md) |
+
+Also see:
+
+- [`apps/README.md`](./apps/README.md) — deployable applications
+- [`packages/README.md`](./packages/README.md) — shared libraries and dependency rules
+
+## Prerequisites
+
+- Node.js 20+
+- pnpm 9+ (`npx pnpm` works if pnpm is not installed globally)
+
+## Setup
+
+Local MVP uses **SQLite** (`packages/db/prisma/dev.db`) so you can run without Docker.
+For production Postgres, see [packages/db/README.md](./packages/db/README.md).
+
+```bash
+npx pnpm install
+npx pnpm --filter @cba/db exec prisma db push
+npx pnpm --filter @cba/db seed
+npx pnpm dev:marketing   # public site → http://localhost:3001
+npx pnpm dev:client      # authenticated app → http://localhost:3000
+```
+
+- Marketing (public): [http://localhost:3001](http://localhost:3001)
+- Client (authenticated): [http://localhost:3000](http://localhost:3000)
+
+### Seeded users (password: `password123`)
+
+| Email | Role |
+|---|---|
+| admin@acme.test | admin |
+| manager@acme.test | manager |
+| finance@acme.test | finance_analyst |
+| reviewer@acme.test | reviewer |
+
+## Scripts
+
+```bash
+npx pnpm --filter @cba/db exec prisma db push   # apply schema (SQLite or Postgres)
+npx pnpm --filter @cba/db seed                  # seed tenant, users, assumptions, example recommendation
+npx pnpm dev:marketing                          # public discovery site (:3001)
+npx pnpm dev:client                             # authenticated client (:3000)
+npx pnpm --filter @cba/core test                # cost/scoring/safety tests
+npx pnpm --filter @cba/marketing test           # sample analysis tests
+npx pnpm --filter @cba/integrations test        # Slack mock tests
+npx pnpm --filter @cba/api test                 # export-gating tests
+npx pnpm --filter @cba/marketing build          # production build of marketing
+npx pnpm --filter @cba/client build             # production build of the client app
+```
+
+## Architecture (high level)
+
+```text
+Browser
+  ├── apps/marketing (public discovery, no auth/DB)
+  │     ├── packages/core  (sample calculator math only)
+  │     └── packages/ui    (trust banner)
+  └── apps/client (authenticated platform)
+        ├── packages/api, ai, core, db, integrations, ui
+```
+
+Rules:
+
+1. Cost formulas and ranking live only in `@cba/core`, never in React components.
+2. Recommendations are persisted via `@cba/api` + `@cba/db`; UI is not the source of truth.
+3. Tenant id always comes from the authenticated session, never from request body.
+4. LLM/agent outputs are proposals; `@cba/core` recomputes math and applies gates.
+
+## Testing
+
+Step-by-step instructions for marketing, client, database, and package tests:
+
+→ **[TESTING.md](./TESTING.md)**
+
+## Product boundaries
+
+- No automated hiring, candidate ranking, or candidate rejection
+- No protected traits or proxies
+- Deterministic services recompute all math
+- Human review required for staffing / employment-adjacent recommendations
+- Report export blocked while required review is unresolved
+- Integrations are optional, permissioned, logged, and revocable
+
+## Environment variables
+
+| Variable | Used by | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `@cba/db` | Postgres URL, or SQLite `file:` URL (local MVP auto-resolves `packages/db/prisma/dev.db`) |
+| `AUTH_SECRET` | `apps/client` | HMAC secret for signed session cookies |
+| `APP_URL` | `apps/client`, `@cba/api` | Base URL for redirects and Slack deep links (default `http://localhost:3000`) |
+
+Copy `apps/client/.env.example` when configuring a new environment.

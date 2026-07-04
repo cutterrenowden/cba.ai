@@ -1,0 +1,356 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // Local MVP uses SQLite. For production PostgreSQL, set provider = "postgresql"
+  // and DATABASE_URL to a Postgres connection string, then run `pnpm db:push`.
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  manager
+  finance_analyst
+  reviewer
+  admin
+}
+
+enum SensitivityLevel {
+  none
+  low
+  medium
+  high
+}
+
+enum AnalysisMode {
+  task_level
+  project_level
+  internship_program
+}
+
+enum AnalysisStatus {
+  pending
+  running
+  complete
+  failed
+  review_required
+}
+
+enum ReviewStatus {
+  not_required
+  pending
+  approved
+  rejected
+  overridden
+  info_requested
+}
+
+enum ReviewDecisionType {
+  approve
+  reject
+  override
+  request_info
+}
+
+enum IntegrationProvider {
+  slack
+  hris
+  payroll
+  project_management
+  github_jira
+  time_tracking
+  finance
+  google_workspace
+  microsoft_365
+  ai_provider_pricing
+}
+
+enum IntegrationStatus {
+  disconnected
+  connected
+  error
+}
+
+model Company {
+  id                 String   @id @default(cuid())
+  name               String
+  jurisdictionPolicy Json
+  createdAt          DateTime @default(now())
+  users              User[]
+  departments        Department[]
+  tasks              Task[]
+  projects           Project[]
+  programs           InternshipProgram[]
+  costAssumptions    CostAssumption[]
+  analysisRuns       AnalysisRun[]
+  auditLogs          AuditLog[]
+  integrations       IntegrationConnection[]
+  adminSettings      AdminSettings?
+  promptVersions     PromptVersion[]
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  company   Company  @relation(fields: [companyId], references: [id])
+  users     User[]
+  programs  InternshipProgram[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  companyId    String
+  departmentId String?
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+  department   Department? @relation(fields: [departmentId], references: [id])
+  tasksCreated Task[]   @relation("TaskCreator")
+  analysisRuns AnalysisRun[]
+  reviewDecisions ReviewDecision[]
+  outcomes     OutcomeRecord[]
+}
+
+model AdminSettings {
+  id                         String  @id @default(cuid())
+  companyId                  String  @unique
+  scoringWeights             Json
+  confidenceReviewThreshold  Float   @default(0.7)
+  deadlineMissPolicyThreshold Float  @default(0.85)
+  strategicOffsetCap         Float   @default(50000)
+  retentionDays              Int     @default(2555)
+  providerAllowlist          Json
+  company                    Company @relation(fields: [companyId], references: [id])
+}
+
+model Task {
+  id                      String           @id @default(cuid())
+  companyId               String
+  createdById             String
+  projectId               String?
+  title                   String
+  description             String
+  taskType                String
+  businessValue           Float?
+  deadlineAt              DateTime?
+  qualityThreshold        Float            @default(0.8)
+  regulatorySensitivity   SensitivityLevel @default(low)
+  securitySensitivity     SensitivityLevel @default(low)
+  expectedUsers           String?
+  dependencies            String?
+  reviewRequirements      String?
+  complexity              Float            @default(0.5)
+  ambiguity               Float            @default(0.5)
+  prohibitedDataDetected  Boolean          @default(false)
+  prohibitedDataMatches   Json?
+  misuseDetected          Boolean          @default(false)
+  misuseMessage           String?
+  requiresHumanReview     Boolean          @default(true)
+  profileJson             Json?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+  company                 Company          @relation(fields: [companyId], references: [id])
+  createdBy               User             @relation("TaskCreator", fields: [createdById], references: [id])
+  project                 Project?         @relation(fields: [projectId], references: [id])
+  analysisRuns            AnalysisRun[]
+}
+
+model Project {
+  id            String    @id @default(cuid())
+  companyId     String
+  title         String
+  description   String
+  deadlineAt    DateTime?
+  businessValue Float?
+  subtasksJson  Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  company       Company   @relation(fields: [companyId], references: [id])
+  tasks         Task[]
+  analysisRuns  AnalysisRun[]
+}
+
+model InternshipProgram {
+  id                    String   @id @default(cuid())
+  companyId             String
+  departmentId          String?
+  title                 String
+  durationWeeks         Int
+  internCount           Int
+  hoursPerWeek          Float
+  workCategories        String
+  supervisionCapacityHoursPerWeek Float
+  businessValue         Float
+  learningValueOffset   Float    @default(0)
+  talentPipelineOffset  Float    @default(0)
+  createdAt             DateTime @default(now())
+  company               Company  @relation(fields: [companyId], references: [id])
+  department            Department? @relation(fields: [departmentId], references: [id])
+  analysisRuns          AnalysisRun[]
+}
+
+model CostAssumption {
+  id            String   @id @default(cuid())
+  companyId     String
+  scope         String   @default("global")
+  key           String
+  lowValue      Float?
+  baseValue     Float
+  highValue     Float?
+  unit          String
+  source        String?
+  owner         String?
+  effectiveAt   DateTime @default(now())
+  staleAfterDays Int     @default(90)
+  version       Int      @default(1)
+  previousId    String?
+  createdAt     DateTime @default(now())
+  company       Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, key])
+}
+
+model AnalysisRun {
+  id              String         @id @default(cuid())
+  companyId       String
+  initiatedById   String
+  taskId          String?
+  projectId       String?
+  programId       String?
+  mode            AnalysisMode
+  status          AnalysisStatus @default(pending)
+  modelVersions   Json
+  estimatesJson   Json?
+  decisionJson    Json?
+  errorMessage    String?
+  createdAt       DateTime       @default(now())
+  completedAt     DateTime?
+  company         Company        @relation(fields: [companyId], references: [id])
+  initiatedBy     User           @relation(fields: [initiatedById], references: [id])
+  task            Task?          @relation(fields: [taskId], references: [id])
+  project         Project?       @relation(fields: [projectId], references: [id])
+  program         InternshipProgram? @relation(fields: [programId], references: [id])
+  recommendation  Recommendation?
+  outcomes        OutcomeRecord[]
+}
+
+model Recommendation {
+  id                   String       @id @default(cuid())
+  analysisRunId        String       @unique
+  recommendedOption    String?
+  rankedOptionsJson    Json
+  sensitivityJson      Json
+  assumptionsJson      Json
+  warningsJson         Json
+  confidence           Float
+  requiresHumanReview  Boolean      @default(true)
+  reviewStatus         ReviewStatus @default(pending)
+  explanation          String
+  jsonSummary          Json
+  createdAt            DateTime     @default(now())
+  analysisRun          AnalysisRun  @relation(fields: [analysisRunId], references: [id])
+  reviewDecisions      ReviewDecision[]
+  reports              ReportExport[]
+}
+
+model ReviewDecision {
+  id                 String             @id @default(cuid())
+  recommendationId   String
+  reviewerId         String
+  decision           ReviewDecisionType
+  reasonCode         String
+  reason             String
+  selectedOption     String?
+  previousSnapshot   Json
+  changedAssumptions Json?
+  createdAt          DateTime           @default(now())
+  recommendation     Recommendation     @relation(fields: [recommendationId], references: [id])
+  reviewer           User               @relation(fields: [reviewerId], references: [id])
+}
+
+model OutcomeRecord {
+  id                      String   @id @default(cuid())
+  analysisRunId           String
+  loggedById              String
+  actualCost              Float
+  actualTimeHours         Float
+  actualQualityScore      Float
+  actualReworkHours       Float?
+  actualSupervisionHours  Float?
+  actualReviewHours       Float?
+  deadlineMet             Boolean
+  notes                   String?
+  createdAt               DateTime @default(now())
+  analysisRun             AnalysisRun @relation(fields: [analysisRunId], references: [id])
+  loggedBy                User     @relation(fields: [loggedById], references: [id])
+}
+
+model ReportExport {
+  id               String   @id @default(cuid())
+  recommendationId String
+  format           String
+  content          String
+  createdAt        DateTime @default(now())
+  recommendation   Recommendation @relation(fields: [recommendationId], references: [id])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  companyId    String
+  actorId      String?
+  eventType    String
+  targetId     String?
+  payloadHash  String
+  eventPayload Json
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@index([eventType])
+}
+
+model IntegrationConnection {
+  id              String              @id @default(cuid())
+  companyId       String
+  provider        IntegrationProvider
+  status          IntegrationStatus   @default(disconnected)
+  scopes          Json
+  dataCategories  Json
+  credentialsJson Json?
+  notificationConfig Json?
+  lastSyncAt      DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  company         Company             @relation(fields: [companyId], references: [id])
+  events          IntegrationEvent[]
+
+  @@unique([companyId, provider])
+}
+
+model IntegrationEvent {
+  id             String   @id @default(cuid())
+  connectionId   String
+  eventType      String
+  payloadJson    Json
+  success        Boolean
+  createdAt      DateTime @default(now())
+  connection     IntegrationConnection @relation(fields: [connectionId], references: [id])
+}
+
+model PromptVersion {
+  id          String   @id @default(cuid())
+  companyId   String
+  agentName   String
+  version     String
+  template    String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  company     Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, agentName])
+}
