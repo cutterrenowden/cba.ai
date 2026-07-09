@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { CtaBand } from "@/components/cta-band";
-import { TrustBanner } from "@/components/trust-banner";
+import { Card, CtaSection, PageHeader, Section } from "@/components/marketing";
 
 export const metadata: Metadata = {
   title: "Safety",
@@ -37,75 +36,76 @@ const principles = [
 export default function SafetyPage() {
   return (
     <>
-      <section className="border-b border-slate-200 bg-white">
-        <div className="container-page py-16 sm:py-20">
-          <p className="eyebrow">Safety & compliance positioning</p>
-          <h1 className="mt-3 max-w-3xl text-4xl font-semibold tracking-tight text-slate-950">
-            Clear boundaries build trust
-          </h1>
-          <p className="prose-muted mt-4 max-w-3xl">
-            We state limitations in plain English so buyers, reviewers, and
-            operators know what the product is — and is not — for.
-          </p>
-          <div className="mt-6 max-w-3xl">
-            <TrustBanner />
-          </div>
-        </div>
-      </section>
+      <PageHeader
+        eyebrow="Safety & compliance"
+        title="Clear boundaries build trust"
+        description="We state limitations in plain English so buyers, reviewers, and operators know what the product is — and is not — for."
+        showTrustBanner
+      />
 
-      <section className="section">
-        <div className="container-page grid gap-4 md:grid-cols-2">
+      <Section>
+        <div className="grid gap-4 md:grid-cols-2">
           {principles.map((item) => (
-            <article
-              key={item.title}
-              className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm"
-            >
-              <h2 className="text-lg font-semibold text-slate-950">
+            <Card key={item.title}>
+              <h2 className="font-display text-headline-md text-white">
                 {item.title}
               </h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">
+              <p className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface-variant">
                 {item.body}
               </p>
-            </article>
+            </Card>
           ))}
         </div>
-      </section>
+      </Section>
 
-      <section className="section bg-white">
-        <div className="container-page grid gap-8 lg:grid-cols-2">
+      <Section borderTop>
+        <div className="grid gap-8 lg:grid-cols-2">
           <div>
-            <h2 className="text-2xl font-semibold text-slate-950">
+            <h2 className="font-display text-headline-lg text-white">
               How the product reinforces these boundaries
             </h2>
-            <ul className="mt-4 space-y-3 text-sm text-slate-700">
-              <li>Assumptions, confidence, warnings, and review status are visible.</li>
+            <ul className="mt-4 space-y-3 font-sans text-body-sm text-on-surface-variant">
+              <li>
+                Assumptions, confidence, warnings, and review status are
+                visible.
+              </li>
               <li>Deterministic services recompute all math.</li>
               <li>Material events are audit logged.</li>
-              <li>Final report export can be blocked until required review is complete.</li>
-              <li>Misuse patterns such as candidate ranking requests are refused.</li>
+              <li>
+                Final report export can be blocked until required review is
+                complete.
+              </li>
+              <li>
+                Misuse patterns such as candidate ranking requests are refused.
+              </li>
             </ul>
           </div>
-          <div className="rounded-3xl bg-slate-50 p-6">
-            <h2 className="text-lg font-semibold text-slate-950">
+          <Card>
+            <h2 className="font-display text-headline-md text-white">
               What this page is not
             </h2>
-            <p className="mt-3 text-sm text-slate-600">
+            <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
               This is product positioning, not a legal opinion, compliance
-              certification, or guarantee of outcomes. Your counsel should review
-              intended use, jurisdiction, retention, and vendor risk before
-              deployment.
+              certification, or guarantee of outcomes. Your counsel should
+              review intended use, jurisdiction, retention, and vendor risk
+              before deployment.
             </p>
             <Link
               href="/request-demo"
-              className="mt-5 inline-flex text-sm font-semibold text-brand-700"
+              className="mt-5 inline-flex font-sans text-body-sm font-semibold text-gold hover:text-white"
             >
               Talk with us about a pilot →
             </Link>
-          </div>
+          </Card>
         </div>
-      </section>
+      </Section>
 
-      <CtaBand />
+      <CtaSection
+        eyebrow="PILOT"
+        title="Evaluate the platform with your review controls in place."
+        primaryLabel="Request demo"
+        primaryHref="/request-demo"
+      />
     </>
   );
 }

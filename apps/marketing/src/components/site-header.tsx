@@ -1,54 +1,62 @@
+"use client";
+
 import Link from "next/link";
+import { useEffect, useState } from "react";
 
 const nav = [
-  { href: "/product", label: "Product" },
-  { href: "/use-cases", label: "Use cases" },
-  { href: "/safety", label: "Safety" },
-  { href: "/sample-analysis", label: "Sample analysis" },
+  { href: "/product", label: "Models" },
+  { href: "/product", label: "Integrations" },
+  { href: "/use-cases", label: "Case Studies" },
 ];
 
 export function SiteHeader() {
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    function onScroll() {
+      setScrolled(window.scrollY > 50);
+    }
+    onScroll();
+    window.addEventListener("scroll", onScroll);
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/90 backdrop-blur">
-      <div className="container-page flex h-16 items-center justify-between gap-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold text-slate-900">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-brand-700 text-sm text-white">
-            CBA
-          </span>
-          <span className="hidden sm:inline">Cost-Benefit Decision Support</span>
-        </Link>
-        <nav aria-label="Primary" className="hidden items-center gap-6 text-sm font-medium text-slate-700 md:flex">
-          {nav.map((item) => (
-            <Link key={item.href} href={item.href} className="hover:text-brand-700">
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <div className="flex items-center gap-2">
+    <header
+      className={`fixed top-0 z-50 flex h-20 w-full items-center justify-between border-b border-outline-variant px-margin-mobile backdrop-blur-md transition-colors md:px-margin-desktop ${
+        scrolled ? "bg-black" : "bg-black/40"
+      }`}
+    >
+      <div className="mx-auto flex w-full max-w-container-max items-center justify-between">
+        <div className="flex items-center gap-12">
           <Link
-            href="/sample-analysis"
-            className="hidden rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 sm:inline-flex"
+            href="/"
+            className="font-display text-headline-md font-bold tracking-tighter text-white"
           >
-            Try sample
+            ARCHITECT
           </Link>
-          <Link
-            href="/request-demo"
-            className="inline-flex rounded-lg bg-brand-700 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-800"
+          <nav
+            aria-label="Primary"
+            className="hidden items-center gap-stack-md md:flex"
           >
-            Request demo
-          </Link>
+            {nav.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-gold"
+              >
+                {item.label}
+              </Link>
+            ))}
+          </nav>
         </div>
+        <Link
+          href="/request-demo"
+          className="border border-white/20 bg-transparent px-stack-md py-stack-sm font-sans text-label-caps uppercase tracking-widest transition-colors hover:border-gold"
+        >
+          Request Access
+        </Link>
       </div>
-      <nav
-        aria-label="Mobile"
-        className="container-page flex gap-4 overflow-x-auto pb-3 text-sm font-medium text-slate-700 md:hidden"
-      >
-        {nav.map((item) => (
-          <Link key={item.href} href={item.href} className="whitespace-nowrap">
-            {item.label}
-          </Link>
-        ))}
-      </nav>
     </header>
   );
 }

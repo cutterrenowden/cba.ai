@@ -1,179 +1,217 @@
 import Link from "next/link";
-import { CtaBand } from "@/components/cta-band";
-import { TrustBanner } from "@/components/trust-banner";
-import { WorkflowSteps } from "@/components/workflow-steps";
-import { USE_CASES } from "@/lib/use-cases";
+import {
+  ButtonLink,
+  CtaSection,
+  DataTable,
+  DataTableRow,
+  Section,
+} from "@/components/marketing";
 
-const options = [
-  "AI-only",
-  "Intern-only",
-  "Employee-only",
-  "Contractor-only",
-  "Hybrid intern + AI",
-  "Hybrid employee + AI",
-  "Hybrid contractor + AI",
-  "Defer",
-  "Do not perform",
+const matrixRows = [
+  {
+    category: "Straight AI",
+    efficiency: "98.4%",
+    latency: "142",
+    cost: "$0.0024",
+    status: "Optimized",
+    statusClass: "border-gold text-gold",
+  },
+  {
+    category: "AI + Intern",
+    efficiency: "82.1%",
+    latency: "4,200",
+    cost: "$1.2400",
+    status: "Balanced",
+    statusClass: "border-outline-variant text-on-surface-variant",
+  },
+  {
+    category: "Intern",
+    efficiency: "45.0%",
+    latency: "12,400",
+    cost: "$12.5000",
+    status: "Inefficient",
+    statusClass: "border-white/20 text-on-surface-variant",
+  },
+  {
+    category: "Worker",
+    efficiency: "61.5%",
+    latency: "N/A",
+    cost: "$45.0000",
+    status: "Legacy",
+    statusClass: "border-white/20 text-on-surface-variant",
+  },
 ];
+
+function StatusBadge({
+  label,
+  className,
+}: {
+  label: string;
+  className: string;
+}) {
+  return (
+    <span
+      className={`inline-block rounded border px-3 py-1 text-[10px] font-bold uppercase tracking-widest ${className}`}
+    >
+      {label}
+    </span>
+  );
+}
 
 export default function LandingPage() {
   return (
     <>
-      <section className="relative overflow-hidden border-b border-slate-200 bg-gradient-to-b from-white to-slate-50">
-        <div className="container-page grid gap-10 py-16 lg:grid-cols-[1.15fr_0.85fr] lg:py-24">
-          <div>
-            <p className="eyebrow">Decision support for staffing economics</p>
-            <h1 className="mt-4 max-w-3xl text-4xl font-semibold tracking-tight text-slate-950 sm:text-5xl">
-              Compare intern, employee, contractor, AI, and hybrid options —
-              with assumptions and human review in plain sight.
+      <section className="relative flex min-h-[921px] items-center overflow-hidden pt-20">
+        <div className="container-page relative z-10 w-full">
+          <div className="max-w-2xl">
+            <h1 className="mb-stack-md font-display text-headline-xl text-white">
+              The Architecture <br /> of Efficiency.
             </h1>
-            <p className="prose-muted mt-5 max-w-2xl">
-              CBA Decision Support helps teams evaluate whether work should be
-              done by an intern, employee, contractor, AI system, hybrid
-              workflow, deferred, or not performed at all. It is advisory
-              software for task, project, and internship-program economics — not
-              an automated hiring platform.
+            <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
+              Precise cost prediction for Jira and Slack workflows. Aligning AI,
+              human capital, and strategy into a single architectural framework.
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
-              <Link
-                href="/request-demo"
-                className="inline-flex rounded-lg bg-brand-700 px-5 py-3 text-sm font-semibold text-white hover:bg-brand-800"
-              >
-                Request demo
-              </Link>
-              <Link
-                href="/sample-analysis"
-                className="inline-flex rounded-lg border border-slate-300 bg-white px-5 py-3 text-sm font-semibold text-slate-900 hover:bg-slate-50"
-              >
-                Try sample analysis
-              </Link>
-            </div>
-            <div className="mt-8">
-              <TrustBanner />
+            <div className="flex flex-wrap gap-stack-md">
+              <ButtonLink href="/sample-analysis">Analyze Stack</ButtonLink>
+              <ButtonLink href="/product" variant="secondary">
+                View Methodology
+              </ButtonLink>
             </div>
           </div>
-
-          <aside className="rounded-3xl border border-slate-200 bg-white p-6 shadow-soft">
-            <h2 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-              Options the system can compare
-            </h2>
-            <ul className="mt-4 grid gap-2 sm:grid-cols-2">
-              {options.map((option) => (
-                <li
-                  key={option}
-                  className="rounded-xl bg-slate-50 px-3 py-2 text-sm font-medium text-slate-800"
-                >
-                  {option}
-                </li>
-              ))}
-            </ul>
-            <p className="mt-5 text-sm text-slate-600">
-              Every recommendation can include cost, time, quality, risk, ROI,
-              confidence, sensitivity drivers, warnings, and review status.
-            </p>
-          </aside>
         </div>
       </section>
 
-      <section className="section">
-        <div className="container-page">
-          <div className="max-w-2xl">
-            <p className="eyebrow">How it works</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
-              A structured workflow, not a black-box score
-            </h2>
-            <p className="prose-muted mt-3">
-              The authenticated product walks teams from intake through
-              auditable export. Uncertainty and review requirements stay
-              visible.
-            </p>
-          </div>
-          <div className="mt-10">
-            <WorkflowSteps />
-          </div>
-          <div className="mt-8">
-            <Link href="/product" className="text-sm font-semibold text-brand-700">
-              Read the full product overview →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="section bg-white">
-        <div className="container-page">
-          <div className="max-w-2xl">
-            <p className="eyebrow">Who it helps</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
-              Built for operators who need transparent tradeoffs
-            </h2>
-          </div>
-          <div className="mt-10 grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-            {USE_CASES.map((useCase) => (
-              <article
-                key={useCase.id}
-                className="rounded-2xl border border-slate-200 bg-slate-50 p-5"
-              >
-                <p className="text-xs font-semibold uppercase tracking-wide text-brand-700">
-                  {useCase.persona}
-                </p>
-                <h3 className="mt-2 text-lg font-semibold text-slate-900">
-                  {useCase.title}
-                </h3>
-                <p className="mt-2 text-sm text-slate-600">{useCase.summary}</p>
-              </article>
-            ))}
-          </div>
-          <div className="mt-8">
-            <Link href="/use-cases" className="text-sm font-semibold text-brand-700">
-              Explore use cases →
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="section">
-        <div className="container-page grid gap-8 lg:grid-cols-2">
+      <Section borderTop>
+        <div className="mb-stack-lg flex items-end justify-between">
           <div>
-            <p className="eyebrow">Safety positioning</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-slate-950">
-              Trust through clear boundaries
+            <span className="eyebrow mb-2 block">BENCHMARKING</span>
+            <h2 className="font-display text-headline-lg text-white">
+              Prediction Matrix
             </h2>
-            <p className="prose-muted mt-3">
-              The product is designed to support decisions, not replace human
-              accountability for employment-affecting outcomes.
+            <p className="mt-2 font-sans text-body-sm italic text-on-surface-variant">
+              Illustrative sample data — not live benchmarks.
             </p>
-            <ul className="mt-6 space-y-3 text-sm text-slate-700">
-              <li>Decision support only — not automated hiring.</li>
-              <li>Does not select, reject, or rank candidates.</li>
-              <li>Protected characteristics and proxies are prohibited.</li>
-              <li>Human review required for employment-affecting outputs.</li>
-              <li>Legal review required before deployment.</li>
-            </ul>
-            <Link
-              href="/safety"
-              className="mt-6 inline-flex text-sm font-semibold text-brand-700"
-            >
-              Read safety details →
-            </Link>
           </div>
-          <div className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm">
-            <h3 className="text-lg font-semibold text-slate-900">
-              What we do not claim
-            </h3>
-            <ul className="mt-4 space-y-3 text-sm text-slate-600">
-              <li>We do not automate hiring or compensation decisions.</li>
-              <li>We do not guarantee cost savings or legal compliance.</li>
-              <li>We do not hide uncertainty behind a single score.</li>
-              <li>
-                Sample analysis on this site is illustrative only and uses
-                placeholder assumptions.
-              </li>
-            </ul>
+          <div className="hidden text-right md:block">
+            <p className="font-sans text-body-sm italic text-on-surface-variant">
+              Refreshed: Today, 08:00 GMT
+            </p>
           </div>
         </div>
-      </section>
+        <DataTable
+          columns={[
+            "MODEL CATEGORY",
+            "EFFICIENCY RATING",
+            "LATENCY (MS)",
+            "MONTHLY UNIT COST",
+            "STATUS",
+          ]}
+        >
+          {matrixRows.map((row) => (
+            <DataTableRow
+              key={row.category}
+              cells={[
+                row.category,
+                <span key="eff" className="text-gold">
+                  {row.efficiency}
+                </span>,
+                row.latency,
+                row.cost,
+                <StatusBadge
+                  key="status"
+                  label={row.status}
+                  className={row.statusClass}
+                />,
+              ]}
+            />
+          ))}
+        </DataTable>
+      </Section>
 
-      <CtaBand />
+      <Section>
+        <div className="grid grid-cols-1 items-center gap-stack-lg md:grid-cols-2">
+          <div>
+            <span className="eyebrow mb-4 block">CONNECTIVITY</span>
+            <h2 className="mb-stack-md font-display text-headline-lg leading-tight text-white">
+              Bespoke Integrations for the Enterprise Core.
+            </h2>
+            <p className="mb-stack-md font-sans text-body-md text-on-surface-variant">
+              Architect maps directly to your existing communication and project
+              management channels. No migration required—only enlightenment.
+            </p>
+            <div className="flex gap-stack-md">
+              <Link
+                href="/product"
+                className="group flex cursor-pointer items-center gap-2"
+              >
+                <div className="flex h-10 w-10 items-center justify-center border border-white/10 bg-black transition-colors group-hover:border-gold">
+                  <span className="material-symbols-outlined text-white">
+                    data_thresholding
+                  </span>
+                </div>
+                <span className="font-sans text-[10px] uppercase tracking-widest text-white">
+                  Documentation
+                </span>
+              </Link>
+              <Link
+                href="/product"
+                className="group flex cursor-pointer items-center gap-2"
+              >
+                <div className="flex h-10 w-10 items-center justify-center border border-white/10 bg-black transition-colors group-hover:border-gold">
+                  <span className="material-symbols-outlined text-white">
+                    api
+                  </span>
+                </div>
+                <span className="font-sans text-[10px] uppercase tracking-widest text-white">
+                  API Reference
+                </span>
+              </Link>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-gutter">
+            <div className="group border border-outline-variant bg-black p-stack-md transition-colors hover:border-gold">
+              <div className="mb-stack-md flex justify-between">
+                <img
+                  alt="Jira logo"
+                  className="h-8 grayscale transition-all group-hover:grayscale-0"
+                  src="https://cdn.worldvectorlogo.com/logos/jira-1.svg"
+                />
+                <span className="material-symbols-outlined text-white/40 transition-colors group-hover:text-gold">
+                  arrow_outward
+                </span>
+              </div>
+              <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-white">
+                Jira Cloud
+              </h3>
+              <p className="font-sans text-body-sm text-on-surface-variant">
+                Sync sprint velocity and resource allocation metrics in
+                real-time.
+              </p>
+            </div>
+            <div className="group border border-outline-variant bg-black p-stack-md transition-colors hover:border-gold">
+              <div className="mb-stack-md flex justify-between">
+                <img
+                  alt="Slack logo"
+                  className="h-8 grayscale transition-all group-hover:grayscale-0"
+                  src="https://cdn.worldvectorlogo.com/logos/slack-new-logo.svg"
+                />
+                <span className="material-symbols-outlined text-white/40 transition-colors group-hover:text-gold">
+                  arrow_outward
+                </span>
+              </div>
+              <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-white">
+                Slack Enterprise
+              </h3>
+              <p className="font-sans text-body-sm text-on-surface-variant">
+                Extract workflow bottlenecks from conversation metadata
+                patterns.
+              </p>
+            </div>
+          </div>
+        </div>
+      </Section>
+
+      <CtaSection />
     </>
   );
 }

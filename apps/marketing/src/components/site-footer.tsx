@@ -2,44 +2,49 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="border-t border-slate-200 bg-white">
-      <div className="container-page grid gap-8 py-12 md:grid-cols-3">
-        <div>
-          <div className="font-semibold text-slate-900">CBA Decision Support</div>
-          <p className="mt-2 text-sm text-slate-600">
-            Advisory software for comparing intern, employee, contractor, AI,
-            hybrid, defer, and do-not-perform options. Not an automated hiring
-            system.
+    <footer className="w-full border-t border-outline-variant bg-black py-stack-lg">
+      <div className="container-page flex flex-col items-center justify-between gap-stack-md md:flex-row">
+        <div className="flex flex-col items-center gap-stack-sm md:items-start">
+          <span className="font-sans text-label-caps font-bold uppercase tracking-widest text-on-surface">
+            ARCHITECT
+          </span>
+          <p className="font-sans text-body-sm text-on-surface-variant">
+            © {new Date().getFullYear()} THE SILENT ARCHITECT. ALL RIGHTS
+            RESERVED.
           </p>
         </div>
-        <div>
-          <div className="text-sm font-semibold text-slate-900">Explore</div>
-          <ul className="mt-3 space-y-2 text-sm text-slate-600">
-            <li>
-              <Link href="/product">Product</Link>
-            </li>
-            <li>
-              <Link href="/use-cases">Use cases</Link>
-            </li>
-            <li>
-              <Link href="/safety">Safety & compliance</Link>
-            </li>
-            <li>
-              <Link href="/sample-analysis">Sample analysis</Link>
-            </li>
-          </ul>
+        <div className="flex flex-wrap justify-center gap-stack-md">
+          <Link
+            href="/safety"
+            className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-on-surface"
+          >
+            Legal
+          </Link>
+          <Link
+            href="/safety"
+            className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-on-surface"
+          >
+            Privacy
+          </Link>
+          <Link
+            href="/request-demo"
+            className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-on-surface"
+          >
+            Contact
+          </Link>
+          <Link
+            href="/product"
+            className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-on-surface"
+          >
+            Product
+          </Link>
+          <Link
+            href="/sample-analysis"
+            className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-on-surface"
+          >
+            Sample
+          </Link>
         </div>
-        <div>
-          <div className="text-sm font-semibold text-slate-900">Important</div>
-          <p className="mt-3 text-sm text-slate-600">
-            Decision support only. Human review is required for
-            employment-affecting outputs. Legal review is required before
-            deployment. This site is not legal advice.
-          </p>
-        </div>
-      </div>
-      <div className="border-t border-slate-100 py-4 text-center text-xs text-slate-500">
-        Placeholder marketing copy — edit before public launch.
       </div>
     </footer>
   );

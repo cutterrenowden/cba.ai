@@ -6,7 +6,7 @@ Deployable applications in the monorepo.
 
 | App | Package name | Description | Dev URL |
 |---|---|---|---|
-| [`marketing/`](./marketing/) | `@cba/marketing` | Public product discovery site | http://localhost:3001 |
+| [`marketing/`](./marketing/) | `@cba/marketing` | Public product discovery site (ARCHITECT black/white/gold) | http://localhost:3001 |
 | [`client/`](./client/) | `@cba/client` | Authenticated client platform | http://localhost:3000 |
 
 ## How apps should use packages
@@ -34,3 +34,12 @@ npx pnpm dev:client      # :3000 authenticated app
 ```
 
 See [marketing/README.md](./marketing/README.md) and [client/README.md](./client/README.md).
+
+### Marketing visual style
+
+The public site has its **own design system**, separate from the client app:
+
+- **[marketing/STYLE.md](./marketing/STYLE.md)** — canonical style guide
+- **[marketing/src/components/marketing/README.md](./marketing/src/components/marketing/README.md)** — UI primitives and Tailwind tokens
+
+Do not apply marketing styles to `apps/client` or vice versa until an explicit client style rollout.

@@ -12,7 +12,7 @@ Provide consistent, hard-to-miss presentation of:
 - Warnings
 - Simple content panels
 
-Used by `apps/client` today; intended for a future `apps/marketing` site as well (marketing must not import private workflow components that assume auth).
+Used by `apps/client` today. Marketing (`apps/marketing`) uses its **own** dark-theme components in `apps/marketing/src/components/marketing/` and does **not** import `@cba/ui` — see [apps/marketing/STYLE.md](../../apps/marketing/STYLE.md).
 
 ## Requirements
 

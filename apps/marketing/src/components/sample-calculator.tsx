@@ -1,6 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { Button } from "@/components/marketing/button";
+import { Card } from "@/components/marketing/card";
 import {
   runSampleAnalysis,
   type DeadlineUrgency,
@@ -25,52 +27,54 @@ function formatMoney(value: number): string {
 
 function Results({ result }: { result: SampleAnalysisOutput }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <Card className="relative overflow-hidden">
       <div
         aria-hidden
         className="pointer-events-none absolute inset-0 flex items-center justify-center"
       >
-        <div className="rotate-[-18deg] text-5xl font-black uppercase tracking-[0.2em] text-slate-200/80 sm:text-6xl">
+        <div className="rotate-[-18deg] font-sans text-5xl font-black uppercase tracking-[0.2em] text-outline-variant/40 sm:text-6xl">
           Sample only
         </div>
       </div>
 
-      <div className="relative space-y-5 p-5 sm:p-6">
-        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-950">
-          <strong>Illustrative sample — not a real recommendation.</strong>{" "}
+      <div className="relative space-y-5">
+        <div className="border border-gold/40 px-4 py-3 font-sans text-body-sm text-on-surface-variant">
+          <strong className="text-white">
+            Illustrative sample — not a real recommendation.
+          </strong>{" "}
           {result.disclaimer}
         </div>
 
         <div className="grid gap-3 sm:grid-cols-3">
-          <div className="rounded-xl bg-slate-50 p-4">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="border border-outline-variant p-4">
+            <div className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
               Top illustrative option
             </div>
-            <div className="mt-1 text-lg font-semibold text-slate-900">
+            <div className="mt-1 font-display text-headline-md text-white">
               {result.recommendedLabel ?? "No viable option"}
             </div>
           </div>
-          <div className="rounded-xl bg-slate-50 p-4">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="border border-outline-variant p-4">
+            <div className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
               Confidence
             </div>
-            <div className="mt-1 text-lg font-semibold text-slate-900">
+            <div className="mt-1 font-display text-headline-md text-gold">
               {result.confidence.toFixed(2)}
             </div>
           </div>
-          <div className="rounded-xl bg-slate-50 p-4">
-            <div className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <div className="border border-outline-variant p-4">
+            <div className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
               Human review
             </div>
-            <div className="mt-1 text-lg font-semibold text-slate-900">
+            <div className="mt-1 font-display text-headline-md text-white">
               Required in product
             </div>
           </div>
         </div>
 
         <div className="overflow-x-auto">
-          <table className="min-w-full text-left text-sm">
-            <thead className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
+          <table className="min-w-full text-left font-sans text-body-sm">
+            <thead className="border-b border-outline-variant font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
               <tr>
                 <th className="px-2 py-2 font-semibold">Option</th>
                 <th className="px-2 py-2 font-semibold">Cost</th>
@@ -84,19 +88,32 @@ function Results({ result }: { result: SampleAnalysisOutput }) {
             </thead>
             <tbody>
               {result.rows.map((row) => (
-                <tr key={row.optionType} className="border-b border-slate-100">
-                  <td className="px-2 py-3 font-medium text-slate-900">
+                <tr
+                  key={row.optionType}
+                  className="border-b border-outline-variant"
+                >
+                  <td className="px-2 py-3 font-medium text-white">
                     {row.label}
                   </td>
-                  <td className="px-2 py-3">{formatMoney(row.expectedTotalCost)}</td>
-                  <td className="px-2 py-3">{formatMoney(row.expectedNetValue)}</td>
-                  <td className="px-2 py-3">
+                  <td className="px-2 py-3 text-on-surface-variant">
+                    {formatMoney(row.expectedTotalCost)}
+                  </td>
+                  <td className="px-2 py-3 text-on-surface-variant">
+                    {formatMoney(row.expectedNetValue)}
+                  </td>
+                  <td className="px-2 py-3 text-on-surface-variant">
                     {row.roi == null ? "n/a" : row.roi.toFixed(2)}
                   </td>
-                  <td className="px-2 py-3">{row.expectedTimeHours}</td>
-                  <td className="px-2 py-3">{row.expectedQuality.toFixed(2)}</td>
-                  <td className="px-2 py-3">{row.riskScore.toFixed(2)}</td>
-                  <td className="px-2 py-3 text-slate-600">
+                  <td className="px-2 py-3 text-on-surface-variant">
+                    {row.expectedTimeHours}
+                  </td>
+                  <td className="px-2 py-3 text-on-surface-variant">
+                    {row.expectedQuality.toFixed(2)}
+                  </td>
+                  <td className="px-2 py-3 text-on-surface-variant">
+                    {row.riskScore.toFixed(2)}
+                  </td>
+                  <td className="px-2 py-3 text-on-surface-variant">
                     {row.excluded
                       ? `Excluded: ${row.exclusionReason ?? "gate"}`
                       : row.optionType === result.recommendedOption
@@ -111,10 +128,10 @@ function Results({ result }: { result: SampleAnalysisOutput }) {
 
         <div className="grid gap-4 md:grid-cols-2">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="font-sans text-body-sm font-semibold text-white">
               Placeholder assumptions used
             </h3>
-            <ul className="mt-2 space-y-1 text-sm text-slate-600">
+            <ul className="mt-2 space-y-1 font-sans text-body-sm text-on-surface-variant">
               <li>Intern wage: ${result.assumptions.internHourlyWage}/hour</li>
               <li>
                 Payroll burden:{" "}
@@ -136,8 +153,10 @@ function Results({ result }: { result: SampleAnalysisOutput }) {
             </ul>
           </div>
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">Warnings</h3>
-            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-slate-600">
+            <h3 className="font-sans text-body-sm font-semibold text-white">
+              Warnings
+            </h3>
+            <ul className="mt-2 list-disc space-y-1 pl-5 font-sans text-body-sm text-on-surface-variant">
               {result.warnings.map((warning) => (
                 <li key={warning}>{warning}</li>
               ))}
@@ -145,7 +164,7 @@ function Results({ result }: { result: SampleAnalysisOutput }) {
           </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -176,101 +195,102 @@ export function SampleCalculator() {
 
   return (
     <div className="grid gap-8 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
-      <form
-        onSubmit={onSubmit}
-        className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6"
-      >
-        <h2 className="text-lg font-semibold text-slate-900">Sample inputs</h2>
-        <p className="mt-1 text-sm text-slate-600">
-          Nothing is stored. No LLM is called. Calculations use deterministic
-          placeholder assumptions from the product blueprint.
-        </p>
+      <Card>
+        <form onSubmit={onSubmit}>
+          <h2 className="font-display text-headline-md text-white">
+            Sample inputs
+          </h2>
+          <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
+            Nothing is stored. No LLM is called. Calculations use deterministic
+            placeholder assumptions from the product blueprint.
+          </p>
 
-        <div className="mt-5 space-y-4">
-          <div>
-            <label htmlFor="title" className="mb-1 block text-sm font-medium">
-              Task title
-            </label>
-            <input
-              id="title"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={title}
-              onChange={(e) => setTitle(e.target.value)}
-            />
+          <div className="mt-5 space-y-4">
+            <div>
+              <label htmlFor="title" className="mb-1 block font-sans text-body-sm">
+                Task title
+              </label>
+              <input
+                id="title"
+                className="input-field"
+                value={title}
+                onChange={(e) => setTitle(e.target.value)}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="taskType"
+                className="mb-1 block font-sans text-body-sm"
+              >
+                Task type
+              </label>
+              <input
+                id="taskType"
+                className="input-field"
+                value={taskType}
+                onChange={(e) => setTaskType(e.target.value)}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="businessValue"
+                className="mb-1 block font-sans text-body-sm"
+              >
+                Rough business value (USD)
+              </label>
+              <input
+                id="businessValue"
+                type="number"
+                min={0}
+                className="input-field"
+                value={businessValue}
+                onChange={(e) => setBusinessValue(e.target.value)}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="deadlineUrgency"
+                className="mb-1 block font-sans text-body-sm"
+              >
+                Deadline urgency
+              </label>
+              <select
+                id="deadlineUrgency"
+                className="input-field"
+                value={deadlineUrgency}
+                onChange={(e) =>
+                  setDeadlineUrgency(e.target.value as DeadlineUrgency)
+                }
+              >
+                <option value="low">Low</option>
+                <option value="medium">Medium</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+            <div>
+              <label
+                htmlFor="complexity"
+                className="mb-1 block font-sans text-body-sm"
+              >
+                Estimated complexity: {complexity.toFixed(2)}
+              </label>
+              <input
+                id="complexity"
+                type="range"
+                min={0}
+                max={1}
+                step={0.05}
+                value={complexity}
+                onChange={(e) => setComplexity(Number(e.target.value))}
+                className="w-full accent-gold"
+              />
+            </div>
+            <Button type="submit" className="w-full">
+              Run sample comparison
+            </Button>
           </div>
-          <div>
-            <label htmlFor="taskType" className="mb-1 block text-sm font-medium">
-              Task type
-            </label>
-            <input
-              id="taskType"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={taskType}
-              onChange={(e) => setTaskType(e.target.value)}
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="businessValue"
-              className="mb-1 block text-sm font-medium"
-            >
-              Rough business value (USD)
-            </label>
-            <input
-              id="businessValue"
-              type="number"
-              min={0}
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={businessValue}
-              onChange={(e) => setBusinessValue(e.target.value)}
-            />
-          </div>
-          <div>
-            <label
-              htmlFor="deadlineUrgency"
-              className="mb-1 block text-sm font-medium"
-            >
-              Deadline urgency
-            </label>
-            <select
-              id="deadlineUrgency"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-              value={deadlineUrgency}
-              onChange={(e) =>
-                setDeadlineUrgency(e.target.value as DeadlineUrgency)
-              }
-            >
-              <option value="low">Low</option>
-              <option value="medium">Medium</option>
-              <option value="high">High</option>
-            </select>
-          </div>
-          <div>
-            <label
-              htmlFor="complexity"
-              className="mb-1 block text-sm font-medium"
-            >
-              Estimated complexity: {complexity.toFixed(2)}
-            </label>
-            <input
-              id="complexity"
-              type="range"
-              min={0}
-              max={1}
-              step={0.05}
-              value={complexity}
-              onChange={(e) => setComplexity(Number(e.target.value))}
-              className="w-full"
-            />
-          </div>
-          <button
-            type="submit"
-            className="inline-flex w-full items-center justify-center rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-brand-800"
-          >
-            Run sample comparison
-          </button>
-        </div>
-      </form>
+        </form>
+      </Card>
 
       <Results result={result} />
     </div>

@@ -24,6 +24,14 @@ Also see:
 
 - [`apps/README.md`](./apps/README.md) — deployable applications
 - [`packages/README.md`](./packages/README.md) — shared libraries and dependency rules
+- [`apps/marketing/STYLE.md`](./apps/marketing/STYLE.md) — marketing site design system (black / white / gold)
+
+### For agents working on UI
+
+| Surface | Style docs |
+|---|---|
+| Marketing (public) | [`apps/marketing/STYLE.md`](./apps/marketing/STYLE.md) → [`src/components/marketing/README.md`](./apps/marketing/src/components/marketing/README.md) |
+| Client (authenticated) | [`apps/client/README.md`](./apps/client/README.md) — uses `@cba/ui` light theme; **no style guide yet** |
 
 ## Prerequisites
 

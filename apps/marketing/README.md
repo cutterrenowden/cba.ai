@@ -1,8 +1,22 @@
 # `@cba/marketing`
 
-Public product discovery site for CBA Decision Support.
+Public product discovery site for **ARCHITECT** — decision support for intern-vs-AI economics.
 
 This app explains the product to prospective buyers. It does **not** expose authenticated client workflows, tenant data, review queues, or audit logs.
+
+**Visual style:** All marketing pages follow the black / white / gold design system documented in [STYLE.md](./STYLE.md).
+
+## Documentation map (for agents)
+
+| Doc | Path | When to read |
+|---|---|---|
+| **Style guide** | [STYLE.md](./STYLE.md) | Before any visual or copy change |
+| **App overview** | [README.md](./README.md) | Routes, run commands, product boundaries |
+| **Routes** | [src/app/README.md](./src/app/README.md) | Adding/editing pages, layout conventions |
+| **Components** | [src/components/README.md](./src/components/README.md) | Shell vs feature components, `@cba/ui` exclusion |
+| **Primitives** | [src/components/marketing/README.md](./src/components/marketing/README.md) | `PageHeader`, `Card`, `ButtonLink`, tokens |
+| **Lib** | [src/lib/README.md](./src/lib/README.md) | Sample analysis logic, use-case content |
+| **Tokens** | [tailwind.config.ts](./tailwind.config.ts), [src/app/globals.css](./src/app/globals.css) | Color/spacing/font class names |
 
 ## Purpose
 
@@ -16,7 +30,7 @@ This app explains the product to prospective buyers. It does **not** expose auth
 
 - Node.js 20+
 - Workspace install from repo root
-- Packages: `@cba/core`, `@cba/ui`
+- Packages: `@cba/core`
 
 No database. No auth. No LLM calls.
 
@@ -43,7 +57,7 @@ npx pnpm --filter @cba/marketing test
 
 | Route | Description |
 |---|---|
-| `/` | Landing hero, workflow preview, use-case cards, safety summary, CTAs |
+| `/` | Landing hero, prediction matrix, integrations, CTAs |
 | `/product` | Product overview and full workflow |
 | `/use-cases` | Engineering, finance, HR/legal, PM/ops, executive personas |
 | `/safety` | Decision-support boundaries in plain English |
@@ -77,10 +91,12 @@ Do not claim guaranteed savings or legal compliance.
 
 ```text
 apps/marketing/
+├── STYLE.md                 # design system (palette, typography, motion rules)
 ├── src/
-│   ├── app/                 # routes
-│   ├── components/          # header, footer, calculator, CTAs
-│   └── lib/                 # sample analysis + use-case content
+│   ├── app/                 # routes (+ README.md)
+│   ├── components/          # header, footer, calculator (+ README.md)
+│   │   └── marketing/       # design-system primitives (+ README.md)
+│   └── lib/                 # sample analysis + use-case content (+ README.md)
 └── README.md
 ```
 
@@ -91,4 +107,4 @@ apps/marketing/
 | `@cba/marketing` | Public prospects | 3001 |
 | `@cba/client` | Authenticated tenants | 3000 |
 
-Shared packages: `@cba/ui` (trust banner), `@cba/core` (sample math only).
+Shared packages: `@cba/core` (sample math only).

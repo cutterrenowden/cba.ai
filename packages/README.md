@@ -23,6 +23,10 @@ apps/client
     → @cba/ui
     → @cba/db (auth/session reads)
     → @cba/core (intake safety checks in server actions)
+
+apps/marketing
+    → @cba/core (sample analysis only)
+    → local components in src/components/marketing/ (not @cba/ui)
 ```
 
 Guidelines:
@@ -30,7 +34,7 @@ Guidelines:
 - `@cba/core` must stay free of DB, network, and React dependencies.
 - `@cba/ai` may depend on `@cba/core` types/schemas only.
 - `@cba/integrations` must stay free of DB; persistence of connection state lives in `@cba/api` + `@cba/db`.
-- `@cba/ui` is presentation-only (no business logic).
+- `@cba/ui` is presentation-only (no business logic). Used by `apps/client`; **not** used by `apps/marketing` (see [apps/marketing/STYLE.md](../apps/marketing/STYLE.md)).
 
 ## Testing packages
 

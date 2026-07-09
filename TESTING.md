@@ -90,12 +90,21 @@ Open each URL and confirm it loads (no error page):
 
 | Step | URL | What to verify |
 |---:|---|---|
-| 1 | http://localhost:3001/ | Hero explains intern/employee/contractor/AI/hybrid/defer/do-not-perform; CTAs **Request demo** and **Try sample analysis**; decision-support banner present |
-| 2 | http://localhost:3001/product | Workflow steps 1–6; no automated hiring claims |
+| 1 | http://localhost:3001/ | ARCHITECT landing: black/white/gold theme; hero “The Architecture of Efficiency”; CTAs **Analyze Stack** and **View Methodology**; Prediction Matrix labeled illustrative |
+| 2 | http://localhost:3001/product | Workflow steps 1–6; dark bordered cards; no automated hiring claims |
 | 3 | http://localhost:3001/use-cases | Five personas: engineering manager, finance, HR/legal, PM/ops, executive |
 | 4 | http://localhost:3001/safety | States decision support only, no candidate ranking, protected traits prohibited, human review, legal review |
-| 5 | http://localhost:3001/sample-analysis | Form + comparison table; **Sample only** watermark; “illustrative” warnings |
+| 5 | http://localhost:3001/sample-analysis | Dark form + comparison table; **Sample only** watermark; “illustrative” warnings |
 | 6 | http://localhost:3001/request-demo | Form submits to on-page success message (no backend storage) |
+
+### 2.2.1 Visual style check (marketing)
+
+Confirm all six routes follow [apps/marketing/STYLE.md](./apps/marketing/STYLE.md):
+
+- Black background, white headlines, gold accents only (no blue `brand-*` or light `slate-*` pages)
+- No gradient heroes, drop shadows, or scroll-triggered animations
+- Header shows **ARCHITECT** wordmark; footer matches across routes
+- Trust disclaimer (gold border) on product, use-cases, safety, sample-analysis, request-demo
 
 ### 2.3 Sample analysis functional check
 

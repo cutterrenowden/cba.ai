@@ -31,13 +31,17 @@ export function WorkflowSteps() {
       {steps.map((step, index) => (
         <li
           key={step.title}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"
+          className="border border-outline-variant bg-black p-5"
         >
-          <div className="mb-3 inline-flex h-8 w-8 items-center justify-center rounded-full bg-brand-100 text-sm font-semibold text-brand-800">
+          <div className="mb-3 inline-flex h-8 w-8 items-center justify-center border border-gold font-sans text-sm font-semibold text-gold">
             {index + 1}
           </div>
-          <h3 className="text-lg font-semibold text-slate-900">{step.title}</h3>
-          <p className="mt-2 text-sm leading-relaxed text-slate-600">{step.body}</p>
+          <h3 className="font-display text-headline-md text-white">
+            {step.title}
+          </h3>
+          <p className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface-variant">
+            {step.body}
+          </p>
         </li>
       ))}
     </ol>
