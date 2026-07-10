@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { HeroGrid } from "@/components/hero-grid";
 import {
   ButtonLink,
   CtaSection,
@@ -61,21 +62,32 @@ function StatusBadge({
 export default function LandingPage() {
   return (
     <>
-      <section className="relative flex min-h-[921px] items-center overflow-hidden pt-20">
+      <section className="relative flex min-h-[720px] items-center overflow-hidden pt-20">
+        <div
+          className="pointer-events-none absolute bottom-0 right-0 top-20 hidden lg:block"
+          style={{
+            left: "min(720px, calc(100vw - 304px))",
+          }}
+          aria-hidden
+        >
+          <HeroGrid />
+        </div>
         <div className="container-page relative z-10 w-full">
-          <div className="max-w-2xl">
-            <h1 className="mb-stack-md font-display text-headline-xl text-white">
-              The Architecture <br /> of Efficiency.
-            </h1>
-            <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
-              Precise cost prediction for Jira and Slack workflows. Aligning AI,
-              human capital, and strategy into a single architectural framework.
-            </p>
-            <div className="flex flex-wrap gap-stack-md">
-              <ButtonLink href="/sample-analysis">Analyze Stack</ButtonLink>
-              <ButtonLink href="/product" variant="secondary">
-                View Methodology
-              </ButtonLink>
+          <div className="grid grid-cols-1 items-center gap-stack-lg">
+            <div className="max-w-2xl">
+              <h1 className="mb-stack-md font-display text-headline-xl text-white">
+                The Architecture <br /> of Efficiency.
+              </h1>
+              <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
+                Precise cost prediction for Jira and Slack workflows. Aligning AI,
+                human capital, and strategy into a single architectural framework.
+              </p>
+              <div className="flex flex-wrap gap-stack-md">
+                <ButtonLink href="/sample-analysis">Analyze Stack</ButtonLink>
+                <ButtonLink href="/product" variant="secondary">
+                  View Methodology
+                </ButtonLink>
+              </div>
             </div>
           </div>
         </div>

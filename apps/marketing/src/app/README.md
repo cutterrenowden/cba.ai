@@ -11,7 +11,7 @@ Before adding or editing a route, read:
 3. **[`../../tailwind.config.ts`](../../tailwind.config.ts)** — Tailwind token definitions
 4. **[`globals.css`](./globals.css)** — global utilities (`.container-page`, `.eyebrow`, `.input-field`, scrollbar)
 
-Marketing uses a **black / white / gold** dark theme. Do **not** use the client app's light blue palette or `@cba/ui` amber banners here.
+Marketing uses a **black / white / gold** dark theme. Do **not** use the client app's light blue palette or `@cba/ui` amber banners here. Use #D4AF37 for the gold.
 
 ## Layout
 
