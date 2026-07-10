@@ -12,7 +12,9 @@
     "db:migrate": "pnpm --filter @cba/db migrate",
     "db:push": "pnpm --filter @cba/db push",
     "db:seed": "pnpm --filter @cba/db seed",
-    "db:studio": "pnpm --filter @cba/db studio"
+    "db:studio": "pnpm --filter @cba/db studio",
+    "docs:agents": "pnpm --filter @cba/docs-agents run start",
+    "docs:agents:list": "pnpm --filter @cba/docs-agents run list"
   },
   "devDependencies": {
     "typescript": "^5.7.2",
