@@ -54,7 +54,7 @@ export function SiteHeader() {
           href="/request-demo"
           className="border border-white/20 bg-transparent px-stack-md py-stack-sm font-sans text-label-caps uppercase tracking-widest transition-colors hover:border-gold"
         >
-          Request Access
+          Request Demo
         </Link>
       </div>
     </header>

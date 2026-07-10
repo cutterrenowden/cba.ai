@@ -99,10 +99,19 @@ Global shell:
 
 ## Copy tone
 
+The site exists to make one thing obvious: **ARCHITECT is a cost-benefit engine for deciding how work gets done.** It connects to Jira and Slack to see what a team is actually working on, checks that against current AI model pricing and capability, and recommends the most cost-effective path forward — AI, a person, or a hybrid of both. Every headline, subhead, and CTA should trace back to that sentence.
+
+Voice:
+
 - **Pithy** — one idea per sentence where possible.
 - **Direct** — state what the product does and does not do.
 - **Professional** — no slang, emoji, or exclamation marks.
+- **Clean** — no filler adjectives ("bespoke," "elite," "enterprise-grade") that don't add information.
+- **Driven** — active verbs and concrete outcomes ("connects," "compares," "recommends") over abstract nouns ("framework," "architecture," "ecosystem").
+- **Motivating** — invite the reader toward a clear next step; don't pressure or threaten them into one.
 - **Honest** — illustrative numbers must be labeled as samples, not live benchmarks.
+
+The product's premise is that AI, interns, employees, and contractors are all legitimate options with real tradeoffs. Copy compares tradeoffs; it never declares humans obsolete or ranks people as "legacy."
 
 ## Anti-patterns
 
@@ -118,6 +127,8 @@ Do not use on marketing pages:
 - Glow effects, glassmorphism, or aurora backgrounds
 - Overly dense icon grids without purpose
 - Fake social proof or unlabeled performance metrics
+- "New economy" / "elite access" framing, gatekeeping language ("access only," "secure your spot"), or urgency/fear tactics
+- Copy that implies human workers are obsolete, inefficient, or "legacy" by default — the product compares tradeoffs, it does not declare a winner
 
 ## Implementation
 

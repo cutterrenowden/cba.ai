@@ -1,12 +1,6 @@
 "use client";
 
-import React, {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-} from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { cn } from "@/lib/utils";
 
@@ -37,32 +31,42 @@ type Flash = {
   intensity: number;
 };
 
-type VisibleCell = {
+type WeightedCell = {
   index: number;
-  centerX: number;
-  centerY: number;
+  weight: number;
 };
 
-function getCenterWeights(cells: VisibleCell[]) {
-  const minX = Math.min(...cells.map((cell) => cell.centerX));
-  const maxX = Math.max(...cells.map((cell) => cell.centerX));
-  const minY = Math.min(...cells.map((cell) => cell.centerY));
-  const maxY = Math.max(...cells.map((cell) => cell.centerY));
-  const centerX = (minX + maxX) / 2;
-  const centerY = (minY + maxY) / 2;
-  const maxDistance =
-    Math.hypot((maxX - minX) / 2, (maxY - minY) / 2) || 1;
+type WeightState = {
+  cells: WeightedCell[];
+  maxWeight: number;
+};
 
-  return cells.map((cell) => {
-    const centerBias =
-      1 -
-      Math.hypot(cell.centerX - centerX, cell.centerY - centerY) /
-        maxDistance;
-    return {
-      cell,
-      weight: 0.04 + Math.pow(Math.max(centerBias, 0), 3.1),
-    };
-  });
+function getGridCenterWeights(horizontal: number, vertical: number): WeightState {
+  const centerX = (horizontal - 1) / 2;
+  const centerY = (vertical - 1) / 2;
+  const maxDistance = Math.hypot(centerX, centerY) || 1;
+
+  const cells = Array.from(
+    { length: horizontal * vertical },
+    (_, index): WeightedCell | null => {
+      const column = index % horizontal;
+      if (column < LEFT_FADE_COLUMNS) return null;
+
+      const row = Math.floor(index / horizontal);
+      const centerBias =
+        1 - Math.hypot(column - centerX, row - centerY) / maxDistance;
+
+      return {
+        index,
+        weight: 0.04 + Math.pow(Math.max(centerBias, 0), 3.1),
+      };
+    }
+  ).filter((cell): cell is WeightedCell => cell !== null);
+
+  return {
+    cells,
+    maxWeight: Math.max(...cells.map((cell) => cell.weight)),
+  };
 }
 
 function randomUniformDelay(minimum: number, maximum: number) {
@@ -81,83 +85,102 @@ export function InteractiveGridPattern({
   const totalSquares = horizontal * vertical;
   const svgRef = useRef<SVGSVGElement>(null);
   const nextFlashIdRef = useRef(0);
-  const [visibleCells, setVisibleCells] = useState<VisibleCell[]>([]);
+  const weightsRef = useRef<WeightState>(
+    getGridCenterWeights(horizontal, vertical)
+  );
   const [flashing, setFlashing] = useState<Flash[]>([]);
   const svgWidth = width * horizontal;
   const svgHeight = height * vertical;
 
-  const measureVisibleCells = useCallback(() => {
-    const svg = svgRef.current;
-    const viewport = svg?.closest<HTMLElement>("[data-grid-viewport]");
-    if (!svg || !viewport) return;
-
-    const viewportRect = viewport.getBoundingClientRect();
-    const visibleBounds = {
-      left: Math.max(viewportRect.left, 0),
-      right: Math.min(viewportRect.right, window.innerWidth),
-      top: Math.max(viewportRect.top, 0),
-      bottom: Math.min(viewportRect.bottom, window.innerHeight),
-    };
-
-    const nextVisibleCells = Array.from(
-      svg.querySelectorAll<SVGRectElement>("[data-grid-cell]")
-    ).flatMap((cell) => {
-      const rect = cell.getBoundingClientRect();
-      const centerX = rect.left + rect.width / 2;
-      const centerY = rect.top + rect.height / 2;
-      const isVisible =
-        centerX >= visibleBounds.left &&
-        centerX <= visibleBounds.right &&
-        centerY >= visibleBounds.top &&
-        centerY <= visibleBounds.bottom;
-
-      if (!isVisible) return [];
-
-      return [
-        {
-          index: Number(cell.dataset.gridCell),
-          centerX,
-          centerY,
-        },
-      ];
-    });
-
-    setVisibleCells(nextVisibleCells);
-  }, []);
-
   useLayoutEffect(() => {
     const svg = svgRef.current;
-    const viewport = svg?.closest<HTMLElement>("[data-grid-viewport]");
-    if (!svg || !viewport) return;
+    const frame = svg?.closest<HTMLElement>("[data-grid-frame]");
+    if (!svg || !frame) return;
 
-    const frame = window.requestAnimationFrame(measureVisibleCells);
-    const observer = new ResizeObserver(measureVisibleCells);
-    observer.observe(viewport);
-    window.addEventListener("resize", measureVisibleCells);
+    const fallbackWeights = getGridCenterWeights(horizontal, vertical);
+
+    const updateFrameWeights = () => {
+      const frameRect = frame.getBoundingClientRect();
+      const visibleCells = Array.from(
+        svg.querySelectorAll<SVGRectElement>("[data-grid-cell]")
+      ).flatMap((cell) => {
+        const rect = cell.getBoundingClientRect();
+        const centerX = rect.left + rect.width / 2;
+        const centerY = rect.top + rect.height / 2;
+        const isVisible =
+          centerX >= frameRect.left &&
+          centerX <= frameRect.right &&
+          centerY >= frameRect.top &&
+          centerY <= frameRect.bottom;
+
+        if (!isVisible) return [];
+
+        return [
+          {
+            index: Number(cell.dataset.gridCell),
+            centerX,
+            centerY,
+          },
+        ];
+      });
+
+      if (visibleCells.length === 0) {
+        weightsRef.current = fallbackWeights;
+        return;
+      }
+
+      const minX = Math.min(...visibleCells.map((cell) => cell.centerX));
+      const maxX = Math.max(...visibleCells.map((cell) => cell.centerX));
+      const minY = Math.min(...visibleCells.map((cell) => cell.centerY));
+      const maxY = Math.max(...visibleCells.map((cell) => cell.centerY));
+      const centerX = (minX + maxX) / 2;
+      const centerY = (minY + maxY) / 2;
+      const maxDistance =
+        Math.hypot((maxX - minX) / 2, (maxY - minY) / 2) || 1;
+      const frameWeights = new Map<number, number>();
+
+      for (const cell of visibleCells) {
+        const centerBias =
+          1 -
+          Math.hypot(cell.centerX - centerX, cell.centerY - centerY) /
+            maxDistance;
+        frameWeights.set(
+          cell.index,
+          0.04 + Math.pow(Math.max(centerBias, 0), 3.1)
+        );
+      }
+
+      weightsRef.current = {
+        cells: fallbackWeights.cells.map((cell) => ({
+          ...cell,
+          weight: frameWeights.get(cell.index) ?? 0.01,
+        })),
+        maxWeight: Math.max(...frameWeights.values()),
+      };
+    };
+
+    let frameId = window.requestAnimationFrame(updateFrameWeights);
+    const observer = new ResizeObserver(() => {
+      window.cancelAnimationFrame(frameId);
+      frameId = window.requestAnimationFrame(updateFrameWeights);
+    });
+    observer.observe(frame);
 
     return () => {
-      window.cancelAnimationFrame(frame);
+      window.cancelAnimationFrame(frameId);
       observer.disconnect();
-      window.removeEventListener("resize", measureVisibleCells);
     };
-  }, [horizontal, vertical, measureVisibleCells]);
+  }, [horizontal, vertical]);
 
   useEffect(() => {
-    const flashableCells = visibleCells.filter(
-      (cell) => cell.index % horizontal >= LEFT_FADE_COLUMNS
-    );
+    const weightedCells = getGridCenterWeights(horizontal, vertical).cells;
 
-    if (flashableCells.length === 0) {
+    if (weightedCells.length === 0) {
       setFlashing([]);
       return;
     }
 
     const timers = new Set<number>();
-    const weightedCells = getCenterWeights(flashableCells);
-    const maxWeight = Math.max(
-      ...weightedCells.map((entry) => entry.weight)
-    );
-
     const scheduleTimeout = (callback: () => void, delay: number) => {
       const timer = window.setTimeout(() => {
         timers.delete(timer);
@@ -170,7 +193,10 @@ export function InteractiveGridPattern({
     // MAX_WAIT_MS) range; cells further out get a proportionally longer
     // range, so the flash frequency stays center-biased.
     const scheduleCell = (entry: (typeof weightedCells)[number]) => {
-      const normalizedWeight = entry.weight / maxWeight;
+      const currentWeight =
+        weightsRef.current.cells.find((cell) => cell.index === entry.index)
+          ?.weight ?? entry.weight;
+      const normalizedWeight = currentWeight / weightsRef.current.maxWeight;
       const wait = randomUniformDelay(
         MIN_WAIT_MS / normalizedWeight,
         MAX_WAIT_MS / normalizedWeight
@@ -179,7 +205,7 @@ export function InteractiveGridPattern({
       scheduleTimeout(() => {
         const flash: Flash = {
           id: nextFlashIdRef.current++,
-          index: entry.cell.index,
+          index: entry.index,
           intensity: 0.75 + Math.random() * 0.25,
         };
 
@@ -202,7 +228,7 @@ export function InteractiveGridPattern({
       timers.forEach((timer) => window.clearTimeout(timer));
       setFlashing([]);
     };
-  }, [visibleCells, horizontal]);
+  }, [horizontal, vertical]);
 
   return (
     <svg

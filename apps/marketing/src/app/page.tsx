@@ -9,56 +9,26 @@ import {
   Section,
 } from "@/components/marketing";
 
-const matrixRows = [
+const alternativeRows = [
   {
-    category: "Straight AI",
-    efficiency: "98.4%",
-    latency: "142",
-    cost: "$0.0024",
-    status: "Optimized",
-    statusClass: "border-gold text-gold",
+    route: "AI-only",
+    cost: "$210",
+    turnaround: "2 hours",
+    tradeoff: "Fastest; needs more review",
   },
   {
-    category: "AI + Intern",
-    efficiency: "82.1%",
-    latency: "4,200",
-    cost: "$1.2400",
-    status: "Balanced",
-    statusClass: "border-outline-variant text-on-surface-variant",
+    route: "Hybrid",
+    cost: "$640",
+    turnaround: "6 hours",
+    tradeoff: "Balances speed and judgment",
   },
   {
-    category: "Intern",
-    efficiency: "45.0%",
-    latency: "12,400",
-    cost: "$12.5000",
-    status: "Inefficient",
-    statusClass: "border-white/20 text-on-surface-variant",
-  },
-  {
-    category: "Worker",
-    efficiency: "61.5%",
-    latency: "N/A",
-    cost: "$45.0000",
-    status: "Legacy",
-    statusClass: "border-white/20 text-on-surface-variant",
+    route: "Engineer-only",
+    cost: "$1,120",
+    turnaround: "12 hours",
+    tradeoff: "Most domain context",
   },
 ];
-
-function StatusBadge({
-  label,
-  className,
-}: {
-  label: string;
-  className: string;
-}) {
-  return (
-    <span
-      className={`inline-block rounded border px-3 py-1 text-[10px] font-bold uppercase tracking-widest ${className}`}
-    >
-      {label}
-    </span>
-  );
-}
 
 export default function LandingPage() {
   return (
@@ -89,8 +59,9 @@ export default function LandingPage() {
                 .
               </h1>
               <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
-                Precise cost prediction for Jira and Slack workflows. Aligning AI,
-                human capital, and strategy into a single architectural framework.
+                ARCHITECT reads your Jira and Slack activity, then checks it
+                against current AI model pricing and capability. The result: a
+                clear, cost-effective recommendation — AI, your team, or both.
               </p>
               <div className="flex flex-wrap gap-stack-md">
                 <ButtonLink href="/sample-analysis">Analyze Stack</ButtonLink>
@@ -104,50 +75,113 @@ export default function LandingPage() {
       </section>
 
       <Section borderTop>
-        <div className="mb-stack-lg flex items-end justify-between">
+        <div className="mb-stack-lg">
           <div>
-            <span className="eyebrow mb-2 block">BENCHMARKING</span>
+            <span className="eyebrow mb-2 block">HOW IT WORKS</span>
             <h2 className="font-display text-headline-lg text-white">
-              Prediction Matrix
+              One task. Every viable route.
             </h2>
             <p className="mt-2 font-sans text-body-sm italic text-on-surface-variant">
-              Illustrative sample data — not live benchmarks.
-            </p>
-          </div>
-          <div className="hidden text-right md:block">
-            <p className="font-sans text-body-sm italic text-on-surface-variant">
-              Refreshed: Today, 08:00 GMT
+              ARCHITECT turns work already visible in Jira and Slack into a
+              cost-benefit comparison your team can review.
             </p>
           </div>
         </div>
-        <DataTable
-          columns={[
-            "MODEL CATEGORY",
-            "EFFICIENCY RATING",
-            "LATENCY (MS)",
-            "MONTHLY UNIT COST",
-            "STATUS",
-          ]}
-        >
-          {matrixRows.map((row) => (
-            <DataTableRow
-              key={row.category}
-              cells={[
-                row.category,
-                <span key="eff" className="text-gold">
-                  {row.efficiency}
-                </span>,
-                row.latency,
-                row.cost,
-                <StatusBadge
-                  key="status"
-                  label={row.status}
-                  className={row.statusClass}
-                />,
+        <div className="border border-outline-variant bg-black p-stack-md">
+          <div className="flex flex-col justify-between gap-stack-md border-b border-outline-variant pb-stack-md md:flex-row md:items-start">
+            <div>
+              <span className="eyebrow mb-3 block">ILLUSTRATIVE TASK</span>
+              <h3 className="font-display text-headline-md text-white">
+                Resolve recurring webhook failures
+              </h3>
+              <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
+                Jira: payment-service reliability · Slack: #platform-incidents
+              </p>
+            </div>
+            <p className="font-sans text-body-sm italic text-on-surface-variant">
+              Sample only — not a live recommendation.
+            </p>
+          </div>
+
+          <div className="grid gap-stack-md py-stack-md md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
+            <div>
+              <span className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                Recommended route
+              </span>
+              <p className="mt-2 font-display text-headline-md text-gold">
+                Hybrid: AI analysis + engineer review
+              </p>
+              <p className="mt-2 max-w-2xl font-sans text-body-sm text-on-surface-variant">
+                Fast enough for the deadline, with domain review on the risky
+                parts.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid border-y border-outline-variant md:grid-cols-3">
+            {[
+              ["Expected total cost", "$640"],
+              ["Expected turnaround", "6 hours"],
+              ["Human review", "Required"],
+            ].map(([label, value]) => (
+              <div
+                key={label}
+                className="border-b border-outline-variant p-stack-md last:border-b-0 md:border-b-0 md:border-r md:last:border-r-0"
+              >
+                <span className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                  {label}
+                </span>
+                <p className="mt-2 font-display text-headline-md text-gold">
+                  {value}
+                </p>
+              </div>
+            ))}
+          </div>
+
+          <div className="pt-stack-md">
+            <h3 className="mb-3 font-sans text-label-caps uppercase tracking-widest text-white">
+              Options considered
+            </h3>
+            <DataTable
+              columns={[
+                "ROUTE",
+                "TOTAL COST",
+                "TURNAROUND",
+                "PRIMARY TRADEOFF",
               ]}
-            />
-          ))}
-        </DataTable>
+            >
+              {alternativeRows.map((row) => (
+                <DataTableRow
+                  key={row.route}
+                  cells={[
+                    row.route === "Hybrid" ? (
+                      <span key="route" className="text-gold">
+                        {row.route}
+                      </span>
+                    ) : (
+                      row.route
+                    ),
+                    row.cost,
+                    row.turnaround,
+                    row.tradeoff,
+                  ]}
+                />
+              ))}
+            </DataTable>
+            <p className="mt-4 font-sans text-body-sm text-on-surface-variant">
+              Sample inputs and placeholder assumptions. The product makes
+              assumptions, costs, risks, and review requirements visible before
+              a decision is made.
+            </p>
+            <ButtonLink
+              href="/sample-analysis"
+              variant="secondary"
+              className="mt-stack-md"
+            >
+              Try a sample comparison
+            </ButtonLink>
+          </div>
+        </div>
       </Section>
 
       <Section>
@@ -155,11 +189,13 @@ export default function LandingPage() {
           <div>
             <span className="eyebrow mb-4 block">CONNECTIVITY</span>
             <h2 className="mb-stack-md font-display text-headline-lg leading-tight text-white">
-              Bespoke Integrations for the Enterprise Core.
+              Built on the tools you already use.
             </h2>
             <p className="mb-stack-md font-sans text-body-md text-on-surface-variant">
-              Architect maps directly to your existing communication and project
-              management channels. No migration required—only enlightenment.
+              Connect ARCHITECT to Jira and Slack — no new systems or
+              migration. It reads sprint activity and team conversations to
+              ground every recommendation in what&apos;s actually happening, not
+              guesswork.
             </p>
             <div className="flex gap-stack-md">
               <Link

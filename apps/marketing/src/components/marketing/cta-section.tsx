@@ -1,9 +1,9 @@
 import { ButtonLink } from "./button";
 
 export function CtaSection({
-  eyebrow = "ELITE ACCESS ONLY",
-  title = "Secure your framework for the new economy.",
-  primaryLabel = "Begin Architecture Review",
+  eyebrow = "GET STARTED",
+  title = "See what the numbers say about your next task.",
+  primaryLabel = "Request Demo",
   primaryHref = "/request-demo",
   secondaryLabel,
   secondaryHref,
