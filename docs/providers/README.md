@@ -1,9 +1,10 @@
 ---
 owner_agent: provider-notes
-last_updated: 1970-01-01
-next_review: 1970-01-01
-sources: []
-confidence: low
+last_updated: 2026-07-10
+next_review: 2026-07-17
+sources:
+  - https://openrouter.ai/docs
+confidence: high
 ---
 
 # Provider notes

@@ -28,6 +28,11 @@ export interface AgentDefinition {
   frequency: UpdateFrequency;
   /** Cursor model id used for this agent's runs. */
   model: string;
+  /**
+   * Optional deterministic data provider (see data-providers.ts). Its output
+   * is fetched by the runner and appended to the prompt as authoritative data.
+   */
+  dataProvider?: string;
 }
 
 export const registry: AgentDefinition[] = [
@@ -45,6 +50,7 @@ export const registry: AgentDefinition[] = [
     ],
     frequency: "weekly",
     model: "composer-2.5",
+    dataProvider: "openrouter-pricing",
   },
   {
     id: "provider-notes",

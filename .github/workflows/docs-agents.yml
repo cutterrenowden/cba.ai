@@ -1,0 +1,65 @@
+name: Docs agents
+
+on:
+  schedule:
+    # Mondays 06:00 UTC. The orchestrator itself skips agents that are not
+    # due per their docs' frontmatter, so a more frequent cron is also safe.
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+    inputs:
+      agents:
+        description: "Comma-separated agent ids to force-run (empty = due agents only)"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  run-docs-agents:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Run docs agents
+        env:
+          CURSOR_API_KEY: ${{ secrets.CURSOR_API_KEY }}
+          FORCE_AGENTS: ${{ github.event.inputs.agents }}
+        run: |
+          if [ -n "$FORCE_AGENTS" ]; then
+            pnpm --filter @cba/docs-agents run start --only "$FORCE_AGENTS"
+          else
+            pnpm --filter @cba/docs-agents run start
+          fi
+
+      # Never push to the default branch: all agent output goes through a PR
+      # so a human reviews it (pricing values especially) before merge.
+      - name: Open PR with updates
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: docs-agents/updates
+          delete-branch: true
+          title: "docs: automated markdown updates"
+          commit-message: "docs: automated updates from docs agents"
+          add-paths: |
+            docs/**
+            tools/docs-agents/data/**
+          body: |
+            Automated updates produced by the docs agents in `tools/docs-agents`.
+
+            Review checklist:
+            - [ ] Frontmatter (`last_updated`, `next_review`, `sources`, `confidence`) looks right
+            - [ ] Any `confidence: low` sections investigated
+            - [ ] Pricing values spot-checked against a provider page

@@ -19,6 +19,8 @@ This monorepo implements the authenticated client platform and shared packages d
 | [`packages/integrations`](./packages/integrations/) | Slack and company-system provider interfaces/mocks | [packages/integrations/README.md](./packages/integrations/README.md) |
 | [`packages/ui`](./packages/ui/) | Shared React UI primitives (banners, badges, panels) | [packages/ui/README.md](./packages/ui/README.md) |
 | [`intern_ai_cost_benefit_blueprint/`](./intern_ai_cost_benefit_blueprint/) | Product/system specification (do not treat as runtime code) | [blueprint README](./intern_ai_cost_benefit_blueprint/README.md) |
+| [`docs/`](./docs/) | Agent-maintained markdown (model pricing, provider notes, research) | [docs/README.md](./docs/README.md) |
+| [`tools/docs-agents`](./tools/docs-agents/) | Cursor SDK agents that keep `docs/` up to date | [docs/README.md](./docs/README.md) |
 
 Also see:
 
@@ -76,6 +78,8 @@ npx pnpm --filter @cba/integrations test        # Slack mock tests
 npx pnpm --filter @cba/api test                 # export-gating tests
 npx pnpm --filter @cba/marketing build          # production build of marketing
 npx pnpm --filter @cba/client build             # production build of the client app
+npx pnpm docs:agents                            # run due docs agents (needs CURSOR_API_KEY)
+npx pnpm docs:agents:list                       # list registered docs agents
 ```
 
 ## Architecture (high level)

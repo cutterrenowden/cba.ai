@@ -6,7 +6,8 @@
   "description": "Registry-driven Cursor SDK agents that keep managed markdown docs up to date",
   "scripts": {
     "start": "tsx src/orchestrator.ts",
-    "list": "tsx src/orchestrator.ts --list"
+    "list": "tsx src/orchestrator.ts --list",
+    "pricing": "tsx src/fetch-pricing.ts"
   },
   "dependencies": {
     "@cursor/sdk": "^1.0.23",

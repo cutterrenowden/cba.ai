@@ -12,6 +12,7 @@ import { Agent, CursorAgentError } from "@cursor/sdk";
 
 import type { AgentDefinition } from "./registry.js";
 import { isOwned, ownedFiles, listMarkdownFiles } from "./markdown.js";
+import { dataProviderOutput } from "./data-providers.js";
 
 const promptsDir = join(dirname(fileURLToPath(import.meta.url)), "prompts");
 
@@ -49,13 +50,13 @@ function dirtyFiles(repoRoot: string): Map<string, "tracked" | "untracked"> {
   return result;
 }
 
-function composePrompt(agent: AgentDefinition, repoRoot: string): string {
+async function composePrompt(agent: AgentDefinition, repoRoot: string): Promise<string> {
   const shared = readFileSync(join(promptsDir, "shared.md"), "utf8");
   const task = readFileSync(join(promptsDir, agent.promptFile), "utf8");
   const files = ownedFiles(agent, listMarkdownFiles(repoRoot));
   const today = new Date().toISOString().slice(0, 10);
 
-  return [
+  const parts = [
     shared,
     "---",
     task,
@@ -71,7 +72,13 @@ function composePrompt(agent: AgentDefinition, repoRoot: string): string {
     agent.sources.length > 0
       ? `- Sources to consult:\n${agent.sources.map((s) => `  - ${s}`).join("\n")}`
       : "- No external sources are configured; only fix internally verifiable issues.",
-  ].join("\n\n");
+  ];
+
+  if (agent.dataProvider) {
+    parts.push("---", await dataProviderOutput(agent.dataProvider));
+  }
+
+  return parts.join("\n\n");
 }
 
 export async function runAgent(
@@ -84,7 +91,7 @@ export async function runAgent(
   let resultStatus: string;
   let resultText: string | undefined;
   try {
-    const result = await Agent.prompt(composePrompt(agent, repoRoot), {
+    const result = await Agent.prompt(await composePrompt(agent, repoRoot), {
       apiKey,
       model: { id: agent.model },
       local: { cwd: repoRoot },
