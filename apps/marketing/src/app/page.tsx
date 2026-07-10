@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { HeroGrid } from "@/components/hero-grid";
+import { AnimatedGradientText } from "@/components/ui/animated-gradient-text";
 import {
   ButtonLink,
   CtaSection,
@@ -76,7 +77,16 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 items-center gap-stack-lg">
             <div className="max-w-2xl">
               <h1 className="mb-stack-md font-display text-headline-xl text-white">
-                The Architecture <br /> of Efficiency.
+                The Architecture <br /> of{" "}
+                <AnimatedGradientText
+                  speed={0.6}
+                  colorFrom="#ffffff"
+                  colorTo="#D4AF37"
+                  className="font-display text-headline-xl"
+                >
+                  Efficiency
+                </AnimatedGradientText>
+                .
               </h1>
               <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
                 Precise cost prediction for Jira and Slack workflows. Aligning AI,

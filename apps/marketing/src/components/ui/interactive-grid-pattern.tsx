@@ -12,8 +12,8 @@ import { cn } from "@/lib/utils";
 
 const GOLD = "#D4AF37";
 const GRID_STROKE = "#4c4546";
-const TARGET_AVERAGE_FLASH_INTERVAL_MS = 1308;
-const MIN_CELL_DELAY_MS = 150;
+const MIN_WAIT_MS = 1000;
+const MAX_WAIT_MS = 5000;
 const FLASH_DURATION_MS = 2520;
 const FLASH_EASING = "cubic-bezier(0.16, 1, 0.3, 1)";
 const LEFT_FADE_COLUMNS = 3;
@@ -65,11 +65,8 @@ function getCenterWeights(cells: VisibleCell[]) {
   });
 }
 
-function randomExponentialDelay(ratePerMillisecond: number) {
-  return Math.max(
-    MIN_CELL_DELAY_MS,
-    -Math.log(1 - Math.random()) / ratePerMillisecond
-  );
+function randomUniformDelay(minimum: number, maximum: number) {
+  return minimum + Math.random() * (maximum - minimum);
 }
 
 export function InteractiveGridPattern({
@@ -157,12 +154,9 @@ export function InteractiveGridPattern({
 
     const timers = new Set<number>();
     const weightedCells = getCenterWeights(flashableCells);
-    const totalWeight = weightedCells.reduce(
-      (sum, entry) => sum + entry.weight,
-      0
+    const maxWeight = Math.max(
+      ...weightedCells.map((entry) => entry.weight)
     );
-    const totalRatePerMillisecond =
-      1 / TARGET_AVERAGE_FLASH_INTERVAL_MS;
 
     const scheduleTimeout = (callback: () => void, delay: number) => {
       const timer = window.setTimeout(() => {
@@ -172,9 +166,15 @@ export function InteractiveGridPattern({
       timers.add(timer);
     };
 
+    // Cells closer to the visual center reroll on a shorter Unif(MIN_WAIT_MS,
+    // MAX_WAIT_MS) range; cells further out get a proportionally longer
+    // range, so the flash frequency stays center-biased.
     const scheduleCell = (entry: (typeof weightedCells)[number]) => {
-      const cellRate =
-        totalRatePerMillisecond * (entry.weight / totalWeight);
+      const normalizedWeight = entry.weight / maxWeight;
+      const wait = randomUniformDelay(
+        MIN_WAIT_MS / normalizedWeight,
+        MAX_WAIT_MS / normalizedWeight
+      );
 
       scheduleTimeout(() => {
         const flash: Flash = {
@@ -184,14 +184,16 @@ export function InteractiveGridPattern({
         };
 
         setFlashing((current) => [...current, flash]);
+
+        // Only reroll the next wait once this blink has fully faded out, so
+        // a cell can never restart before its previous blink has ended.
         scheduleTimeout(() => {
           setFlashing((current) =>
             current.filter((active) => active.id !== flash.id)
           );
+          scheduleCell(entry);
         }, FLASH_DURATION_MS);
-
-        scheduleCell(entry);
-      }, randomExponentialDelay(cellRate));
+      }, wait);
     };
 
     weightedCells.forEach(scheduleCell);
