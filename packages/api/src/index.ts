@@ -8,6 +8,7 @@ export * from "./slack";
 export * from "./integrations";
 export * from "./credentials";
 export * from "./jira";
+export * from "./jira-sync";
 export * from "./usage";
 export * from "./planning";
 export * from "./planning-map";
