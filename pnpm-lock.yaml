@@ -251,13 +251,20 @@ importers:
         version: 5.9.3
 
   packages/integrations:
+    dependencies:
+      '@cba/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
+      '@types/node':
+        specifier: ^20.17.0
+        version: 20.19.43
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
       vitest:
         specifier: ^2.1.8
-        version: 2.1.9(@types/node@22.20.0)
+        version: 2.1.9(@types/node@20.19.43)
 
   packages/pricing:
     dependencies:
