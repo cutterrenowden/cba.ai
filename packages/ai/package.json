@@ -13,6 +13,7 @@
     "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
+    "@cba/contracts": "workspace:*",
     "@cba/core": "workspace:*",
     "zod": "^3.24.1"
   },

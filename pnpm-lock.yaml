@@ -127,6 +127,9 @@ importers:
 
   packages/ai:
     dependencies:
+      '@cba/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@cba/core':
         specifier: workspace:*
         version: link:../core
