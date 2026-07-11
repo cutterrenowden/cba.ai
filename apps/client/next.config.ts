@@ -5,6 +5,11 @@ import { fileURLToPath } from "node:url";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const nextConfig: NextConfig = {
+  // Self-contained server bundle for Docker/Railway deploys (Phase 3).
+  // Gated behind NEXT_STANDALONE (set in the Dockerfile) because tracing the
+  // pnpm store into .next/standalone requires symlink support that Windows
+  // dev machines typically lack.
+  output: process.env.NEXT_STANDALONE === "1" ? "standalone" : undefined,
   outputFileTracingRoot: path.join(__dirname, "../.."),
   transpilePackages: [
     "@cba/api",
