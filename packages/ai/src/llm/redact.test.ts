@@ -1,7 +1,7 @@
 import { buildCompanyContext, ContextImportSchema, loadFixture, type ContextImport } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
-import { redactForLlm } from "./redact.js";
+import { redactForLlm } from "./redact";
 
 const NOW = "2026-07-10T00:00:00.000Z";
 

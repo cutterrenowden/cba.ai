@@ -7,7 +7,7 @@
  */
 import type { ResourceProfile, SensitivityLevel } from "@cba/contracts";
 
-import type { ExecutionPlanInput, WorkPacket } from "./types.js";
+import type { ExecutionPlanInput, WorkPacket } from "./types";
 
 export interface CapacityConfig {
   baseWeekHours: number;

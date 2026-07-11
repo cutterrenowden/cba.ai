@@ -6,8 +6,8 @@
  */
 import type { Triplet } from "@cba/contracts";
 
-import { T } from "./triplet.js";
-import type { ExecutionPlanInput } from "./types.js";
+import { T } from "./triplet";
+import type { ExecutionPlanInput } from "./types";
 
 /** Minimal pricing view; the API layer maps @cba/pricing into this. */
 export interface AiModelPricing {

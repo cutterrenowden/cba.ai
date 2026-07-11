@@ -2,11 +2,11 @@ import { WorkItemInputSchema, type WorkItemInput } from "@cba/contracts";
 import { detectProhibitedData } from "@cba/core";
 import { z } from "zod";
 
-import type { LlmClient } from "../llm/client.js";
-import { ExtractedFactSchema, InferenceSchema } from "../llm/structured.js";
-import { AgentOutputMetaSchema } from "../schemas.js";
-import { buildBacklogPrompt, PLANNING_SYSTEM_PROMPT, PROMPT_VERSION } from "../prompts/planning.js";
-import { inputHash } from "./shared.js";
+import type { LlmClient } from "../llm/client";
+import { ExtractedFactSchema, InferenceSchema } from "../llm/structured";
+import { AgentOutputMetaSchema } from "../schemas";
+import { buildBacklogPrompt, PLANNING_SYSTEM_PROMPT, PROMPT_VERSION } from "../prompts/planning";
+import { inputHash } from "./shared";
 
 /** What the LLM itself returns (no meta: the agent code fills that in). */
 const BacklogLlmResponseSchema = z.object({

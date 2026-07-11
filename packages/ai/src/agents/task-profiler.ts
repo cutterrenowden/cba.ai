@@ -1,10 +1,10 @@
 import { SensitivityLevelSchema, type WorkItemInput } from "@cba/contracts";
 import { z } from "zod";
 
-import type { LlmClient } from "../llm/client.js";
-import { AgentOutputMetaSchema } from "../schemas.js";
-import { buildTaskProfilePrompt, PLANNING_SYSTEM_PROMPT, PROMPT_VERSION } from "../prompts/planning.js";
-import { inputHash } from "./shared.js";
+import type { LlmClient } from "../llm/client";
+import { AgentOutputMetaSchema } from "../schemas";
+import { buildTaskProfilePrompt, PLANNING_SYSTEM_PROMPT, PROMPT_VERSION } from "../prompts/planning";
+import { inputHash } from "./shared";
 
 const TaskProfileLlmResponseSchema = z.object({
   category: z.string(),

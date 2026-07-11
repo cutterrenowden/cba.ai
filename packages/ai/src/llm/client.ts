@@ -1,9 +1,9 @@
 import type { ZodTypeAny, infer as ZodInfer } from "zod";
 
-import { assertImplemented, type LlmDeploymentConfig } from "./deployment.js";
-import { LlmValidationError } from "./errors.js";
-import { createAnthropicProvider } from "./providers/anthropic.js";
-import { createMockProvider, type MockResponder } from "./providers/mock.js";
+import { assertImplemented, type LlmDeploymentConfig } from "./deployment";
+import { LlmValidationError } from "./errors";
+import { createAnthropicProvider } from "./providers/anthropic";
+import { createMockProvider, type MockResponder } from "./providers/mock";
 
 export interface LlmUsage {
   inputTokens: number;

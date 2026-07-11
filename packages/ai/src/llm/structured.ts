@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { AgentOutputMetaSchema } from "../schemas.js";
+import { AgentOutputMetaSchema } from "../schemas";
 
 /**
  * Facts-vs-inference envelope for LLM agent outputs.

@@ -1,9 +1,9 @@
 import type { ResourceProfile } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
-import { computePlanCost, DEFAULT_PLAN_COST_CONFIG } from "./cost.js";
-import { T } from "./triplet.js";
-import type { ExecutionPlanInput } from "./types.js";
+import { computePlanCost, DEFAULT_PLAN_COST_CONFIG } from "./cost";
+import { T } from "./triplet";
+import type { ExecutionPlanInput } from "./types";
 
 const engineer: ResourceProfile = {
   label: "Mid engineers",

@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { createLlmClient } from "../llm/client.js";
-import type { LlmDeploymentConfig } from "../llm/deployment.js";
-import { LlmValidationError } from "../llm/errors.js";
-import { findDependencyCycles, runBacklogNormalizer } from "./backlog-normalizer.js";
-import { runContextNormalizer } from "./context-normalizer.js";
-import { runTaskProfiler } from "./task-profiler.js";
+import { createLlmClient } from "../llm/client";
+import type { LlmDeploymentConfig } from "../llm/deployment";
+import { LlmValidationError } from "../llm/errors";
+import { findDependencyCycles, runBacklogNormalizer } from "./backlog-normalizer";
+import { runContextNormalizer } from "./context-normalizer";
+import { runTaskProfiler } from "./task-profiler";
 
 const mockConfig: LlmDeploymentConfig = {
   mode: "managed",

@@ -1,6 +1,6 @@
-import type { LlmProvider, LlmUsage } from "../client.js";
-import type { LlmDeploymentConfig } from "../deployment.js";
-import { LlmTimeoutError, LlmUnavailableError } from "../errors.js";
+import type { LlmProvider, LlmUsage } from "../client";
+import type { LlmDeploymentConfig } from "../deployment";
+import { LlmTimeoutError, LlmUnavailableError } from "../errors";
 
 /**
  * Anthropic Messages API provider (managed mode: platform credentials from

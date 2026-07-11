@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
-import { findModel, loadPricingTable } from "./adapter.js";
+import { findModel, loadPricingTable } from "./adapter";
 
 function writeSnapshot(contents: string): string {
   const dir = mkdtempSync(join(tmpdir(), "pricing-"));

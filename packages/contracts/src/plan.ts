@@ -1,7 +1,7 @@
 import { z } from "zod";
 
-import { SensitivityLevelSchema, TripletSchema } from "./common.js";
-import { ResourceTypeSchema, RoleLevelSchema } from "./resources.js";
+import { SensitivityLevelSchema, TripletSchema } from "./common";
+import { ResourceTypeSchema, RoleLevelSchema } from "./resources";
 
 /** Public mirror of the engine's work packet. */
 export const WorkPacketSchema = z.object({

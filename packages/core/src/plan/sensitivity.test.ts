@@ -1,14 +1,14 @@
 import type { ResourceProfile } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
-import type { PolicyContext } from "./policy.js";
-import type { ScenarioInputs } from "./scenario.js";
+import type { PolicyContext } from "./policy";
+import type { ScenarioInputs } from "./scenario";
 import {
   applyMultiplier,
   DEFAULT_PLAN_SENSITIVITY_VARIABLES,
   runPlanSensitivity,
-} from "./sensitivity.js";
-import type { WorkPacket } from "./types.js";
+} from "./sensitivity";
+import type { WorkPacket } from "./types";
 
 const seniors: ResourceProfile = {
   label: "Senior engineers", type: "engineer", level: "senior", headcount: 2,

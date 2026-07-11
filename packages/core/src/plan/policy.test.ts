@@ -1,8 +1,8 @@
 import type { ResourceProfile } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
-import { evaluatePlanPolicy, type PlanFacts, type PolicyContext } from "./policy.js";
-import type { ExecutionPlanInput, WorkPacket } from "./types.js";
+import { evaluatePlanPolicy, type PlanFacts, type PolicyContext } from "./policy";
+import type { ExecutionPlanInput, WorkPacket } from "./types";
 
 const engineer: ResourceProfile = {
   label: "Engineers", type: "engineer", level: "mid", headcount: 3,

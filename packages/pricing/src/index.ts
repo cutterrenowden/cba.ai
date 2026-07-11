@@ -1,2 +1,2 @@
-export * from "./types.js";
-export * from "./adapter.js";
+export * from "./types";
+export * from "./adapter";

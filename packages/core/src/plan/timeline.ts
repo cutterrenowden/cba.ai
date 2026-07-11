@@ -13,9 +13,9 @@
  */
 import type { Triplet } from "@cba/contracts";
 
-import { ValidationError } from "../validation.js";
-import type { ExecutionPlanInput } from "./types.js";
-import { findPacketCycles } from "./types.js";
+import { ValidationError } from "../validation";
+import type { ExecutionPlanInput } from "./types";
+import { findPacketCycles } from "./types";
 
 export interface TimelineConfig {
   baseWeekHours: number;

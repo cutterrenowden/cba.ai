@@ -10,7 +10,7 @@
  */
 import type { SensitivityLevel, Triplet } from "@cba/contracts";
 
-import type { ExecutionPlanInput } from "./types.js";
+import type { ExecutionPlanInput } from "./types";
 
 export interface PolicyContext {
   /** Org risk tolerance drives how strict the AI-security gate is. */

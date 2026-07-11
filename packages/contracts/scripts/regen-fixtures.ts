@@ -15,8 +15,8 @@ import {
   buildCompanyContext,
   ContextImportSchema,
   type CompanyContext,
-} from "../src/context.js";
-import { SCHEMA_VERSION } from "../src/version.js";
+} from "../src/context";
+import { SCHEMA_VERSION } from "../src/version";
 
 const fixturesDir = join(dirname(fileURLToPath(import.meta.url)), "..", "fixtures");
 

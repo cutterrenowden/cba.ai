@@ -5,8 +5,8 @@ import {
   RiskToleranceSchema,
   SensitivityLevelSchema,
   TripletSchema,
-} from "./common.js";
-import { ResourceProfileSchema } from "./resources.js";
+} from "./common";
+import { ResourceProfileSchema } from "./resources";
 
 /**
  * Company context comes in two representations:

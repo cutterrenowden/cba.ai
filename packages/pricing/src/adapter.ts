@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PricingSnapshotFileSchema, type PricingModel, type PricingResult } from "./types.js";
+import { PricingSnapshotFileSchema, type PricingModel, type PricingResult } from "./types";
 
 const DEFAULT_STALE_AFTER_DAYS = 14;
 

@@ -1,4 +1,4 @@
-import type { LlmProvider, LlmUsage } from "../client.js";
+import type { LlmProvider, LlmUsage } from "../client";
 
 /**
  * Scripted responder for tests and keyless local dev. Given the prompt,

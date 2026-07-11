@@ -1,9 +1,9 @@
 import type { ResourceProfile } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
-import type { PolicyContext } from "./policy.js";
-import { confidenceScore, generateScenarios, riskScore, type ScenarioInputs } from "./scenario.js";
-import type { WorkPacket } from "./types.js";
+import type { PolicyContext } from "./policy";
+import { confidenceScore, generateScenarios, riskScore, type ScenarioInputs } from "./scenario";
+import type { WorkPacket } from "./types";
 
 const seniors: ResourceProfile = {
   label: "Senior engineers", type: "engineer", level: "senior", headcount: 2,

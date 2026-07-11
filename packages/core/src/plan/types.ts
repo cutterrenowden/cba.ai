@@ -10,8 +10,8 @@ import type {
   Triplet,
 } from "@cba/contracts";
 
-import { ValidationError } from "../validation.js";
-import { T } from "./triplet.js";
+import { ValidationError } from "../validation";
+import { T } from "./triplet";
 
 export interface PlanResource {
   /** Unique reference within the plan, e.g. "senior-eng". */

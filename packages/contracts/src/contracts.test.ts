@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiErrorResponseSchema } from "./errors.js";
-import { listFixtures, loadFixture } from "./fixtures.js";
-import { SCHEMA_VERSION } from "./version.js";
+import { ApiErrorResponseSchema } from "./errors";
+import { listFixtures, loadFixture } from "./fixtures";
+import { SCHEMA_VERSION } from "./version";
 
 describe("fixtures", () => {
   it("every fixture embeds the current schema version", () => {

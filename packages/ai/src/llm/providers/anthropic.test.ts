@@ -1,9 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 
-import { createLlmClient } from "../client.js";
-import type { LlmDeploymentConfig } from "../deployment.js";
-import { LlmUnavailableError } from "../errors.js";
+import { createLlmClient } from "../client";
+import type { LlmDeploymentConfig } from "../deployment";
+import { LlmUnavailableError } from "../errors";
 
 const config: LlmDeploymentConfig = {
   mode: "managed",

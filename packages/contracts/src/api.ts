@@ -1,14 +1,14 @@
 import { z } from "zod";
 
-import { RiskToleranceSchema } from "./common.js";
-import { ContextImportSchema, WorkItemInputSchema } from "./context.js";
+import { RiskToleranceSchema } from "./common";
+import { ContextImportSchema, WorkItemInputSchema } from "./context";
 import {
   AssumptionSchema,
   ClarificationQuestionSchema,
   ScenarioSetSchema,
   SensitivityResultSchema,
-} from "./plan.js";
-import { ResourceTypeSchema, RoleLevelSchema } from "./resources.js";
+} from "./plan";
+import { ResourceTypeSchema, RoleLevelSchema } from "./resources";
 
 // ---------------------------------------------------------------------------
 // POST /api/v1/analyses

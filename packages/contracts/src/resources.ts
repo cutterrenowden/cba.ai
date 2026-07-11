@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { TripletSchema } from "./common.js";
+import { TripletSchema } from "./common";
 
 export const ResourceTypeSchema = z.enum([
   "engineer",

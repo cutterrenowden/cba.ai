@@ -15,12 +15,12 @@ import {
   type AiModelPricing,
   type PlanCostBreakdown,
   type PlanCostConfig,
-} from "./cost.js";
-import { computeTimeline, DEFAULT_TIMELINE_CONFIG, type TimelineResult } from "./timeline.js";
-import { evaluatePlanPolicy, type PolicyContext, type PolicyEvaluation } from "./policy.js";
-import { isInternSuitable } from "./capacity.js";
-import { T } from "./triplet.js";
-import { validateExecutionPlan, type Assignment, type ExecutionPlanInput, type MentorshipAllocation, type ReviewStep, type WorkPacket } from "./types.js";
+} from "./cost";
+import { computeTimeline, DEFAULT_TIMELINE_CONFIG, type TimelineResult } from "./timeline";
+import { evaluatePlanPolicy, type PolicyContext, type PolicyEvaluation } from "./policy";
+import { isInternSuitable } from "./capacity";
+import { T } from "./triplet";
+import { validateExecutionPlan, type Assignment, type ExecutionPlanInput, type MentorshipAllocation, type ReviewStep, type WorkPacket } from "./types";
 
 export interface ScenarioInputs {
   packets: WorkPacket[];

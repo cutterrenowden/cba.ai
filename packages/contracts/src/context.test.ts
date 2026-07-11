@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { TripletSchema } from "./common.js";
+import { TripletSchema } from "./common";
 import {
   buildCompanyContext,
   COMPLETENESS_WEIGHTS,
   CompanyContextSchema,
   ContextImportSchema,
-} from "./context.js";
-import { loadFixture } from "./fixtures.js";
-import { ResourceProfileSchema } from "./resources.js";
-import { SCHEMA_VERSION } from "./version.js";
+} from "./context";
+import { loadFixture } from "./fixtures";
+import { ResourceProfileSchema } from "./resources";
+import { SCHEMA_VERSION } from "./version";
 
 const NOW = "2026-07-10T00:00:00.000Z";
 

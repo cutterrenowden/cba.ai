@@ -6,8 +6,8 @@ import {
   computeCapacityReport,
   DEFAULT_CAPACITY_CONFIG,
   isInternSuitable,
-} from "./capacity.js";
-import type { ExecutionPlanInput, WorkPacket } from "./types.js";
+} from "./capacity";
+import type { ExecutionPlanInput, WorkPacket } from "./types";
 
 const seniors: ResourceProfile = {
   label: "Senior engineers",

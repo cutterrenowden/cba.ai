@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
-import { createLlmClient } from "./client.js";
-import { assertImplemented, deploymentConfigFromEnv, LlmConfigError, type LlmDeploymentConfig } from "./deployment.js";
-import { LlmValidationError } from "./errors.js";
+import { createLlmClient } from "./client";
+import { assertImplemented, deploymentConfigFromEnv, LlmConfigError, type LlmDeploymentConfig } from "./deployment";
+import { LlmValidationError } from "./errors";
 
 const mockConfig: LlmDeploymentConfig = {
   mode: "managed",

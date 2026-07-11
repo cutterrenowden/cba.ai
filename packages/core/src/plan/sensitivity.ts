@@ -6,7 +6,7 @@
  * Same flip-threshold approach as the original option-level sensitivity
  * module, generalized to execution plans.
  */
-import { generateScenarios, type ScenarioInputs } from "./scenario.js";
+import { generateScenarios, type ScenarioInputs } from "./scenario";
 
 export type PlanSensitivityVariable =
   | "labor_rates"

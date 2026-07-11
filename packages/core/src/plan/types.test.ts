@@ -1,14 +1,14 @@
 import type { ResourceProfile } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
-import { ValidationError } from "../validation.js";
-import { T } from "./triplet.js";
+import { ValidationError } from "../validation";
+import { T } from "./triplet";
 import {
   findPacketCycles,
   validateExecutionPlan,
   type ExecutionPlanInput,
   type WorkPacket,
-} from "./types.js";
+} from "./types";
 
 const engineerProfile: ResourceProfile = {
   label: "Mid engineers",

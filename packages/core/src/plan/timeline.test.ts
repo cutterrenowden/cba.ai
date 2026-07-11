@@ -1,8 +1,8 @@
 import type { ResourceProfile } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
-import { computeTimeline } from "./timeline.js";
-import type { ExecutionPlanInput, WorkPacket } from "./types.js";
+import { computeTimeline } from "./timeline";
+import type { ExecutionPlanInput, WorkPacket } from "./types";
 
 /** Full-time, unallocated engineer: exactly 40 h/wk of capacity. */
 const engineer: ResourceProfile = {
