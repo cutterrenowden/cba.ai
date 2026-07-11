@@ -1,32 +1,29 @@
 import Link from "next/link";
 import { HeroGrid } from "@/components/hero-grid";
 import { AnimatedGradientText } from "@/components/ui/animated-gradient-text";
-import {
-  ButtonLink,
-  CtaSection,
-  DataTable,
-  DataTableRow,
-  Section,
-} from "@/components/marketing";
+import { ButtonLink, CtaSection, Section } from "@/components/marketing";
 
-const alternativeRows = [
+const routeOptions = [
   {
     route: "AI-only",
     cost: "$210",
-    turnaround: "2 hours",
-    tradeoff: "Fastest; needs more review",
+    turnaround: "2h",
+    note: "Fastest",
+    recommended: false,
   },
   {
     route: "Hybrid",
     cost: "$640",
-    turnaround: "6 hours",
-    tradeoff: "Balances speed and judgment",
+    turnaround: "6h",
+    note: "Recommended",
+    recommended: true,
   },
   {
     route: "Engineer-only",
     cost: "$1,120",
-    turnaround: "12 hours",
-    tradeoff: "Most domain context",
+    turnaround: "12h",
+    note: "Most context",
+    recommended: false,
   },
 ];
 
@@ -75,112 +72,79 @@ export default function LandingPage() {
       </section>
 
       <Section borderTop>
-        <div className="mb-stack-lg">
-          <div>
-            <span className="eyebrow mb-2 block">HOW IT WORKS</span>
-            <h2 className="font-display text-headline-lg text-white">
-              One task. Every viable route.
-            </h2>
-            <p className="mt-2 font-sans text-body-sm italic text-on-surface-variant">
-              ARCHITECT turns work already visible in Jira and Slack into a
-              cost-benefit comparison your team can review.
-            </p>
-          </div>
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="eyebrow mb-2 block">HOW IT WORKS</span>
+          <h2 className="font-display text-headline-lg text-white">
+            One task. Every viable route.
+          </h2>
+          <p className="mt-2 font-sans text-body-md text-on-surface-variant">
+            See the kind of recommendation ARCHITECT returns.
+          </p>
         </div>
-        <div className="border border-outline-variant bg-black p-stack-md">
-          <div className="flex flex-col justify-between gap-stack-md border-b border-outline-variant pb-stack-md md:flex-row md:items-start">
+
+        <div className="mx-auto mt-stack-lg max-w-3xl border border-outline-variant bg-black p-stack-md">
+          <div className="mb-stack-md flex items-start justify-between gap-stack-md">
             <div>
-              <span className="eyebrow mb-3 block">ILLUSTRATIVE TASK</span>
-              <h3 className="font-display text-headline-md text-white">
+              <p className="font-sans text-mono-data text-white">
                 Resolve recurring webhook failures
-              </h3>
-              <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-                Jira: payment-service reliability · Slack: #platform-incidents
+              </p>
+              <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
+                Jira · payment-service · Slack #platform-incidents
               </p>
             </div>
-            <p className="font-sans text-body-sm italic text-on-surface-variant">
-              Sample only — not a live recommendation.
-            </p>
+            <span className="shrink-0 font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+              Sample only
+            </span>
           </div>
 
-          <div className="grid gap-stack-md py-stack-md md:grid-cols-[minmax(0,1fr)_auto] md:items-end">
-            <div>
-              <span className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                Recommended route
-              </span>
-              <p className="mt-2 font-display text-headline-md text-gold">
-                Hybrid: AI analysis + engineer review
-              </p>
-              <p className="mt-2 max-w-2xl font-sans text-body-sm text-on-surface-variant">
-                Fast enough for the deadline, with domain review on the risky
-                parts.
-              </p>
-            </div>
-          </div>
+          <p className="mb-stack-md font-display text-headline-md text-gold">
+            Hybrid: AI analysis + engineer review
+          </p>
 
-          <div className="grid border-y border-outline-variant md:grid-cols-3">
+          <div className="mb-stack-md grid grid-cols-1 gap-stack-sm border-y border-outline-variant py-stack-md sm:grid-cols-3">
             {[
-              ["Expected total cost", "$640"],
-              ["Expected turnaround", "6 hours"],
-              ["Human review", "Required"],
+              ["Cost", "$640"],
+              ["Turnaround", "6 hours"],
+              ["Review", "Required"],
             ].map(([label, value]) => (
-              <div
-                key={label}
-                className="border-b border-outline-variant p-stack-md last:border-b-0 md:border-b-0 md:border-r md:last:border-r-0"
-              >
+              <div key={label} className="text-center sm:text-left">
+                <p className="font-display text-headline-md text-white">
+                  {value}
+                </p>
                 <span className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                   {label}
                 </span>
-                <p className="mt-2 font-display text-headline-md text-gold">
-                  {value}
-                </p>
               </div>
             ))}
           </div>
 
-          <div className="pt-stack-md">
-            <h3 className="mb-3 font-sans text-label-caps uppercase tracking-widest text-white">
-              Options considered
-            </h3>
-            <DataTable
-              columns={[
-                "ROUTE",
-                "TOTAL COST",
-                "TURNAROUND",
-                "PRIMARY TRADEOFF",
-              ]}
-            >
-              {alternativeRows.map((row) => (
-                <DataTableRow
-                  key={row.route}
-                  cells={[
-                    row.route === "Hybrid" ? (
-                      <span key="route" className="text-gold">
-                        {row.route}
-                      </span>
-                    ) : (
-                      row.route
-                    ),
-                    row.cost,
-                    row.turnaround,
-                    row.tradeoff,
-                  ]}
-                />
-              ))}
-            </DataTable>
-            <p className="mt-4 font-sans text-body-sm text-on-surface-variant">
-              Sample inputs and placeholder assumptions. The product makes
-              assumptions, costs, risks, and review requirements visible before
-              a decision is made.
-            </p>
-            <ButtonLink
-              href="/sample-analysis"
-              variant="secondary"
-              className="mt-stack-md"
-            >
-              Try a sample comparison
-            </ButtonLink>
-          </div>
+          <ul className="divide-y divide-outline-variant border border-outline-variant">
+            {routeOptions.map((row) => (
+              <li
+                key={row.route}
+                className={`flex items-center justify-between gap-stack-md px-4 py-3 ${
+                  row.recommended ? "bg-surface-container-low" : ""
+                }`}
+              >
+                <span
+                  className={`font-sans text-body-sm font-medium ${
+                    row.recommended ? "text-gold" : "text-white"
+                  }`}
+                >
+                  {row.route}
+                </span>
+                <span className="font-sans text-body-sm text-on-surface-variant">
+                  {row.cost} · {row.turnaround} · {row.note}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mt-stack-md flex justify-center">
+          <ButtonLink href="/sample-analysis" variant="secondary">
+            Try a sample comparison
+          </ButtonLink>
         </div>
       </Section>
 
