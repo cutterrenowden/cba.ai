@@ -451,7 +451,7 @@ function buildScenarioInputs(args: {
 }): ScenarioInputs {
   const { packets, profiles, context, pricing, constraints } = args;
 
-  const capacity = computeCapacityReport({ profiles, plans: [], horizonWeeks: 12 });
+  const capacity = computeCapacityReport({ profiles, plans: [], packets, horizonWeeks: 12 });
 
   const policy: PolicyContext = {
     riskTolerance: constraints.riskTolerance ?? context.org.riskTolerance ?? "medium",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ApiErrorResponseSchema } from "./errors";
+import { FIXTURE_SCHEMAS } from "./fixture-schemas";
 import { listFixtures, loadFixture } from "./fixtures";
 import { SCHEMA_VERSION } from "./version";
 
@@ -12,12 +12,22 @@ describe("fixtures", () => {
     }
   });
 
-  it("error fixtures parse against the error envelope", () => {
-    const errorFixtures = listFixtures().filter((name) => name.startsWith("error-"));
-    expect(errorFixtures.length).toBeGreaterThan(0);
-    for (const name of errorFixtures) {
-      const parsed = ApiErrorResponseSchema.safeParse(loadFixture(name));
-      expect(parsed.success, `${name}: ${JSON.stringify(parsed.success ? "" : parsed.error.issues)}`).toBe(true);
+  it("every fixture is registered and parses against its schema", () => {
+    for (const name of listFixtures()) {
+      const schema = FIXTURE_SCHEMAS[name];
+      expect(schema, `${name} is not registered in FIXTURE_SCHEMAS`).toBeDefined();
+      const parsed = schema.safeParse(loadFixture(name));
+      expect(
+        parsed.success,
+        `${name}: ${JSON.stringify(parsed.success ? "" : parsed.error.issues.slice(0, 3))}`,
+      ).toBe(true);
+    }
+  });
+
+  it("every registered fixture exists on disk", () => {
+    const onDisk = new Set(listFixtures());
+    for (const name of Object.keys(FIXTURE_SCHEMAS)) {
+      expect(onDisk.has(name), `${name} registered but missing from fixtures/`).toBe(true);
     }
   });
 

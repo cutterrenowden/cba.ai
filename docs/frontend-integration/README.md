@@ -106,6 +106,10 @@ Location: `packages/contracts/fixtures/*.json`. Every fixture embeds
 `schemaVersion`, passes Zod validation in `contracts.test.ts`, and contains
 no secrets (CI-scanned).
 
+Every fixture is registered in `packages/contracts/src/fixture-schemas.ts`
+(fixture name → schema); the contract test fails if a fixture is missing,
+unregistered, or schema-invalid.
+
 Current catalog:
 
 | Fixture | Schema | Description |
@@ -114,15 +118,43 @@ Current catalog:
 | `error-authentication` | `ApiErrorResponseSchema` | 401 body when no valid session |
 | `error-rate-limit` | `ApiErrorResponseSchema` | 429 body with retry-after detail |
 | `error-timeout` | `ApiErrorResponseSchema` | 504 body for analysis timeout |
+| `error-usage-limit-exceeded` | `ApiErrorResponseSchema` | 429 body when the monthly included AI usage is exhausted |
+| `llm-unavailable` | `ApiErrorResponseSchema` | 503 body when the AI provider is down (retryable) |
 | `context-import-template` | `ContextImportSchema` | Pilot-facing JSON import template (hand-authored reference) |
 | `context-complete` | `CompanyContextSchema` | Stored context from the full template; completeness 1.0 |
 | `context-missing-fields` | `CompanyContextSchema` | Sparse import; lowered completeness + `missingFacts` |
 | `context-contradictory` | `CompanyContextSchema` | Mentor capacity conflict; both values kept in `factMeta` |
+| `analysis-success` | envelope(`AnalysisResponseSchema`) | Full successful analysis with candidates, sensitivity, assumptions |
+| `scenarios-multiple-staffing` | envelope(`ScenarioSetSchema`) | The scenario set alone (multiple staffing compositions) |
+| `scenario-cheapest` | `{ schemaVersion, plan }` | Named card: lowest expected cost |
+| `scenario-fastest` | `{ schemaVersion, plan }` | Named card: shortest expected duration |
+| `scenario-lowest-risk` | `{ schemaVersion, plan }` | Named card: lowest composite risk |
+| `scenario-balanced-recommendation` | `{ schemaVersion, plan }` | Named card: balanced pick (the recommendation) |
+| `scenario-ai-heavy` | `{ schemaVersion, plan }` | AI implementation with human review |
+| `scenario-engineer-heavy` | `{ schemaVersion, plan }` | Engineer-led delivery |
+| `scenario-intern-friendly` | `{ schemaVersion, plan }` | Intern pod with mentor + structured review |
+| `scenario-insufficient-mentor-capacity` | `{ schemaVersion, plan }` | Rejected plan: mentor capacity binding constraint |
+| `scenario-insufficient-reviewer-capacity` | `{ schemaVersion, plan }` | Rejected plan: reviewer capacity binding constraint |
+| `scenario-too-many-interns` | `{ schemaVersion, plan }` | Rejected plan: intern count exceeds supported range |
+| `analysis-no-viable-plan` | envelope(`AnalysisResponseSchema`) | Every candidate rejected; structured reasons kept |
+| `analysis-missing-information` | envelope(`AnalysisResponseSchema`) | Sparse context: clarification questions + lowered confidence |
+| `analysis-low-confidence` | envelope(`AnalysisResponseSchema`) | Low-confidence variant of the sparse-context run |
+| `analysis-conflicting-information` | envelope(`AnalysisResponseSchema`) | Contradictory context surfaced as warnings |
+| `pricing-unavailable` | envelope(`AnalysisResponseSchema`) | Pricing snapshot down: fallback rates + warning, `pricingFetchedAt: null` |
+| `analysis-high-risk-approval-required` | envelope(`AnalysisResponseSchema`) | AI on security-sensitive work: explicit approval required |
+| `analysis-approved` | envelope(`AnalysisResponseSchema`) | Post-review state: `reviewStatus: approved` |
+| `analysis-rejected` | envelope(`AnalysisResponseSchema`) | Post-review state: `reviewStatus: rejected` |
+| `usage-summary` | envelope(`UsageSummaryResponseSchema`) | Month-to-date usage vs policy |
+| `pricing-models` | envelope(`PricingModelsResponseSchema`) | Model pricing with freshness metadata |
 
-Derived fixtures are regenerated with
-`npx pnpm --filter @cba/contracts fixtures:regen` (deterministic; review the
-git diff). Hand-authored seeds (`context-import-template`, `error-*`) are
-never overwritten.
+Regeneration (deterministic; review the git diff):
+
+- Context fixtures: `npx pnpm --filter @cba/contracts fixtures:regen`
+- Planning fixtures (run the real engines, no DB/LLM):
+  `npx pnpm --filter @cba/api fixtures:planning`
+
+Hand-authored seeds (`context-import-template`, `error-*`, `llm-unavailable`,
+`usage-summary`, `pricing-models`) are never overwritten by generators.
 
 Contract-test command: `npx pnpm --filter @cba/contracts test`
 

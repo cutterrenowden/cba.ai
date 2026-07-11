@@ -127,6 +127,26 @@
         ]
       },
       {
+        "label": "Interns (planned)",
+        "type": "intern",
+        "level": "junior",
+        "headcount": 2,
+        "availabilityPct": 1,
+        "allocationPct": 0,
+        "maxConcurrency": 1,
+        "hourlyCostUsd": {
+          "optimistic": 20,
+          "expected": 25,
+          "pessimistic": 35
+        },
+        "skills": [
+          "typescript",
+          "frontend",
+          "backend",
+          "reports"
+        ]
+      },
+      {
         "label": "Coding agents",
         "type": "ai_agent",
         "level": "na",

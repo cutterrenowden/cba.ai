@@ -110,6 +110,8 @@ export interface CapacityInput {
   profiles: ResourceProfile[];
   /** Proposed load (may be empty for a standalone capacity report). */
   plans: ExecutionPlanInput[];
+  /** Work to be planned (not yet assigned); counts toward intern-suitable volume. */
+  packets?: WorkPacket[];
   /** Planning horizon used to convert plan effort into weekly load. */
   horizonWeeks: number;
 }
@@ -180,7 +182,7 @@ export function computeCapacityReport(
 
   const internProfiles = profiles.filter((p) => p.type === "intern");
   const internSkills = internProfiles.flatMap((p) => p.skills);
-  const allPackets = plans.flatMap((p) => p.packets);
+  const allPackets = [...(input.packets ?? []), ...plans.flatMap((p) => p.packets)];
   const internSuitableHours = allPackets
     .filter((packet) => isInternSuitable(packet, internSkills))
     .reduce((sum, packet) => sum + packet.effortHours.expected, 0);
