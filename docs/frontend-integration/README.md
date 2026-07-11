@@ -98,9 +98,10 @@ existing review machinery): staffing-affecting plans get
   and `npx pnpm --filter @cba/api fixtures:planning`
 - Health check: `GET /api/v1/pricing/models` (authenticated) returns 200
   with pricing freshness when the backend is healthy.
-- CI: `.github/workflows/ci.yml` — typecheck, SQLite `db push`, package
-  tests, fixture secret scan on every push/PR. **CI uses the mock LLM
-  provider only and never requires a real Anthropic key.**
+- CI: `.github/workflows/ci.yml` — typecheck, Postgres service container,
+  `prisma migrate deploy`, schema-drift check, package tests, fixture secret
+  scan on every push/PR. **CI uses the mock LLM provider only and never
+  requires a real Anthropic key.**
 
 Environment variable names (values are never committed):
 

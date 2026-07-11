@@ -22,6 +22,22 @@ jobs:
   packages:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cba
+          POSTGRES_PASSWORD: cba
+          POSTGRES_DB: cba
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cba"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://cba:cba@localhost:5432/cba?schema=public
     steps:
       - uses: actions/checkout@v4
 
@@ -41,15 +57,24 @@ jobs:
       - name: Typecheck packages
         run: pnpm --filter "./packages/**" build
 
-      - name: Prepare SQLite test database
-        run: pnpm --filter @cba/db exec prisma db push
-        env:
-          DATABASE_URL: file:./dev.db
+      - name: Apply Prisma migrations
+        run: pnpm --filter @cba/db exec prisma migrate deploy
+
+      - name: Create shadow database for drift check
+        run: PGPASSWORD=cba psql -h localhost -U cba -d cba -c "CREATE DATABASE cba_shadow;"
+
+      # Fails when schema.prisma drifted from the committed migration history,
+      # i.e. someone changed the schema without shipping a migration.
+      - name: Check for schema drift
+        run: >-
+          pnpm --filter @cba/db exec prisma migrate diff
+          --from-migrations prisma/migrations
+          --to-schema-datamodel prisma/schema.prisma
+          --shadow-database-url "postgresql://cba:cba@localhost:5432/cba_shadow?schema=public"
+          --exit-code
 
       - name: Test packages
         run: pnpm --filter "./packages/**" test
-        env:
-          DATABASE_URL: file:./dev.db
 
       - name: Scan fixtures for secrets
         run: |
