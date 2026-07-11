@@ -10,6 +10,10 @@ import {
 } from "@cba/ai";
 import {
   HTTP_STATUS_BY_ERROR_CODE,
+  IntegrationNotConnectedError,
+  JiraAuthError,
+  JiraRequestError,
+  JiraUnavailableError,
   RETRYABLE_ERROR_CODES,
   SCHEMA_VERSION,
   UsageLimitExceededError,
@@ -63,6 +67,23 @@ export function toErrorResponse(err: unknown): NextResponse {
       kind: err.kind,
       overagesEnabled: err.overagesEnabled,
     });
+  }
+  if (err instanceof IntegrationNotConnectedError) {
+    return apiError("INTEGRATION_NOT_CONNECTED", err.message, { provider: err.provider });
+  }
+  if (err instanceof JiraAuthError) {
+    return apiError("INTEGRATION_AUTH_FAILED", "Jira rejected the stored credentials. Reconnect with a valid API token.", {
+      provider: "github_jira",
+      remoteStatus: err.remoteStatus,
+    });
+  }
+  if (err instanceof JiraUnavailableError) {
+    return apiError("INTEGRATION_UNAVAILABLE", "Jira is unavailable. Retry later.", {
+      provider: "github_jira",
+    });
+  }
+  if (err instanceof JiraRequestError) {
+    return apiError("VALIDATION_ERROR", err.message, { provider: "github_jira" });
   }
   if (err instanceof LlmValidationError) {
     return apiError("LLM_INVALID_OUTPUT", "The AI model returned output that failed validation.");
