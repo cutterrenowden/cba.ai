@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.1.0",
+  "schemaVersion": "1.2.0",
   "error": {
     "code": "INTEGRATION_AUTH_FAILED",
     "message": "Jira rejected the stored credentials. Reconnect with a valid API token.",

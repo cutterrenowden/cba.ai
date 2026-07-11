@@ -1,0 +1,12 @@
+{
+  "schemaVersion": "1.2.0",
+  "data": {
+    "decisionId": "fx-review-decision-1",
+    "analysisId": "fx-analysis-success",
+    "recommendationId": "fx-recommendation-1",
+    "decision": "approve",
+    "reviewStatus": "approved",
+    "reasonCode": "capacity_confirmed",
+    "createdAt": "2026-07-10T00:05:00.000Z"
+  }
+}

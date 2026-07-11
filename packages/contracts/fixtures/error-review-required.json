@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.2.0",
+  "error": {
+    "code": "CONFLICT",
+    "message": "Human review is required and unresolved. Final report export is blocked.",
+    "details": {
+      "reason": "review_required"
+    },
+    "retryable": false
+  }
+}

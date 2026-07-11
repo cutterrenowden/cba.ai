@@ -158,6 +158,11 @@ section 9. Route files live in `apps/client/src/app/api/v1/**`.
 | `POST /api/v1/integrations/jira/disconnect` | Disconnect + clear credentials (synced items retained) | `manageIntegrations` | — | `IntegrationsResponseSchema` | No | audit `integration.disconnected` |
 | `POST /api/v1/integrations/jira/sync` | Manual backlog pull (paginated JQL, hash-based upsert) | `manageIntegrations` | `JiraSyncRequestSchema` | `SyncRunResponseSchema` | No | `ExternalWorkItem` rows + `IntegrationSyncRun`; audit `integration.sync_completed` / `integration.sync_failed` (counts only) |
 | `GET /api/v1/work-items` | Synced normalized tracker items for selection UIs | `viewRecommendations` | — | `WorkItemsResponseSchema` | No | — |
+| `GET /api/v1/reviews` | Pending review queue (recommendations awaiting human review) | `viewRecommendations` | — | `ReviewsResponseSchema` | No | — |
+| `POST /api/v1/analyses/:id/review` | Submit a review decision (approve/reject/override/request_info; reasonCode + reason mandatory, `selectedOption` required for override) | `reviewRecommendations` | `SubmitReviewRequestSchema` | `ReviewDecisionResponseSchema` | No | `ReviewDecision` + `Recommendation.reviewStatus`; audit `review.decision` / `review.override` |
+| `POST /api/v1/analyses/:id/export` | Export a decision-support report (blocked with `CONFLICT` + `details.reason: "review_required"` until required review is approved/overridden) | `exportReports` | `ExportReportRequestSchema` | `ReportExportResponseSchema` | No | `ReportExport`; audit `report.exported` |
+| `GET /api/v1/reports` | Previously exported reports, newest first | `exportReports` | — | `ReportsResponseSchema` | No | — |
+| `POST /api/v1/auth/password` | Change own password (current password re-verified; min 12 chars) | any session | `ChangePasswordRequestSchema` | `ChangePasswordResponseSchema` | No | audit `user.password_changed` (no password material) |
 
 Behavior notes:
 
@@ -174,6 +179,16 @@ Behavior notes:
   backoff; honor `details.retryAfterSeconds` when present.
 - **Usage limits:** limits are checked before any LLM call; failed provider
   calls never consume the included quota; cache hits are never billed.
+- **Request IDs:** every `/api/v1` response (and `POST /api/login`) carries an
+  `x-request-id` header matching one structured server log line — include it
+  in bug reports.
+- **Mutation guards (CSRF defense-in-depth):** mutating `/api/v1` requests
+  with a cross-origin `Origin` header return `FORBIDDEN`; non-JSON content
+  types return `VALIDATION_ERROR`. Send `content-type: application/json`
+  (body-less POSTs may omit it).
+- **Login rate limiting:** repeated failed `POST /api/login` attempts
+  (per IP + email) return the `RATE_LIMITED` envelope with
+  `details.retryAfterSeconds` and a `Retry-After` header.
 
 ### Jira integration flow (Phase 2)
 
@@ -394,6 +409,12 @@ Current catalog:
 | `work-items-imported` | envelope(`WorkItemsResponseSchema`) | Synced normalized Jira items |
 | `error-integration-not-connected` | `ApiErrorResponseSchema` | 409 body when Jira is not connected |
 | `error-integration-auth-failed` | `ApiErrorResponseSchema` | 502 body when Jira rejects stored credentials |
+| `reviews-pending` | envelope(`ReviewsResponseSchema`) | Review queue with a planning-analysis entry and a legacy entry |
+| `review-decision-approved` | envelope(`ReviewDecisionResponseSchema`) | Successful approve decision |
+| `report-export-markdown` | envelope(`ReportExportResponseSchema`) | Exported markdown report |
+| `reports-list` | envelope(`ReportsResponseSchema`) | Export history (markdown + json entries) |
+| `error-review-required` | `ApiErrorResponseSchema` | 409 body when export is blocked pending human review |
+| `password-changed` | envelope(`ChangePasswordResponseSchema`) | Successful password change |
 
 Regeneration (deterministic; review the git diff):
 
@@ -452,6 +473,12 @@ Stable shape: `{ schemaVersion, error: { code, message, details?, retryable } }`
   section 4.
 - Organization scoping: `companyId` always comes from the session, never from
   the request body.
+- Password change: `POST /api/v1/auth/password`
+  (`ChangePasswordRequestSchema`; re-verifies the current password, min 12
+  chars). Wrong current password returns `UNAUTHORIZED` without clearing the
+  session.
+- Login brute-force protection: failed attempts are rate-limited per
+  IP + email (`RATE_LIMITED` envelope + `Retry-After`).
 - Limitations: single company per user; no SSO/OIDC/MFA (Phase 4, not
   implemented).
 
@@ -591,6 +618,20 @@ records which data categories were included in its prompts.
 
 ## Changelog
 
+- `1.2.0` (Phase 3, additive) — review, report, and account endpoints join
+  the public contract: `GET /api/v1/reviews`,
+  `POST /api/v1/analyses/:id/review`, `POST /api/v1/analyses/:id/export`,
+  `GET /api/v1/reports`, `POST /api/v1/auth/password`. New schemas
+  (`SubmitReviewRequestSchema`, `ReviewDecisionResponseSchema`,
+  `ReviewsResponseSchema`, `ExportReportRequestSchema`,
+  `ReportExportResponseSchema`, `ReportsResponseSchema`,
+  `ChangePasswordRequestSchema`, `ChangePasswordResponseSchema`); six new
+  fixtures (`reviews-pending`, `review-decision-approved`,
+  `report-export-markdown`, `reports-list`, `error-review-required`,
+  `password-changed`). Infrastructure additions (no contract change):
+  unauthenticated `GET /api/health`, `x-request-id` response header,
+  structured request logging, login rate limiting, origin/content-type
+  mutation guards, production startup validation.
 - `1.1.0` (Phase 2, additive) — PostgreSQL + migrations replace SQLite +
   `db push`. New integration schemas (`JiraConnectRequestSchema`,
   `IntegrationsResponseSchema`, `JiraSyncRequestSchema`,
