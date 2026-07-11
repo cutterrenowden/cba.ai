@@ -22,6 +22,8 @@ import {
   type RecomputeOverrides,
   type ResourceProfile,
   type WorkItemInput,
+  type WorkItemSource,
+  WorkItemInputSchema,
 } from "@cba/contracts";
 import {
   applyMultiplier,
@@ -45,6 +47,7 @@ import {
 import { loadPricingTable, type PricingResult } from "@cba/pricing";
 
 import { writeAuditLog } from "./audit";
+import { IntegrationNotConnectedError } from "./jira";
 import { assertCan, type SessionUser } from "./rbac";
 import { meteredComplete } from "./usage";
 import { toPublicScenarioSet } from "./planning-map";
@@ -84,6 +87,7 @@ export async function createPlanningAnalysis(
   // --- Safety on raw input text (deterministic, final say) ---
   const inputText = [request.goal, request.backlogText ?? ""].join("\n");
   const prohibited = detectProhibitedData(inputText);
+  let prohibitedDetected = prohibited.detected;
   const misuse = detectMisuse(inputText);
   if (misuse.automatedHiringAttempt) {
     await writeAuditLog({
@@ -113,7 +117,25 @@ export async function createPlanningAnalysis(
   let items: Array<WorkItemInput & { externalKey: string }>;
   const warnings: string[] = [];
 
-  if (request.workItems && request.workItems.length > 0) {
+  if (request.workItemSource) {
+    // Canonical tracker path: load stored normalized items server-side.
+    // Fully deterministic - never triggers LLM normalization.
+    items = await loadSourcedWorkItems(user.companyId, request.workItemSource);
+    const sourcedScan = detectProhibitedData(
+      items.map((item) => `${item.title}\n${item.description}`).join("\n"),
+    );
+    prohibitedDetected = prohibitedDetected || sourcedScan.detected;
+    if (sourcedScan.detected) {
+      warnings.push(
+        "Imported work items contain prohibited or protected-characteristic language; affected plans require review.",
+      );
+    }
+    llmMeta.workItemSource = {
+      provider: request.workItemSource.provider,
+      itemCount: items.length,
+      externalKeys: request.workItemSource.externalKeys ?? null,
+    };
+  } else if (request.workItems && request.workItems.length > 0) {
     items = request.workItems.map((item, index) => ({
       ...item,
       externalKey: item.externalKey ?? `ITEM-${index + 1}`,
@@ -170,7 +192,7 @@ export async function createPlanningAnalysis(
       deadlineWeeks: request.constraints.deadlineWeeks,
       riskTolerance: request.constraints.riskTolerance,
     },
-    prohibitedDataDetected: prohibited.detected,
+    prohibitedDataDetected: prohibitedDetected,
   });
   if (!pricing.available) {
     warnings.push(`Model pricing unavailable (${pricing.reason}); AI costs use fallback blended rates.`);
@@ -335,6 +357,48 @@ async function meteredLlm<Result>(
     },
   };
   return run(metered);
+}
+
+/**
+ * Resolves a workItemSource reference to stored normalized items. Throws
+ * IntegrationNotConnectedError when the provider is not connected and
+ * NotFound when no (or not all requested) synced items exist.
+ */
+async function loadSourcedWorkItems(
+  companyId: string,
+  source: WorkItemSource,
+): Promise<Array<WorkItemInput & { externalKey: string }>> {
+  const connection = await prisma.integrationConnection.findUnique({
+    where: { companyId_provider: { companyId, provider: source.provider } },
+  });
+  if (!connection || connection.status !== "connected") {
+    throw new IntegrationNotConnectedError();
+  }
+
+  const rows = await prisma.externalWorkItem.findMany({
+    where: {
+      companyId,
+      provider: source.provider,
+      ...(source.externalKeys ? { externalKey: { in: source.externalKeys } } : {}),
+    },
+    orderBy: { externalKey: "asc" },
+  });
+
+  if (source.externalKeys) {
+    const found = new Set(rows.map((row) => row.externalKey));
+    const missing = source.externalKeys.filter((key) => !found.has(key));
+    if (missing.length > 0) {
+      throw new Error(`NotFound: work items not synced: ${missing.join(", ")}`);
+    }
+  }
+  if (rows.length === 0) {
+    throw new Error("NotFound: no synced work items for this provider. Run a sync first.");
+  }
+
+  return rows.map((row) => {
+    const item = WorkItemInputSchema.parse(row.normalizedJson);
+    return { ...item, externalKey: item.externalKey ?? row.externalKey };
+  });
 }
 
 async function loadStoredContext(companyId: string, now: Date): Promise<CompanyContext> {
