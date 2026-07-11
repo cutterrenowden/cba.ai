@@ -4,6 +4,7 @@ export * from "./assumptions";
 export * from "./analysis";
 export * from "./reports";
 export * from "./review";
+export * from "./review-api";
 export * from "./slack";
 export * from "./integrations";
 export * from "./credentials";
