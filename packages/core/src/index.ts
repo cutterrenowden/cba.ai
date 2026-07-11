@@ -9,3 +9,4 @@ export * from "./decision";
 // Planning engine (execution plans over flexible resource compositions).
 export * from "./plan/triplet";
 export * from "./plan/types";
+export * from "./plan/cost";
