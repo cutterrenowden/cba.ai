@@ -2,7 +2,7 @@
 
 Reusable UI primitives for the ARCHITECT marketing design system.
 
-**Canonical style rules:** [`../../STYLE.md`](../../STYLE.md)
+**Canonical style rules and methodology:** [`../../STYLE.md`](../../STYLE.md)
 
 **Token sources:** [`../../tailwind.config.ts`](../../tailwind.config.ts), [`../../src/app/globals.css`](../../src/app/globals.css)
 
@@ -32,13 +32,12 @@ Top-of-page block for inner routes (not the landing hero).
 ```tsx
 <PageHeader
   eyebrow="Product"
-  title="Structured decision support for intern-vs-AI economics"
+  title="Decide how work should get done."
   description="Optional lead paragraph."
-  showTrustBanner   // optional — use on employment-adjacent pages
 />
 ```
 
-Renders: gold eyebrow → Playfair `h1` → muted description → optional `TrustBanner`.
+Renders: gold eyebrow → Playfair `h1` → muted description.
 
 ### `Section`
 
@@ -50,9 +49,11 @@ Vertical section with consistent padding and `container-page` wrapper.
 </Section>
 ```
 
+Use STYLE.md section rhythm guidance before overriding spacing.
+
 ### `Card`
 
-Bordered content block. **No shadow.**
+Bordered content block. Use when grouping or interaction benefits from a contained surface. **No shadow.**
 
 ```tsx
 <Card id="optional-anchor" className="sm:p-8">
@@ -77,7 +78,7 @@ Classes: `border border-outline-variant bg-black p-stack-md`
 
 ### `DataTable` / `DataTableRow`
 
-Styled comparison table (see landing Prediction Matrix).
+Styled comparison table for true tabular comparisons.
 
 ```tsx
 <DataTable columns={["COL A", "COL B", "COL C"]}>
@@ -89,7 +90,7 @@ First column left-aligned; remaining columns right-aligned.
 
 ### `CtaSection`
 
-Centered bottom-of-page call to action.
+Centered bottom-of-page call to action. Keep it compact; page-end spacing decisions belong in STYLE.md.
 
 ```tsx
 <CtaSection
@@ -152,4 +153,3 @@ Not in this folder but part of the same visual system:
 
 - [`../site-header.tsx`](../site-header.tsx)
 - [`../site-footer.tsx`](../site-footer.tsx)
-- [`../trust-banner.tsx`](../trust-banner.tsx)

@@ -22,7 +22,7 @@ export const metadata: Metadata = {
     template: "%s · ARCHITECT",
   },
   description:
-    "Decision-support software for comparing intern, employee, contractor, AI, hybrid, defer, and do-not-perform options. Not an automated hiring system.",
+    "Decision-support software for comparing intern, employee, contractor, AI, hybrid, defer, and do-not-perform options.",
 };
 
 export default function RootLayout({

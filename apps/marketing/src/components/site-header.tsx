@@ -4,9 +4,8 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 const nav = [
-  { href: "/product", label: "Models" },
-  { href: "/product", label: "Integrations" },
-  { href: "/use-cases", label: "Case Studies" },
+  { href: "/product", label: "Product" },
+  { href: "/sample-analysis", label: "Sample Analysis" },
 ];
 
 export function SiteHeader() {

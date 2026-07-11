@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader, Section } from "@/components/marketing";
-import { SampleCalculator } from "@/components/sample-calculator";
+import { SampleDemo } from "@/components/sample-demo";
 
 export const metadata: Metadata = {
   title: "Sample analysis",
@@ -12,16 +12,14 @@ export default function SampleAnalysisPage() {
     <>
       <PageHeader
         eyebrow="Public sample"
-        title="Try an illustrative intern-vs-AI comparison"
-        description="This page runs deterministic placeholder calculations in your browser. It does not store inputs, call an LLM, or produce a real staffing recommendation for your organization."
-        showTrustBanner
+        title="Watch ARCHITECT read the work."
+        description="It scans Jira and Slack context, sizes the task, and recommends a route."
       />
 
       <Section>
-        <SampleCalculator />
+        <SampleDemo />
         <p className="mt-8 font-sans text-body-sm text-on-surface-variant">
-          Ready for the authenticated platform with your assumptions, review
-          queue, and audit log?{" "}
+          Want the version with Jira, Slack, review queues, and audit logs?{" "}
           <Link
             href="/request-demo"
             className="font-semibold text-gold hover:text-white"

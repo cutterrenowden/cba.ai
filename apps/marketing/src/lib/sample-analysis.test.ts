@@ -1,14 +1,17 @@
 import { describe, expect, it } from "vitest";
-import { runSampleAnalysis } from "./sample-analysis";
+import {
+  SAMPLE_SCENARIOS,
+  analyzeTask,
+  runSampleAnalysis,
+} from "./sample-analysis";
 
 describe("runSampleAnalysis", () => {
   it("returns ranked public options with human-review flag", () => {
     const result = runSampleAnalysis({
-      title: "Build internal KPI dashboard",
-      taskType: "software_engineering",
-      businessValue: 12_000,
+      taskSignalIds: ["system-dependencies", "incident-risk"],
+      taskCategory: "software_data",
       deadlineUrgency: "medium",
-      complexity: 0.65,
+      complexityBand: "involved",
     });
 
     expect(result.requiresHumanReview).toBe(true);
@@ -22,35 +25,97 @@ describe("runSampleAnalysis", () => {
         "hybrid_intern_ai",
       ]),
     );
-    expect(result.disclaimer.toLowerCase()).toContain("illustration");
-    expect(result.warnings.some((w) => /illustrative|sample/i.test(w))).toBe(
-      true,
+    expect(result.rows[0]).toHaveProperty("expectedTotalCost");
+    expect(result.rows[0]).toHaveProperty("expectedTimeHours");
+    expect(result.rows[0]).toHaveProperty("riskScore");
+    expect(result.rows[0]).not.toHaveProperty("roi");
+    expect(result.rows[0]).not.toHaveProperty("expectedNetValue");
+    expect(result.taskInsight.categoryLabel).toBe("Software & data");
+    expect(result.taskInsight.complexityLabel).toBe("Involved");
+    expect(result.taskInsight.signals.map((signal) => signal.id)).toEqual(
+      expect.arrayContaining(["system-dependencies", "incident-risk"]),
+    );
+    expect(result.taskInsight.rationale).toContain(
+      result.recommendedLabel ?? "",
     );
   });
 
   it("excludes low-quality AI when complexity is high", () => {
     const result = runSampleAnalysis({
-      title: "Complex regulated workflow",
-      taskType: "software_engineering",
-      businessValue: 20_000,
+      taskSignalIds: ["sensitive-judgment"],
+      taskCategory: "software_data",
       deadlineUrgency: "high",
-      complexity: 0.95,
+      complexityBand: "high_stakes",
     });
 
     const ai = result.rows.find((r) => r.optionType === "ai_only");
     expect(ai?.excluded).toBe(true);
   });
 
+  it("falls back to category and complexity when no signals are selected", () => {
+    const insight = analyzeTask({
+      taskSignalIds: [],
+      taskCategory: "marketing_content",
+      deadlineUrgency: "low",
+      complexityBand: "routine",
+    });
+
+    expect(insight.signals).toEqual([]);
+    expect(insight.categoryLabel).toBe("Marketing & content");
+    expect(insight.complexityLabel).toBe("Routine");
+    expect(insight.primaryChallenge).toContain("positioning");
+  });
+
+  it("raises effective complexity from selected task signals", () => {
+    const lowSignal = analyzeTask({
+      taskSignalIds: [],
+      taskCategory: "operations",
+      deadlineUrgency: "low",
+      complexityBand: "routine",
+    });
+    const highSignal = analyzeTask({
+      taskSignalIds: [
+        "system-dependencies",
+        "incident-risk",
+        "sensitive-judgment",
+      ],
+      taskCategory: "software_data",
+      deadlineUrgency: "high",
+      complexityBand: "routine",
+    });
+
+    expect(highSignal.effectiveComplexity).toBeGreaterThan(
+      lowSignal.effectiveComplexity,
+    );
+    expect(highSignal.signals.length).toBeGreaterThan(1);
+  });
+
   it("does not invent hiring language", () => {
     const result = runSampleAnalysis({
-      title: "Content draft",
-      taskType: "marketing",
-      businessValue: 4000,
+      taskSignalIds: [],
+      taskCategory: "marketing_content",
       deadlineUrgency: "low",
-      complexity: 0.4,
+      complexityBand: "routine",
     });
     const blob = JSON.stringify(result).toLowerCase();
     expect(blob).not.toContain("hire this candidate");
     expect(blob).not.toContain("rank applicants");
+  });
+
+  it("runs each preset scenario through the deterministic engine", () => {
+    const results = SAMPLE_SCENARIOS.map((scenario) =>
+      runSampleAnalysis(scenario.input),
+    );
+    const recommendedRoutes = new Set(
+      results.map((result) => result.recommendedOption),
+    );
+
+    expect(results).toHaveLength(3);
+    for (const result of results) {
+      expect(result.recommendedOption).not.toBeNull();
+      expect(result.recommendedLabel).not.toBeNull();
+      expect(result.rows.length).toBe(5);
+    }
+    expect(recommendedRoutes.size).toBeGreaterThanOrEqual(2);
   });
 });

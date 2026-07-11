@@ -37,9 +37,9 @@ See [marketing/README.md](./marketing/README.md) and [client/README.md](./client
 
 ### Marketing visual style
 
-The public site has its **own design system**, separate from the client app:
+The public site has its **own design system and page methodology**, separate from the client app:
 
-- **[marketing/STYLE.md](./marketing/STYLE.md)** — canonical style guide
+- **[marketing/STYLE.md](./marketing/STYLE.md)** — canonical style and methodology guide
 - **[marketing/src/components/marketing/README.md](./marketing/src/components/marketing/README.md)** — UI primitives and Tailwind tokens
 
 Do not apply marketing styles to `apps/client` or vice versa until an explicit client style rollout.

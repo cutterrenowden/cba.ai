@@ -83,18 +83,13 @@ export default function LandingPage() {
         </div>
 
         <div className="mx-auto mt-stack-lg max-w-3xl border border-outline-variant bg-black p-stack-md">
-          <div className="mb-stack-md flex items-start justify-between gap-stack-md">
-            <div>
-              <p className="font-sans text-mono-data text-white">
-                Resolve recurring webhook failures
-              </p>
-              <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-                Jira · payment-service · Slack #platform-incidents
-              </p>
-            </div>
-            <span className="shrink-0 font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-              Sample only
-            </span>
+          <div className="mb-stack-md">
+            <p className="font-sans text-mono-data text-white">
+              Resolve recurring webhook failures
+            </p>
+            <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
+              Jira · payment-service · Slack #platform-incidents
+            </p>
           </div>
 
           <p className="mb-stack-md font-display text-headline-md text-gold">
@@ -148,7 +143,7 @@ export default function LandingPage() {
         </div>
       </Section>
 
-      <Section>
+      <Section borderTop className="!py-24">
         <div className="grid grid-cols-1 items-center gap-stack-lg md:grid-cols-2">
           <div>
             <span className="eyebrow mb-4 block">CONNECTIVITY</span>
@@ -172,11 +167,11 @@ export default function LandingPage() {
                   </span>
                 </div>
                 <span className="font-sans text-[10px] uppercase tracking-widest text-white">
-                  Documentation
+                  Product Overview
                 </span>
               </Link>
               <Link
-                href="/product"
+                href="/sample-analysis"
                 className="group flex cursor-pointer items-center gap-2"
               >
                 <div className="flex h-10 w-10 items-center justify-center border border-white/10 bg-black transition-colors group-hover:border-gold">
@@ -185,7 +180,7 @@ export default function LandingPage() {
                   </span>
                 </div>
                 <span className="font-sans text-[10px] uppercase tracking-widest text-white">
-                  API Reference
+                  Sample Analysis
                 </span>
               </Link>
             </div>

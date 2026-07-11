@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="w-full border-t border-outline-variant bg-black py-stack-lg">
+    <footer className="w-full border-t border-outline-variant bg-black pb-stack-lg pt-24">
       <div className="container-page flex flex-col items-center justify-between gap-stack-md md:flex-row">
         <div className="flex flex-col items-center gap-stack-sm md:items-start">
           <span className="font-sans text-label-caps font-bold uppercase tracking-widest text-on-surface">
@@ -17,13 +17,7 @@ export function SiteFooter() {
             href="/safety"
             className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-on-surface"
           >
-            Legal
-          </Link>
-          <Link
-            href="/safety"
-            className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-on-surface"
-          >
-            Privacy
+            Safety & Compliance
           </Link>
           <Link
             href="/request-demo"

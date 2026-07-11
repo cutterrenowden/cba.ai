@@ -1,47 +1,41 @@
 const steps = [
   {
-    title: "Enter task, project, or program details",
-    body: "Describe the work, deadline pressure, business value, quality needs, and sensitivity — without protected personal characteristics.",
+    title: "Read context",
+    body: "Jira activity, Slack signals, and task details ground the comparison.",
   },
   {
-    title: "Review normalized assumptions",
-    body: "Inspect wage, burden, supervision, AI usage, and review-cost assumptions. Values are visible, versioned, and editable by authorized users.",
+    title: "Compare routes",
+    body: "AI-only, human-only, hybrid, defer, and no-action paths are evaluated side by side.",
   },
   {
-    title: "Compare execution options",
-    body: "Evaluate intern, employee, contractor, AI-only, hybrid workflows, defer, and do-not-perform side by side.",
+    title: "Show the tradeoffs",
+    body: "Expected cost, turnaround, quality risk, and confidence stay visible.",
   },
   {
-    title: "Inspect economics and uncertainty",
-    body: "Review expected cost, time, quality, risk, ROI, confidence, and sensitivity drivers — not a single hidden score.",
-  },
-  {
-    title: "Route employment-affecting outputs through human review",
-    body: "Staffing and assignment-adjacent recommendations require a human decision with a recorded rationale before action.",
-  },
-  {
-    title: "Export auditable reports",
-    body: "Export markdown or JSON reports that include assumptions, warnings, confidence, sensitivity, and review status.",
+    title: "Require review",
+    body: "Staffing-adjacent recommendations stay advisory until a human records the rationale.",
   },
 ];
 
 export function WorkflowSteps() {
   return (
-    <ol className="grid gap-4 md:grid-cols-2">
+    <ol className="divide-y divide-outline-variant border-y border-outline-variant">
       {steps.map((step, index) => (
         <li
           key={step.title}
-          className="border border-outline-variant bg-black p-5"
+          className="grid gap-4 py-stack-md md:grid-cols-[80px_minmax(0,1fr)]"
         >
-          <div className="mb-3 inline-flex h-8 w-8 items-center justify-center border border-gold font-sans text-sm font-semibold text-gold">
-            {index + 1}
+          <div className="font-display text-headline-md text-gold">
+            0{index + 1}
           </div>
-          <h3 className="font-display text-headline-md text-white">
-            {step.title}
-          </h3>
-          <p className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface-variant">
-            {step.body}
-          </p>
+          <div>
+            <h3 className="font-display text-headline-md text-white">
+              {step.title}
+            </h3>
+            <p className="mt-1 font-sans text-body-sm leading-relaxed text-on-surface-variant">
+              {step.body}
+            </p>
+          </div>
         </li>
       ))}
     </ol>
