@@ -5,3 +5,7 @@ export * from "./llm/errors.js";
 export * from "./llm/client.js";
 export * from "./llm/structured.js";
 export * from "./llm/redact.js";
+export * from "./prompts/planning.js";
+export * from "./agents/backlog-normalizer.js";
+export * from "./agents/context-normalizer.js";
+export * from "./agents/task-profiler.js";
