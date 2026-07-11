@@ -6,4 +6,5 @@ export * from "./resources";
 export * from "./context";
 export * from "./plan";
 export * from "./api";
+export * from "./integrations";
 export * from "./fixture-schemas";

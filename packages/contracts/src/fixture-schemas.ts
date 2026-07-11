@@ -8,6 +8,12 @@ import {
 } from "./api";
 import { CompanyContextSchema, ContextImportSchema } from "./context";
 import { apiResponseSchema, ApiErrorResponseSchema } from "./errors";
+import {
+  IntegrationsResponseSchema,
+  JiraConnectRequestSchema,
+  SyncRunResponseSchema,
+  WorkItemsResponseSchema,
+} from "./integrations";
 import { ExecutionPlanSchema, ScenarioSetSchema } from "./plan";
 
 const PlanFixtureSchema = z.object({
@@ -27,6 +33,8 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
   "error-rate-limit": ApiErrorResponseSchema,
   "error-timeout": ApiErrorResponseSchema,
   "error-usage-limit-exceeded": ApiErrorResponseSchema,
+  "error-integration-not-connected": ApiErrorResponseSchema,
+  "error-integration-auth-failed": ApiErrorResponseSchema,
   "llm-unavailable": ApiErrorResponseSchema,
 
   // Context
@@ -62,6 +70,12 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
   // Envelope-wrapped endpoint payloads
   "usage-summary": apiResponseSchema(UsageSummaryResponseSchema),
   "pricing-models": apiResponseSchema(PricingModelsResponseSchema),
+
+  // Integrations (Phase 2: Jira)
+  "jira-connect-request": JiraConnectRequestSchema,
+  "integrations-status": apiResponseSchema(IntegrationsResponseSchema),
+  "sync-run-summary": apiResponseSchema(SyncRunResponseSchema),
+  "work-items-imported": apiResponseSchema(WorkItemsResponseSchema),
 };
 
 /** Fixtures used by capacity endpoints are added when generated (Phase 3+). */

@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { RiskToleranceSchema } from "./common";
 import { ContextImportSchema, WorkItemInputSchema } from "./context";
+import { WorkItemSourceSchema } from "./integrations";
 import {
   AssumptionSchema,
   ClarificationQuestionSchema,
@@ -27,11 +28,21 @@ export const CreateAnalysisRequestSchema = z
     backlogText: z.string().optional(),
     /** Pre-structured items; used as-is (no LLM normalization needed). */
     workItems: z.array(WorkItemInputSchema).optional(),
+    /**
+     * Server-side reference to synced tracker items (canonical Jira path):
+     * the backend loads stored normalized items itself. Deterministic - no
+     * LLM normalization.
+     */
+    workItemSource: WorkItemSourceSchema.optional(),
     constraints: AnalysisConstraintsSchema.default({ budgetUsd: null, deadlineWeeks: null }),
   })
-  .refine((r) => r.backlogText !== undefined || (r.workItems?.length ?? 0) > 0, {
-    message: "Provide backlogText or workItems",
-  });
+  .refine(
+    (r) =>
+      r.backlogText !== undefined ||
+      (r.workItems?.length ?? 0) > 0 ||
+      r.workItemSource !== undefined,
+    { message: "Provide backlogText, workItems, or workItemSource" },
+  );
 export type CreateAnalysisRequest = z.infer<typeof CreateAnalysisRequestSchema>;
 
 export const AnalysisStatusSchema = z.enum(["complete", "review_required", "failed"]);
