@@ -13,6 +13,7 @@
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
+    "provision": "tsx scripts/provision-company.ts",
     "studio": "prisma studio",
     "build": "prisma generate",
     "test": "vitest run"
