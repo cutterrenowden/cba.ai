@@ -14,6 +14,7 @@
     "@cba/core": "workspace:*",
     "@cba/db": "workspace:*",
     "@cba/integrations": "workspace:*",
+    "@cba/pricing": "workspace:*",
     "@cba/ui": "workspace:*",
     "bcryptjs": "^2.4.3",
     "next": "^15.1.3",

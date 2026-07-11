@@ -32,6 +32,9 @@ importers:
       '@cba/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
+      '@cba/pricing':
+        specifier: workspace:*
+        version: link:../../packages/pricing
       '@cba/ui':
         specifier: workspace:*
         version: link:../../packages/ui

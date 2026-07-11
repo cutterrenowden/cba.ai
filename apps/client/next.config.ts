@@ -12,6 +12,7 @@ const nextConfig: NextConfig = {
     "@cba/core",
     "@cba/db",
     "@cba/integrations",
+    "@cba/pricing",
     "@cba/ui",
   ],
   serverExternalPackages: ["@prisma/client", "bcryptjs"],
