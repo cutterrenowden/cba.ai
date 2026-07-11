@@ -9,13 +9,13 @@ import { prisma } from "@cba/db";
 import type { PricingResult } from "@cba/pricing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { getCompanyContext, importCompanyContext } from "./context.js";
+import { getCompanyContext, importCompanyContext } from "./context";
 import {
   createPlanningAnalysis,
   getPlanningAnalysis,
   recomputePlanningAnalysis,
-} from "./planning.js";
-import type { SessionUser } from "./rbac.js";
+} from "./planning";
+import type { SessionUser } from "./rbac";
 
 const pricing: PricingResult = {
   available: true,

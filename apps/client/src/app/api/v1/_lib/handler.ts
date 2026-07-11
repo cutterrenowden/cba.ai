@@ -1,0 +1,84 @@
+/**
+ * Shared helpers for the /api/v1 route handlers (backend-owned, additive
+ * files only). Every response uses the @cba/contracts envelopes:
+ * success { schemaVersion, data }, error { schemaVersion, error }.
+ */
+import {
+  LlmTimeoutError,
+  LlmUnavailableError,
+  LlmValidationError,
+} from "@cba/ai";
+import {
+  HTTP_STATUS_BY_ERROR_CODE,
+  RETRYABLE_ERROR_CODES,
+  SCHEMA_VERSION,
+  UsageLimitExceededError,
+  UsageRateLimitedError,
+  type ApiErrorCode,
+  type SessionUser as ApiSessionUser,
+} from "@cba/api";
+import { NextResponse } from "next/server";
+import { ZodError } from "zod";
+
+import { getSessionUser } from "@/lib/auth";
+
+export function ok(data: unknown, status = 200): NextResponse {
+  return NextResponse.json({ schemaVersion: SCHEMA_VERSION, data }, { status });
+}
+
+export function apiError(
+  code: ApiErrorCode,
+  message: string,
+  details?: unknown,
+): NextResponse {
+  return NextResponse.json(
+    {
+      schemaVersion: SCHEMA_VERSION,
+      error: { code, message, details, retryable: RETRYABLE_ERROR_CODES.has(code) },
+    },
+    { status: HTTP_STATUS_BY_ERROR_CODE[code] },
+  );
+}
+
+export async function requireSession(): Promise<
+  { user: ApiSessionUser } | { response: NextResponse }
+> {
+  const user = await getSessionUser();
+  if (!user) {
+    return { response: apiError("UNAUTHORIZED", "No valid session. Sign in and retry.") };
+  }
+  return { user };
+}
+
+/** Maps thrown errors from services to the stable error contract. */
+export function toErrorResponse(err: unknown): NextResponse {
+  if (err instanceof ZodError) {
+    return apiError("VALIDATION_ERROR", "Request body failed validation.", { issues: err.issues });
+  }
+  if (err instanceof UsageRateLimitedError) {
+    return apiError("RATE_LIMITED", err.message, { retryAfterSeconds: err.retryAfterSeconds });
+  }
+  if (err instanceof UsageLimitExceededError) {
+    return apiError("USAGE_LIMIT_EXCEEDED", err.message, {
+      kind: err.kind,
+      overagesEnabled: err.overagesEnabled,
+    });
+  }
+  if (err instanceof LlmValidationError) {
+    return apiError("LLM_INVALID_OUTPUT", "The AI model returned output that failed validation.");
+  }
+  if (err instanceof LlmTimeoutError) {
+    return apiError("TIMEOUT", err.message);
+  }
+  if (err instanceof LlmUnavailableError) {
+    return apiError("LLM_UNAVAILABLE", "The AI provider is unavailable. Retry later.");
+  }
+  if (err instanceof Error && err.message.startsWith("Forbidden")) {
+    return apiError("FORBIDDEN", err.message);
+  }
+  if (err instanceof Error && err.message.startsWith("NotFound")) {
+    return apiError("NOT_FOUND", err.message.replace(/^NotFound:\s*/, "Not found: "));
+  }
+  console.error("api/v1 unhandled error:", err);
+  return apiError("INTERNAL", "Unexpected server error.");
+}

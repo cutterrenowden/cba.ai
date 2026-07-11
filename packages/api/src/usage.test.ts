@@ -10,7 +10,7 @@ import {
   matchPricingModel,
   UsageLimitExceededError,
   UsageRateLimitedError,
-} from "./usage.js";
+} from "./usage";
 
 const pricing: PricingResult = {
   available: true,

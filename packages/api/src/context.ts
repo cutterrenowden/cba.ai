@@ -10,8 +10,8 @@ import {
 } from "@cba/contracts";
 import { prisma } from "@cba/db";
 
-import { writeAuditLog } from "./audit.js";
-import { assertCan, type SessionUser } from "./rbac.js";
+import { writeAuditLog } from "./audit";
+import { assertCan, type SessionUser } from "./rbac";
 
 export async function importCompanyContext(
   user: SessionUser,

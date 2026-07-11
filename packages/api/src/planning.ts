@@ -44,10 +44,10 @@ import {
 } from "@cba/ai";
 import { loadPricingTable, type PricingResult } from "@cba/pricing";
 
-import { writeAuditLog } from "./audit.js";
-import { assertCan, type SessionUser } from "./rbac.js";
-import { meteredComplete } from "./usage.js";
-import { toPublicScenarioSet } from "./planning-map.js";
+import { writeAuditLog } from "./audit";
+import { assertCan, type SessionUser } from "./rbac";
+import { meteredComplete } from "./usage";
+import { toPublicScenarioSet } from "./planning-map";
 
 const STORY_POINT_HOURS = 6;
 const DEFAULT_EFFORT_HOURS = 32;
