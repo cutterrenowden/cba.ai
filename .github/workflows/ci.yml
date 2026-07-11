@@ -1,11 +1,13 @@
-# Application CI: typecheck and test the backend packages.
+# Application CI: typecheck and test the backend packages, then verify the
+# deployable client production build.
 #
-# Scoped to packages/* so the state of apps/client and apps/marketing
-# (frontend-owned) never blocks backend merges. App builds are added as a
-# separate job after the frontend and backend branches merge.
+# The packages job is scoped to packages/* so the state of apps/marketing
+# (frontend-owned) never blocks backend merges. The client job builds
+# apps/client exactly as the Railway Dockerfile does (standalone output) so a
+# broken deploy build is caught before it reaches staging.
 #
 # LLM-layer tests run against the mock provider only; this workflow never
-# requires a real Anthropic (or any provider) API key.
+# requires a real Anthropic (or any provider) API key or live secrets.
 
 name: CI
 
@@ -85,3 +87,36 @@ jobs:
             fi
           fi
           echo "Fixture secret scan passed"
+
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @cba/db generate
+
+      - name: Test client
+        run: pnpm --filter @cba/client test
+
+      # Same build the Railway Dockerfile runs. No live secrets required:
+      # DATABASE_URL validation is lazy and env assertions run at server start.
+      - name: Production build (standalone)
+        run: pnpm --filter @cba/client build
+        env:
+          NEXT_STANDALONE: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Verify standalone output
+        run: test -f apps/client/.next/standalone/apps/client/server.js
