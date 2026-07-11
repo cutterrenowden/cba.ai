@@ -15,6 +15,7 @@ import {
   JiraRequestError,
   JiraUnavailableError,
   RETRYABLE_ERROR_CODES,
+  ReviewRequiredError,
   SCHEMA_VERSION,
   UsageLimitExceededError,
   UsageRateLimitedError,
@@ -162,6 +163,9 @@ export function toErrorResponse(err: unknown): NextResponse {
       kind: err.kind,
       overagesEnabled: err.overagesEnabled,
     });
+  }
+  if (err instanceof ReviewRequiredError) {
+    return apiError("CONFLICT", err.message, { reason: "review_required" });
   }
   if (err instanceof IntegrationNotConnectedError) {
     return apiError("INTEGRATION_NOT_CONNECTED", err.message, { provider: err.provider });

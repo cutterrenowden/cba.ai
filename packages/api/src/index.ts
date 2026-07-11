@@ -3,6 +3,7 @@ export * from "./rbac";
 export * from "./assumptions";
 export * from "./analysis";
 export * from "./reports";
+export * from "./reports-api";
 export * from "./review";
 export * from "./review-api";
 export * from "./slack";
