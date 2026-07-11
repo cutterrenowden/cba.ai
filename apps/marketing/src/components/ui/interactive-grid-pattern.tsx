@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils";
 
 const GOLD = "#D4AF37";
 const GRID_STROKE = "#4c4546";
+const MIN_INITIAL_WAIT_MS = 100;
+const MAX_INITIAL_WAIT_MS = 800;
 const MIN_WAIT_MS = 1000;
 const MAX_WAIT_MS = 5000;
 const FLASH_DURATION_MS = 2520;
@@ -192,15 +194,23 @@ export function InteractiveGridPattern({
     // Cells closer to the visual center reroll on a shorter Unif(MIN_WAIT_MS,
     // MAX_WAIT_MS) range; cells further out get a proportionally longer
     // range, so the flash frequency stays center-biased.
-    const scheduleCell = (entry: (typeof weightedCells)[number]) => {
+    const scheduleCell = (
+      entry: (typeof weightedCells)[number],
+      isInitial: boolean
+    ) => {
       const currentWeight =
         weightsRef.current.cells.find((cell) => cell.index === entry.index)
           ?.weight ?? entry.weight;
       const normalizedWeight = currentWeight / weightsRef.current.maxWeight;
-      const wait = randomUniformDelay(
-        MIN_WAIT_MS / normalizedWeight,
-        MAX_WAIT_MS / normalizedWeight
-      );
+      const wait = isInitial
+        ? randomUniformDelay(
+            MIN_INITIAL_WAIT_MS,
+            MAX_INITIAL_WAIT_MS / normalizedWeight
+          )
+        : randomUniformDelay(
+            MIN_WAIT_MS / normalizedWeight,
+            MAX_WAIT_MS / normalizedWeight
+          );
 
       scheduleTimeout(() => {
         const flash: Flash = {
@@ -217,12 +227,12 @@ export function InteractiveGridPattern({
           setFlashing((current) =>
             current.filter((active) => active.id !== flash.id)
           );
-          scheduleCell(entry);
+          scheduleCell(entry, false);
         }, FLASH_DURATION_MS);
       }, wait);
     };
 
-    weightedCells.forEach(scheduleCell);
+    weightedCells.forEach((entry) => scheduleCell(entry, true));
 
     return () => {
       timers.forEach((timer) => window.clearTimeout(timer));
