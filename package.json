@@ -10,7 +10,7 @@
     "test": "pnpm -r test",
     "db:generate": "pnpm --filter @cba/db generate",
     "db:migrate": "pnpm --filter @cba/db migrate",
-    "db:push": "pnpm --filter @cba/db push",
+    "db:migrate:deploy": "pnpm --filter @cba/db migrate:deploy",
     "db:seed": "pnpm --filter @cba/db seed",
     "db:studio": "pnpm --filter @cba/db studio",
     "docs:agents": "pnpm --filter @cba/docs-agents run start",

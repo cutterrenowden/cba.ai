@@ -3,9 +3,10 @@ generator client {
 }
 
 datasource db {
-  // Local MVP uses SQLite. For production PostgreSQL, set provider = "postgresql"
-  // and DATABASE_URL to a Postgres connection string, then run `pnpm db:push`.
-  provider = "sqlite"
+  // PostgreSQL everywhere (Phase 2+). Local dev: `docker compose up -d postgres`
+  // then DATABASE_URL=postgresql://cba:cba@localhost:5432/cba?schema=public.
+  // Schema changes require a migration (`prisma migrate dev`); `db push` is retired.
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 

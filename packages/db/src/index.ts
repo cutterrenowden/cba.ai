@@ -1,26 +1,24 @@
 import { PrismaClient } from "@prisma/client";
-import { existsSync } from "node:fs";
-import path from "node:path";
 
-function resolveDatabaseUrl(): string {
+const LOCAL_DEV_HINT =
+  "DATABASE_URL is not set. @cba/db requires a PostgreSQL connection string.\n" +
+  "Local development: run `docker compose up -d postgres` from the repo root and set\n" +
+  '  DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"';
+
+function requireDatabaseUrl(): string {
   const configured = process.env.DATABASE_URL;
-  if (configured && !configured.startsWith("file:")) {
-    return configured;
+  if (!configured) {
+    throw new Error(LOCAL_DEV_HINT);
   }
-
-  const candidates = [
-    path.resolve(process.cwd(), "packages/db/prisma/dev.db"),
-    path.resolve(process.cwd(), "../../packages/db/prisma/dev.db"),
-    path.resolve(process.cwd(), "prisma/dev.db"),
-    path.resolve(process.cwd(), "../db/prisma/dev.db"),
-  ];
-
-  const sqliteFile =
-    candidates.find((candidate) => existsSync(candidate)) ?? candidates[0];
-  return `file:${sqliteFile}`;
+  if (configured.startsWith("file:")) {
+    throw new Error(
+      `DATABASE_URL points at a SQLite file (${configured}), but SQLite was retired in Phase 2.\n${LOCAL_DEV_HINT}`,
+    );
+  }
+  return configured;
 }
 
-process.env.DATABASE_URL = resolveDatabaseUrl();
+requireDatabaseUrl();
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 

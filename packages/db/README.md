@@ -18,25 +18,29 @@ Persist tenant-scoped entities for the decision-support platform:
 
 - Node.js 20+
 - Prisma 6
-- Local MVP: SQLite file (no external DB process)
-- Production target: PostgreSQL
+- PostgreSQL 16 (local: `docker compose up -d postgres` from the repo root)
 
 ## Environment
 
 | Variable | Purpose |
 |---|---|
-| `DATABASE_URL` | Connection string |
+| `DATABASE_URL` | PostgreSQL connection string (**required** — the client throws at import time without it) |
 
-### Local SQLite (default MVP)
+Local development value (matches [docker-compose.yml](../../docker-compose.yml)):
 
-`src/index.ts` resolves `packages/db/prisma/dev.db` automatically when `DATABASE_URL` is missing or is a `file:` URL. You usually do not need a hand-tuned path.
+```text
+DATABASE_URL=postgresql://cba:cba@localhost:5432/cba?schema=public
+```
 
-### PostgreSQL (production)
+SQLite was retired in Phase 2; `file:` URLs are rejected with a setup hint.
 
-1. Change `provider` in `prisma/schema.prisma` from `sqlite` to `postgresql`
-2. Set `DATABASE_URL=postgresql://USER:PASS@HOST:5432/DB?schema=public`
-3. Start Postgres (`docker compose up -d` from repo root)
-4. Run `prisma db push` or migrations
+## Migrations
+
+Schema changes ship as committed migrations in `prisma/migrations/`:
+
+- Development: `prisma migrate dev --name <change>` (creates + applies + regenerates client)
+- CI / production: `prisma migrate deploy` (applies committed migrations only)
+- `prisma db push` is retired — never sync schema without a migration
 
 ## Scripts
 
@@ -44,7 +48,7 @@ From repo root:
 
 ```bash
 npx pnpm --filter @cba/db exec prisma generate
-npx pnpm --filter @cba/db exec prisma db push
+npx pnpm --filter @cba/db exec prisma migrate deploy
 npx pnpm --filter @cba/db seed
 npx pnpm --filter @cba/db exec prisma studio
 ```
@@ -54,8 +58,8 @@ Package scripts:
 | Script | Command |
 |---|---|
 | `generate` | `prisma generate` |
-| `push` | `prisma db push` |
 | `migrate` | `prisma migrate dev` |
+| `migrate:deploy` | `prisma migrate deploy` |
 | `seed` | `tsx prisma/seed.ts` |
 | `studio` | `prisma studio` |
 
@@ -64,11 +68,11 @@ Package scripts:
 ```text
 packages/db/
 ├── prisma/
-│   ├── schema.prisma   # models + enums
-│   ├── seed.ts         # demo tenant + users + assumptions + sample recommendation
-│   └── dev.db          # local SQLite file (generated; gitignored ideally)
+│   ├── schema.prisma   # models + enums (PostgreSQL)
+│   ├── migrations/     # committed migration history
+│   └── seed.ts         # demo tenant + users + assumptions + sample recommendation
 └── src/
-    └── index.ts        # Prisma client export + SQLite path resolution
+    └── index.ts        # Prisma client export (requires DATABASE_URL)
 ```
 
 ## Public exports

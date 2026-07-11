@@ -39,15 +39,20 @@ Also see:
 
 - Node.js 20+
 - pnpm 9+ (`npx pnpm` works if pnpm is not installed globally)
+- Docker (for the local PostgreSQL instance), or any reachable PostgreSQL 16
 
 ## Setup
 
-Local MVP uses **SQLite** (`packages/db/prisma/dev.db`) so you can run without Docker.
-For production Postgres, see [packages/db/README.md](./packages/db/README.md).
+The platform uses **PostgreSQL** everywhere (SQLite was retired in Phase 2).
+Schema changes are applied via committed Prisma migrations — see
+[packages/db/README.md](./packages/db/README.md).
 
 ```bash
+docker compose up -d postgres
+# PowerShell: $env:DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
+export DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
 npx pnpm install
-npx pnpm --filter @cba/db exec prisma db push
+npx pnpm db:migrate:deploy
 npx pnpm --filter @cba/db seed
 npx pnpm dev:marketing   # public site → http://localhost:3001
 npx pnpm dev:client      # authenticated app → http://localhost:3000
@@ -68,7 +73,8 @@ npx pnpm dev:client      # authenticated app → http://localhost:3000
 ## Scripts
 
 ```bash
-npx pnpm --filter @cba/db exec prisma db push   # apply schema (SQLite or Postgres)
+npx pnpm db:migrate:deploy                      # apply committed Prisma migrations
+npx pnpm db:migrate                             # create a new migration (dev)
 npx pnpm --filter @cba/db seed                  # seed tenant, users, assumptions, example recommendation
 npx pnpm dev:marketing                          # public discovery site (:3001)
 npx pnpm dev:client                             # authenticated client (:3000)
@@ -119,7 +125,7 @@ Step-by-step instructions for marketing, client, database, and package tests:
 
 | Variable | Used by | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `@cba/db` | Postgres URL, or SQLite `file:` URL (local MVP auto-resolves `packages/db/prisma/dev.db`) |
+| `DATABASE_URL` | `@cba/db` | PostgreSQL connection string (required; local: `postgresql://cba:cba@localhost:5432/cba?schema=public`) |
 | `AUTH_SECRET` | `apps/client` | HMAC secret for signed session cookies |
 | `APP_URL` | `apps/client`, `@cba/api` | Base URL for redirects and Slack deep links (default `http://localhost:3000`) |
 

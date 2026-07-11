@@ -20,7 +20,7 @@ Maintained by the backend branch. Updated in the same commit as any change to
 | `@cba/ai` | LLM client (Anthropic managed / mock), redaction allowlist, normalizer agents (backlog, context, task profile) | LLM proposals only, Zod-validated, one repair retry |
 | `@cba/pricing` | Adapter over the docs-agents pricing snapshot with staleness metadata | deterministic |
 | `@cba/api` | Services: planning, context import, capacity, usage metering, review, reports, RBAC, audit | deterministic orchestration; calls LLM only via metered wrapper |
-| `@cba/db` | Prisma schema (SQLite local; Postgres at Phase 2), seed | n/a |
+| `@cba/db` | Prisma schema + migrations (PostgreSQL), seed | n/a |
 | `apps/client/src/app/api/v1/**` | Thin route handlers (backend-owned, additive files only) | n/a |
 | `tools/docs-agents` | Keeps `docs/model-pricing.md` + pricing snapshot fresh (supporting infra, never the planning engine) | n/a |
 
@@ -80,10 +80,13 @@ existing review machinery): staffing-affecting plans get
 
 - Node.js 20+, pnpm 9+ (`npx pnpm` works without a global install)
 - Install: `npx pnpm install`
-- Database (SQLite, local MVP; Postgres arrives at Phase 2):
-  - `$env:DATABASE_URL="file:./dev.db"` (PowerShell) or `export DATABASE_URL=file:./dev.db`
+- Database (PostgreSQL — Phase 2 retired SQLite; schema changes ship as
+  committed Prisma migrations):
+  - `docker compose up -d postgres` (repo root)
+  - `$env:DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"`
+    (PowerShell) or `export DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"`
   - `npx pnpm --filter @cba/db generate`
-  - `npx pnpm --filter @cba/db exec prisma db push`
+  - `npx pnpm db:migrate:deploy`
   - `npx pnpm --filter @cba/db seed` (seeds Acme tenant, users
     `admin|manager|finance|reviewer@acme.test` / `password123`, demo context,
     resource profiles)
@@ -103,7 +106,7 @@ Environment variable names (values are never committed):
 
 | Name | Used by | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `@cba/db` | SQLite `file:` URL locally; Postgres later |
+| `DATABASE_URL` | `@cba/db` | PostgreSQL connection string (required; local dev uses the docker-compose instance) |
 | `AUTH_SECRET` | `apps/client` | HMAC secret for session cookies |
 | `APP_URL` | `apps/client`, `@cba/api` | Base URL for links |
 | `LLM_MODE` | `@cba/ai` | `managed` (default); `byok`/`private` are typed stubs |
