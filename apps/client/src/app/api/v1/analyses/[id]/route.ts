@@ -1,13 +1,13 @@
 import { getPlanningAnalysis } from "@cba/api";
 import type { NextRequest } from "next/server";
 
-import { apiError, ok, requireSession, toErrorResponse } from "../../_lib/handler";
+import { apiError, ok, requireSession, toErrorResponse, withApi } from "../../_lib/handler";
 
 /** GET /api/v1/analyses/:id — read one analysis. Auth: viewRecommendations. */
-export async function GET(
+export const GET = withApi(async (
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
-) {
+) => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -18,4 +18,4 @@ export async function GET(
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});

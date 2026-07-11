@@ -1,6 +1,6 @@
 import { disconnectJira, listIntegrationStatuses } from "@cba/api";
 
-import { ok, requireSession, toErrorResponse } from "../../../_lib/handler";
+import { ok, requireSession, toErrorResponse, withApi } from "../../../_lib/handler";
 
 /**
  * POST /api/v1/integrations/jira/disconnect — clears stored credentials and
@@ -8,7 +8,7 @@ import { ok, requireSession, toErrorResponse } from "../../../_lib/handler";
  * hold no credentials); reconnecting resumes syncing into the same rows.
  * Auth: manageIntegrations (admin).
  */
-export async function POST() {
+export const POST = withApi(async () => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -18,4 +18,4 @@ export async function POST() {
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});

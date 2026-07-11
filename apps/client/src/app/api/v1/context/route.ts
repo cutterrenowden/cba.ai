@@ -1,9 +1,9 @@
 import { getCompanyContext } from "@cba/api";
 
-import { apiError, ok, requireSession, toErrorResponse } from "../_lib/handler";
+import { apiError, ok, requireSession, toErrorResponse, withApi } from "../_lib/handler";
 
 /** GET /api/v1/context — stored, provenance-tagged company context. */
-export async function GET() {
+export const GET = withApi(async () => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -13,4 +13,4 @@ export async function GET() {
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});

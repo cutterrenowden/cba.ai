@@ -6,14 +6,14 @@ import {
 import { createLlmClient, deploymentConfigFromEnv } from "@cba/ai";
 import type { NextRequest } from "next/server";
 
-import { ok, requireSession, toErrorResponse } from "../_lib/handler";
+import { ok, requireSession, toErrorResponse, withApi } from "../_lib/handler";
 
 /**
  * POST /api/v1/analyses — create a planning analysis. Uses the LLM only for
  * pasted-backlog normalization; structured workItems are fully
  * deterministic. Auth: runAnalysis.
  */
-export async function POST(request: NextRequest) {
+export const POST = withApi(async (request: NextRequest) => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -26,10 +26,10 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});
 
 /** GET /api/v1/analyses — recent analyses. Auth: viewRecommendations. */
-export async function GET() {
+export const GET = withApi(async () => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -37,4 +37,4 @@ export async function GET() {
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});

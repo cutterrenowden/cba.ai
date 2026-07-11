@@ -1,7 +1,7 @@
 import { recomputePlanningAnalysis, RecomputeRequestSchema } from "@cba/api";
 import type { NextRequest } from "next/server";
 
-import { ok, requireSession, toErrorResponse } from "../../../_lib/handler";
+import { ok, requireSession, toErrorResponse, withApi } from "../../../_lib/handler";
 
 /**
  * POST /api/v1/analyses/:id/recompute — deterministic re-run with
@@ -9,10 +9,10 @@ import { ok, requireSession, toErrorResponse } from "../../../_lib/handler";
  * change. Creates a new analysis version referencing its parent.
  * Auth: runAnalysis.
  */
-export async function POST(
+export const POST = withApi(async (
   request: NextRequest,
   { params }: { params: Promise<{ id: string }> },
-) {
+) => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -23,4 +23,4 @@ export async function POST(
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});
