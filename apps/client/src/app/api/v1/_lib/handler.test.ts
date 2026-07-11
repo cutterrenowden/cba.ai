@@ -7,8 +7,12 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-function makeRequest(path = "/api/v1/test", method = "GET"): NextRequest {
-  return new NextRequest(`http://localhost:3000${path}`, { method });
+function makeRequest(
+  path = "/api/v1/test",
+  method = "GET",
+  headers: Record<string, string> = {},
+): NextRequest {
+  return new NextRequest(`http://localhost:3000${path}`, { method, headers });
 }
 
 describe("withApi", () => {
@@ -43,6 +47,70 @@ describe("withApi", () => {
     expect(response.status).toBe(403);
     const line = JSON.parse(String(warnSpy.mock.calls[0]?.[0]));
     expect(line).toMatchObject({ status: 403, errorCode: "FORBIDDEN" });
+  });
+
+  it("rejects cross-origin mutations", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const handler = withApi(async () => ok({ reached: true }));
+    const response = await handler(
+      makeRequest("/api/v1/analyses", "POST", {
+        origin: "https://evil.example.com",
+        "content-type": "application/json",
+      }),
+      undefined,
+    );
+    expect(response.status).toBe(403);
+    const body = await response.json();
+    expect(body.error.code).toBe("FORBIDDEN");
+  });
+
+  it("allows same-origin JSON mutations", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const handler = withApi(async () => ok({ reached: true }, 201));
+    const response = await handler(
+      makeRequest("/api/v1/analyses", "POST", {
+        origin: "http://localhost:3000",
+        "content-type": "application/json",
+      }),
+      undefined,
+    );
+    expect(response.status).toBe(201);
+  });
+
+  it("rejects non-JSON content types on mutations (blocks HTML form posts)", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    const handler = withApi(async () => ok({ reached: true }));
+    const response = await handler(
+      makeRequest("/api/v1/analyses", "POST", {
+        "content-type": "application/x-www-form-urlencoded",
+      }),
+      undefined,
+    );
+    expect(response.status).toBe(400);
+    const body = await response.json();
+    expect(body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("allows body-less mutations without a content type", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const handler = withApi(async () => ok({ reached: true }));
+    const response = await handler(
+      makeRequest("/api/v1/integrations/jira/disconnect", "POST"),
+      undefined,
+    );
+    expect(response.status).toBe(200);
+  });
+
+  it("does not guard GET requests", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const handler = withApi(async () => ok({ reached: true }));
+    const response = await handler(
+      makeRequest("/api/v1/analyses", "GET", {
+        origin: "https://elsewhere.example.com",
+      }),
+      undefined,
+    );
+    expect(response.status).toBe(200);
   });
 
   it("maps handler exceptions to the INTERNAL envelope without leaking details", async () => {

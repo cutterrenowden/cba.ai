@@ -50,6 +50,17 @@ export function apiError(
   );
 }
 
+/** 429 envelope with a Retry-After header (shared with the login route). */
+export function rateLimitedResponse(retryAfterSeconds: number): NextResponse {
+  const response = apiError(
+    "RATE_LIMITED",
+    "Too many attempts. Retry later.",
+    { retryAfterSeconds },
+  );
+  response.headers.set("retry-after", String(retryAfterSeconds));
+  return response;
+}
+
 export async function requireSession(): Promise<
   { user: ApiSessionUser } | { response: NextResponse }
 > {
@@ -70,11 +81,44 @@ type RouteHandler<Ctx> = (
   context: Ctx,
 ) => Promise<Response> | Response;
 
+const MUTATING_METHODS = new Set(["POST", "PUT", "PATCH", "DELETE"]);
+
+/**
+ * CSRF defense-in-depth for cookie-authenticated JSON mutations, on top of
+ * SameSite=Lax: rejects cross-origin requests (when a browser sends Origin)
+ * and non-JSON content types (HTML forms cannot send application/json).
+ * Requests without a body may omit Content-Type entirely.
+ */
+function mutationGuardResponse(request: NextRequest): NextResponse | null {
+  if (!MUTATING_METHODS.has(request.method)) return null;
+
+  const origin = request.headers.get("origin");
+  if (origin) {
+    try {
+      if (new URL(origin).host !== new URL(request.url).host) {
+        return apiError("FORBIDDEN", "Cross-origin requests are not allowed.");
+      }
+    } catch {
+      return apiError("FORBIDDEN", "Invalid Origin header.");
+    }
+  }
+
+  const contentType = request.headers.get("content-type");
+  if (contentType && !contentType.toLowerCase().includes("application/json")) {
+    return apiError(
+      "VALIDATION_ERROR",
+      "Unsupported content type. Send application/json.",
+    );
+  }
+  return null;
+}
+
 /**
  * Wraps a route handler with per-request infrastructure: a request ID
  * (returned as `x-request-id`), one structured JSON log line per request
- * (metadata only — never bodies, tokens, or issue content), and last-resort
- * error mapping to the stable error contract.
+ * (metadata only — never bodies, tokens, or issue content), origin and
+ * content-type checks on mutations, and last-resort error mapping to the
+ * stable error contract.
  */
 export function withApi<Ctx = unknown>(handler: RouteHandler<Ctx>): RouteHandler<Ctx> {
   return async (request, context) => {
@@ -83,7 +127,7 @@ export function withApi<Ctx = unknown>(handler: RouteHandler<Ctx>): RouteHandler
     return apiRequestContext.run({ requestId }, async () => {
       let response: Response;
       try {
-        response = await handler(request, context);
+        response = mutationGuardResponse(request) ?? (await handler(request, context));
       } catch (err) {
         logServerError(requestId, err);
         response = apiError("INTERNAL", "Unexpected server error.");
