@@ -218,4 +218,10 @@ fixtures are complete.
 ## Changelog
 
 - `1.0.0` — initial contracts package: version constant, error envelope,
-  error fixtures.
+  error fixtures. Added context/resource schemas with provenance model and
+  the pilot JSON import template. Added plan/scenario schemas
+  (`ExecutionPlanSchema`, `ScenarioSetSchema`, `SensitivityResultSchema`)
+  and API request/response schemas (`CreateAnalysisRequestSchema`,
+  `AnalysisResponseSchema`, `RecomputeRequestSchema`,
+  `CapacityReportResponseSchema`, `UsageSummaryResponseSchema`,
+  `PricingModelsResponseSchema`).

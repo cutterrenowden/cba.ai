@@ -1,0 +1,254 @@
+/**
+ * End-to-end planning service tests against the local SQLite database
+ * (created via `prisma db push`; CI prepares it the same way). The LLM is
+ * always the scripted mock provider — no key, no network.
+ */
+import { createLlmClient } from "@cba/ai";
+import { ContextImportSchema, loadFixture, AnalysisResponseSchema } from "@cba/contracts";
+import { prisma } from "@cba/db";
+import type { PricingResult } from "@cba/pricing";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+
+import { getCompanyContext, importCompanyContext } from "./context.js";
+import {
+  createPlanningAnalysis,
+  getPlanningAnalysis,
+  recomputePlanningAnalysis,
+} from "./planning.js";
+import type { SessionUser } from "./rbac.js";
+
+const pricing: PricingResult = {
+  available: true,
+  fetchedAt: "2026-07-10T00:00:00.000Z",
+  source: "test",
+  staleAfterDays: 14,
+  isStale: false,
+  models: [
+    {
+      id: "anthropic/claude-sonnet-5",
+      name: "Claude Sonnet 5",
+      provider: "Anthropic",
+      inputPer1M: 3,
+      outputPer1M: 15,
+      contextLength: 1_000_000,
+    },
+  ],
+};
+
+let companyId: string;
+let user: SessionUser;
+
+beforeAll(async () => {
+  const company = await prisma.company.create({
+    data: { name: `Planning Test Co ${Date.now()}`, jurisdictionPolicy: { US: true } as object },
+  });
+  companyId = company.id;
+  // Admin: needs manageAssumptions (context import) + runAnalysis + reads.
+  const dbUser = await prisma.user.create({
+    data: {
+      companyId,
+      email: `planner-${Date.now()}@test.local`,
+      name: "Planner",
+      passwordHash: "x",
+      role: "admin",
+    },
+  });
+  user = { id: dbUser.id, email: dbUser.email, name: dbUser.name, role: "admin", companyId };
+});
+
+afterAll(async () => {
+  // Clean up in dependency order; scoped to this test company only.
+  await prisma.planningAnalysis.deleteMany({ where: { companyId } });
+  await prisma.reviewDecision.deleteMany({ where: { recommendation: { analysisRun: { companyId } } } });
+  await prisma.recommendation.deleteMany({ where: { analysisRun: { companyId } } });
+  await prisma.analysisRun.deleteMany({ where: { companyId } });
+  await prisma.llmUsageEvent.deleteMany({ where: { companyId } });
+  await prisma.llmAnalysisCache.deleteMany({ where: { companyId } });
+  await prisma.contextFactLog.deleteMany({ where: { companyId } });
+  await prisma.companyContext.deleteMany({ where: { companyId } });
+  await prisma.resourceProfile.deleteMany({ where: { companyId } });
+  await prisma.auditLog.deleteMany({ where: { companyId } });
+  await prisma.user.deleteMany({ where: { companyId } });
+  await prisma.company.deleteMany({ where: { id: companyId } });
+  await prisma.$disconnect();
+});
+
+describe("context import", () => {
+  it("imports the pilot template, stores provenance, and mirrors resource profiles", async () => {
+    const context = await importCompanyContext(user, loadFixture("context-import-template"));
+    expect(context.completenessScore).toBe(1);
+
+    const stored = await getCompanyContext(user);
+    expect(stored?.factMeta["org.goals"].provenance).toBe("company_provided");
+
+    const profiles = await prisma.resourceProfile.findMany({ where: { companyId } });
+    expect(profiles.length).toBeGreaterThanOrEqual(4);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { companyId, eventType: "context.imported" },
+    });
+    expect(audit).not.toBeNull();
+  });
+
+  it("rejects invalid imports with structured Zod issues", async () => {
+    await expect(importCompanyContext(user, { schemaVersion: "1.0.0", work: { items: [{}] } }))
+      .rejects.toMatchObject({ name: "ZodError" });
+  });
+});
+
+describe("createPlanningAnalysis (structured items, fully deterministic)", () => {
+  it("produces a schema-valid response with scenarios, sensitivity, and audit", async () => {
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const response = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Ship portal v2 before the fall conference",
+        workItems: template.work.items,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+
+    const parsed = AnalysisResponseSchema.safeParse(response);
+    expect(parsed.success, JSON.stringify(!parsed.success && parsed.error.issues)).toBe(true);
+
+    expect(response.scenarioSet.candidates.length).toBeGreaterThanOrEqual(3);
+    expect(response.scenarioSet.recommendedPlanId).not.toBeNull();
+    expect(response.sensitivity.length).toBeGreaterThan(0);
+    expect(response.requiresHumanReview).toBe(true);
+    expect(response.reviewStatus).toBe("pending");
+    expect(response.pricingFetchedAt).toBe("2026-07-10T00:00:00.000Z");
+    // Deterministic path: no LLM, no data categories recorded.
+    expect(response.includedDataCategories).toEqual([]);
+
+    const usageEvents = await prisma.llmUsageEvent.count({ where: { companyId } });
+    expect(usageEvents).toBe(0);
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { companyId, eventType: "planning_analysis.created" },
+    });
+    expect(audit).not.toBeNull();
+
+    const fetched = await getPlanningAnalysis(user, response.id);
+    expect(fetched?.scenarioSet.recommendedPlanId).toBe(response.scenarioSet.recommendedPlanId);
+  });
+
+  it("recompute is deterministic, LLM-free, and versioned to its parent", async () => {
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      { goal: "Recompute test", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+
+    const usageBefore = await prisma.llmUsageEvent.count({ where: { companyId } });
+
+    const doubled = await recomputePlanningAnalysis(
+      user,
+      base.id,
+      { laborRateMultiplier: 2 },
+      { pricing },
+    );
+
+    const usageAfter = await prisma.llmUsageEvent.count({ where: { companyId } });
+    expect(usageAfter).toBe(usageBefore); // recompute never calls the LLM
+
+    const baseCost = recommendedCost(base);
+    const doubledCost = recommendedCost(doubled);
+    expect(doubledCost).toBeGreaterThan(baseCost);
+
+    const row = await prisma.planningAnalysis.findUnique({ where: { id: doubled.id } });
+    expect(row?.parentId).toBe(base.id);
+
+    // Identical recompute inputs reproduce identical scenario JSON.
+    const again = await recomputePlanningAnalysis(user, base.id, { laborRateMultiplier: 2 }, { pricing });
+    expect(JSON.stringify(again.scenarioSet)).toBe(JSON.stringify(doubled.scenarioSet));
+  });
+
+  it("supports the aiToolingAvailable=false override", async () => {
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      { goal: "No AI variant", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+    const withoutAi = await recomputePlanningAnalysis(user, base.id, { aiToolingAvailable: false }, { pricing });
+    const allPlans = [...withoutAi.scenarioSet.candidates, ...withoutAi.scenarioSet.rejected];
+    expect(allPlans.every((p) => p.resources.every((r) => r.type !== "ai_agent"))).toBe(true);
+  });
+});
+
+describe("createPlanningAnalysis (pasted backlog via mock LLM)", () => {
+  it("normalizes, profiles, meters usage, and records included data categories", async () => {
+    const normalizerResponse = {
+      items: [
+        { title: "Build settings page", description: "User settings CRUD", dependencies: [] },
+        { title: "Add audit log export", description: "CSV export", dependencies: [] },
+      ],
+      duplicates: [],
+      clarifications: ["Which roles can export audit logs?"],
+      confidence: 0.8,
+    };
+    const profilerResponse = {
+      category: "backend",
+      requiredSkills: ["typescript"],
+      aiSuitability: 0.7,
+      aiSuitabilityRationale: "CRUD work with clear acceptance criteria",
+      complexity: 0.4,
+      ambiguity: 0.3,
+      securitySensitivityGuess: "low",
+      confidence: 0.8,
+    };
+    const client = createLlmClient(
+      { mode: "managed", provider: "mock", model: "mock-model", credentialsRef: "none" },
+      {
+        mockResponder: ({ user: prompt }) =>
+          prompt.includes("Normalize the following raw backlog")
+            ? JSON.stringify(normalizerResponse)
+            : JSON.stringify(profilerResponse),
+      },
+    );
+
+    const response = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Ship admin improvements",
+        backlogText: "settings page\naudit log export",
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { llmClient: client, pricing },
+    );
+
+    expect(response.scenarioSet.candidates.length).toBeGreaterThan(0);
+    expect(response.includedDataCategories).toContain("work_items");
+    expect(response.includedDataCategories).not.toContain("financial_rates_optin");
+    expect(response.clarifications.some((c) => c.question.includes("export audit logs"))).toBe(true);
+
+    // Usage was metered: 1 normalizer call + 2 profiler calls.
+    const events = await prisma.llmUsageEvent.findMany({
+      where: { companyId, success: true },
+      orderBy: { createdAt: "asc" },
+    });
+    expect(events.length).toBeGreaterThanOrEqual(3);
+    expect(events.every((e) => e.provider === "mock")).toBe(true);
+
+    // Identical re-run hits the cache: no new usage events.
+    const before = events.length;
+    await createPlanningAnalysis(
+      user,
+      {
+        goal: "Ship admin improvements",
+        backlogText: "settings page\naudit log export",
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { llmClient: client, pricing },
+    );
+    const after = await prisma.llmUsageEvent.count({ where: { companyId, success: true } });
+    expect(after).toBe(before);
+  });
+});
+
+function recommendedCost(response: { scenarioSet: { candidates: Array<{ id: string; cost: { total: { expected: number } } }>; recommendedPlanId: string | null } }): number {
+  const plan = response.scenarioSet.candidates.find((c) => c.id === response.scenarioSet.recommendedPlanId);
+  return plan?.cost.total.expected ?? 0;
+}

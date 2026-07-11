@@ -94,6 +94,7 @@ model Company {
   llmUsageEvents     LlmUsageEvent[]
   usagePolicy        UsagePolicy?
   llmAnalysisCache   LlmAnalysisCache[]
+  planningAnalyses   PlanningAnalysis[]
 }
 
 model Department {
@@ -243,6 +244,7 @@ model AnalysisRun {
   program         InternshipProgram? @relation(fields: [programId], references: [id])
   recommendation  Recommendation?
   outcomes        OutcomeRecord[]
+  planningAnalysis PlanningAnalysis?
 }
 
 model Recommendation {
@@ -463,6 +465,38 @@ model LlmAnalysisCache {
   company    Company  @relation(fields: [companyId], references: [id])
 
   @@unique([companyId, agentName, inputHash])
+}
+
+// Full planning-copilot analysis payload. Links 1:1 to an AnalysisRun (and
+// through it to a Recommendation) so the existing review, approval, and
+// export-gating machinery applies unchanged. Recompute creates a NEW row
+// referencing its parent (recomputation history is append-only).
+model PlanningAnalysis {
+  id                         String    @id @default(cuid())
+  companyId                  String
+  initiatedById              String
+  analysisRunId              String    @unique
+  parentId                   String?
+  goal                       String
+  status                     String
+  contextSnapshotJson        Json
+  normalizedInputsJson       Json
+  overridesJson              Json?
+  scenarioSetJson            Json
+  sensitivityJson            Json
+  clarificationsJson         Json
+  assumptionsJson            Json
+  warningsJson               Json
+  includedDataCategoriesJson Json
+  llmMetaJson                Json
+  confidence                 Float
+  completenessScore          Float
+  pricingFetchedAt           DateTime?
+  createdAt                  DateTime  @default(now())
+  company                    Company   @relation(fields: [companyId], references: [id])
+  analysisRun                AnalysisRun @relation(fields: [analysisRunId], references: [id])
+
+  @@index([companyId, createdAt])
 }
 
 model PromptVersion {

@@ -43,8 +43,15 @@ jobs:
       - name: Typecheck packages
         run: pnpm --filter "./packages/**" build
 
+      - name: Prepare SQLite test database
+        run: pnpm --filter @cba/db exec prisma db push
+        env:
+          DATABASE_URL: file:./dev.db
+
       - name: Test packages
         run: pnpm --filter "./packages/**" test
+        env:
+          DATABASE_URL: file:./dev.db
 
       - name: Scan fixtures for secrets
         run: |
