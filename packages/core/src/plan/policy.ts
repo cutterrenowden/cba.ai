@@ -1,0 +1,198 @@
+/**
+ * Plan-level policy gates. Candidates that violate a gate are REJECTED with
+ * structured reasons (kept and returned, never silently dropped), naming
+ * the binding constraint.
+ *
+ * Preserved boundaries: no automated hiring, prohibited-data blocks, human
+ * review for staffing-affecting plans. Text-level safety (protected traits,
+ * misuse) is handled upstream by detectProhibitedData/detectMisuse; these
+ * gates operate on plan structure.
+ */
+import type { SensitivityLevel, Triplet } from "@cba/contracts";
+
+import type { ExecutionPlanInput } from "./types.js";
+
+export interface PolicyContext {
+  /** Org risk tolerance drives how strict the AI-security gate is. */
+  riskTolerance: "low" | "medium" | "high";
+  /** From org.aiUsagePolicy: whether AI may implement security-sensitive work. */
+  allowAiOnSecuritySensitive: boolean;
+  /** Budget cap (expected-cost basis); null = no cap. */
+  budgetUsd: number | null;
+  /** Deadline in weeks from start (expected-duration basis); null = none. */
+  deadlineWeeks: number | null;
+  /** Mentor hours/week actually available (from the capacity engine). */
+  mentorHoursPerWeekAvailable: number;
+  /** Reviewer hours/week actually available. */
+  reviewerHoursPerWeekAvailable: number;
+  /** Max interns supported (from the capacity engine). */
+  maxSupportedInterns: number;
+  prohibitedDataDetected: boolean;
+}
+
+export interface PolicyRejection {
+  code:
+    | "AI_ON_SECURITY_SENSITIVE"
+    | "INTERN_ON_HIGH_BLAST_RADIUS"
+    | "INTERN_ON_SECURITY_SENSITIVE"
+    | "MENTOR_CAPACITY_EXCEEDED"
+    | "REVIEWER_CAPACITY_EXCEEDED"
+    | "TOO_MANY_INTERNS"
+    | "BUDGET_EXCEEDED"
+    | "DEADLINE_EXCEEDED"
+    | "PROHIBITED_DATA";
+  message: string;
+  bindingConstraint: string;
+}
+
+export interface PolicyEvaluation {
+  allowed: boolean;
+  rejections: PolicyRejection[];
+  /** Non-blocking flags, e.g. staffing review requirements. */
+  requiresHumanReview: boolean;
+  reviewReasons: string[];
+}
+
+const SENSITIVITY_ORDER: SensitivityLevel[] = ["none", "low", "medium", "high"];
+
+function atLeast(level: SensitivityLevel, threshold: SensitivityLevel): boolean {
+  return SENSITIVITY_ORDER.indexOf(level) >= SENSITIVITY_ORDER.indexOf(threshold);
+}
+
+export interface PlanFacts {
+  costTotal: Triplet;
+  durationWeeks: Triplet;
+  /** Review hours/week the plan consumes (expected). */
+  reviewHoursPerWeekRequired: number;
+}
+
+export function evaluatePlanPolicy(
+  plan: ExecutionPlanInput,
+  facts: PlanFacts,
+  context: PolicyContext,
+): PolicyEvaluation {
+  const rejections: PolicyRejection[] = [];
+  const reviewReasons: string[] = [];
+
+  if (context.prohibitedDataDetected) {
+    rejections.push({
+      code: "PROHIBITED_DATA",
+      message: "Prohibited data (protected traits or proxies) detected in the planning input.",
+      bindingConstraint: "prohibited-data policy",
+    });
+  }
+
+  const resourceByRef = new Map(plan.resources.map((r) => [r.ref, r]));
+
+  // AI implementation on security-sensitive packets.
+  const aiSecurityThreshold: SensitivityLevel = context.riskTolerance === "high" ? "high" : "medium";
+  for (const assignment of plan.assignments) {
+    if (assignment.executionMode !== "ai_generation") continue;
+    const packet = plan.packets.find((p) => p.id === assignment.packetId);
+    if (!packet) continue;
+    if (atLeast(packet.securitySensitivity, aiSecurityThreshold) && !context.allowAiOnSecuritySensitive) {
+      rejections.push({
+        code: "AI_ON_SECURITY_SENSITIVE",
+        message: `Packet ${packet.id} is ${packet.securitySensitivity}-sensitivity and assigned to AI implementation; company policy does not allow this.`,
+        bindingConstraint: "AI usage policy (security sensitivity)",
+      });
+    }
+  }
+
+  // Intern gates.
+  let internHeads = 0;
+  for (const resource of plan.resources) {
+    if (resource.profile.type === "intern") internHeads += resource.quantity;
+  }
+  for (const assignment of plan.assignments) {
+    const resource = resourceByRef.get(assignment.resourceRef);
+    if (resource?.profile.type !== "intern") continue;
+    const packet = plan.packets.find((p) => p.id === assignment.packetId);
+    if (!packet) continue;
+    if (packet.blastRadius === "high") {
+      rejections.push({
+        code: "INTERN_ON_HIGH_BLAST_RADIUS",
+        message: `Packet ${packet.id} has high production blast radius and is assigned to interns.`,
+        bindingConstraint: "intern suitability policy (blast radius)",
+      });
+    }
+    if (atLeast(packet.securitySensitivity, "medium")) {
+      rejections.push({
+        code: "INTERN_ON_SECURITY_SENSITIVE",
+        message: `Packet ${packet.id} is ${packet.securitySensitivity}-sensitivity and is assigned to interns.`,
+        bindingConstraint: "intern suitability policy (security)",
+      });
+    }
+  }
+
+  if (internHeads > context.maxSupportedInterns) {
+    rejections.push({
+      code: "TOO_MANY_INTERNS",
+      message: `Plan staffs ${internHeads} intern(s) but capacity supports at most ${context.maxSupportedInterns}.`,
+      bindingConstraint: "mentor capacity",
+    });
+  }
+
+  // Mentor capacity: mentorship hours the plan consumes vs availability.
+  const mentorHoursRequired = plan.mentorships.reduce((sum, m) => sum + m.hoursPerWeek, 0);
+  if (mentorHoursRequired > context.mentorHoursPerWeekAvailable) {
+    rejections.push({
+      code: "MENTOR_CAPACITY_EXCEEDED",
+      message: `Plan needs ${mentorHoursRequired} mentor h/wk but only ${context.mentorHoursPerWeekAvailable} are available.`,
+      bindingConstraint: "mentor hours per week",
+    });
+  }
+
+  if (facts.reviewHoursPerWeekRequired > context.reviewerHoursPerWeekAvailable) {
+    rejections.push({
+      code: "REVIEWER_CAPACITY_EXCEEDED",
+      message: `Plan needs ${round2(facts.reviewHoursPerWeekRequired)} review h/wk but only ${round2(context.reviewerHoursPerWeekAvailable)} are available.`,
+      bindingConstraint: "reviewer hours per week",
+    });
+  }
+
+  if (context.budgetUsd !== null && facts.costTotal.expected > context.budgetUsd) {
+    rejections.push({
+      code: "BUDGET_EXCEEDED",
+      message: `Expected cost $${round2(facts.costTotal.expected)} exceeds the $${context.budgetUsd} budget.`,
+      bindingConstraint: "budget",
+    });
+  }
+
+  if (context.deadlineWeeks !== null && facts.durationWeeks.expected > context.deadlineWeeks) {
+    rejections.push({
+      code: "DEADLINE_EXCEEDED",
+      message: `Expected duration ${facts.durationWeeks.expected} weeks exceeds the ${context.deadlineWeeks}-week deadline.`,
+      bindingConstraint: "deadline",
+    });
+  }
+
+  // Human-review triggers (non-blocking): staffing composition changes,
+  // intern counts, and security-sensitive AI work always need sign-off.
+  if (internHeads > 0) {
+    reviewReasons.push("Plan staffs interns; staffing recommendations require human review.");
+  }
+  const hasHumanStaffing = plan.resources.some((r) => r.profile.type !== "ai_agent");
+  if (hasHumanStaffing) {
+    reviewReasons.push("Plan allocates people to work; final personnel decisions remain human-controlled.");
+  }
+  const aiOnSensitive = plan.assignments.some((a) => {
+    if (a.executionMode !== "ai_generation") return false;
+    const packet = plan.packets.find((p) => p.id === a.packetId);
+    return packet !== undefined && atLeast(packet.securitySensitivity, "medium");
+  });
+  if (aiOnSensitive) {
+    reviewReasons.push("AI implements security-sensitive work; requires explicit human approval.");
+  }
+
+  return {
+    allowed: rejections.length === 0,
+    rejections,
+    requiresHumanReview: reviewReasons.length > 0,
+    reviewReasons,
+  };
+}
+
+function round2(value: number): number {
+  return Math.round(value * 100) / 100;
+}
