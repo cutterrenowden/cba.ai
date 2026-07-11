@@ -152,6 +152,9 @@ importers:
       '@cba/ai':
         specifier: workspace:*
         version: link:../ai
+      '@cba/contracts':
+        specifier: workspace:*
+        version: link:../contracts
       '@cba/core':
         specifier: workspace:*
         version: link:../core
@@ -161,6 +164,9 @@ importers:
       '@cba/integrations':
         specifier: workspace:*
         version: link:../integrations
+      '@cba/pricing':
+        specifier: workspace:*
+        version: link:../pricing
       bcryptjs:
         specifier: ^2.4.3
         version: 2.4.3

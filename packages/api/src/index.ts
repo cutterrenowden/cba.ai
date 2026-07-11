@@ -6,3 +6,4 @@ export * from "./reports";
 export * from "./review";
 export * from "./slack";
 export * from "./integrations";
+export * from "./usage";
