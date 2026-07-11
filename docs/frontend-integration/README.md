@@ -114,6 +114,7 @@ Environment variable names (values are never committed):
 | `LLM_PROVIDER` | `@cba/ai` | `anthropic` or `mock` (auto: mock when no key) |
 | `LLM_MODEL` | `@cba/ai` | Provider model id |
 | `ANTHROPIC_API_KEY` | `@cba/ai` | Server-side only; never `NEXT_PUBLIC_*` |
+| `INTEGRATION_CREDENTIALS_KEY` | `@cba/api` | Long random secret; AES-256-GCM key for integration credentials at rest. Required before connecting Jira |
 
 ## 3. Shared schemas
 
@@ -143,7 +144,7 @@ section 9. Route files live in `apps/client/src/app/api/v1/**`.
 
 | Method + path | Purpose | Permission | Request schema | Response `data` schema | LLM | Persists / audits |
 |---|---|---|---|---|---|---|
-| `POST /api/v1/analyses` | Create a planning analysis | `runAnalysis` | `CreateAnalysisRequestSchema` | `AnalysisResponseSchema` | Only for `backlogText` (normalizer + profiler, metered + cached); structured `workItems` are fully deterministic | `PlanningAnalysis` + `AnalysisRun` + `Recommendation`; audit `planning_analysis.created` |
+| `POST /api/v1/analyses` | Create a planning analysis | `runAnalysis` | `CreateAnalysisRequestSchema` | `AnalysisResponseSchema` | Only for `backlogText` (normalizer + profiler, metered + cached); structured `workItems` and `workItemSource` (synced Jira items, loaded server-side) are fully deterministic | `PlanningAnalysis` + `AnalysisRun` + `Recommendation`; audit `planning_analysis.created` |
 | `GET /api/v1/analyses` | List recent analyses (50) | `viewRecommendations` | — | `AnalysisResponseSchema[]` | No | — |
 | `GET /api/v1/analyses/:id` | Read one analysis | `viewRecommendations` | — | `AnalysisResponseSchema` | No | — |
 | `POST /api/v1/analyses/:id/recompute` | Deterministic re-run with overrides | `runAnalysis` | `RecomputeRequestSchema` | `AnalysisResponseSchema` | **Never** | New `PlanningAnalysis` version (`parentId` set); audit `plan.recomputed` |
@@ -152,6 +153,11 @@ section 9. Route files live in `apps/client/src/app/api/v1/**`.
 | `GET /api/v1/capacity` | Utilization, bottlenecks, intern planning | `viewRecommendations` | — | `CapacityReportResponseSchema` | No | — |
 | `GET /api/v1/usage` | Month-to-date AI usage vs limits | `adminSettings` | — | `UsageSummaryResponseSchema` | No | — |
 | `GET /api/v1/pricing/models` | Model pricing + freshness | any session | — | `PricingModelsResponseSchema` | No | — |
+| `GET /api/v1/integrations` | Connection status per provider (never credentials) | `manageIntegrations` | — | `IntegrationsResponseSchema` | No | — |
+| `POST /api/v1/integrations/jira/connect` | Connect Jira Cloud (validated against `/myself` before storing; credentials encrypted at rest) | `manageIntegrations` | `JiraConnectRequestSchema` | `IntegrationsResponseSchema` | No | `IntegrationConnection`; audit `integration.connected` |
+| `POST /api/v1/integrations/jira/disconnect` | Disconnect + clear credentials (synced items retained) | `manageIntegrations` | — | `IntegrationsResponseSchema` | No | audit `integration.disconnected` |
+| `POST /api/v1/integrations/jira/sync` | Manual backlog pull (paginated JQL, hash-based upsert) | `manageIntegrations` | `JiraSyncRequestSchema` | `SyncRunResponseSchema` | No | `ExternalWorkItem` rows + `IntegrationSyncRun`; audit `integration.sync_completed` / `integration.sync_failed` (counts only) |
+| `GET /api/v1/work-items` | Synced normalized tracker items for selection UIs | `viewRecommendations` | — | `WorkItemsResponseSchema` | No | — |
 
 Behavior notes:
 
@@ -168,6 +174,29 @@ Behavior notes:
   backoff; honor `details.retryAfterSeconds` when present.
 - **Usage limits:** limits are checked before any LLM call; failed provider
   calls never consume the included quota; cache hits are never billed.
+
+### Jira integration flow (Phase 2)
+
+1. Admin connects: `POST /api/v1/integrations/jira/connect` with site base
+   URL (`https://<site>.atlassian.net` only), account email, and API token.
+   **Prefer a dedicated Jira service account with a scoped, expiring token.**
+   Credentials are validated against Jira before storage, encrypted with
+   AES-256-GCM, and never appear in any response, fixture, or log. This
+   API-token posture is the pilot architecture; OAuth 2.0 (3LO) is the
+   planned production upgrade.
+2. Admin pulls the backlog: `POST /api/v1/integrations/jira/sync` (optional
+   `projectKey` or raw `jql`, `maxItems` cap 500). Issues are mapped to
+   normalized `WorkItemInput` shapes (ADF descriptions flattened to plain
+   text, "is blocked by" links become `dependencies`, story points from
+   common custom fields) and upserted by `(company, provider, externalKey)`
+   with hash-based change detection.
+3. Anyone with `viewRecommendations` lists items: `GET /api/v1/work-items`
+   (includes a `prohibitedDataFlagged` boolean per item from the
+   deterministic safety scan).
+4. Analyses reference items server-side:
+   `POST /api/v1/analyses` with `workItemSource: { provider: "github_jira", externalKeys?: [...] }`.
+   The backend loads the stored normalized items itself — the frontend never
+   echoes issue contents back, and this path never calls the LLM.
 
 ## 5. Frontend-safe API examples
 
@@ -359,6 +388,12 @@ Current catalog:
 | `analysis-rejected` | envelope(`AnalysisResponseSchema`) | Post-review state: `reviewStatus: rejected` |
 | `usage-summary` | envelope(`UsageSummaryResponseSchema`) | Month-to-date usage vs policy |
 | `pricing-models` | envelope(`PricingModelsResponseSchema`) | Model pricing with freshness metadata |
+| `jira-connect-request` | `JiraConnectRequestSchema` | Connect body template (placeholder token) |
+| `integrations-status` | envelope(`IntegrationsResponseSchema`) | Connection status list (Jira connected) |
+| `sync-run-summary` | envelope(`SyncRunResponseSchema`) | Successful sync-run counts |
+| `work-items-imported` | envelope(`WorkItemsResponseSchema`) | Synced normalized Jira items |
+| `error-integration-not-connected` | `ApiErrorResponseSchema` | 409 body when Jira is not connected |
+| `error-integration-auth-failed` | `ApiErrorResponseSchema` | 502 body when Jira rejects stored credentials |
 
 Regeneration (deterministic; review the git diff):
 
@@ -396,8 +431,11 @@ Stable shape: `{ schemaVersion, error: { code, message, details?, retryable } }`
 | `CONTRADICTORY_CONTEXT` | 409 | no | Surface both conflicting values; link to context |
 | `NO_VIABLE_PLAN` | 422 | no | Render structured rejection reasons |
 | `MISSING_INFORMATION` | 422 | no | Render clarification questions |
+| `INTEGRATION_NOT_CONNECTED` | 409 | no | Prompt admin to connect the provider (Admin → Integrations) |
 | `RATE_LIMITED` | 429 | yes | Backoff using `details.retryAfterSeconds` |
 | `USAGE_LIMIT_EXCEEDED` | 429 | no | Show usage limit state; link to usage page |
+| `INTEGRATION_AUTH_FAILED` | 502 | no | Prompt admin to reconnect with a valid token |
+| `INTEGRATION_UNAVAILABLE` | 503 | yes | Provider is down; retry with backoff |
 | `INTERNAL` | 500 | no | Generic error state |
 | `LLM_INVALID_OUTPUT` | 502 | no | Suggest retry later; report |
 | `LLM_UNAVAILABLE` | 503 | yes | Retry with backoff |
@@ -429,6 +467,8 @@ Stable shape: `{ schemaVersion, error: { code, message, details?, retryable } }`
 | `ReportExport` | Gated exports (blocked while review is pending) |
 | `CompanyContext` / `ContextFactLog` / `ResourceProfile` | Stored context, append-only provenance history, role-level capacity rows |
 | `LlmUsageEvent` / `UsagePolicy` / `LlmAnalysisCache` | Usage metering, limits, and the input-hash output cache |
+| `ExternalWorkItem` | Synced tracker items: relational keys/status plus `normalizedJson` (WorkItemInput) and trimmed `rawJson`; unique per `(company, provider, externalKey)` |
+| `IntegrationSyncRun` | Per-sync history: status, created/updated/unchanged counts, errors |
 | `AuditLog` | Every mutation, SHA-256 payload hash |
 | `OutcomeRecord` | Actuals — the Phase 4 calibration seed (predicted-vs-actual) |
 
@@ -449,11 +489,14 @@ history.
 
 ### Audit event catalog (planning additions)
 
-`planning_analysis.created`, `plan.recomputed`, `context.imported`, plus the
+`planning_analysis.created`, `plan.recomputed`, `context.imported`,
+`integration.connected`, `integration.disconnected`,
+`integration.sync_completed`, `integration.sync_failed`, plus the
 existing `analysis_run.created`, `recommendation.generated`,
 `review.decision`, `report.exported`, `prohibited_data.detected`,
 `misuse.automated_hiring_attempt`. Audit payloads for LLM activity carry
-hashes and data-category lists, never prompt bodies.
+hashes and data-category lists, never prompt bodies; sync audits carry
+counts only, never issue contents.
 
 Calibration records: Phase 4 placeholder (`OutcomeRecord` exists; the
 predicted-vs-actual comparison store lands with the Delivery Watchtower).
@@ -465,7 +508,13 @@ browser responses, fixtures, logs, or commits:
 
 `CURSOR_API_KEY`, `ANTHROPIC_API_KEY` (and any future LLM provider keys),
 Jira/Slack/GitHub credentials, `DATABASE_URL` credentials, OAuth secrets,
-`AUTH_SECRET`.
+`AUTH_SECRET`, `INTEGRATION_CREDENTIALS_KEY`.
+
+Jira credentials specifically: accepted only by the connect endpoint,
+validated against Jira, then AES-256-GCM-encrypted into
+`IntegrationConnection.credentialsJson`. Status responses expose the site
+host only. Raw synced payloads are trimmed to the mapped fields (no
+comments, avatars, or personal emails).
 
 CI scans `packages/contracts/fixtures` for secret-shaped strings on every
 run. Early testing uses synthetic or explicitly approved non-sensitive data
@@ -531,11 +580,29 @@ records which data categories were included in its prompts.
    export disabled until `approved`/`overridden`.
 10. Show freshness: `pricingFetchedAt` (null ⇒ fallback-rate warning) and
     `contextSnapshotAt` vs current context `updatedAt`.
-11. Run `npx pnpm --filter @cba/contracts test` and the pre-merge
+11. Wire the Jira admin flow (admin role): connect →
+    `POST /api/v1/integrations/jira/connect` (never store or re-display the
+    token), sync → `POST .../jira/sync`, render `GET /api/v1/work-items`,
+    then start analyses with `workItemSource` instead of copying items into
+    the request. Handle `INTEGRATION_NOT_CONNECTED` / `INTEGRATION_AUTH_FAILED` /
+    `INTEGRATION_UNAVAILABLE` per section 9.
+12. Run `npx pnpm --filter @cba/contracts test` and the pre-merge
     verification commands (section 13) before merging.
 
 ## Changelog
 
+- `1.1.0` (Phase 2, additive) — PostgreSQL + migrations replace SQLite +
+  `db push`. New integration schemas (`JiraConnectRequestSchema`,
+  `IntegrationsResponseSchema`, `JiraSyncRequestSchema`,
+  `SyncRunResponseSchema`, `WorkItemsResponseSchema`,
+  `ExternalWorkItemResponseSchema`, `WorkItemSourceSchema`); new optional
+  `CreateAnalysisRequest.workItemSource` field (canonical Jira → analysis
+  path); new error codes `INTEGRATION_NOT_CONNECTED`,
+  `INTEGRATION_AUTH_FAILED`, `INTEGRATION_UNAVAILABLE`; six new fixtures
+  (`jira-connect-request`, `integrations-status`, `sync-run-summary`,
+  `work-items-imported`, `error-integration-not-connected`,
+  `error-integration-auth-failed`). New endpoints under
+  `/api/v1/integrations/**` and `/api/v1/work-items`.
 - `1.0.0` — initial contracts package: version constant, error envelope,
   error fixtures. Added context/resource schemas with provenance model and
   the pilot JSON import template. Added plan/scenario schemas
