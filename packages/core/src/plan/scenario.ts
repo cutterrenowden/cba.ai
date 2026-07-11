@@ -1,0 +1,558 @@
+/**
+ * Scenario engine: bounded candidate-plan generation from curated
+ * composition templates, deterministic evaluation (cost + timeline + risk),
+ * policy filtering with kept rejections, Pareto comparison, and balanced
+ * recommendation selection.
+ *
+ * No solver and no randomness: identical inputs produce the identical
+ * candidate set in the identical order.
+ */
+import type { ResourceProfile, Triplet } from "@cba/contracts";
+
+import {
+  computePlanCost,
+  DEFAULT_PLAN_COST_CONFIG,
+  type AiModelPricing,
+  type PlanCostBreakdown,
+  type PlanCostConfig,
+} from "./cost.js";
+import { computeTimeline, DEFAULT_TIMELINE_CONFIG, type TimelineResult } from "./timeline.js";
+import { evaluatePlanPolicy, type PolicyContext, type PolicyEvaluation } from "./policy.js";
+import { isInternSuitable } from "./capacity.js";
+import { T } from "./triplet.js";
+import { validateExecutionPlan, type Assignment, type ExecutionPlanInput, type MentorshipAllocation, type ReviewStep, type WorkPacket } from "./types.js";
+
+export interface ScenarioInputs {
+  packets: WorkPacket[];
+  profiles: ResourceProfile[];
+  aiPricing: AiModelPricing | null;
+  policy: PolicyContext;
+  costConfig?: PlanCostConfig;
+  /** Cap on generated candidates (default 24). */
+  maxCandidates?: number;
+  /** Risk-tolerance-aware weights for the balanced pick. */
+  weights?: { cost: number; speed: number; risk: number };
+}
+
+export interface EvaluatedPlan {
+  plan: ExecutionPlanInput;
+  cost: PlanCostBreakdown;
+  timeline: TimelineResult;
+  /** Deterministic composite 0-1 (documented in riskScore()). */
+  risk: number;
+  /** 0-1, from estimate spread (documented in confidenceScore()). */
+  confidence: number;
+  policy: PolicyEvaluation;
+  paretoOptimal: boolean;
+  dominatedBy: string[];
+  tags: string[];
+  warnings: string[];
+}
+
+export interface ScenarioSet {
+  /** Policy-valid candidates, Pareto-annotated, stable order. */
+  candidates: EvaluatedPlan[];
+  /** Policy-rejected candidates with their structured reasons (kept). */
+  rejected: EvaluatedPlan[];
+  recommendedPlanId: string | null;
+  /** Named cards: cheapest / fastest / lowest_risk / balanced / ai_heavy / engineer_heavy / intern_friendly. */
+  named: Record<string, string>;
+  warnings: string[];
+}
+
+const DEFAULT_MAX_CANDIDATES = 24;
+
+export function generateScenarios(inputs: ScenarioInputs): ScenarioSet {
+  const warnings: string[] = [];
+  if (inputs.packets.length === 0) {
+    return { candidates: [], rejected: [], recommendedPlanId: null, named: {}, warnings: ["No work packets to plan."] };
+  }
+
+  const drafts = buildCandidateDrafts(inputs).slice(0, inputs.maxCandidates ?? DEFAULT_MAX_CANDIDATES);
+  if (drafts.length === 0) {
+    return {
+      candidates: [],
+      rejected: [],
+      recommendedPlanId: null,
+      named: {},
+      warnings: ["No composition template is applicable to the available resource profiles."],
+    };
+  }
+
+  const evaluated = drafts.map((draft) => evaluatePlan(draft, inputs));
+
+  const allowed = evaluated.filter((e) => e.policy.allowed);
+  const rejected = evaluated.filter((e) => !e.policy.allowed);
+  annotatePareto(allowed);
+
+  const named: Record<string, string> = {};
+  if (allowed.length > 0) {
+    named.cheapest = minBy(allowed, (e) => e.cost.total.expected).plan.id;
+    named.fastest = minBy(allowed, (e) => e.timeline.durationWeeks.expected).plan.id;
+    named.lowest_risk = minBy(allowed, (e) => e.risk).plan.id;
+    const balanced = selectBalanced(allowed, inputs);
+    named.balanced = balanced.plan.id;
+    for (const [tag, key] of [
+      ["ai_heavy", "ai_heavy"],
+      ["engineer_only", "engineer_heavy"],
+      ["intern_friendly", "intern_friendly"],
+    ] as const) {
+      const match = allowed.find((e) => e.plan.templateId.startsWith(tag));
+      if (match) named[key] = match.plan.id;
+    }
+    for (const e of allowed) {
+      for (const [name, id] of Object.entries(named)) {
+        if (id === e.plan.id) e.tags.push(name);
+      }
+    }
+  } else {
+    warnings.push("No policy-valid plan exists for this input; see rejected candidates for the binding constraints.");
+  }
+
+  return {
+    candidates: allowed,
+    rejected,
+    recommendedPlanId: named.balanced ?? null,
+    named,
+    warnings,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Candidate drafting
+// ---------------------------------------------------------------------------
+
+interface ProfilePool {
+  engineers: ResourceProfile[];
+  seniors: ResourceProfile[];
+  interns?: ResourceProfile;
+  contractors?: ResourceProfile;
+  ai?: ResourceProfile;
+  reviewer?: ResourceProfile;
+  qa?: ResourceProfile;
+  security?: ResourceProfile;
+  mentorCapable?: ResourceProfile;
+}
+
+function poolFrom(profiles: ResourceProfile[]): ProfilePool {
+  const engineers = profiles.filter((p) => p.type === "engineer");
+  const seniors = engineers.filter((p) => p.level === "senior" || p.level === "staff");
+  return {
+    engineers,
+    seniors,
+    interns: profiles.find((p) => p.type === "intern"),
+    contractors: profiles.find((p) => p.type === "contractor"),
+    ai: profiles.find((p) => p.type === "ai_agent"),
+    reviewer:
+      profiles.find((p) => p.type === "reviewer") ??
+      seniors.find((p) => (p.reviewHoursPerWeek ?? 0) > 0) ??
+      engineers.find((p) => (p.reviewHoursPerWeek ?? 0) > 0),
+    qa: profiles.find((p) => p.type === "qa_engineer"),
+    security: profiles.find((p) => p.type === "security_reviewer"),
+    mentorCapable: profiles.find((p) => (p.mentorHoursPerWeek ?? 0) > 0),
+  };
+}
+
+function ref(profile: ResourceProfile): string {
+  return profile.label.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+}
+
+function quantityFor(profile: ResourceProfile, packetCount: number): number {
+  return Math.max(1, Math.min(profile.headcount, Math.ceil(packetCount / 2)));
+}
+
+function reviewStep(reviewer: ResourceProfile, packet: WorkPacket, minHours: Triplet, kind: ReviewStep["kind"] = "code_review"): ReviewStep {
+  // Review effort: 10% of packet effort, floored at the policy minimum.
+  return {
+    resourceRef: ref(reviewer),
+    hours: T.max(T.scale(packet.effortHours, 0.1), minHours),
+    kind,
+  };
+}
+
+interface DraftContext {
+  pool: ProfilePool;
+  packets: WorkPacket[];
+  minAiReviewHours: Triplet;
+}
+
+type TemplateBuilder = (ctx: DraftContext, scope: number) => ExecutionPlanInput | null;
+
+const scopeLabel = (scope: number) => (scope === 1 ? "" : ` (scope ${Math.round(scope * 100)}%, lowest-priority work deferred)`);
+
+const templates: Array<{ id: string; build: TemplateBuilder }> = [
+  {
+    id: "engineer_only",
+    build(ctx, scope) {
+      const executor = ctx.pool.engineers[0];
+      if (!executor) return null;
+      const resources = [{ ref: ref(executor), profile: executor, quantity: quantityFor(executor, ctx.packets.length) }];
+      const reviewChains: Record<string, ReviewStep[]> = {};
+      if (ctx.pool.reviewer && ctx.pool.reviewer.label !== executor.label) {
+        resources.push({ ref: ref(ctx.pool.reviewer), profile: ctx.pool.reviewer, quantity: 1 });
+      }
+      for (const packet of ctx.packets) {
+        const reviewer = ctx.pool.reviewer ?? executor;
+        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
+      }
+      return {
+        id: `engineer_only@${scope}`,
+        templateId: "engineer_only",
+        label: `Engineer-led delivery${scopeLabel(scope)}`,
+        resources,
+        packets: ctx.packets,
+        assignments: ctx.packets.map((p) => ({ packetId: p.id, resourceRef: ref(executor), share: 1, executionMode: "human" as const })),
+        reviewChains,
+        mentorships: [],
+        scopePct: scope,
+      };
+    },
+  },
+  {
+    id: "ai_heavy",
+    build(ctx, scope) {
+      const { ai, reviewer } = ctx.pool;
+      const executor = ctx.pool.engineers[0];
+      if (!ai || !reviewer || !executor) return null;
+      const assignments: Assignment[] = [];
+      const reviewChains: Record<string, ReviewStep[]> = {};
+      for (const packet of ctx.packets) {
+        if (packet.aiSuitability >= 0.5) {
+          assignments.push({ packetId: packet.id, resourceRef: ref(ai), share: 1, executionMode: "ai_generation" });
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours)];
+        } else {
+          assignments.push({ packetId: packet.id, resourceRef: ref(executor), share: 1, executionMode: "human" });
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
+        }
+      }
+      if (!assignments.some((a) => a.executionMode === "ai_generation")) return null;
+      const resources = [
+        { ref: ref(ai), profile: ai, quantity: Math.min(ai.headcount, 4) },
+        { ref: ref(executor), profile: executor, quantity: 1 },
+      ];
+      if (reviewer.label !== executor.label) {
+        resources.push({ ref: ref(reviewer), profile: reviewer, quantity: 1 });
+      }
+      return {
+        id: `ai_heavy@${scope}`,
+        templateId: "ai_heavy",
+        label: `AI implementation with human review${scopeLabel(scope)}`,
+        resources,
+        packets: ctx.packets,
+        assignments,
+        reviewChains,
+        mentorships: [],
+        aiModelId: ai.aiModel?.id,
+        scopePct: scope,
+      };
+    },
+  },
+  {
+    id: "balanced_hybrid",
+    build(ctx, scope) {
+      const { ai, reviewer } = ctx.pool;
+      const executor = ctx.pool.engineers[0];
+      if (!ai || !reviewer || !executor) return null;
+      const assignments: Assignment[] = [];
+      const reviewChains: Record<string, ReviewStep[]> = {};
+      let hasSplit = false;
+      for (const packet of ctx.packets) {
+        // Split execution: the AI-suitable share goes to agents, the rest to
+        // engineers. Suitability below 0.2 is not worth the review overhead.
+        const aiShare = packet.aiSuitability >= 0.2 ? Math.round(packet.aiSuitability * 10) / 10 : 0;
+        if (aiShare > 0 && aiShare < 1) hasSplit = true;
+        if (aiShare > 0) {
+          assignments.push({ packetId: packet.id, resourceRef: ref(ai), share: aiShare, executionMode: "ai_generation" });
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours)];
+        }
+        if (aiShare < 1) {
+          assignments.push({ packetId: packet.id, resourceRef: ref(executor), share: Math.round((1 - aiShare) * 10) / 10, executionMode: "human" });
+          reviewChains[packet.id] = reviewChains[packet.id] ?? [reviewStep(reviewer, packet, T.zero())];
+        }
+      }
+      if (!hasSplit) return null;
+      const resources = [
+        { ref: ref(ai), profile: ai, quantity: Math.min(ai.headcount, 2) },
+        { ref: ref(executor), profile: executor, quantity: quantityFor(executor, ctx.packets.length) },
+      ];
+      if (reviewer.label !== executor.label) {
+        resources.push({ ref: ref(reviewer), profile: reviewer, quantity: 1 });
+      }
+      return {
+        id: `balanced_hybrid@${scope}`,
+        templateId: "balanced_hybrid",
+        label: `Split execution: AI-suitable share to agents, rest to engineers${scopeLabel(scope)}`,
+        resources,
+        packets: ctx.packets,
+        assignments,
+        reviewChains,
+        mentorships: [],
+        aiModelId: ai.aiModel?.id,
+        scopePct: scope,
+      };
+    },
+  },
+  {
+    id: "intern_friendly",
+    build(ctx, scope) {
+      const { interns, mentorCapable, reviewer } = ctx.pool;
+      const executor = ctx.pool.engineers[0];
+      if (!interns || !mentorCapable || !executor) return null;
+      const internSkills = interns.skills;
+      const suitable = ctx.packets.filter((p) => isInternSuitable(p, internSkills));
+      if (suitable.length === 0) return null;
+      const suitableIds = new Set(suitable.map((p) => p.id));
+      const assignments: Assignment[] = ctx.packets.map((p) =>
+        suitableIds.has(p.id)
+          ? { packetId: p.id, resourceRef: ref(interns), share: 1, executionMode: "human" as const }
+          : { packetId: p.id, resourceRef: ref(executor), share: 1, executionMode: "human" as const },
+      );
+      const reviewChains: Record<string, ReviewStep[]> = {};
+      const effectiveReviewer = reviewer ?? mentorCapable;
+      for (const packet of ctx.packets) {
+        // Structured engineering review on all intern work.
+        reviewChains[packet.id] = [
+          reviewStep(effectiveReviewer, packet, suitableIds.has(packet.id) ? { optimistic: 1, expected: 2, pessimistic: 4 } : T.zero()),
+        ];
+      }
+      const internCount = Math.min(interns.headcount, Math.max(1, Math.floor(suitable.length / 2)));
+      const mentorships: MentorshipAllocation[] = [
+        { menteeRef: ref(interns), mentorRef: ref(mentorCapable), hoursPerWeek: 4 * internCount },
+      ];
+      const resources = [
+        { ref: ref(interns), profile: interns, quantity: internCount },
+        { ref: ref(executor), profile: executor, quantity: 1 },
+        { ref: ref(mentorCapable), profile: mentorCapable, quantity: 1 },
+      ];
+      if (effectiveReviewer.label !== executor.label && effectiveReviewer.label !== mentorCapable.label) {
+        resources.push({ ref: ref(effectiveReviewer), profile: effectiveReviewer, quantity: 1 });
+      }
+      return {
+        id: `intern_friendly@${scope}`,
+        templateId: "intern_friendly",
+        label: `Intern pod (${internCount}) with mentor and structured review${scopeLabel(scope)}`,
+        resources: dedupeResources(resources),
+        packets: ctx.packets,
+        assignments,
+        reviewChains,
+        mentorships,
+        scopePct: scope,
+      };
+    },
+  },
+  {
+    id: "contractor_boost",
+    build(ctx, scope) {
+      const { contractors, reviewer } = ctx.pool;
+      const executor = ctx.pool.engineers[0];
+      if (!contractors || !reviewer || !executor) return null;
+      const assignments: Assignment[] = ctx.packets.map((p, i) =>
+        i % 2 === 0
+          ? { packetId: p.id, resourceRef: ref(contractors), share: 1, executionMode: "human" as const }
+          : { packetId: p.id, resourceRef: ref(executor), share: 1, executionMode: "human" as const },
+      );
+      const reviewChains: Record<string, ReviewStep[]> = {};
+      for (const packet of ctx.packets) {
+        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
+      }
+      return {
+        id: `contractor_boost@${scope}`,
+        templateId: "contractor_boost",
+        label: `Contractors plus internal engineers with internal review${scopeLabel(scope)}`,
+        resources: dedupeResources([
+          { ref: ref(contractors), profile: contractors, quantity: quantityFor(contractors, ctx.packets.length) },
+          { ref: ref(executor), profile: executor, quantity: 1 },
+          { ref: ref(reviewer), profile: reviewer, quantity: 1 },
+        ]),
+        packets: ctx.packets,
+        assignments,
+        reviewChains,
+        mentorships: [],
+        scopePct: scope,
+      };
+    },
+  },
+];
+
+function dedupeResources(resources: Array<{ ref: string; profile: ResourceProfile; quantity: number }>) {
+  const seen = new Map<string, { ref: string; profile: ResourceProfile; quantity: number }>();
+  for (const resource of resources) {
+    if (!seen.has(resource.ref)) seen.set(resource.ref, resource);
+  }
+  return [...seen.values()];
+}
+
+function buildCandidateDrafts(inputs: ScenarioInputs): ExecutionPlanInput[] {
+  const ctx: DraftContext = {
+    pool: poolFrom(inputs.profiles),
+    packets: inputs.packets,
+    minAiReviewHours: (inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG).minAiReviewHours,
+  };
+  const drafts: ExecutionPlanInput[] = [];
+  for (const scope of [1, 0.7]) {
+    for (const template of templates) {
+      const draft = template.build(ctx, scope);
+      if (!draft) continue;
+      try {
+        validateExecutionPlan(draft);
+        drafts.push(draft);
+      } catch {
+        // A template that produces a structurally invalid plan for these
+        // inputs is simply not applicable; skip it.
+      }
+    }
+  }
+  return drafts;
+}
+
+// ---------------------------------------------------------------------------
+// Evaluation
+// ---------------------------------------------------------------------------
+
+function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): EvaluatedPlan {
+  const timeline = computeTimeline(plan);
+  const cost = computePlanCost(plan, timeline.durationWeeks, inputs.aiPricing, inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG);
+
+  const reviewHoursExpected = Object.values(plan.reviewChains)
+    .flat()
+    .reduce((sum, step) => sum + step.hours.expected, 0);
+  const reviewHoursPerWeekRequired =
+    timeline.durationWeeks.expected > 0 ? reviewHoursExpected / timeline.durationWeeks.expected : reviewHoursExpected;
+
+  const policy = evaluatePlanPolicy(
+    plan,
+    { costTotal: cost.total, durationWeeks: timeline.durationWeeks, reviewHoursPerWeekRequired },
+    inputs.policy,
+  );
+
+  return {
+    plan,
+    cost,
+    timeline,
+    risk: riskScore(plan),
+    confidence: confidenceScore(cost.total, timeline.durationWeeks),
+    policy,
+    paretoOptimal: false,
+    dominatedBy: [],
+    tags: [],
+    warnings: [...cost.warnings, ...timeline.warnings],
+  };
+}
+
+/**
+ * Deterministic composite risk 0-1:
+ *   0.30 * AI share of effort
+ * + 0.25 * intern share of effort
+ * + 0.30 * share of security-sensitive effort executed by AI or interns
+ * + 0.15 * schedule spread (pessimistic/expected - 1, capped at 1)
+ */
+export function riskScore(plan: ExecutionPlanInput): number {
+  const packetById = new Map(plan.packets.map((p) => [p.id, p]));
+  const resourceByRef = new Map(plan.resources.map((r) => [r.ref, r]));
+
+  let totalEffort = 0;
+  let aiEffort = 0;
+  let internEffort = 0;
+  let sensitiveRiskyEffort = 0;
+  let sensitiveEffort = 0;
+
+  for (const assignment of plan.assignments) {
+    const packet = packetById.get(assignment.packetId);
+    const resource = resourceByRef.get(assignment.resourceRef);
+    if (!packet || !resource) continue;
+    const effort = packet.effortHours.expected * assignment.share;
+    totalEffort += effort;
+    const isAi = assignment.executionMode === "ai_generation";
+    const isIntern = resource.profile.type === "intern";
+    if (isAi) aiEffort += effort;
+    if (isIntern) internEffort += effort;
+    const sensitive = packet.securitySensitivity === "medium" || packet.securitySensitivity === "high";
+    if (sensitive) {
+      sensitiveEffort += effort;
+      if (isAi || isIntern) sensitiveRiskyEffort += effort;
+    }
+  }
+  if (totalEffort === 0) return 0;
+
+  const spreadByPacket = plan.packets.map((p) =>
+    p.effortHours.expected > 0 ? Math.min(1, p.effortHours.pessimistic / p.effortHours.expected - 1) : 0,
+  );
+  const scheduleSpread = spreadByPacket.length > 0 ? spreadByPacket.reduce((a, b) => a + b, 0) / spreadByPacket.length : 0;
+
+  const risk =
+    0.3 * (aiEffort / totalEffort) +
+    0.25 * (internEffort / totalEffort) +
+    0.3 * (sensitiveEffort > 0 ? sensitiveRiskyEffort / sensitiveEffort : 0) +
+    0.15 * scheduleSpread;
+  return Math.round(Math.min(1, Math.max(0, risk)) * 1000) / 1000;
+}
+
+/** Confidence from estimate spread: tighter ranges = higher confidence. */
+export function confidenceScore(costTotal: Triplet, durationWeeks: Triplet): number {
+  const costSpread = costTotal.expected > 0 ? (costTotal.pessimistic - costTotal.optimistic) / costTotal.expected : 0;
+  const durationSpread = durationWeeks.expected > 0 ? (durationWeeks.pessimistic - durationWeeks.optimistic) / durationWeeks.expected : 0;
+  const confidence = 1 - Math.min(0.4, costSpread / 6) - Math.min(0.4, durationSpread / 6);
+  return Math.round(Math.min(0.95, Math.max(0.2, confidence)) * 1000) / 1000;
+}
+
+// ---------------------------------------------------------------------------
+// Pareto + balanced selection
+// ---------------------------------------------------------------------------
+
+function annotatePareto(candidates: EvaluatedPlan[]): void {
+  for (const a of candidates) {
+    for (const b of candidates) {
+      if (a === b) continue;
+      const bNoWorse =
+        b.cost.total.expected <= a.cost.total.expected &&
+        b.timeline.durationWeeks.expected <= a.timeline.durationWeeks.expected &&
+        b.risk <= a.risk;
+      const bStrictlyBetter =
+        b.cost.total.expected < a.cost.total.expected ||
+        b.timeline.durationWeeks.expected < a.timeline.durationWeeks.expected ||
+        b.risk < a.risk;
+      if (bNoWorse && bStrictlyBetter) a.dominatedBy.push(b.plan.id);
+    }
+    a.paretoOptimal = a.dominatedBy.length === 0;
+  }
+}
+
+function selectBalanced(allowed: EvaluatedPlan[], inputs: ScenarioInputs): EvaluatedPlan {
+  const weights =
+    inputs.weights ??
+    (inputs.policy.riskTolerance === "low"
+      ? { cost: 0.3, speed: 0.25, risk: 0.45 }
+      : inputs.policy.riskTolerance === "high"
+        ? { cost: 0.45, speed: 0.3, risk: 0.25 }
+        : { cost: 0.4, speed: 0.3, risk: 0.3 });
+
+  const front = allowed.filter((e) => e.paretoOptimal);
+  const pool = front.length > 0 ? front : allowed;
+
+  const norm = (values: number[]) => {
+    const min = Math.min(...values);
+    const max = Math.max(...values);
+    return (v: number) => (max === min ? 0 : (v - min) / (max - min));
+  };
+  const costNorm = norm(pool.map((e) => e.cost.total.expected));
+  const speedNorm = norm(pool.map((e) => e.timeline.durationWeeks.expected));
+  const riskNorm = norm(pool.map((e) => e.risk));
+
+  let best: EvaluatedPlan = pool[0];
+  let bestScore = Number.POSITIVE_INFINITY;
+  for (const candidate of pool) {
+    const score =
+      weights.cost * costNorm(candidate.cost.total.expected) +
+      weights.speed * speedNorm(candidate.timeline.durationWeeks.expected) +
+      weights.risk * riskNorm(candidate.risk);
+    if (score < bestScore - 1e-12 || (Math.abs(score - bestScore) <= 1e-12 && candidate.risk < best.risk)) {
+      best = candidate;
+      bestScore = score;
+    }
+  }
+  return best;
+}
+
+function minBy<Item>(items: Item[], key: (item: Item) => number): Item {
+  return items.reduce((best, item) => (key(item) < key(best) ? item : best));
+}
