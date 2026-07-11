@@ -164,7 +164,7 @@ async function main() {
     "hris",
     "payroll",
     "project_management",
-    "github_jira",
+    "jira",
     "time_tracking",
     "finance",
     "google_workspace",

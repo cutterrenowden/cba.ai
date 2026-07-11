@@ -116,7 +116,7 @@ describe("credentials + status", () => {
 
   it("listIntegrationStatuses exposes the site host, never credentials", async () => {
     const statuses = await listIntegrationStatuses(admin);
-    const jira = statuses.find((status) => status.provider === "github_jira");
+    const jira = statuses.find((status) => status.provider === "jira");
     expect(jira?.status).toBe("connected");
     expect(jira?.connectedTo).toBe("acme-pilot.atlassian.net");
     expect(JSON.stringify(statuses)).not.toContain("not-a-real-token");
@@ -129,7 +129,7 @@ describe("credentials + status", () => {
       IntegrationNotConnectedError,
     );
     const connection = await prisma.integrationConnection.findUnique({
-      where: { companyId_provider: { companyId, provider: "github_jira" } },
+      where: { companyId_provider: { companyId, provider: "jira" } },
     });
     expect(connection?.credentialsJson).toBeNull();
   });

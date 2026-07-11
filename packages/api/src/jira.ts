@@ -19,7 +19,7 @@ import { writeAuditLog } from "./audit";
 import { decryptCredentials, encryptCredentials } from "./credentials";
 import { assertCan, type SessionUser } from "./rbac";
 
-const JIRA_PROVIDER = "github_jira" as const;
+const JIRA_PROVIDER = "jira" as const;
 const JIRA_DATA_CATEGORIES = ["issue metadata", "cycle time"];
 const JIRA_SCOPES = ["issues:read"];
 

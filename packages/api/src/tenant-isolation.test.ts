@@ -117,7 +117,7 @@ beforeAll(async () => {
   await syncJira(tenantA.admin, {}, { fetchImpl: jiraFetch });
   const analysis = await createPlanningAnalysis(
     tenantA.admin,
-    { goal: "Tenant A plan", workItemSource: { provider: "github_jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
+    { goal: "Tenant A plan", workItemSource: { provider: "jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
     { pricing },
   );
   tenantAAnalysisId = analysis.id;
@@ -133,7 +133,7 @@ afterAll(async () => {
 describe("tenant isolation: Jira integration", () => {
   it("tenant B cannot see tenant A's connection status", async () => {
     const statuses = await listIntegrationStatuses(tenantB.admin);
-    const jira = statuses.find((status) => status.provider === "github_jira");
+    const jira = statuses.find((status) => status.provider === "jira");
     // B has only the seed-less default: no connected Jira.
     expect(jira?.status ?? "disconnected").not.toBe("connected");
     expect(JSON.stringify(statuses)).not.toContain("tenant-a.atlassian.net");
@@ -155,7 +155,7 @@ describe("tenant isolation: Jira integration", () => {
     await expect(
       createPlanningAnalysis(
         tenantB.admin,
-        { goal: "Steal A's backlog", workItemSource: { provider: "github_jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
+        { goal: "Steal A's backlog", workItemSource: { provider: "jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
         { pricing },
       ),
     ).rejects.toBeInstanceOf(IntegrationNotConnectedError);

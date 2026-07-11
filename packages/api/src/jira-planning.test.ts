@@ -127,7 +127,7 @@ describe("workItemSource analysis path", () => {
     await expect(
       createPlanningAnalysis(
         admin,
-        { goal: "Ship reporting", workItemSource: { provider: "github_jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
+        { goal: "Ship reporting", workItemSource: { provider: "jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
         { pricing },
       ),
     ).rejects.toBeInstanceOf(IntegrationNotConnectedError);
@@ -143,7 +143,7 @@ describe("workItemSource analysis path", () => {
 
     const analysis = await createPlanningAnalysis(
       admin,
-      { goal: "Ship reporting", workItemSource: { provider: "github_jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { goal: "Ship reporting", workItemSource: { provider: "jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
       { pricing }, // no llmClient: must not be needed
     );
 
@@ -163,7 +163,7 @@ describe("workItemSource analysis path", () => {
       admin,
       {
         goal: "Ship only the exporter",
-        workItemSource: { provider: "github_jira", externalKeys: ["CBA-1"] },
+        workItemSource: { provider: "jira", externalKeys: ["CBA-1"] },
         constraints: { budgetUsd: null, deadlineWeeks: null },
       },
       { pricing },
@@ -177,7 +177,7 @@ describe("workItemSource analysis path", () => {
         admin,
         {
           goal: "Missing item",
-          workItemSource: { provider: "github_jira", externalKeys: ["CBA-999"] },
+          workItemSource: { provider: "jira", externalKeys: ["CBA-999"] },
           constraints: { budgetUsd: null, deadlineWeeks: null },
         },
         { pricing },

@@ -114,7 +114,7 @@ Environment variable names (values are never committed):
 | `LLM_PROVIDER` | `@cba/ai` | `anthropic` or `mock` (auto: mock when no key) |
 | `LLM_MODEL` | `@cba/ai` | Provider model id |
 | `ANTHROPIC_API_KEY` | `@cba/ai` | Server-side only; never `NEXT_PUBLIC_*` |
-| `INTEGRATION_CREDENTIALS_KEY` | `@cba/api` | Long random secret; AES-256-GCM key for integration credentials at rest. Required before connecting Jira |
+| `INTEGRATION_CREDENTIALS_KEY` | `@cba/api` | Secret passphrase from which the 32-byte AES-256-GCM key is derived (SHA-256). Minimum 16 characters enforced; use 32+ random characters (e.g. `openssl rand -base64 32`). Required before connecting Jira. Rotating it invalidates stored credentials (reconnect required) |
 
 ## 3. Shared schemas
 
@@ -194,7 +194,7 @@ Behavior notes:
    (includes a `prohibitedDataFlagged` boolean per item from the
    deterministic safety scan).
 4. Analyses reference items server-side:
-   `POST /api/v1/analyses` with `workItemSource: { provider: "github_jira", externalKeys?: [...] }`.
+   `POST /api/v1/analyses` with `workItemSource: { provider: "jira", externalKeys?: [...] }`.
    The backend loads the stored normalized items itself — the frontend never
    echoes issue contents back, and this path never calls the LLM.
 
@@ -602,7 +602,10 @@ records which data categories were included in its prompts.
   (`jira-connect-request`, `integrations-status`, `sync-run-summary`,
   `work-items-imported`, `error-integration-not-connected`,
   `error-integration-auth-failed`). New endpoints under
-  `/api/v1/integrations/**` and `/api/v1/work-items`.
+  `/api/v1/integrations/**` and `/api/v1/work-items`. The legacy
+  `github_jira` provider id was renamed to `jira` across the contract, DB
+  enum, and fixtures before first external use (GitHub will get its own id
+  when it arrives).
 - `1.0.0` — initial contracts package: version constant, error envelope,
   error fixtures. Added context/resource schemas with provenance model and
   the pilot JSON import template. Added plan/scenario schemas

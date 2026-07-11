@@ -4,7 +4,7 @@
     "code": "INTEGRATION_NOT_CONNECTED",
     "message": "Jira is not connected for this organization. Connect it under Admin > Integrations first.",
     "details": {
-      "provider": "github_jira"
+      "provider": "jira"
     },
     "retryable": false
   }

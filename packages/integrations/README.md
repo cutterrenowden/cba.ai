@@ -56,7 +56,7 @@ npx pnpm --filter @cba/integrations build
 | `hris` | HRIS | Mock connect only |
 | `payroll` | Payroll | Mock connect only |
 | `project_management` | Project management | Mock connect only |
-| `github_jira` | GitHub / Jira | Mock connect only |
+| `jira` | Jira | Real Jira Cloud client (`JiraClient`) + mock connect provider |
 | `time_tracking` | Time tracking | Mock connect only |
 | `finance` | Finance system | Mock connect only |
 | `google_workspace` | Google Workspace | Mock connect only |

@@ -19,7 +19,7 @@ export const IntegrationProviderIdSchema = z.enum([
   "hris",
   "payroll",
   "project_management",
-  "github_jira",
+  "jira",
   "time_tracking",
   "finance",
   "google_workspace",
@@ -139,7 +139,7 @@ export type WorkItemsResponse = z.infer<typeof WorkItemsResponseSchema>;
  * Jira items and send their contents back just to start an analysis.
  */
 export const WorkItemSourceSchema = z.object({
-  provider: z.literal("github_jira"),
+  provider: z.literal("jira"),
   /** Restrict to specific issue keys; omitted = all synced items. */
   externalKeys: z.array(z.string().min(1)).optional(),
 });

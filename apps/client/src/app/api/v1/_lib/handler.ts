@@ -73,17 +73,17 @@ export function toErrorResponse(err: unknown): NextResponse {
   }
   if (err instanceof JiraAuthError) {
     return apiError("INTEGRATION_AUTH_FAILED", "Jira rejected the stored credentials. Reconnect with a valid API token.", {
-      provider: "github_jira",
+      provider: "jira",
       remoteStatus: err.remoteStatus,
     });
   }
   if (err instanceof JiraUnavailableError) {
     return apiError("INTEGRATION_UNAVAILABLE", "Jira is unavailable. Retry later.", {
-      provider: "github_jira",
+      provider: "jira",
     });
   }
   if (err instanceof JiraRequestError) {
-    return apiError("VALIDATION_ERROR", err.message, { provider: "github_jira" });
+    return apiError("VALIDATION_ERROR", err.message, { provider: "jira" });
   }
   if (err instanceof LlmValidationError) {
     return apiError("LLM_INVALID_OUTPUT", "The AI model returned output that failed validation.");

@@ -20,7 +20,7 @@ import { writeAuditLog } from "./audit";
 import { getJiraCredentials, type JiraServiceOptions } from "./jira";
 import { assertCan, type SessionUser } from "./rbac";
 
-const JIRA_PROVIDER = "github_jira" as const;
+const JIRA_PROVIDER = "jira" as const;
 
 function contentHash(normalized: unknown, raw: unknown): string {
   return createHash("sha256").update(JSON.stringify({ normalized, raw })).digest("hex");

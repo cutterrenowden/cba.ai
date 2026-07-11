@@ -64,7 +64,7 @@ describe("mapJiraIssue", () => {
     expect(parsed.priority).toBe("critical");
     expect(parsed.securitySensitivity).toBe("high");
     expect(parsed.epic).toBe("Reporting epic");
-    expect(parsed.source).toBe("github_jira");
+    expect(parsed.source).toBe("jira");
   });
 
   it("handles a minimal issue without optional fields", () => {

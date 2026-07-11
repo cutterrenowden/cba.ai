@@ -76,7 +76,7 @@ export function mapJiraIssue(issue: JiraIssue): WorkItemInput {
       ? "high"
       : "none",
     epic: fields.parent?.fields?.summary ?? fields.parent?.key,
-    source: "github_jira",
+    source: "jira",
   };
 }
 

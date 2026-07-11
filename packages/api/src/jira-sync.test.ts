@@ -110,7 +110,7 @@ describe("syncJira", () => {
 
     const items = await listExternalWorkItems(admin);
     expect(items.map((item) => item.externalKey).sort()).toEqual(["CBA-1", "CBA-2"]);
-    expect(items[0].workItem.source).toBe("github_jira");
+    expect(items[0].workItem.source).toBe("jira");
     expect(items[0].prohibitedDataFlagged).toBe(false);
   });
 

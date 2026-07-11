@@ -4,7 +4,7 @@
     "items": [
       {
         "id": "extwi_example_01",
-        "provider": "github_jira",
+        "provider": "jira",
         "externalKey": "CBA-101",
         "title": "Build capacity report export",
         "status": "To Do",
@@ -23,13 +23,13 @@
           "status": "To Do",
           "priority": "high",
           "securitySensitivity": "none",
-          "source": "github_jira"
+          "source": "jira"
         },
         "prohibitedDataFlagged": false
       },
       {
         "id": "extwi_example_02",
-        "provider": "github_jira",
+        "provider": "jira",
         "externalKey": "CBA-102",
         "title": "Harden session cookie flags",
         "status": "In Progress",
@@ -46,7 +46,7 @@
           "blockers": [],
           "status": "In Progress",
           "securitySensitivity": "high",
-          "source": "github_jira"
+          "source": "jira"
         },
         "prohibitedDataFlagged": false
       }
