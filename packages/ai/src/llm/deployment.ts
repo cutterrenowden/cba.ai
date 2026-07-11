@@ -43,6 +43,7 @@ export class LlmConfigError extends Error {
 
 /** Implemented (mode, provider) combinations in the MVP. */
 const IMPLEMENTED: ReadonlyArray<`${LlmMode}:${LlmProviderId}`> = [
+  "managed:anthropic",
   "managed:mock",
 ];
 
