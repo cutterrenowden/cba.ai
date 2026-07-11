@@ -14,5 +14,8 @@ owning agent's prompt in `tools/docs-agents/src/prompts/`.
 | [`model-pricing.md`](./model-pricing.md) | `model-pricing` | Per-token API pricing for major LLM providers |
 | [`providers/`](./providers/) | `provider-notes` | API/provider capability and integration notes |
 | [`research/`](./research/) | (unassigned) | Competitor and market research |
+| [`deployment/`](./deployment/) | (human-owned) | Railway staging/production deployment runbook |
+| [`pilot-onboarding.md`](./pilot-onboarding.md) | (human-owned) | Operator checklist for onboarding a pilot company |
+| [`frontend-integration/`](./frontend-integration/) | (human-owned) | API contracts and fixtures for the frontend |
 
 To list agents: `npx pnpm docs:agents:list`
