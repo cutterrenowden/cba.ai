@@ -18,6 +18,7 @@
     "test": "echo 'no db unit tests'"
   },
   "dependencies": {
+    "@cba/contracts": "workspace:*",
     "@prisma/client": "^6.1.0",
     "bcryptjs": "^2.4.3"
   },

@@ -88,6 +88,9 @@ model Company {
   integrations       IntegrationConnection[]
   adminSettings      AdminSettings?
   promptVersions     PromptVersion[]
+  resourceProfiles   ResourceProfile[]
+  context            CompanyContext?
+  contextFactLogs    ContextFactLog[]
 }
 
 model Department {
@@ -340,6 +343,72 @@ model IntegrationEvent {
   success        Boolean
   createdAt      DateTime @default(now())
   connection     IntegrationConnection @relation(fields: [connectionId], references: [id])
+}
+
+// Role-level capacity aggregate for the planning engine. Deliberately has no
+// person-name column: staffing recommendations are counts/ranges by role
+// level; final personnel decisions remain human-controlled.
+// resourceType/roleLevel are validated against @cba/contracts enums at the
+// API boundary (kept as String so the contracts package stays the single
+// source of truth for allowed values).
+model ResourceProfile {
+  id                 String   @id @default(cuid())
+  companyId          String
+  label              String
+  resourceType       String
+  roleLevel          String
+  headcount          Int
+  availabilityPct    Float
+  allocationPct      Float
+  maxConcurrency     Int      @default(2)
+  hourlyCostLowUsd   Float?
+  hourlyCostBaseUsd  Float?
+  hourlyCostHighUsd  Float?
+  skillsJson         Json
+  mentorHoursPerWeek Float?
+  reviewHoursPerWeek Float?
+  aiModelJson        Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  company            Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, resourceType])
+}
+
+// Provenance-tagged company context (stored shape of
+// @cba/contracts CompanyContextSchema). Queryable business fields
+// (completeness, timestamps) are relational; the validated sections document
+// lives in sectionsJson per the relational-core-plus-JSON storage decision.
+model CompanyContext {
+  id                     String   @id @default(cuid())
+  companyId              String   @unique
+  schemaVersion          String
+  sectionsJson           Json
+  factMetaJson           Json
+  completenessScore      Float
+  missingFactsJson       Json
+  contradictoryFactsJson Json
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  company                Company  @relation(fields: [companyId], references: [id])
+}
+
+// Append-only provenance history: one row per context fact write, so every
+// value the engine used can be traced back to who/what set it and when.
+model ContextFactLog {
+  id           String   @id @default(cuid())
+  companyId    String
+  path         String
+  valueJson    Json
+  provenance   String
+  status       String
+  confidence   Float
+  evidenceJson Json?
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, path])
+  @@index([companyId, createdAt])
 }
 
 model PromptVersion {
