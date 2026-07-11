@@ -1,0 +1,57 @@
+# Application CI: typecheck and test the backend packages.
+#
+# Scoped to packages/* so the state of apps/client and apps/marketing
+# (frontend-owned) never blocks backend merges. App builds are added as a
+# separate job after the frontend and backend branches merge.
+#
+# LLM-layer tests run against the mock provider only; this workflow never
+# requires a real Anthropic (or any provider) API key.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @cba/db generate
+
+      - name: Typecheck packages
+        run: pnpm --filter "./packages/**" build
+
+      - name: Test packages
+        run: pnpm --filter "./packages/**" test
+
+      - name: Scan fixtures for secrets
+        run: |
+          if [ -d packages/contracts/fixtures ]; then
+            if grep -rInE "sk-[A-Za-z0-9]|xoxb-|ATATT|ghp_[A-Za-z0-9]|-----BEGIN" packages/contracts/fixtures; then
+              echo "Potential secret found in fixtures" >&2
+              exit 1
+            fi
+          fi
+          echo "Fixture secret scan passed"

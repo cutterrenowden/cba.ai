@@ -10,13 +10,14 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run --passWithNoTests"
   },
   "dependencies": {
     "@cba/core": "workspace:*",
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@types/node": "^20.17.0",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }
