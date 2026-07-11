@@ -1,0 +1,21 @@
+{
+  "schemaVersion": "1.1.0",
+  "data": {
+    "integrations": [
+      {
+        "provider": "jira",
+        "status": "connected",
+        "dataCategories": ["issue metadata", "cycle time"],
+        "lastSyncAt": "2026-07-11T14:05:00.000Z",
+        "connectedTo": "acme-pilot.atlassian.net"
+      },
+      {
+        "provider": "slack",
+        "status": "disconnected",
+        "dataCategories": ["notification metadata"],
+        "lastSyncAt": null,
+        "connectedTo": null
+      }
+    ]
+  }
+}

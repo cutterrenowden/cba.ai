@@ -1,0 +1,260 @@
+{
+  "schemaVersion": "1.1.0",
+  "plan": {
+    "id": "intern_friendly@1",
+    "templateId": "intern_friendly",
+    "label": "Intern pod (1) with mentor and structured review",
+    "scopePct": 1,
+    "resources": [
+      {
+        "ref": "interns-planned-",
+        "label": "Interns (planned)",
+        "type": "intern",
+        "level": "junior",
+        "quantity": 1
+      },
+      {
+        "ref": "senior-engineers",
+        "label": "Senior engineers",
+        "type": "engineer",
+        "level": "senior",
+        "quantity": 1
+      }
+    ],
+    "packets": [
+      {
+        "id": "PORT-101",
+        "taskRefs": [
+          "PORT-101"
+        ],
+        "category": "backend",
+        "effortHours": {
+          "optimistic": 32,
+          "expected": 48,
+          "pessimistic": 72
+        },
+        "aiSuitability": 0.1,
+        "requiredSkills": [
+          "backend",
+          "security"
+        ],
+        "securitySensitivity": "high",
+        "blastRadius": "high",
+        "dependencies": []
+      },
+      {
+        "id": "PORT-102",
+        "taskRefs": [
+          "PORT-102"
+        ],
+        "category": "frontend",
+        "effortHours": {
+          "optimistic": 52,
+          "expected": 78,
+          "pessimistic": 117
+        },
+        "aiSuitability": 0.6,
+        "requiredSkills": [
+          "frontend"
+        ],
+        "securitySensitivity": "low",
+        "blastRadius": "medium",
+        "dependencies": [
+          "PORT-101"
+        ]
+      },
+      {
+        "id": "PORT-103",
+        "taskRefs": [
+          "PORT-103"
+        ],
+        "category": "backend",
+        "effortHours": {
+          "optimistic": 20,
+          "expected": 30,
+          "pessimistic": 45
+        },
+        "aiSuitability": 0.6,
+        "requiredSkills": [
+          "backend",
+          "reports"
+        ],
+        "securitySensitivity": "low",
+        "blastRadius": "low",
+        "dependencies": [
+          "PORT-102"
+        ]
+      }
+    ],
+    "assignments": [
+      {
+        "packetId": "PORT-101",
+        "resourceRef": "senior-engineers",
+        "share": 1,
+        "executionMode": "human"
+      },
+      {
+        "packetId": "PORT-102",
+        "resourceRef": "interns-planned-",
+        "share": 1,
+        "executionMode": "human"
+      },
+      {
+        "packetId": "PORT-103",
+        "resourceRef": "interns-planned-",
+        "share": 1,
+        "executionMode": "human"
+      }
+    ],
+    "reviewChains": {
+      "PORT-101": [
+        {
+          "resourceRef": "senior-engineers",
+          "hours": {
+            "optimistic": 3.2,
+            "expected": 4.800000000000001,
+            "pessimistic": 7.2
+          },
+          "kind": "code_review"
+        }
+      ],
+      "PORT-102": [
+        {
+          "resourceRef": "senior-engineers",
+          "hours": {
+            "optimistic": 5.2,
+            "expected": 7.800000000000001,
+            "pessimistic": 11.700000000000001
+          },
+          "kind": "code_review"
+        }
+      ],
+      "PORT-103": [
+        {
+          "resourceRef": "senior-engineers",
+          "hours": {
+            "optimistic": 2,
+            "expected": 3,
+            "pessimistic": 4.5
+          },
+          "kind": "code_review"
+        }
+      ]
+    },
+    "mentorships": [
+      {
+        "menteeRef": "interns-planned-",
+        "mentorRef": "senior-engineers",
+        "hoursPerWeek": 4
+      }
+    ],
+    "cost": {
+      "labor": {
+        "optimistic": 5200,
+        "expected": 9330,
+        "pessimistic": 17865
+      },
+      "ai": {
+        "optimistic": 0,
+        "expected": 0,
+        "pessimistic": 0
+      },
+      "mentor": {
+        "optimistic": 2610.6,
+        "expected": 4532,
+        "pessimistic": 8034
+      },
+      "reviewer": {
+        "optimistic": 988,
+        "expected": 1716,
+        "pessimistic": 3042
+      },
+      "qa": {
+        "optimistic": 0,
+        "expected": 0,
+        "pessimistic": 0
+      },
+      "securityReview": {
+        "optimistic": 0,
+        "expected": 0,
+        "pessimistic": 0
+      },
+      "coordination": {
+        "optimistic": 23.19,
+        "expected": 34.76,
+        "pessimistic": 52.14
+      },
+      "rework": {
+        "optimistic": 234,
+        "expected": 419.85,
+        "pessimistic": 803.93
+      },
+      "total": {
+        "optimistic": 9055.79,
+        "expected": 16032.61,
+        "pessimistic": 29797.07
+      },
+      "assumptions": [
+        "Intern effort on PORT-102 multiplied by ramp factor 1.5.",
+        "Intern effort on PORT-103 multiplied by ramp factor 1.5.",
+        "Coordination overhead: k=0.05 across 2 people at avg $68/h."
+      ],
+      "warnings": []
+    },
+    "durationWeeks": {
+      "optimistic": 6.87,
+      "expected": 10.3,
+      "pessimistic": 15.45
+    },
+    "schedule": [
+      {
+        "packetId": "PORT-101",
+        "startWeek": 0,
+        "finishWeek": 4,
+        "slackWeeks": 0,
+        "onCriticalPath": true,
+        "waitedForResources": false
+      },
+      {
+        "packetId": "PORT-102",
+        "startWeek": 4,
+        "finishWeek": 8.55,
+        "slackWeeks": 0,
+        "onCriticalPath": true,
+        "waitedForResources": false
+      },
+      {
+        "packetId": "PORT-103",
+        "startWeek": 8.55,
+        "finishWeek": 10.3,
+        "slackWeeks": 0,
+        "onCriticalPath": true,
+        "waitedForResources": false
+      }
+    ],
+    "criticalPath": [
+      "PORT-101",
+      "PORT-102",
+      "PORT-103"
+    ],
+    "risk": 0.248,
+    "confidence": 0.646,
+    "paretoOptimal": false,
+    "dominatedBy": [
+      "balanced_hybrid@1",
+      "engineer_only@0.7",
+      "balanced_hybrid@0.7",
+      "intern_friendly@0.7"
+    ],
+    "tags": [
+      "intern_friendly"
+    ],
+    "requiresHumanReview": true,
+    "reviewReasons": [
+      "Plan staffs interns; staffing recommendations require human review.",
+      "Plan allocates people to work; final personnel decisions remain human-controlled."
+    ],
+    "rejectionReasons": [],
+    "warnings": []
+  }
+}

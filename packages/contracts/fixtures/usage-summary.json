@@ -1,0 +1,15 @@
+{
+  "schemaVersion": "1.1.0",
+  "data": {
+    "policy": {
+      "monthlyIncludedUsd": 50,
+      "hardCapUsd": 100,
+      "ratePerMinute": 10,
+      "overagesEnabled": false
+    },
+    "monthToDateSuccessfulCostUsd": 12.34,
+    "remainingIncludedUsd": 37.66,
+    "successfulCalls": 41,
+    "failedCalls": 2
+  }
+}

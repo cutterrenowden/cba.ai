@@ -1,0 +1,568 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  // PostgreSQL everywhere (Phase 2+). Local dev: `docker compose up -d postgres`
+  // then DATABASE_URL=postgresql://cba:cba@localhost:5432/cba?schema=public.
+  // Schema changes require a migration (`prisma migrate dev`); `db push` is retired.
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  manager
+  finance_analyst
+  reviewer
+  admin
+}
+
+enum SensitivityLevel {
+  none
+  low
+  medium
+  high
+}
+
+enum AnalysisMode {
+  task_level
+  project_level
+  internship_program
+}
+
+enum AnalysisStatus {
+  pending
+  running
+  complete
+  failed
+  review_required
+}
+
+enum ReviewStatus {
+  not_required
+  pending
+  approved
+  rejected
+  overridden
+  info_requested
+}
+
+enum ReviewDecisionType {
+  approve
+  reject
+  override
+  request_info
+}
+
+enum IntegrationProvider {
+  slack
+  hris
+  payroll
+  project_management
+  jira
+  time_tracking
+  finance
+  google_workspace
+  microsoft_365
+  ai_provider_pricing
+}
+
+enum IntegrationStatus {
+  disconnected
+  connected
+  error
+}
+
+enum SyncRunStatus {
+  running
+  succeeded
+  failed
+}
+
+model Company {
+  id                 String   @id @default(cuid())
+  name               String
+  jurisdictionPolicy Json
+  createdAt          DateTime @default(now())
+  users              User[]
+  departments        Department[]
+  tasks              Task[]
+  projects           Project[]
+  programs           InternshipProgram[]
+  costAssumptions    CostAssumption[]
+  analysisRuns       AnalysisRun[]
+  auditLogs          AuditLog[]
+  integrations       IntegrationConnection[]
+  adminSettings      AdminSettings?
+  promptVersions     PromptVersion[]
+  resourceProfiles   ResourceProfile[]
+  context            CompanyContext?
+  contextFactLogs    ContextFactLog[]
+  llmUsageEvents     LlmUsageEvent[]
+  usagePolicy        UsagePolicy?
+  llmAnalysisCache   LlmAnalysisCache[]
+  planningAnalyses   PlanningAnalysis[]
+  externalWorkItems  ExternalWorkItem[]
+  integrationSyncRuns IntegrationSyncRun[]
+}
+
+model Department {
+  id        String   @id @default(cuid())
+  companyId String
+  name      String
+  company   Company  @relation(fields: [companyId], references: [id])
+  users     User[]
+  programs  InternshipProgram[]
+}
+
+model User {
+  id           String   @id @default(cuid())
+  companyId    String
+  departmentId String?
+  email        String   @unique
+  name         String
+  passwordHash String
+  role         Role
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+  department   Department? @relation(fields: [departmentId], references: [id])
+  tasksCreated Task[]   @relation("TaskCreator")
+  analysisRuns AnalysisRun[]
+  reviewDecisions ReviewDecision[]
+  outcomes     OutcomeRecord[]
+}
+
+model AdminSettings {
+  id                         String  @id @default(cuid())
+  companyId                  String  @unique
+  scoringWeights             Json
+  confidenceReviewThreshold  Float   @default(0.7)
+  deadlineMissPolicyThreshold Float  @default(0.85)
+  strategicOffsetCap         Float   @default(50000)
+  retentionDays              Int     @default(2555)
+  providerAllowlist          Json
+  company                    Company @relation(fields: [companyId], references: [id])
+}
+
+model Task {
+  id                      String           @id @default(cuid())
+  companyId               String
+  createdById             String
+  projectId               String?
+  title                   String
+  description             String
+  taskType                String
+  businessValue           Float?
+  deadlineAt              DateTime?
+  qualityThreshold        Float            @default(0.8)
+  regulatorySensitivity   SensitivityLevel @default(low)
+  securitySensitivity     SensitivityLevel @default(low)
+  expectedUsers           String?
+  dependencies            String?
+  reviewRequirements      String?
+  complexity              Float            @default(0.5)
+  ambiguity               Float            @default(0.5)
+  prohibitedDataDetected  Boolean          @default(false)
+  prohibitedDataMatches   Json?
+  misuseDetected          Boolean          @default(false)
+  misuseMessage           String?
+  requiresHumanReview     Boolean          @default(true)
+  profileJson             Json?
+  createdAt               DateTime         @default(now())
+  updatedAt               DateTime         @updatedAt
+  company                 Company          @relation(fields: [companyId], references: [id])
+  createdBy               User             @relation("TaskCreator", fields: [createdById], references: [id])
+  project                 Project?         @relation(fields: [projectId], references: [id])
+  analysisRuns            AnalysisRun[]
+}
+
+model Project {
+  id            String    @id @default(cuid())
+  companyId     String
+  title         String
+  description   String
+  deadlineAt    DateTime?
+  businessValue Float?
+  subtasksJson  Json?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  company       Company   @relation(fields: [companyId], references: [id])
+  tasks         Task[]
+  analysisRuns  AnalysisRun[]
+}
+
+model InternshipProgram {
+  id                    String   @id @default(cuid())
+  companyId             String
+  departmentId          String?
+  title                 String
+  durationWeeks         Int
+  internCount           Int
+  hoursPerWeek          Float
+  workCategories        String
+  supervisionCapacityHoursPerWeek Float
+  businessValue         Float
+  learningValueOffset   Float    @default(0)
+  talentPipelineOffset  Float    @default(0)
+  createdAt             DateTime @default(now())
+  company               Company  @relation(fields: [companyId], references: [id])
+  department            Department? @relation(fields: [departmentId], references: [id])
+  analysisRuns          AnalysisRun[]
+}
+
+model CostAssumption {
+  id            String   @id @default(cuid())
+  companyId     String
+  scope         String   @default("global")
+  key           String
+  lowValue      Float?
+  baseValue     Float
+  highValue     Float?
+  unit          String
+  source        String?
+  owner         String?
+  effectiveAt   DateTime @default(now())
+  staleAfterDays Int     @default(90)
+  version       Int      @default(1)
+  previousId    String?
+  createdAt     DateTime @default(now())
+  company       Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, key])
+}
+
+model AnalysisRun {
+  id              String         @id @default(cuid())
+  companyId       String
+  initiatedById   String
+  taskId          String?
+  projectId       String?
+  programId       String?
+  mode            AnalysisMode
+  status          AnalysisStatus @default(pending)
+  modelVersions   Json
+  estimatesJson   Json?
+  decisionJson    Json?
+  errorMessage    String?
+  createdAt       DateTime       @default(now())
+  completedAt     DateTime?
+  company         Company        @relation(fields: [companyId], references: [id])
+  initiatedBy     User           @relation(fields: [initiatedById], references: [id])
+  task            Task?          @relation(fields: [taskId], references: [id])
+  project         Project?       @relation(fields: [projectId], references: [id])
+  program         InternshipProgram? @relation(fields: [programId], references: [id])
+  recommendation  Recommendation?
+  outcomes        OutcomeRecord[]
+  planningAnalysis PlanningAnalysis?
+}
+
+model Recommendation {
+  id                   String       @id @default(cuid())
+  analysisRunId        String       @unique
+  recommendedOption    String?
+  rankedOptionsJson    Json
+  sensitivityJson      Json
+  assumptionsJson      Json
+  warningsJson         Json
+  confidence           Float
+  requiresHumanReview  Boolean      @default(true)
+  reviewStatus         ReviewStatus @default(pending)
+  explanation          String
+  jsonSummary          Json
+  createdAt            DateTime     @default(now())
+  analysisRun          AnalysisRun  @relation(fields: [analysisRunId], references: [id])
+  reviewDecisions      ReviewDecision[]
+  reports              ReportExport[]
+}
+
+model ReviewDecision {
+  id                 String             @id @default(cuid())
+  recommendationId   String
+  reviewerId         String
+  decision           ReviewDecisionType
+  reasonCode         String
+  reason             String
+  selectedOption     String?
+  previousSnapshot   Json
+  changedAssumptions Json?
+  createdAt          DateTime           @default(now())
+  recommendation     Recommendation     @relation(fields: [recommendationId], references: [id])
+  reviewer           User               @relation(fields: [reviewerId], references: [id])
+}
+
+model OutcomeRecord {
+  id                      String   @id @default(cuid())
+  analysisRunId           String
+  loggedById              String
+  actualCost              Float
+  actualTimeHours         Float
+  actualQualityScore      Float
+  actualReworkHours       Float?
+  actualSupervisionHours  Float?
+  actualReviewHours       Float?
+  deadlineMet             Boolean
+  notes                   String?
+  createdAt               DateTime @default(now())
+  analysisRun             AnalysisRun @relation(fields: [analysisRunId], references: [id])
+  loggedBy                User     @relation(fields: [loggedById], references: [id])
+}
+
+model ReportExport {
+  id               String   @id @default(cuid())
+  recommendationId String
+  format           String
+  content          String
+  createdAt        DateTime @default(now())
+  recommendation   Recommendation @relation(fields: [recommendationId], references: [id])
+}
+
+model AuditLog {
+  id           String   @id @default(cuid())
+  companyId    String
+  actorId      String?
+  eventType    String
+  targetId     String?
+  payloadHash  String
+  eventPayload Json
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, createdAt])
+  @@index([eventType])
+}
+
+model IntegrationConnection {
+  id              String              @id @default(cuid())
+  companyId       String
+  provider        IntegrationProvider
+  status          IntegrationStatus   @default(disconnected)
+  scopes          Json
+  dataCategories  Json
+  credentialsJson Json?
+  notificationConfig Json?
+  lastSyncAt      DateTime?
+  createdAt       DateTime            @default(now())
+  updatedAt       DateTime            @updatedAt
+  company         Company             @relation(fields: [companyId], references: [id])
+  events          IntegrationEvent[]
+  workItems       ExternalWorkItem[]
+  syncRuns        IntegrationSyncRun[]
+
+  @@unique([companyId, provider])
+}
+
+// Work items imported from an external tracker (Jira first; provider-generic
+// so GitHub/Linear can reuse it). Relational columns hold the stable,
+// queryable business fields; rawJson keeps the trimmed provider payload and
+// normalizedJson the validated @cba/contracts WorkItemInput shape that flows
+// into the planning engine.
+model ExternalWorkItem {
+  id              String              @id @default(cuid())
+  companyId       String
+  connectionId    String
+  provider        IntegrationProvider
+  externalKey     String
+  title           String
+  status          String
+  issueType       String?
+  remoteUpdatedAt DateTime?
+  syncedAt        DateTime            @default(now())
+  contentHash     String
+  normalizedJson  Json
+  rawJson         Json
+  company         Company             @relation(fields: [companyId], references: [id])
+  connection      IntegrationConnection @relation(fields: [connectionId], references: [id])
+
+  @@unique([companyId, provider, externalKey])
+  @@index([companyId, syncedAt])
+}
+
+// One row per sync attempt: queryable history of what each pull did.
+model IntegrationSyncRun {
+  id             String              @id @default(cuid())
+  companyId      String
+  connectionId   String
+  status         SyncRunStatus       @default(running)
+  startedAt      DateTime            @default(now())
+  finishedAt     DateTime?
+  itemsCreated   Int                 @default(0)
+  itemsUpdated   Int                 @default(0)
+  itemsUnchanged Int                 @default(0)
+  errorMessage   String?
+  company        Company             @relation(fields: [companyId], references: [id])
+  connection     IntegrationConnection @relation(fields: [connectionId], references: [id])
+
+  @@index([companyId, startedAt])
+}
+
+model IntegrationEvent {
+  id             String   @id @default(cuid())
+  connectionId   String
+  eventType      String
+  payloadJson    Json
+  success        Boolean
+  createdAt      DateTime @default(now())
+  connection     IntegrationConnection @relation(fields: [connectionId], references: [id])
+}
+
+// Role-level capacity aggregate for the planning engine. Deliberately has no
+// person-name column: staffing recommendations are counts/ranges by role
+// level; final personnel decisions remain human-controlled.
+// resourceType/roleLevel are validated against @cba/contracts enums at the
+// API boundary (kept as String so the contracts package stays the single
+// source of truth for allowed values).
+model ResourceProfile {
+  id                 String   @id @default(cuid())
+  companyId          String
+  label              String
+  resourceType       String
+  roleLevel          String
+  headcount          Int
+  availabilityPct    Float
+  allocationPct      Float
+  maxConcurrency     Int      @default(2)
+  hourlyCostLowUsd   Float?
+  hourlyCostBaseUsd  Float?
+  hourlyCostHighUsd  Float?
+  skillsJson         Json
+  mentorHoursPerWeek Float?
+  reviewHoursPerWeek Float?
+  aiModelJson        Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  company            Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, resourceType])
+}
+
+// Provenance-tagged company context (stored shape of
+// @cba/contracts CompanyContextSchema). Queryable business fields
+// (completeness, timestamps) are relational; the validated sections document
+// lives in sectionsJson per the relational-core-plus-JSON storage decision.
+model CompanyContext {
+  id                     String   @id @default(cuid())
+  companyId              String   @unique
+  schemaVersion          String
+  sectionsJson           Json
+  factMetaJson           Json
+  completenessScore      Float
+  missingFactsJson       Json
+  contradictoryFactsJson Json
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  company                Company  @relation(fields: [companyId], references: [id])
+}
+
+// Append-only provenance history: one row per context fact write, so every
+// value the engine used can be traced back to who/what set it and when.
+model ContextFactLog {
+  id           String   @id @default(cuid())
+  companyId    String
+  path         String
+  valueJson    Json
+  provenance   String
+  status       String
+  confidence   Float
+  evidenceJson Json?
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, path])
+  @@index([companyId, createdAt])
+}
+
+// One row per LLM provider call, attributed to the paying organization.
+// Quota math sums costUsd over success=true rows only: failed provider
+// calls never consume the customer's included quota. Cache hits create no
+// row at all (they are not billed as new LLM calls).
+model LlmUsageEvent {
+  id           String   @id @default(cuid())
+  companyId    String
+  analysisId   String?
+  agentName    String
+  model        String
+  provider     String
+  inputTokens  Int
+  outputTokens Int
+  costUsd      Float
+  success      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, createdAt])
+}
+
+// Per-organization AI usage commercial policy (managed mode: usage funded
+// through the platform provider account, monthly included amount, optional
+// usage-based overages, hard spending cap, per-minute rate limit).
+model UsagePolicy {
+  id                 String  @id @default(cuid())
+  companyId          String  @unique
+  monthlyIncludedUsd Float   @default(50)
+  hardCapUsd         Float   @default(100)
+  ratePerMinute      Int     @default(10)
+  overagesEnabled    Boolean @default(false)
+  company            Company @relation(fields: [companyId], references: [id])
+}
+
+// Cache of structured LLM outputs keyed by input hash. Identical inputs
+// reuse the cached result instead of re-calling the provider; deterministic
+// recomputation never touches the LLM at all.
+model LlmAnalysisCache {
+  id         String   @id @default(cuid())
+  companyId  String
+  agentName  String
+  inputHash  String
+  model      String
+  provider   String
+  outputJson Json
+  createdAt  DateTime @default(now())
+  company    Company  @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, agentName, inputHash])
+}
+
+// Full planning-copilot analysis payload. Links 1:1 to an AnalysisRun (and
+// through it to a Recommendation) so the existing review, approval, and
+// export-gating machinery applies unchanged. Recompute creates a NEW row
+// referencing its parent (recomputation history is append-only).
+model PlanningAnalysis {
+  id                         String    @id @default(cuid())
+  companyId                  String
+  initiatedById              String
+  analysisRunId              String    @unique
+  parentId                   String?
+  goal                       String
+  status                     String
+  contextSnapshotJson        Json
+  normalizedInputsJson       Json
+  overridesJson              Json?
+  scenarioSetJson            Json
+  sensitivityJson            Json
+  clarificationsJson         Json
+  assumptionsJson            Json
+  warningsJson               Json
+  includedDataCategoriesJson Json
+  llmMetaJson                Json
+  confidence                 Float
+  completenessScore          Float
+  pricingFetchedAt           DateTime?
+  createdAt                  DateTime  @default(now())
+  company                    Company   @relation(fields: [companyId], references: [id])
+  analysisRun                AnalysisRun @relation(fields: [analysisRunId], references: [id])
+
+  @@index([companyId, createdAt])
+}
+
+model PromptVersion {
+  id          String   @id @default(cuid())
+  companyId   String
+  agentName   String
+  version     String
+  template    String
+  active      Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  company     Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, agentName])
+}

@@ -1,0 +1,14 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: cba
+      POSTGRES_PASSWORD: cba
+      POSTGRES_DB: cba
+    volumes:
+      - cba_pg_data:/var/lib/postgresql/data
+
+volumes:
+  cba_pg_data:

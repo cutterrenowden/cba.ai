@@ -1,0 +1,18 @@
+# Managed docs
+
+Markdown files in this folder are maintained by the docs agents in
+[`tools/docs-agents`](../tools/docs-agents/). Each file's YAML frontmatter
+records its owner agent, last update, sources, confidence level, and next
+review date.
+
+Humans can edit these files freely — agents preserve existing structure and
+only update stale facts — but large manual rewrites should be reflected in the
+owning agent's prompt in `tools/docs-agents/src/prompts/`.
+
+| File / folder | Owner agent | Contents |
+|---|---|---|
+| [`model-pricing.md`](./model-pricing.md) | `model-pricing` | Per-token API pricing for major LLM providers |
+| [`providers/`](./providers/) | `provider-notes` | API/provider capability and integration notes |
+| [`research/`](./research/) | (unassigned) | Competitor and market research |
+
+To list agents: `npx pnpm docs:agents:list`

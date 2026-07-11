@@ -1,0 +1,26 @@
+{
+  "schemaVersion": "1.1.0",
+  "data": {
+    "available": true,
+    "fetchedAt": "2026-07-10T04:05:00.557Z",
+    "isStale": false,
+    "models": [
+      {
+        "id": "anthropic/claude-sonnet-5",
+        "name": "Anthropic: Claude Sonnet 5",
+        "provider": "Anthropic",
+        "inputPer1M": 3,
+        "outputPer1M": 15,
+        "contextLength": 1000000
+      },
+      {
+        "id": "openai/gpt-5.6-terra",
+        "name": "OpenAI: GPT-5.6 Terra",
+        "provider": "OpenAI",
+        "inputPer1M": 2.5,
+        "outputPer1M": 15,
+        "contextLength": 1050000
+      }
+    ]
+  }
+}

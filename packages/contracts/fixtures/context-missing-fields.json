@@ -1,0 +1,135 @@
+{
+  "schemaVersion": "1.1.0",
+  "org": {
+    "goals": [],
+    "priorities": [],
+    "okrs": [],
+    "budgets": [],
+    "deadlines": [],
+    "securityPolicies": [],
+    "privacyPolicies": [],
+    "complianceRequirements": [],
+    "techStack": [],
+    "domainNotes": []
+  },
+  "team": {
+    "resourceProfiles": [],
+    "hiringConstraints": []
+  },
+  "work": {
+    "initiatives": [],
+    "items": [
+      {
+        "title": "Migrate report exports to the new PDF service",
+        "description": "Replace wkhtmltopdf with the managed rendering service.",
+        "acceptanceCriteria": [],
+        "labels": [],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "low",
+        "source": "manual"
+      }
+    ]
+  },
+  "history": {
+    "cycleTimeHoursByCategory": {},
+    "previousOutcomes": []
+  },
+  "factMeta": {
+    "org.goals": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "org.priorities": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "org.riskTolerance": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "org.budgets": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "org.deadlines": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "org.aiUsagePolicy": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "org.techStack": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "team.resourceProfiles": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "team.mentorCapacity": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "team.reviewCapacity": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "work.items": {
+      "provenance": "company_provided",
+      "status": "present",
+      "confidence": 1,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "history.velocityPerWeek": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    },
+    "history.cycleTimeHoursByCategory": {
+      "provenance": "company_provided",
+      "status": "missing",
+      "confidence": 0,
+      "asOf": "2026-07-10T00:00:00.000Z"
+    }
+  },
+  "completenessScore": 0.15,
+  "missingFacts": [
+    "org.goals",
+    "org.priorities",
+    "org.riskTolerance",
+    "org.budgets",
+    "org.deadlines",
+    "org.aiUsagePolicy",
+    "org.techStack",
+    "team.resourceProfiles",
+    "team.mentorCapacity",
+    "team.reviewCapacity",
+    "history.velocityPerWeek",
+    "history.cycleTimeHoursByCategory"
+  ],
+  "contradictoryFacts": [],
+  "updatedAt": "2026-07-10T00:00:00.000Z"
+}

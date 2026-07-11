@@ -1,0 +1,23 @@
+{
+  "name": "cba-ai",
+  "private": true,
+  "packageManager": "pnpm@9.15.0",
+  "scripts": {
+    "dev": "pnpm --filter @cba/client dev",
+    "dev:marketing": "pnpm --filter @cba/marketing dev",
+    "dev:client": "pnpm --filter @cba/client dev",
+    "build": "pnpm -r build",
+    "test": "pnpm -r test",
+    "db:generate": "pnpm --filter @cba/db generate",
+    "db:migrate": "pnpm --filter @cba/db migrate",
+    "db:migrate:deploy": "pnpm --filter @cba/db migrate:deploy",
+    "db:seed": "pnpm --filter @cba/db seed",
+    "db:studio": "pnpm --filter @cba/db studio",
+    "docs:agents": "pnpm --filter @cba/docs-agents run start",
+    "docs:agents:list": "pnpm --filter @cba/docs-agents run list"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
+  }
+}
