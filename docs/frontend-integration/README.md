@@ -7,17 +7,48 @@ until every section below is filled in.
 Maintained by the backend branch. Updated in the same commit as any change to
 `@cba/contracts` schemas, API endpoints, or fixtures.
 
-Status legend: sections marked **(pending Tn)** are filled in when the
-referenced backend task lands. Task ids map to the approved roadmap plan.
-
 ---
 
-## 1. Architecture (pending T12)
+## 1. Architecture
 
-Backend modules, package ownership, deterministic vs LLM module map,
-pricing-data flow, persistence, review/audit flow.
+### Package ownership
 
-Canonical request flow:
+| Package | Role | Deterministic or LLM |
+|---|---|---|
+| `@cba/contracts` | Public Zod schemas, types, fixtures, `SCHEMA_VERSION` | n/a (shapes only) |
+| `@cba/core` | Cost, capacity, timeline, policy, scenario, sensitivity engines (`src/plan/*`) plus the original decision engine | 100% deterministic — sole source of user-visible numbers |
+| `@cba/ai` | LLM client (Anthropic managed / mock), redaction allowlist, normalizer agents (backlog, context, task profile) | LLM proposals only, Zod-validated, one repair retry |
+| `@cba/pricing` | Adapter over the docs-agents pricing snapshot with staleness metadata | deterministic |
+| `@cba/api` | Services: planning, context import, capacity, usage metering, review, reports, RBAC, audit | deterministic orchestration; calls LLM only via metered wrapper |
+| `@cba/db` | Prisma schema (SQLite local; Postgres at Phase 2), seed | n/a |
+| `apps/client/src/app/api/v1/**` | Thin route handlers (backend-owned, additive files only) | n/a |
+| `tools/docs-agents` | Keeps `docs/model-pricing.md` + pricing snapshot fresh (supporting infra, never the planning engine) | n/a |
+
+### Pricing-data flow
+
+docs-agents (weekly CI) → `tools/docs-agents/data/pricing-snapshot.json` →
+`@cba/pricing` `loadPricingTable()` (validates, adds `fetchedAt`/`isStale`) →
+cost engine AI pricing + usage-metering cost attribution. Missing/invalid
+snapshot degrades to fallback blended rates plus a warning — never a failure.
+
+### Canonical request flow
+
+```mermaid
+flowchart TB
+  FE[Frontend] --> Val[API validation contracts schemas]
+  Val --> Norm[Context normalization provenance tagging]
+  Norm --> LLM[LLM proposal layer redacted input metered and cached]
+  LLM --> Engine[Deterministic planning engine cba core]
+  Engine --> Scen[Scenario generation]
+  Scen --> Calc[Cost capacity timeline calculation]
+  Calc --> Pol[Policy filtering kept rejections]
+  Pol --> Rec[Recommendation selection Pareto plus balanced]
+  Rec --> Persist[Persistence and audit PlanningAnalysis AnalysisRun Recommendation AuditLog]
+  Persist --> Resp[API response envelope with schemaVersion]
+  Resp --> FE2[Frontend rendering]
+```
+
+Text form:
 
 Frontend
 → API validation (`@cba/contracts` schemas)
@@ -33,27 +64,54 @@ Frontend
 → frontend rendering
 
 Core invariant: **LLM outputs are proposals.** Every number rendered in the
-UI is recomputed deterministically in `@cba/core`.
+UI is recomputed deterministically in `@cba/core`. LLM numerics enter the
+engine only as discounted, overridable, provenance-tagged assumptions.
 
-## 2. Local development (pending T13)
+### Review and audit flow
+
+Every planning analysis creates an `AnalysisRun` + `Recommendation` (the
+existing review machinery): staffing-affecting plans get
+`reviewStatus: pending`; reviewers act via `submitReviewDecision`
+(approve/reject/override/request_info); report export stays blocked by
+`requiresHumanReviewForExport` until resolved. Every mutation writes an
+`AuditLog` row with a SHA-256 payload hash.
+
+## 2. Local development
 
 - Node.js 20+, pnpm 9+ (`npx pnpm` works without a global install)
 - Install: `npx pnpm install`
-- Database (SQLite, local MVP):
-  `npx pnpm --filter @cba/db exec prisma db push` then
-  `npx pnpm --filter @cba/db seed`
-- Backend dev: `npx pnpm dev:client` (serves `/api/v1/*` route handlers)
+- Database (SQLite, local MVP; Postgres arrives at Phase 2):
+  - `$env:DATABASE_URL="file:./dev.db"` (PowerShell) or `export DATABASE_URL=file:./dev.db`
+  - `npx pnpm --filter @cba/db generate`
+  - `npx pnpm --filter @cba/db exec prisma db push`
+  - `npx pnpm --filter @cba/db seed` (seeds Acme tenant, users
+    `admin|manager|finance|reviewer@acme.test` / `password123`, demo context,
+    resource profiles)
+- Backend dev server: `npx pnpm dev:client` → `/api/v1/*` on
+  [http://localhost:3000](http://localhost:3000)
 - Tests: `npx pnpm --filter "./packages/**" test`
 - Typecheck: `npx pnpm --filter "./packages/**" build`
-- CI: `.github/workflows/ci.yml` runs typecheck + tests + fixture secret scan
-  on every push/PR. CI uses the mock LLM provider only and never requires a
-  real provider key.
+- Fixture regeneration: `npx pnpm --filter @cba/contracts fixtures:regen`
+  and `npx pnpm --filter @cba/api fixtures:planning`
+- Health check: `GET /api/v1/pricing/models` (authenticated) returns 200
+  with pricing freshness when the backend is healthy.
+- CI: `.github/workflows/ci.yml` — typecheck, SQLite `db push`, package
+  tests, fixture secret scan on every push/PR. **CI uses the mock LLM
+  provider only and never requires a real Anthropic key.**
 
 Environment variable names (values are never committed):
-`DATABASE_URL`, `AUTH_SECRET`, `APP_URL`, `LLM_MODE`, `LLM_PROVIDER`,
-`LLM_MODEL`, `ANTHROPIC_API_KEY`.
 
-## 3. Shared schemas (started, grows with each task)
+| Name | Used by | Purpose |
+|---|---|---|
+| `DATABASE_URL` | `@cba/db` | SQLite `file:` URL locally; Postgres later |
+| `AUTH_SECRET` | `apps/client` | HMAC secret for session cookies |
+| `APP_URL` | `apps/client`, `@cba/api` | Base URL for links |
+| `LLM_MODE` | `@cba/ai` | `managed` (default); `byok`/`private` are typed stubs |
+| `LLM_PROVIDER` | `@cba/ai` | `anthropic` or `mock` (auto: mock when no key) |
+| `LLM_MODEL` | `@cba/ai` | Provider model id |
+| `ANTHROPIC_API_KEY` | `@cba/ai` | Server-side only; never `NEXT_PUBLIC_*` |
+
+## 3. Shared schemas
 
 - Package: `@cba/contracts` (`packages/contracts`) — zod-only, safe to import
   from frontend code.
@@ -73,34 +131,185 @@ import { ApiErrorResponseSchema, SCHEMA_VERSION } from "@cba/contracts";
 - Runtime validation: the frontend should parse responses with the matching
   schema and warn on major-version mismatch (example in section 5).
 
-## 4. API endpoints (pending T13)
+## 4. API endpoints
 
-Per endpoint: method, path, purpose, authentication, authorization key,
-request/response schemas, error codes, status codes, LLM usage, deterministic
-behavior, persistence, retry/timeout/idempotency, audit events.
+All endpoints: session cookie auth (section 10), tenant scoping from the
+session, success envelope `{ schemaVersion, data }`, error envelope per
+section 9. Route files live in `apps/client/src/app/api/v1/**`.
 
-## 5. Frontend-safe API examples (pending T13)
+| Method + path | Purpose | Permission | Request schema | Response `data` schema | LLM | Persists / audits |
+|---|---|---|---|---|---|---|
+| `POST /api/v1/analyses` | Create a planning analysis | `runAnalysis` | `CreateAnalysisRequestSchema` | `AnalysisResponseSchema` | Only for `backlogText` (normalizer + profiler, metered + cached); structured `workItems` are fully deterministic | `PlanningAnalysis` + `AnalysisRun` + `Recommendation`; audit `planning_analysis.created` |
+| `GET /api/v1/analyses` | List recent analyses (50) | `viewRecommendations` | — | `AnalysisResponseSchema[]` | No | — |
+| `GET /api/v1/analyses/:id` | Read one analysis | `viewRecommendations` | — | `AnalysisResponseSchema` | No | — |
+| `POST /api/v1/analyses/:id/recompute` | Deterministic re-run with overrides | `runAnalysis` | `RecomputeRequestSchema` | `AnalysisResponseSchema` | **Never** | New `PlanningAnalysis` version (`parentId` set); audit `plan.recomputed` |
+| `GET /api/v1/context` | Stored provenance-tagged context | `viewRecommendations` | — | `CompanyContextSchema` | No | — |
+| `POST /api/v1/context/import` | Pilot JSON context import | `manageAssumptions` | `ContextImportSchema` | `CompanyContextSchema` | No | `CompanyContext` + `ContextFactLog` + `ResourceProfile` rows; audit `context.imported` |
+| `GET /api/v1/capacity` | Utilization, bottlenecks, intern planning | `viewRecommendations` | — | `CapacityReportResponseSchema` | No | — |
+| `GET /api/v1/usage` | Month-to-date AI usage vs limits | `adminSettings` | — | `UsageSummaryResponseSchema` | No | — |
+| `GET /api/v1/pricing/models` | Model pricing + freshness | any session | — | `PricingModelsResponseSchema` | No | — |
 
-Documented TypeScript examples: request validation, response Zod validation,
-AbortController + timeout, structured error handling, retry guidance,
-authentication, type-safe returns. Documentation only — no API client is
-added to `apps/client` by the backend branch.
+Behavior notes:
 
-## 6. Frontend field mapping (pending T14)
+- **Status codes:** 200 (GET), 201 (POST create/recompute/import), errors per
+  section 9 mapping.
+- **Timeouts:** LLM calls abort at 60s per call (`TIMEOUT`, retryable).
+  Deterministic recompute is sub-second on typical inputs.
+- **Idempotency:** GETs are safe. `recompute` with identical overrides
+  reproduces byte-identical scenario JSON (creates a new version row).
+  `POST /analyses` with identical `backlogText` reuses the LLM cache (no new
+  provider spend) but creates a new analysis record.
+- **Retries:** retry only when `error.retryable` is true
+  (`LLM_UNAVAILABLE`, `PRICING_UNAVAILABLE`, `RATE_LIMITED`, `TIMEOUT`), with
+  backoff; honor `details.retryAfterSeconds` when present.
+- **Usage limits:** limits are checked before any LLM call; failed provider
+  calls never consume the included quota; cache hits are never billed.
 
-Backend field → UI element mapping for Plan Composer, Scenario Simulator,
-Capacity Board, task-assignment views, intern planning, mentor/reviewer
-capacity views, cost display, timeline display, confidence ranges,
-assumptions, sensitivity results, warnings, clarification questions, approval
-gates, source/methodology displays, predicted-vs-actual (Phase 4).
+## 5. Frontend-safe API examples
 
-## 7. Deterministic recomputation (pending T12)
+Documentation only — the backend branch adds no client code. A minimal
+type-safe fetch wrapper:
 
-Field-level table: which edits recompute deterministically via
-`POST /api/v1/analyses/:id/recompute` (no LLM call) versus which invalidate
-cached task understanding and require a new `POST /api/v1/analyses`.
+```ts
+import {
+  AnalysisResponseSchema,
+  ApiErrorResponseSchema,
+  apiResponseSchema,
+  CreateAnalysisRequestSchema,
+  RETRYABLE_ERROR_CODES,
+  SCHEMA_VERSION,
+  type AnalysisResponse,
+  type ApiError,
+  type CreateAnalysisRequest,
+} from "@cba/contracts";
 
-## 8. Fixtures (started, completed by T14)
+export class ApiRequestError extends Error {
+  constructor(readonly apiError: ApiError) {
+    super(apiError.message);
+  }
+}
+
+export async function createAnalysis(
+  input: CreateAnalysisRequest,
+  { timeoutMs = 120_000 }: { timeoutMs?: number } = {},
+): Promise<AnalysisResponse> {
+  // 1. Validate the request before sending.
+  const body = CreateAnalysisRequestSchema.parse(input);
+
+  // 2. AbortController-based timeout.
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+
+  try {
+    const response = await fetch("/api/v1/analyses", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+      credentials: "same-origin", // session cookie auth
+      signal: controller.signal,
+    });
+    const json = await response.json();
+
+    // 3. Structured error handling.
+    if (!response.ok) {
+      const parsed = ApiErrorResponseSchema.parse(json);
+      // Retry guidance: only when parsed.error.retryable is true.
+      throw new ApiRequestError(parsed.error);
+    }
+
+    // 4. Runtime response validation + version drift warning.
+    const envelope = apiResponseSchema(AnalysisResponseSchema).parse(json);
+    if (envelope.schemaVersion.split(".")[0] !== SCHEMA_VERSION.split(".")[0]) {
+      console.warn(`contracts major version mismatch: ${envelope.schemaVersion} vs ${SCHEMA_VERSION}`);
+    }
+    return envelope.data;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+```
+
+Recompute (deterministic; safe to call on every assumption-slider commit):
+
+```ts
+import { RecomputeRequestSchema, type RecomputeOverrides } from "@cba/contracts";
+
+export async function recompute(id: string, overrides: RecomputeOverrides) {
+  const body = RecomputeRequestSchema.parse({ overrides });
+  const response = await fetch(`/api/v1/analyses/${id}/recompute`, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(body),
+    credentials: "same-origin",
+  });
+  // ...validate as above. Never triggers an LLM call or AI spend.
+}
+```
+
+## 6. Frontend field mapping
+
+| Surface / element | Backend source |
+|---|---|
+| Plan Composer: plan card list | `AnalysisResponse.scenarioSet.candidates[]` (`ExecutionPlanSchema`) |
+| Plan Composer: recommended badge | `scenarioSet.recommendedPlanId` (equals `named.balanced`) |
+| Plan Composer: cost display | `plan.cost.total` (triplet) + per-bucket breakdown `labor/ai/mentor/reviewer/qa/securityReview/coordination/rework` |
+| Plan Composer: timeline display | `plan.durationWeeks` (triplet), `plan.schedule[]` (start/finish/slack per packet), `plan.criticalPath[]` |
+| Plan Composer: confidence ranges | `plan.confidence`, `AnalysisResponse.confidence`, all triplets render as O/E/P ranges — never point estimates |
+| Plan Composer: assumptions panel | `AnalysisResponse.assumptions[]` (`{ text, provenance }` — render provenance badges) + `plan.cost.assumptions[]` |
+| Plan Composer: warnings | `AnalysisResponse.warnings[]` + `plan.warnings[]` |
+| Plan Composer: clarification questions | `AnalysisResponse.clarifications[]` (`{ question, relatedPath?, reason }`) |
+| Plan Composer: approval gate | `requiresHumanReview` + `reviewStatus` (`pending` blocks export; `approved`/`overridden` unblock) |
+| Plan Composer: source/methodology drill-down | `plan.cost.assumptions`, `sensitivity[]`, `includedDataCategories`, `pricingFetchedAt`, `contextSnapshotAt` |
+| Scenario Simulator: scenario cards | `scenarioSet.named` (cheapest/fastest/lowest_risk/balanced/ai_heavy/engineer_heavy/intern_friendly) + `plan.tags` |
+| Scenario Simulator: Pareto view | `plan.paretoOptimal`, `plan.dominatedBy[]` |
+| Scenario Simulator: rejected plans | `scenarioSet.rejected[]` with `plan.rejectionReasons[]` (`{ code, message, bindingConstraint }`) |
+| Scenario Simulator: what-if controls | `RecomputeOverridesSchema` fields → `POST .../recompute` |
+| Capacity Board: utilization rows | `CapacityReportResponse.utilization[]` (`flag`: over_allocated/at_risk/healthy/under_utilized) |
+| Capacity Board: bottleneck alerts | `CapacityReportResponse.bottlenecks[]` (`bindingConstraint` names the limit) |
+| Task-assignment views | `plan.assignments[]` (packet → resource ref + share + executionMode) joined with `plan.resources[]` (role-level labels — never person names) |
+| Intern planning | `CapacityReportResponse.internPlanning` (`recommendedInternRange`, `supportedByMentorCapacity`, notes) |
+| Mentor-capacity view | `internPlanning.mentorHoursPerWeekAvailable` + `MENTOR_CAPACITY_EXCEEDED` rejections |
+| Reviewer-capacity view | `CapacityReportResponse.reviewer` (`maxAiPacketsPerWeek` = AI throughput bound) |
+| Sensitivity results | `AnalysisResponse.sensitivity[]` (`variable`, `description`, `flipMultiplier`, impact percentages) |
+| Usage/limit displays | `GET /api/v1/usage` (`remainingIncludedUsd`, `policy`) + `USAGE_LIMIT_EXCEEDED` error state |
+| Pricing freshness badge | `GET /api/v1/pricing/models` (`fetchedAt`, `isStale`) and `AnalysisResponse.pricingFetchedAt` (null = fallback rates used) |
+| Predicted-vs-actual views | Phase 4 (calibration) — not implemented |
+
+## 7. Deterministic recomputation
+
+`POST /api/v1/analyses/:id/recompute` re-runs the engines from the stored
+normalized inputs. **It never calls the LLM** — cached task understanding
+(normalized items, profiles) is reused as-is.
+
+Recompute without any LLM call (send as `RecomputeOverrides`):
+
+| User edit | Override field |
+|---|---|
+| Labor / intern rates | `laborRateMultiplier` |
+| Effort estimates / scope percentage | `effortMultiplier` / `scopePct` |
+| Resource quantities / capacity / AI tooling availability | `aiToolingAvailable`, capacity multipliers |
+| Mentor availability | `mentorCapacityMultiplier` |
+| Reviewer availability | `reviewerCapacityMultiplier` |
+| Model prices / AI model choice | `aiPriceMultiplier` |
+| Budget | `budgetUsd` |
+| Deadline | `deadlineWeeks` |
+| Risk tolerance | `riskTolerance` |
+| Uncertainty multipliers | `uncertaintyMultiplier` |
+
+Requires a NEW `POST /api/v1/analyses` (invalidates cached task
+understanding, may call the LLM):
+
+- Task titles, descriptions, or acceptance criteria change
+- New or removed work items; changed dependencies
+- A different goal
+- Context re-import that changes work items
+
+Context edits via `POST /api/v1/context/import` do not auto-invalidate
+existing analyses; each analysis pins its `contextSnapshotAt`, so the UI
+should offer "re-run with updated context" when
+`context.updatedAt > analysis.contextSnapshotAt`.
+
+## 8. Fixtures
 
 Location: `packages/contracts/fixtures/*.json`. Every fixture embeds
 `schemaVersion`, passes Zod validation in `contracts.test.ts`, and contains
@@ -162,14 +371,14 @@ Contract-test command: `npx pnpm --filter @cba/contracts test`
 
 Pilots load company context by POSTing JSON matching `ContextImportSchema`
 (see `context-import-template` fixture for a complete worked example) to the
-context import endpoint (section 4, pending T13). Validation failures return
+import endpoint `POST /api/v1/context/import` (section 4). Validation failures return
 `VALIDATION_ERROR` with Zod issues in `details.issues`. On success the server
 converts the import to provenance-tagged stored context
 (`buildCompanyContext`): every provided fact is `company_provided`, every
 absent weighted fact appears in `missingFacts` and lowers
 `completenessScore` per the documented `COMPLETENESS_WEIGHTS`.
 
-## 9. Errors (complete)
+## 9. Errors
 
 Stable shape: `{ schemaVersion, error: { code, message, details?, retryable } }`.
 
@@ -191,7 +400,7 @@ Stable shape: `{ schemaVersion, error: { code, message, details?, retryable } }`
 | `PRICING_UNAVAILABLE` | 503 | yes | Results may still render with fallback rates + warning |
 | `TIMEOUT` | 504 | yes | Retry with backoff |
 
-## 10. Authentication and authorization (current state)
+## 10. Authentication and authorization
 
 - Session: `cba_session` HMAC-SHA256-signed cookie (`AUTH_SECRET`), httpOnly,
   sameSite lax, 7-day maxAge. Set by `POST /api/login`, cleared by
@@ -204,13 +413,48 @@ Stable shape: `{ schemaVersion, error: { code, message, details?, retryable } }`
 - Limitations: single company per user; no SSO/OIDC/MFA (Phase 4, not
   implemented).
 
-## 11. Persistence and audit (pending T12)
+## 11. Persistence and audit
 
-Prisma models, analysis lifecycle, plan versioning, review → approval →
-export gating, audit event catalog, recomputation history, calibration
-records (Phase 4 placeholder).
+### Models (Prisma, `packages/db/prisma/schema.prisma`)
 
-## 12. Secrets and security (complete)
+| Model | Role |
+|---|---|
+| `PlanningAnalysis` | Full planning payload: context snapshot, normalized inputs, scenario set, sensitivity, clarifications, assumptions, warnings, included data categories, LLM meta, confidence, `parentId` for recompute versions |
+| `AnalysisRun` + `Recommendation` | Created per analysis so the existing review/approval/export machinery applies unchanged (`reviewStatus` lives on `Recommendation`) |
+| `ReviewDecision` | Approve/reject/override/request_info with snapshots |
+| `ReportExport` | Gated exports (blocked while review is pending) |
+| `CompanyContext` / `ContextFactLog` / `ResourceProfile` | Stored context, append-only provenance history, role-level capacity rows |
+| `LlmUsageEvent` / `UsagePolicy` / `LlmAnalysisCache` | Usage metering, limits, and the input-hash output cache |
+| `AuditLog` | Every mutation, SHA-256 payload hash |
+| `OutcomeRecord` | Actuals — the Phase 4 calibration seed (predicted-vs-actual) |
+
+### Analysis lifecycle
+
+`complete` (no review needed) | `review_required` (staffing/AI-sensitive
+work; `Recommendation.reviewStatus: pending`) | `failed` (no viable plan).
+Review decisions move `reviewStatus` to
+`approved`/`rejected`/`overridden`/`info_requested`; export unblocks on
+`approved`/`overridden` only.
+
+### Versioning and recomputation history
+
+Recompute never mutates an analysis: it creates a new `PlanningAnalysis`
+with `parentId` pointing at its source and `overridesJson` recording what
+changed. Walking the `parentId` chain reproduces the full recomputation
+history.
+
+### Audit event catalog (planning additions)
+
+`planning_analysis.created`, `plan.recomputed`, `context.imported`, plus the
+existing `analysis_run.created`, `recommendation.generated`,
+`review.decision`, `report.exported`, `prohibited_data.detected`,
+`misuse.automated_hiring_attempt`. Audit payloads for LLM activity carry
+hashes and data-category lists, never prompt bodies.
+
+Calibration records: Phase 4 placeholder (`OutcomeRecord` exists; the
+predicted-vs-actual comparison store lands with the Delivery Watchtower).
+
+## 12. Secrets and security
 
 Server-side only, never in frontend source, `NEXT_PUBLIC_*` variables,
 browser responses, fixtures, logs, or commits:
@@ -227,25 +471,64 @@ Data minimization: labor rates, salaries, and budgets are excluded from LLM
 prompts by default (`allowRatesInPrompts` per-company opt-in). Every analysis
 records which data categories were included in its prompts.
 
-## 13. Branch integration (pending T13)
+## 13. Branch integration
 
-Required backend commits per surface, package dependency order, safe
-cherry-picks, likely conflict files, recommended merge order, schema
-synchronization, fixture updates, contract-test commands, version mismatch
-handling.
+- **Ownership:** `apps/marketing/**` is cofounder-owned and frozen for the
+  backend branch. Backend additions inside `apps/client` are additive-only
+  under `src/app/api/v1/**` — no existing frontend file was modified.
+- **Backend commits required per surface:** everything on the backend branch
+  through the fixture-set commit; the whole Phase 1 sequence merges as one
+  reviewed unit (small commits, each green).
+- **Package dependency order:** `@cba/contracts` → `@cba/pricing` →
+  `@cba/core` → `@cba/ai` → `@cba/db` → `@cba/api` → route handlers.
+- **Safe cherry-picks before full merge:** the `@cba/contracts` commits and
+  fixture commits (zod-only, no backend runtime deps).
+- **Likely conflicts + mitigation:** `pnpm-lock.yaml` (regenerate on rebase:
+  `npx pnpm install`; never hand-merge) and root `package.json`. Nothing
+  else is shared between the branches.
+- **Recommended merge order:** backend branch → main first; frontend branch
+  rebases onto main, then wires surfaces against the live endpoints.
+- **Schema synchronization:** pin `@cba/contracts` via the workspace; on
+  rebase re-run `npx pnpm --filter @cba/contracts test`. Breaking schema
+  changes bump the major of `SCHEMA_VERSION` and are listed in the
+  changelog below; runtime major-version mismatch should log a console
+  warning (pattern in section 5).
+- **Fixture updates:** after any engine change, regenerate
+  (`fixtures:regen`, `fixtures:planning`) and review the diff.
+- **Pre-merge verification:**
+  `npx pnpm --filter @cba/contracts test; npx pnpm --filter @cba/api test; npx pnpm --filter @cba/client build`
 
-Known now:
+## 14. Frontend integration checklist
 
-- Cofounder-owned and frozen for the backend branch: `apps/marketing/**`.
-- Backend additions inside `apps/client` are additive-only under
-  `src/app/api/v1/**`.
-- Only shared conflict surfaces: `pnpm-lock.yaml` (regenerate on rebase,
-  never hand-merge) and root `package.json`.
-
-## 14. Frontend integration checklist (pending T15)
-
-Step-by-step checklist for wiring each surface, filled when the endpoints and
-fixtures are complete.
+1. `npx pnpm install`, set `DATABASE_URL`, run `db push` + `seed`
+   (section 2); log in as `manager@acme.test`.
+2. Import `@cba/contracts` and render each fixture through your components
+   first (`loadFixture` in tests/stories, or import the JSON directly) —
+   every UI state below has a fixture:
+   success, no-viable-plan, missing-information, low-confidence,
+   conflicting-information, pricing-unavailable, high-risk approval,
+   approved, rejected, each named scenario card, capacity-violation
+   rejections, all error envelopes.
+3. Wire the Context Hub flow: `POST /api/v1/context/import` with the
+   `context-import-template` fixture body → render `completenessScore`,
+   `missingFacts`, provenance badges from `factMeta`.
+4. Wire Plan Composer: `POST /api/v1/analyses` (structured `workItems`
+   first — deterministic, no key needed) → render candidates, ranges,
+   assumptions, clarifications, warnings.
+5. Wire the assumption editor to `POST /api/v1/analyses/:id/recompute` —
+   verify edits listed in section 7 never hit the LLM (usage summary
+   unchanged) and update numbers in place.
+6. Wire Scenario Simulator from `scenarioSet.named` + Pareto flags +
+   `rejected[].rejectionReasons`.
+7. Wire Capacity Board from `GET /api/v1/capacity`; always render the
+   human-review notice on staffing outputs.
+8. Handle every error code in section 9, retrying only `retryable` codes.
+9. Render approval gates from `requiresHumanReview`/`reviewStatus`; keep
+   export disabled until `approved`/`overridden`.
+10. Show freshness: `pricingFetchedAt` (null ⇒ fallback-rate warning) and
+    `contextSnapshotAt` vs current context `updatedAt`.
+11. Run `npx pnpm --filter @cba/contracts test` and the pre-merge
+    verification commands (section 13) before merging.
 
 ## Changelog
 
