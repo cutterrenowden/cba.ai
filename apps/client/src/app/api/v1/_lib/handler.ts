@@ -11,6 +11,7 @@ import {
 import {
   HTTP_STATUS_BY_ERROR_CODE,
   IntegrationNotConnectedError,
+  InvalidCurrentPasswordError,
   JiraAuthError,
   JiraRequestError,
   JiraUnavailableError,
@@ -166,6 +167,9 @@ export function toErrorResponse(err: unknown): NextResponse {
   }
   if (err instanceof ReviewRequiredError) {
     return apiError("CONFLICT", err.message, { reason: "review_required" });
+  }
+  if (err instanceof InvalidCurrentPasswordError) {
+    return apiError("UNAUTHORIZED", err.message);
   }
   if (err instanceof IntegrationNotConnectedError) {
     return apiError("INTEGRATION_NOT_CONNECTED", err.message, { provider: err.provider });

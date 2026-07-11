@@ -1,3 +1,4 @@
+export * from "./account";
 export * from "./audit";
 export * from "./rbac";
 export * from "./assumptions";
