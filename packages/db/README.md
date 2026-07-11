@@ -104,6 +104,8 @@ import { prisma, db, Role, Prisma } from "@cba/db";
 | `AuditLog` | Append-only events with `payloadHash` |
 | `IntegrationConnection` | Provider status, scopes, credentials JSON |
 | `IntegrationEvent` | Notification/sync attempts |
+| `ExternalWorkItem` | Imported tracker items (Jira first): relational keys/status + raw/normalized JSON |
+| `IntegrationSyncRun` | Per-sync history with created/updated/unchanged counts |
 | `PromptVersion` | Agent prompt registry |
 
 ## Roles (`Role` enum)

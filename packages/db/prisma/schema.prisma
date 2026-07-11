@@ -73,6 +73,12 @@ enum IntegrationStatus {
   error
 }
 
+enum SyncRunStatus {
+  running
+  succeeded
+  failed
+}
+
 model Company {
   id                 String   @id @default(cuid())
   name               String
@@ -96,6 +102,8 @@ model Company {
   usagePolicy        UsagePolicy?
   llmAnalysisCache   LlmAnalysisCache[]
   planningAnalyses   PlanningAnalysis[]
+  externalWorkItems  ExternalWorkItem[]
+  integrationSyncRuns IntegrationSyncRun[]
 }
 
 model Department {
@@ -337,8 +345,54 @@ model IntegrationConnection {
   updatedAt       DateTime            @updatedAt
   company         Company             @relation(fields: [companyId], references: [id])
   events          IntegrationEvent[]
+  workItems       ExternalWorkItem[]
+  syncRuns        IntegrationSyncRun[]
 
   @@unique([companyId, provider])
+}
+
+// Work items imported from an external tracker (Jira first; provider-generic
+// so GitHub/Linear can reuse it). Relational columns hold the stable,
+// queryable business fields; rawJson keeps the trimmed provider payload and
+// normalizedJson the validated @cba/contracts WorkItemInput shape that flows
+// into the planning engine.
+model ExternalWorkItem {
+  id              String              @id @default(cuid())
+  companyId       String
+  connectionId    String
+  provider        IntegrationProvider
+  externalKey     String
+  title           String
+  status          String
+  issueType       String?
+  remoteUpdatedAt DateTime?
+  syncedAt        DateTime            @default(now())
+  contentHash     String
+  normalizedJson  Json
+  rawJson         Json
+  company         Company             @relation(fields: [companyId], references: [id])
+  connection      IntegrationConnection @relation(fields: [connectionId], references: [id])
+
+  @@unique([companyId, provider, externalKey])
+  @@index([companyId, syncedAt])
+}
+
+// One row per sync attempt: queryable history of what each pull did.
+model IntegrationSyncRun {
+  id             String              @id @default(cuid())
+  companyId      String
+  connectionId   String
+  status         SyncRunStatus       @default(running)
+  startedAt      DateTime            @default(now())
+  finishedAt     DateTime?
+  itemsCreated   Int                 @default(0)
+  itemsUpdated   Int                 @default(0)
+  itemsUnchanged Int                 @default(0)
+  errorMessage   String?
+  company        Company             @relation(fields: [companyId], references: [id])
+  connection     IntegrationConnection @relation(fields: [connectionId], references: [id])
+
+  @@index([companyId, startedAt])
 }
 
 model IntegrationEvent {
