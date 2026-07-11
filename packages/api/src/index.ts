@@ -6,6 +6,8 @@ export * from "./reports";
 export * from "./review";
 export * from "./slack";
 export * from "./integrations";
+export * from "./credentials";
+export * from "./jira";
 export * from "./usage";
 export * from "./planning";
 export * from "./planning-map";
@@ -18,3 +20,5 @@ export * from "./capacity";
 export * from "@cba/contracts";
 export { loadPricingTable, findModel } from "@cba/pricing";
 export type { PricingResult, PricingTable, PricingModel } from "@cba/pricing";
+// Jira error types re-exported for route-handler error mapping.
+export { JiraAuthError, JiraRequestError, JiraUnavailableError } from "@cba/integrations";
