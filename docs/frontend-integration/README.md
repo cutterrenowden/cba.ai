@@ -114,8 +114,28 @@ Current catalog:
 | `error-authentication` | `ApiErrorResponseSchema` | 401 body when no valid session |
 | `error-rate-limit` | `ApiErrorResponseSchema` | 429 body with retry-after detail |
 | `error-timeout` | `ApiErrorResponseSchema` | 504 body for analysis timeout |
+| `context-import-template` | `ContextImportSchema` | Pilot-facing JSON import template (hand-authored reference) |
+| `context-complete` | `CompanyContextSchema` | Stored context from the full template; completeness 1.0 |
+| `context-missing-fields` | `CompanyContextSchema` | Sparse import; lowered completeness + `missingFacts` |
+| `context-contradictory` | `CompanyContextSchema` | Mentor capacity conflict; both values kept in `factMeta` |
+
+Derived fixtures are regenerated with
+`npx pnpm --filter @cba/contracts fixtures:regen` (deterministic; review the
+git diff). Hand-authored seeds (`context-import-template`, `error-*`) are
+never overwritten.
 
 Contract-test command: `npx pnpm --filter @cba/contracts test`
+
+### Context import format (pilots, pre-UI)
+
+Pilots load company context by POSTing JSON matching `ContextImportSchema`
+(see `context-import-template` fixture for a complete worked example) to the
+context import endpoint (section 4, pending T13). Validation failures return
+`VALIDATION_ERROR` with Zod issues in `details.issues`. On success the server
+converts the import to provenance-tagged stored context
+(`buildCompanyContext`): every provided fact is `company_provided`, every
+absent weighted fact appears in `missingFacts` and lowers
+`completenessScore` per the documented `COMPLETENESS_WEIGHTS`.
 
 ## 9. Errors (complete)
 
