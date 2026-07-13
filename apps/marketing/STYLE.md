@@ -1,6 +1,6 @@
 # Marketing style guide
 
-Canonical visual and UX reference for all pages in `@cba/marketing`. Every public route should follow this document.
+Canonical visual, UX, and design-methodology reference for all pages in `@cba/marketing`. Every public route should follow this document.
 
 ## Philosophy
 
@@ -13,6 +13,26 @@ The marketing site should feel **minimal, professional, and functional** — not
 
 If a design choice does not help the user understand the product, remove it.
 
+## Design methodology
+
+Use this guide to make new pages feel like part of the same product, not to copy a single existing route.
+
+- **One job per section.** A section should usually have one eyebrow, one headline, one supporting idea, and one clear next step. Avoid competing promo blocks, stat strips, or CTA clusters in the same band.
+- **Lead with hierarchy.** The first viewport should establish brand, product promise, primary action, and one dominant visual idea before introducing secondary details.
+- **Teach with one clear example.** When explaining product behavior, prefer one concrete artifact over a dense dashboard.
+- **Use cards with intent.** Cards are for interaction, comparison, or clear grouping. If a border/background/radius does not improve understanding, remove it. Avoid card chrome in hero areas.
+- **Keep closing CTAs compact.** End-of-page CTAs are final prompts, not content sections. Do not inflate them only to match the spacing of earlier sections.
+
+## Section rhythm
+
+Start with shared spacing and adjust only when the page composition needs it.
+
+- Default sections use `py-stack-lg` (48px) through `.section`.
+- Add vertical air when a short band feels compressed between neighboring sections. Change that section only; do not globally increase section padding.
+- If a page-end CTA feels low when the user reaches the bottom of the page, add space after the CTA/footer divider, not empty space below the button inside the CTA.
+- Prefer shared hairline borders (`border-outline-variant`) for separation instead of custom divider elements.
+- Do not force symmetry between sections with different jobs. A mid-page explanatory band and a closing CTA should not necessarily share the same padding.
+
 ## Motion
 
 **Allowed**
@@ -20,16 +40,19 @@ If a design choice does not help the user understand the product, remove it.
 - Subtle hover states on links, buttons, and table rows (color/border change only).
 - Focus rings for keyboard navigation.
 - Essential UI feedback (form submission, active row state).
+- Rare atmospheric motion in a primary visual, only when it supports hierarchy and stays sparse, brand-token based, and non-interactive.
+- A purposeful staged product simulation on `/sample-analysis`, using brand tokens only, with skip control and reduced-motion fallback.
 
 **Not allowed**
 
 - Scroll-triggered reveals, fade-ins, or slide-ins.
 - Parallax backgrounds.
 - Staggered list animations.
-- Decorative looping animations, glow blobs, aurora shaders, or particle effects.
+- Dense decorative looping animations, glow blobs, aurora shaders, or particle effects.
 - Auto-playing carousels.
+- Motion that implies an element is interactive when it is not.
 
-The site is static and confident. Content is visible on load.
+The site is static and confident. Content is visible on load. Prefer no motion over motion that competes with the message.
 
 ## Color palette
 
@@ -76,6 +99,8 @@ Headline sizes:
 | Section vertical padding | `48px` (`py-stack-lg`) |
 | Element gaps | `8px` / `24px` / `48px` (`stack-sm` / `stack-md` / `stack-lg`) |
 
+Spacing exceptions should follow the section rhythm principles above; do not normalize intentional composition choices back to the default without checking the page.
+
 Border radius stays tight: `2px` default, `4px` for buttons, `8px` max for cards. Avoid large rounded corners (`rounded-2xl`, `rounded-3xl`).
 
 ## Components
@@ -84,18 +109,17 @@ Reuse primitives from `src/components/marketing/`:
 
 | Component | When to use |
 |---|---|
-| `PageHeader` | Top of every inner page — eyebrow, title, description, optional trust banner |
+| `PageHeader` | Top of every inner page — eyebrow, title, description |
 | `Section` | Vertical section wrapper with consistent padding |
-| `Card` | Bordered content blocks — no drop shadow |
+| `Card` | Bordered content blocks when grouping helps comprehension — no drop shadow |
 | `ButtonLink` | Primary (gold) and secondary (white border) calls to action |
-| `DataTable` | Tabular benchmark or comparison data |
+| `DataTable` | True tabular benchmark or comparison data |
 | `CtaSection` | Bottom-of-page centered call to action |
 
 Global shell:
 
-- `SiteHeader` — fixed black header, ARCHITECT wordmark, caps nav, Request Access CTA
+- `SiteHeader` — fixed black header, ARCHITECT wordmark, caps nav, Request Demo CTA
 - `SiteFooter` — brand, legal links, copyright
-- `TrustBanner` — decision-support disclaimer with gold border
 
 ## Copy tone
 
@@ -109,7 +133,6 @@ Voice:
 - **Clean** — no filler adjectives ("bespoke," "elite," "enterprise-grade") that don't add information.
 - **Driven** — active verbs and concrete outcomes ("connects," "compares," "recommends") over abstract nouns ("framework," "architecture," "ecosystem").
 - **Motivating** — invite the reader toward a clear next step; don't pressure or threaten them into one.
-- **Honest** — illustrative numbers must be labeled as samples, not live benchmarks.
 
 The product's premise is that AI, interns, employees, and contractors are all legitimate options with real tradeoffs. Copy compares tradeoffs; it never declares humans obsolete or ranks people as "legacy."
 
@@ -141,7 +164,7 @@ Tokens live in:
 
 | Doc | Path |
 |---|---|
-| This style guide | `apps/marketing/STYLE.md` |
+| This style guide and methodology | `apps/marketing/STYLE.md` |
 | App overview + agent index | `apps/marketing/README.md` |
 | Routes and layout | `apps/marketing/src/app/README.md` |
 | Component organization | `apps/marketing/src/components/README.md` |
@@ -154,8 +177,8 @@ When adding a new marketing page:
 
 1. Use `PageHeader` + `Section` + `Card` primitives.
 2. Stick to the palette above — no ad-hoc colors.
-3. Wire CTAs to real routes (`/request-demo`, `/sample-analysis`, `/product`, etc.).
-4. Include `TrustBanner` where employment or staffing decisions are discussed.
+3. Apply the composition, rhythm, motion, and copy principles before inventing route-specific patterns.
+4. Wire CTAs to real routes (`/request-demo`, `/sample-analysis`, `/product`, etc.).
 5. Run `npx pnpm --filter @cba/marketing build` before merging.
 
 ## Relationship to client app

@@ -1,12 +1,12 @@
 import type { Metadata } from "next";
 import {
   ButtonLink,
-  Card,
   CtaSection,
   PageHeader,
   Section,
 } from "@/components/marketing";
 import { WorkflowSteps } from "@/components/workflow-steps";
+import { USE_CASES } from "@/lib/use-cases";
 
 export const metadata: Metadata = {
   title: "Product",
@@ -17,90 +17,70 @@ export default function ProductPage() {
     <>
       <PageHeader
         eyebrow="Product"
-        title="Structured decision support for intern-vs-AI economics"
-        description="Organizations often compare hourly rates and miss supervision, training, ramp-up, review burden, AI rework, deadline pressure, security risk, strategic value, and uncertainty. This product makes those tradeoffs explicit and reviewable."
-        showTrustBanner
+        title="Decide how work should get done."
+        description="ARCHITECT compares AI, human, and hybrid routes using the work context your team already creates."
       />
 
       <Section>
-        <h2 className="font-display text-headline-lg text-white">
-          End-to-end workflow
-        </h2>
-        <p className="prose-muted mt-2 max-w-2xl">
-          The authenticated client platform follows this path.
-          Employment-affecting outputs cannot skip human review before final
-          export.
-        </p>
-        <div className="mt-8">
+        <div className="grid gap-stack-lg lg:grid-cols-[0.8fr_1.2fr]">
+          <div>
+            <span className="eyebrow">How it works</span>
+            <h2 className="mt-2 font-display text-headline-lg text-white">
+              From signal to recommendation.
+            </h2>
+            <p className="prose-muted mt-3 max-w-xl">
+              The product turns real work activity into a reviewable route
+              recommendation.
+            </p>
+          </div>
           <WorkflowSteps />
         </div>
       </Section>
 
       <Section borderTop>
-        <div className="grid gap-8 lg:grid-cols-2">
-          <Card>
-            <h2 className="font-display text-headline-md text-white">
-              What the product analyzes
-            </h2>
-            <ul className="mt-4 space-y-3 font-sans text-body-sm text-on-surface-variant">
-              <li>
-                <strong className="text-white">Task-level analysis</strong> —
-                one deliverable, multiple execution options.
-              </li>
-              <li>
-                <strong className="text-white">Project-level analysis</strong> —
-                decomposition and staffing mix tradeoffs.
-              </li>
-              <li>
-                <strong className="text-white">
-                  Internship program analysis
-                </strong>{" "}
-                — department program economics over a fixed period.
-              </li>
-              <li>
-                <strong className="text-white">What-if and sensitivity</strong>{" "}
-                — which assumptions move the ranking.
-              </li>
-              <li>
-                <strong className="text-white">Outcome logging</strong> —
-                compare predictions with actuals for later calibration.
-              </li>
-            </ul>
-          </Card>
-          <Card>
-            <h2 className="font-display text-headline-md text-white">
-              What every recommendation surfaces
-            </h2>
-            <ul className="mt-4 space-y-3 font-sans text-body-sm text-on-surface-variant">
-              <li>Ranked options with cost component breakdowns</li>
-              <li>Expected time, quality, risk, ROI, and confidence</li>
-              <li>Visible assumptions and sensitivity drivers</li>
-              <li>Compliance and operational warnings</li>
-              <li>Human-review status and audit trail</li>
-              <li>Machine-readable JSON summary for exports</li>
-            </ul>
-          </Card>
+        <div className="mb-stack-md max-w-2xl">
+          <span className="eyebrow">Who uses it</span>
+          <h2 className="mt-2 font-display text-headline-lg text-white">
+            One model, different questions.
+          </h2>
+        </div>
+        <div className="grid gap-gutter md:grid-cols-2 lg:grid-cols-5">
+          {USE_CASES.map((useCase) => (
+            <div
+              key={useCase.id}
+              className="border-t border-outline-variant pt-stack-md"
+            >
+              <h3 className="font-sans text-label-caps uppercase tracking-widest text-white">
+                {useCase.persona}
+              </h3>
+              <p className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface-variant">
+                {useCase.value}
+              </p>
+            </div>
+          ))}
         </div>
       </Section>
 
       <Section borderTop>
-        <Card>
-          <h2 className="font-display text-headline-lg text-white">
-            Deterministic math, advisory language
-          </h2>
-          <p className="prose-muted mt-3 max-w-3xl">
-            Cost totals, ROI, and rankings are computed by deterministic
-            services. Language models, when used in the client platform, only
-            produce structured proposals and explanations. Retrieved documents
-            cannot override safety or policy rules.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-stack-md">
+        <div className="flex flex-col justify-between gap-stack-md border border-outline-variant p-stack-md md:flex-row md:items-center">
+          <div>
+            <span className="eyebrow">Decision support</span>
+            <h2 className="mt-2 font-display text-headline-md text-white">
+              Deterministic math. Advisory recommendations.
+            </h2>
+            <p className="prose-muted mt-3 max-w-3xl">
+              Cost totals, rankings, and sensitivity checks come from explicit
+              assumptions. Language models can help structure explanations, but
+              policy gates and human review still control action.
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-stack-md">
             <ButtonLink href="/sample-analysis">Try sample analysis</ButtonLink>
             <ButtonLink href="/safety" variant="secondary">
               Safety boundaries
             </ButtonLink>
           </div>
-        </Card>
+        </div>
       </Section>
 
       <CtaSection

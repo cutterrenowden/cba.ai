@@ -90,32 +90,32 @@ Open each URL and confirm it loads (no error page):
 
 | Step | URL | What to verify |
 |---:|---|---|
-| 1 | http://localhost:3001/ | ARCHITECT landing: black/white/gold theme; hero “The Architecture of Efficiency”; CTAs **Analyze Stack** and **View Methodology**; Prediction Matrix labeled illustrative |
-| 2 | http://localhost:3001/product | Workflow steps 1–6; dark bordered cards; no automated hiring claims |
-| 3 | http://localhost:3001/use-cases | Five personas: engineering manager, finance, HR/legal, PM/ops, executive |
+| 1 | http://localhost:3001/ | ARCHITECT landing: black/white/gold theme; hero “The Architecture of Efficiency”; CTAs **Analyze Stack** and **View Methodology** |
+| 2 | http://localhost:3001/product | Four-step workflow rail; persona strip; no duplicate sample table |
+| 3 | http://localhost:3001/use-cases | Redirects to `/product` |
 | 4 | http://localhost:3001/safety | States decision support only, no candidate ranking, protected traits prohibited, human review, legal review |
-| 5 | http://localhost:3001/sample-analysis | Dark form + comparison table; **Sample only** watermark; “illustrative” warnings |
-| 6 | http://localhost:3001/request-demo | Form submits to on-page success message (no backend storage) |
+| 5 | http://localhost:3001/sample-analysis | Animated ticket demo with route costs and confidence |
+| 6 | http://localhost:3001/request-demo | Form submits to on-page success message |
 
 ### 2.2.1 Visual style check (marketing)
 
-Confirm all six routes follow [apps/marketing/STYLE.md](./apps/marketing/STYLE.md):
+Confirm all routes follow [apps/marketing/STYLE.md](./apps/marketing/STYLE.md):
 
 - Black background, white headlines, gold accents only (no blue `brand-*` or light `slate-*` pages)
 - No gradient heroes, drop shadows, or scroll-triggered animations
 - Header shows **ARCHITECT** wordmark; footer matches across routes
-- Trust disclaimer (gold border) on product, use-cases, safety, sample-analysis, request-demo
 
 ### 2.3 Sample analysis functional check
 
 On http://localhost:3001/sample-analysis:
 
-1. Leave defaults (KPI dashboard, business value `12000`, medium urgency, complexity ~0.65).
-2. Click **Run sample comparison**.
-3. Confirm table shows: Intern-only, Employee-only, Contractor-only, AI-only, Hybrid intern + AI.
-4. Confirm costs/ROI/quality/risk columns populate.
-5. Change complexity to high (~0.95) and re-run; AI-only may show as excluded (quality gate).
-6. Confirm page does **not** require login and does **not** persist data after refresh (inputs reset to defaults on full reload).
+1. Pick one of the preset Jira-style tickets, or leave the default selected.
+2. Click **Run analysis**.
+3. Confirm the animation scans ticket rows, locks onto the selected ticket, then assesses signals and intensity.
+4. Confirm **Skip** jumps to the result during playback.
+5. Confirm the result shows the recommended route, confidence, turnaround, intensity, and five public route rows.
+6. Click **Run another ticket**, choose a different ticket, and confirm the recommendation replays from the picker.
+7. Confirm the page does **not** require login and does **not** persist data after refresh.
 
 ### 2.4 Marketing unit tests
 
@@ -330,7 +330,7 @@ Use this if you only have a few minutes:
 1. `npx pnpm install`
 2. `npx pnpm --filter @cba/db exec prisma db push`
 3. `npx pnpm --filter @cba/db seed`
-4. Start marketing → open http://localhost:3001/sample-analysis → run sample
+4. Start marketing → open http://localhost:3001/sample-analysis → run sample demo
 5. Start client → login `manager@acme.test` / `password123`
 6. Create a task → open recommendation
 7. Login `reviewer@acme.test` → approve recommendation → export report

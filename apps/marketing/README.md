@@ -1,16 +1,16 @@
 # `@cba/marketing`
 
-Public product discovery site for **ARCHITECT** — decision support for intern-vs-AI economics.
+Public product discovery site for **ARCHITECT** — decision support for routing work across AI, people, and hybrid execution paths.
 
 This app explains the product to prospective buyers. It does **not** expose authenticated client workflows, tenant data, review queues, or audit logs.
 
-**Visual style:** All marketing pages follow the black / white / gold design system documented in [STYLE.md](./STYLE.md).
+**Visual style and methodology:** All marketing pages follow the black / white / gold design system and page-composition principles documented in [STYLE.md](./STYLE.md).
 
 ## Documentation map (for agents)
 
 | Doc | Path | When to read |
 |---|---|---|
-| **Style guide** | [STYLE.md](./STYLE.md) | Before any visual or copy change |
+| **Style guide** | [STYLE.md](./STYLE.md) | Before any visual, layout, motion, or copy change |
 | **App overview** | [README.md](./README.md) | Routes, run commands, product boundaries |
 | **Routes** | [src/app/README.md](./src/app/README.md) | Adding/editing pages, layout conventions |
 | **Components** | [src/components/README.md](./src/components/README.md) | Shell vs feature components, `@cba/ui` exclusion |
@@ -21,9 +21,9 @@ This app explains the product to prospective buyers. It does **not** expose auth
 ## Purpose
 
 - Landing and product education
-- Persona use cases
+- Persona signals on the product page
 - Safety / compliance positioning
-- Lightweight public sample analysis (illustrative only)
+- Lightweight public sample demo (illustrative only)
 - Demo request CTA (placeholder form; no persistence in MVP)
 
 ## Requirements
@@ -57,21 +57,21 @@ npx pnpm --filter @cba/marketing test
 
 | Route | Description |
 |---|---|
-| `/` | Landing hero, prediction matrix, integrations, CTAs |
-| `/product` | Product overview and full workflow |
-| `/use-cases` | Engineering, finance, HR/legal, PM/ops, executive personas |
+| `/` | Landing hero, product explanation, integrations, CTAs |
+| `/product` | Product overview, workflow, and persona signals |
+| `/use-cases` | Redirects to `/product` |
 | `/safety` | Decision-support boundaries in plain English |
-| `/sample-analysis` | Public calculator using deterministic placeholder math |
+| `/sample-analysis` | Scenario-driven demo using deterministic placeholder math |
 | `/request-demo` | Demo request form (client-side placeholder only) |
 
 ## Sample analysis behavior
 
-- Visitor enters title, task type, business value, deadline urgency, complexity
+- Visitor picks a preset Jira-style ticket, then watches scan, assess, and result stages
+- Preset ticket signals drive the task-signal rationale and adjust the comparison
 - Calculations run in-browser via `@cba/core` (`runDecisionEngine`)
 - Placeholder rates match blueprint examples (e.g. intern $25/hr, supervisor $90/hr)
 - Compares intern, employee, contractor, AI-only, hybrid intern+AI
-- Results are watermarked **Sample only**
-- Explicitly not a real recommendation
+- Results compare public work-route options
 - No storage, no network writes, no LLM
 
 ## Product boundaries (copy and UX)
@@ -91,10 +91,10 @@ Do not claim guaranteed savings or legal compliance.
 
 ```text
 apps/marketing/
-├── STYLE.md                 # design system (palette, typography, motion rules)
+├── STYLE.md                 # design system + page methodology
 ├── src/
 │   ├── app/                 # routes (+ README.md)
-│   ├── components/          # header, footer, calculator (+ README.md)
+│   ├── components/          # header, footer, sample demo (+ README.md)
 │   │   └── marketing/       # design-system primitives (+ README.md)
 │   └── lib/                 # sample analysis + use-case content (+ README.md)
 └── README.md

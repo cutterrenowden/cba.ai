@@ -9,21 +9,32 @@ import {
 } from "@cba/core";
 
 export type DeadlineUrgency = "low" | "medium" | "high";
+export type TaskCategory =
+  | "software_data"
+  | "operations"
+  | "finance"
+  | "marketing_content"
+  | "research"
+  | "customer_support";
+export type ComplexityBand = "routine" | "involved" | "high_stakes";
 
 export type SampleAnalysisInput = {
-  title: string;
-  taskType: string;
-  businessValue: number;
+  taskSignalIds: string[];
+  taskCategory: TaskCategory;
   deadlineUrgency: DeadlineUrgency;
-  complexity: number;
+  complexityBand: ComplexityBand;
+};
+
+export type SelectOption<T extends string> = {
+  value: T;
+  label: string;
+  description: string;
 };
 
 export type SampleRow = {
   optionType: OptionType;
   label: string;
   expectedTotalCost: number;
-  expectedNetValue: number;
-  roi: number | null;
   expectedTimeHours: number;
   expectedQuality: number;
   riskScore: number;
@@ -35,6 +46,7 @@ export type SampleRow = {
 
 export type SampleAnalysisOutput = {
   input: SampleAnalysisInput;
+  taskInsight: TaskInsight;
   recommendedOption: OptionType | null;
   recommendedLabel: string | null;
   confidence: number;
@@ -50,8 +62,235 @@ export type SampleAnalysisOutput = {
     reviewerHourlyCost: number;
     qualityThreshold: number;
   };
-  disclaimer: string;
 };
+
+export type TaskSignal = {
+  id: string;
+  label: string;
+  challenge: string;
+};
+
+export type TaskInsight = {
+  categoryLabel: string;
+  complexityLabel: string;
+  effectiveComplexity: number;
+  signals: TaskSignal[];
+  primaryChallenge: string;
+  rationale: string;
+};
+
+export type SampleTicket = {
+  key: string;
+  title: string;
+  source: string;
+};
+
+export type SampleScenario = {
+  id: string;
+  ticket: SampleTicket;
+  input: SampleAnalysisInput;
+};
+
+type SignalProfile = TaskSignal & {
+  complexityBump: number;
+  aiQualityPenalty: number;
+  aiRiskBump: number;
+  reviewMultiplierBump: number;
+};
+
+export const TASK_CATEGORY_OPTIONS: SelectOption<TaskCategory>[] = [
+  {
+    value: "software_data",
+    label: "Software & data",
+    description: "Builds, integrations, dashboards, migrations, and data work.",
+  },
+  {
+    value: "operations",
+    label: "Operations",
+    description: "Process design, handoffs, workflow cleanup, and internal ops.",
+  },
+  {
+    value: "finance",
+    label: "Finance",
+    description: "Forecasting, reconciliation, reporting, and cost analysis.",
+  },
+  {
+    value: "marketing_content",
+    label: "Marketing & content",
+    description: "Campaigns, launches, drafts, positioning, and content updates.",
+  },
+  {
+    value: "research",
+    label: "Research",
+    description: "Market scans, competitive research, summaries, and synthesis.",
+  },
+  {
+    value: "customer_support",
+    label: "Customer support",
+    description: "Ticket analysis, response drafts, help content, and triage.",
+  },
+];
+
+export const COMPLEXITY_BAND_OPTIONS: SelectOption<ComplexityBand>[] = [
+  {
+    value: "routine",
+    label: "Routine",
+    description: "Repeatable work with clear requirements.",
+  },
+  {
+    value: "involved",
+    label: "Involved",
+    description: "Several steps, dependencies, or domain context.",
+  },
+  {
+    value: "high_stakes",
+    label: "High-stakes or ambiguous",
+    description: "Unclear requirements, material risk, or sensitive judgment.",
+  },
+];
+
+const CATEGORY_LABELS: Record<TaskCategory, string> = Object.fromEntries(
+  TASK_CATEGORY_OPTIONS.map((option) => [option.value, option.label]),
+) as Record<TaskCategory, string>;
+
+const COMPLEXITY_LABELS: Record<ComplexityBand, string> = Object.fromEntries(
+  COMPLEXITY_BAND_OPTIONS.map((option) => [option.value, option.label]),
+) as Record<ComplexityBand, string>;
+
+const COMPLEXITY_BASE: Record<ComplexityBand, number> = {
+  routine: 0.25,
+  involved: 0.6,
+  high_stakes: 0.86,
+};
+
+const CATEGORY_FALLBACK_CHALLENGE: Record<TaskCategory, string> = {
+  software_data: "keeping implementation details aligned with existing systems",
+  operations: "coordinating handoffs without adding process drag",
+  finance: "maintaining accuracy while preserving a clear audit trail",
+  marketing_content: "balancing speed with positioning and brand judgment",
+  research: "separating useful signal from broad source material",
+  customer_support: "responding quickly without losing customer context",
+};
+
+const TASK_SIGNAL_PROFILES: SignalProfile[] = [
+  {
+    id: "system-dependencies",
+    label: "System dependencies",
+    challenge: "coordinating dependencies across tools, services, or data sources",
+    complexityBump: 0.1,
+    aiQualityPenalty: 0.05,
+    aiRiskBump: 0.08,
+    reviewMultiplierBump: 0.18,
+  },
+  {
+    id: "incident-risk",
+    label: "Incident risk",
+    challenge: "handling production impact without missing root-cause detail",
+    complexityBump: 0.14,
+    aiQualityPenalty: 0.07,
+    aiRiskBump: 0.12,
+    reviewMultiplierBump: 0.25,
+  },
+  {
+    id: "accuracy-control",
+    label: "Accuracy control",
+    challenge: "keeping numbers and assumptions traceable",
+    complexityBump: 0.08,
+    aiQualityPenalty: 0.04,
+    aiRiskBump: 0.07,
+    reviewMultiplierBump: 0.18,
+  },
+  {
+    id: "sensitive-judgment",
+    label: "Sensitive judgment",
+    challenge: "preserving policy, legal, or customer nuance",
+    complexityBump: 0.12,
+    aiQualityPenalty: 0.08,
+    aiRiskBump: 0.12,
+    reviewMultiplierBump: 0.28,
+  },
+  {
+    id: "stakeholder-coordination",
+    label: "Stakeholder coordination",
+    challenge: "aligning timing, ownership, and messaging across stakeholders",
+    complexityBump: 0.07,
+    aiQualityPenalty: 0.03,
+    aiRiskBump: 0.05,
+    reviewMultiplierBump: 0.12,
+  },
+];
+
+export const TASK_SIGNAL_OPTIONS: TaskSignal[] = TASK_SIGNAL_PROFILES.map(
+  ({ id, label, challenge }) => ({ id, label, challenge }),
+);
+
+export const SAMPLE_DECOY_TICKETS: SampleTicket[] = [
+  {
+    key: "OPS-117",
+    title: "Update onboarding handoff checklist",
+    source: "Jira · people-ops · Slack #team-ops",
+  },
+  {
+    key: "FIN-204",
+    title: "Reconcile vendor invoice variance",
+    source: "Jira · finance · Slack #budget-review",
+  },
+  {
+    key: "MKT-336",
+    title: "Draft launch page copy updates",
+    source: "Jira · growth · Slack #launch-room",
+  },
+  {
+    key: "SUP-088",
+    title: "Summarize support ticket themes",
+    source: "Jira · support · Slack #customer-voice",
+  },
+];
+
+export const SAMPLE_SCENARIOS: SampleScenario[] = [
+  {
+    id: "webhook-incident",
+    ticket: {
+      key: "PLAT-482",
+      title: "Recurring payment webhook failures",
+      source: "Jira · payment-service · Slack #platform-incidents",
+    },
+    input: {
+      taskSignalIds: ["system-dependencies", "incident-risk"],
+      taskCategory: "software_data",
+      deadlineUrgency: "medium",
+      complexityBand: "involved",
+    },
+  },
+  {
+    id: "forecast-reconcile",
+    ticket: {
+      key: "FIN-219",
+      title: "Forecast variance in contractor spend",
+      source: "Jira · finance · Slack #planning",
+    },
+    input: {
+      taskSignalIds: ["accuracy-control"],
+      taskCategory: "finance",
+      deadlineUrgency: "low",
+      complexityBand: "routine",
+    },
+  },
+  {
+    id: "security-rollout",
+    ticket: {
+      key: "SEC-147",
+      title: "Security rollout for customer data export",
+      source: "Jira · security · Slack #customer-risk",
+    },
+    input: {
+      taskSignalIds: ["sensitive-judgment", "stakeholder-coordination"],
+      taskCategory: "operations",
+      deadlineUrgency: "high",
+      complexityBand: "high_stakes",
+    },
+  },
+];
 
 const OPTION_LABELS: Record<OptionType, string> = {
   ai_only: "AI-only",
@@ -73,8 +312,103 @@ const PUBLIC_OPTIONS: OptionType[] = [
   "hybrid_intern_ai",
 ];
 
+const SAMPLE_BUSINESS_VALUE = 12_000;
+
 function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));
+}
+
+function selectedSignalProfiles(taskSignalIds: string[]): SignalProfile[] {
+  const selected = new Set(taskSignalIds);
+  return TASK_SIGNAL_PROFILES.filter((profile) => selected.has(profile.id));
+}
+
+function effectiveComplexity(
+  complexityBand: ComplexityBand,
+  signals: SignalProfile[],
+): number {
+  const signalBump = signals.reduce(
+    (total, signal) => total + signal.complexityBump,
+    0,
+  );
+
+  return clamp(COMPLEXITY_BASE[complexityBand] + signalBump, 0.1, 0.95);
+}
+
+function signalAdjustments(signals: SignalProfile[]): {
+  aiQualityPenalty: number;
+  aiRiskBump: number;
+  reviewMultiplier: number;
+} {
+  return signals.reduce(
+    (adjustments, signal) => ({
+      aiQualityPenalty:
+        adjustments.aiQualityPenalty + signal.aiQualityPenalty,
+      aiRiskBump: adjustments.aiRiskBump + signal.aiRiskBump,
+      reviewMultiplier:
+        adjustments.reviewMultiplier + signal.reviewMultiplierBump,
+    }),
+    {
+      aiQualityPenalty: 0,
+      aiRiskBump: 0,
+      reviewMultiplier: 1,
+    },
+  );
+}
+
+function routeRationale({
+  recommendedLabel,
+  primaryChallenge,
+}: {
+  recommendedLabel: string | null;
+  primaryChallenge: string;
+}): string {
+  if (!recommendedLabel) {
+    return `No route cleared every gate for ${primaryChallenge}.`;
+  }
+
+  if (recommendedLabel.includes("Hybrid")) {
+    return `${recommendedLabel} is preferred because it speeds up analysis while keeping review focused on ${primaryChallenge}.`;
+  }
+
+  if (recommendedLabel.includes("AI-only")) {
+    return `${recommendedLabel} is preferred because the task appears bounded enough for fast automation around ${primaryChallenge}.`;
+  }
+
+  if (recommendedLabel.includes("Contractor")) {
+    return `${recommendedLabel} is preferred because the task benefits from focused outside expertise around ${primaryChallenge}.`;
+  }
+
+  if (recommendedLabel.includes("Employee")) {
+    return `${recommendedLabel} is preferred because the task needs team context and ownership around ${primaryChallenge}.`;
+  }
+
+  return `${recommendedLabel} is preferred because it balances cost, timing, and care around ${primaryChallenge}.`;
+}
+
+export function analyzeTask(
+  input: SampleAnalysisInput,
+  recommendedLabel: string | null = null,
+): TaskInsight {
+  const signals = selectedSignalProfiles(input.taskSignalIds);
+  const primaryChallenge =
+    signals[0]?.challenge ?? CATEGORY_FALLBACK_CHALLENGE[input.taskCategory];
+
+  return {
+    categoryLabel: CATEGORY_LABELS[input.taskCategory],
+    complexityLabel: COMPLEXITY_LABELS[input.complexityBand],
+    effectiveComplexity: effectiveComplexity(input.complexityBand, signals),
+    signals: signals.map(({ id, label, challenge }) => ({
+      id,
+      label,
+      challenge,
+    })),
+    primaryChallenge,
+    rationale: routeRationale({
+      recommendedLabel,
+      primaryChallenge,
+    }),
+  };
 }
 
 function urgencyParams(urgency: DeadlineUrgency): {
@@ -125,20 +459,27 @@ function urgencyParams(urgency: DeadlineUrgency): {
 export function buildSampleEstimates(
   input: SampleAnalysisInput,
 ): OptionEstimateInput[] {
-  const complexity = clamp(input.complexity, 0, 1);
+  const signals = selectedSignalProfiles(input.taskSignalIds);
+  const complexity = effectiveComplexity(input.complexityBand, signals);
+  const adjustments = signalAdjustments(signals);
   const scale = 0.55 + complexity * 0.9;
   const { delayCost, missByOption } = urgencyParams(input.deadlineUrgency);
+  const reviewMultiplier = adjustments.reviewMultiplier;
 
   return [
     {
       optionType: "intern_only",
       internHours: Math.round(80 * scale),
-      supervisionHours: Math.round(12 * scale),
+      supervisionHours: Math.round(12 * scale * reviewMultiplier),
       trainingHours: Math.round(10 * scale),
       softwareCost: 300,
       expectedQuality: clamp(0.82 - complexity * 0.08, 0.55, 0.9),
       expectedTimeHours: Math.round(80 * scale),
-      riskScore: clamp(0.28 + complexity * 0.15, 0, 1),
+      riskScore: clamp(
+        0.28 + complexity * 0.15 + adjustments.aiRiskBump * 0.3,
+        0,
+        1,
+      ),
       confidence: 0.68,
       deadlineMissProbability: missByOption.intern_only,
       delayCost,
@@ -152,7 +493,11 @@ export function buildSampleEstimates(
       employeeHours: Math.round(35 * scale),
       expectedQuality: clamp(0.92 - complexity * 0.04, 0.75, 0.95),
       expectedTimeHours: Math.round(35 * scale),
-      riskScore: clamp(0.12 + complexity * 0.08, 0, 1),
+      riskScore: clamp(
+        0.12 + complexity * 0.08 + adjustments.aiRiskBump * 0.15,
+        0,
+        1,
+      ),
       confidence: 0.8,
       deadlineMissProbability: missByOption.employee_only,
       delayCost,
@@ -163,7 +508,11 @@ export function buildSampleEstimates(
       procurementCost: 500,
       expectedQuality: clamp(0.9 - complexity * 0.05, 0.7, 0.93),
       expectedTimeHours: Math.round(32 * scale),
-      riskScore: clamp(0.18 + complexity * 0.1, 0, 1),
+      riskScore: clamp(
+        0.18 + complexity * 0.1 + adjustments.aiRiskBump * 0.2,
+        0,
+        1,
+      ),
       confidence: 0.75,
       deadlineMissProbability: missByOption.contractor_only,
       delayCost,
@@ -171,11 +520,19 @@ export function buildSampleEstimates(
     {
       optionType: "ai_only",
       aiUsageCost: Math.round(600 * scale),
-      reviewHours: Math.round(8 * scale),
+      reviewHours: Math.round(8 * scale * reviewMultiplier),
       setupCost: 540,
-      expectedQuality: clamp(0.78 - complexity * 0.12, 0.5, 0.85),
+      expectedQuality: clamp(
+        0.78 - complexity * 0.12 - adjustments.aiQualityPenalty,
+        0.5,
+        0.85,
+      ),
       expectedTimeHours: Math.round(20 * scale),
-      riskScore: clamp(0.32 + complexity * 0.18, 0, 1),
+      riskScore: clamp(
+        0.32 + complexity * 0.18 + adjustments.aiRiskBump,
+        0,
+        1,
+      ),
       confidence: 0.6,
       deadlineMissProbability: missByOption.ai_only,
       delayCost,
@@ -186,14 +543,22 @@ export function buildSampleEstimates(
     {
       optionType: "hybrid_intern_ai",
       internHours: Math.round(45 * scale),
-      supervisionHours: Math.round(8 * scale),
+      supervisionHours: Math.round(8 * scale * reviewMultiplier),
       trainingHours: Math.round(5 * scale),
       aiUsageCost: Math.round(300 * scale),
-      reviewHours: Math.round(4 * scale),
+      reviewHours: Math.round(4 * scale * reviewMultiplier),
       softwareCost: 300,
-      expectedQuality: clamp(0.86 - complexity * 0.06, 0.65, 0.92),
+      expectedQuality: clamp(
+        0.86 - complexity * 0.06 - adjustments.aiQualityPenalty * 0.35,
+        0.65,
+        0.92,
+      ),
       expectedTimeHours: Math.round(45 * scale),
-      riskScore: clamp(0.22 + complexity * 0.12, 0, 1),
+      riskScore: clamp(
+        0.22 + complexity * 0.12 + adjustments.aiRiskBump * 0.45,
+        0,
+        1,
+      ),
       confidence: 0.72,
       deadlineMissProbability: missByOption.hybrid_intern_ai,
       delayCost,
@@ -205,12 +570,11 @@ export function buildSampleEstimates(
 export function runSampleAnalysis(
   input: SampleAnalysisInput,
 ): SampleAnalysisOutput {
-  const businessValue = Math.max(0, input.businessValue);
   const estimates = buildSampleEstimates(input);
   const qualityThreshold = 0.8;
 
   const ctx: DecisionContext = {
-    businessValue,
+    businessValue: SAMPLE_BUSINESS_VALUE,
     qualityThreshold,
     regulatorySensitivity: "low",
     securitySensitivity: "medium",
@@ -227,7 +591,7 @@ export function runSampleAnalysis(
   const decision: DecisionResult = runDecisionEngine(
     estimates,
     ctx,
-    businessValue,
+    SAMPLE_BUSINESS_VALUE,
   );
 
   const rows: SampleRow[] = decision.rankedOptions
@@ -236,8 +600,6 @@ export function runSampleAnalysis(
       optionType: row.optionType,
       label: OPTION_LABELS[row.optionType],
       expectedTotalCost: row.expectedTotalCost,
-      expectedNetValue: row.expectedNetValue,
-      roi: row.roi,
       expectedTimeHours: row.expectedTimeHours,
       expectedQuality: row.expectedQuality,
       riskScore: row.riskScore,
@@ -252,25 +614,22 @@ export function runSampleAnalysis(
     PUBLIC_OPTIONS.includes(decision.recommendedOption.optionType)
       ? decision.recommendedOption
       : rows.find((r) => !r.excluded) ?? null;
+  const recommendedLabel = recommended
+    ? OPTION_LABELS[recommended.optionType]
+    : null;
 
   return {
     input,
+    taskInsight: analyzeTask(input, recommendedLabel),
     recommendedOption: recommended?.optionType ?? null,
-    recommendedLabel: recommended
-      ? OPTION_LABELS[recommended.optionType]
-      : null,
+    recommendedLabel,
     confidence: recommended?.confidence ?? decision.confidence,
     requiresHumanReview: true,
-    warnings: [
-      "Illustrative sample only — not a real recommendation for your organization.",
-      "Uses placeholder cost assumptions from the product blueprint, not your payroll or vendor rates.",
-      "Employment-affecting decisions require human review in the authenticated product.",
-      ...decision.warnings.filter(
-        (w) =>
-          !w.toLowerCase().includes("protected") &&
-          !w.toLowerCase().includes("automated hiring"),
-      ),
-    ],
+    warnings: decision.warnings.filter(
+      (w) =>
+        !w.toLowerCase().includes("protected") &&
+        !w.toLowerCase().includes("automated hiring"),
+    ),
     rows,
     assumptions: {
       internHourlyWage: DEFAULT_RATE_ASSUMPTIONS.internHourlyWage,
@@ -281,8 +640,6 @@ export function runSampleAnalysis(
       reviewerHourlyCost: DEFAULT_RATE_ASSUMPTIONS.reviewerHourlyCost,
       qualityThreshold,
     },
-    disclaimer:
-      "This sample analysis is decision-support illustration only. It does not hire, reject, or rank people. It is not legal, financial, or compliance advice. Legal review is required before any production deployment.",
   };
 }
 

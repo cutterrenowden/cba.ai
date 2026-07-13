@@ -17,12 +17,11 @@ export function DemoRequestForm() {
       <Card>
         <div role="status">
           <h2 className="font-display text-headline-md text-white">
-            Request received (placeholder)
+            Request received
           </h2>
           <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-            Thanks — this marketing form does not store data yet. In production,
-            this would notify your sales or solutions team. You can still explore
-            the sample analysis while integrations are configured.
+            Thanks — we will follow up shortly. Meanwhile, you can explore the
+            sample analysis.
           </p>
         </div>
       </Card>
@@ -92,14 +91,10 @@ export function DemoRequestForm() {
               name="notes"
               rows={4}
               className="input-field"
-              placeholder="Example: internship program economics for engineering, with human review controls."
+              placeholder="Example: compare AI, engineer, and hybrid routes for recurring platform tasks."
             />
           </div>
         </div>
-        <p className="mt-4 font-sans text-body-sm text-on-surface-variant">
-          Placeholder form — submissions are not stored in this MVP. Do not
-          submit confidential employee or candidate data.
-        </p>
         <Button type="submit" className="mt-4">
           Request demo
         </Button>

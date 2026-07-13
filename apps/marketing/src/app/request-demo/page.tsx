@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DemoRequestForm } from "@/components/demo-request-form";
-import { PageHeader, Section } from "@/components/marketing";
+import { Card, PageHeader, Section } from "@/components/marketing";
 
 export const metadata: Metadata = {
   title: "Request demo",
@@ -12,24 +12,58 @@ export default function RequestDemoPage() {
     <>
       <PageHeader
         eyebrow="Request demo"
-        title="See the authenticated decision-support platform"
-        description="We will walk through task and program analysis, assumption governance, human review, audit logs, and report export — with the product boundaries intact."
-        showTrustBanner
+        title="See ARCHITECT with real work context."
+        description="Walk through task routing, review controls, and audit-ready reporting."
       />
 
       <Section>
-        <div className="mx-auto max-w-xl">
-          <p className="mb-6 font-sans text-body-sm text-on-surface-variant">
-            Prefer a self-serve preview first?{" "}
-            <Link
-              href="/sample-analysis"
-              className="font-semibold text-gold hover:text-white"
-            >
-              Try the sample analysis
-            </Link>
-            .
-          </p>
+        <div className="grid gap-stack-lg lg:grid-cols-[minmax(0,1fr)_minmax(320px,0.8fr)]">
           <DemoRequestForm />
+          <Card className="h-fit">
+            <span className="eyebrow">What happens next</span>
+            <ol className="mt-stack-md space-y-stack-md">
+              {[
+                [
+                  "Context review",
+                  "We define the routing questions your team needs answered.",
+                ],
+                [
+                  "Workflow walkthrough",
+                  "We compare AI, human, and hybrid routes with review controls visible.",
+                ],
+                [
+                  "Pilot fit",
+                  "We discuss integrations, boundaries, and deployment requirements.",
+                ],
+              ].map(([title, body], index) => (
+                <li key={title} className="flex gap-4">
+                  <div className="flex h-8 w-8 shrink-0 items-center justify-center border border-gold font-sans text-body-sm font-semibold text-gold">
+                    {index + 1}
+                  </div>
+                  <div>
+                    <h2 className="font-display text-headline-md text-white">
+                      {title}
+                    </h2>
+                    <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
+                      {body}
+                    </p>
+                  </div>
+                </li>
+              ))}
+            </ol>
+            <div className="mt-stack-md border-t border-outline-variant pt-stack-md">
+              <p className="font-sans text-body-sm text-on-surface-variant">
+                Prefer a self-serve preview first?{" "}
+                <Link
+                  href="/sample-analysis"
+                  className="font-semibold text-gold hover:text-white"
+                >
+                  Try the sample analysis
+                </Link>
+                .
+              </p>
+            </div>
+          </Card>
         </div>
       </Section>
     </>
