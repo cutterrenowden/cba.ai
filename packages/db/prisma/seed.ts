@@ -4,6 +4,11 @@ import { createHash } from "node:crypto";
 
 import { buildCompanyContext, ContextImportSchema, loadFixture } from "@cba/contracts";
 
+import { assertSeedAllowed } from "./seed-guard";
+
+// Destructive-reset protection: local development only (see seed-guard.ts).
+assertSeedAllowed();
+
 const prisma = new PrismaClient();
 
 function hashPayload(payload: unknown): string {

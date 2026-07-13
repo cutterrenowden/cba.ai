@@ -32,6 +32,9 @@ importers:
       '@cba/integrations':
         specifier: workspace:*
         version: link:../../packages/integrations
+      '@cba/pricing':
+        specifier: workspace:*
+        version: link:../../packages/pricing
       '@cba/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -75,6 +78,9 @@ importers:
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.0)
 
   apps/marketing:
     dependencies:
@@ -249,6 +255,9 @@ importers:
       typescript:
         specifier: ^5.7.2
         version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@22.20.0)
 
   packages/integrations:
     dependencies:

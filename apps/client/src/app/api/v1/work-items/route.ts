@@ -1,6 +1,6 @@
 import { listExternalWorkItems } from "@cba/api";
 
-import { ok, requireSession, toErrorResponse } from "../_lib/handler";
+import { ok, requireSession, toErrorResponse, withApi } from "../_lib/handler";
 
 /**
  * GET /api/v1/work-items — synced tracker items in their normalized
@@ -8,7 +8,7 @@ import { ok, requireSession, toErrorResponse } from "../_lib/handler";
  * via CreateAnalysisRequest.workItemSource instead of echoing contents back.
  * Auth: viewRecommendations.
  */
-export async function GET() {
+export const GET = withApi(async () => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -16,4 +16,4 @@ export async function GET() {
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});

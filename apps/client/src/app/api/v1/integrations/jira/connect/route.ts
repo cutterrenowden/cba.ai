@@ -1,7 +1,7 @@
 import { connectJira, listIntegrationStatuses } from "@cba/api";
 import type { NextRequest } from "next/server";
 
-import { ok, requireSession, toErrorResponse } from "../../../_lib/handler";
+import { ok, requireSession, toErrorResponse, withApi } from "../../../_lib/handler";
 
 /**
  * POST /api/v1/integrations/jira/connect — body: JiraConnectRequestSchema
@@ -10,7 +10,7 @@ import { ok, requireSession, toErrorResponse } from "../../../_lib/handler";
  * being encrypted at rest, and never appear in any response.
  * Auth: manageIntegrations (admin).
  */
-export async function POST(request: NextRequest) {
+export const POST = withApi(async (request: NextRequest) => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -21,4 +21,4 @@ export async function POST(request: NextRequest) {
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});

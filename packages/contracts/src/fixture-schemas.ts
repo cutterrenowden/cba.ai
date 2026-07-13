@@ -6,6 +6,7 @@ import {
   PricingModelsResponseSchema,
   UsageSummaryResponseSchema,
 } from "./api";
+import { ChangePasswordResponseSchema } from "./auth";
 import { CompanyContextSchema, ContextImportSchema } from "./context";
 import { apiResponseSchema, ApiErrorResponseSchema } from "./errors";
 import {
@@ -15,6 +16,8 @@ import {
   WorkItemsResponseSchema,
 } from "./integrations";
 import { ExecutionPlanSchema, ScenarioSetSchema } from "./plan";
+import { ReportExportResponseSchema, ReportsResponseSchema } from "./reports";
+import { ReviewDecisionResponseSchema, ReviewsResponseSchema } from "./reviews";
 
 const PlanFixtureSchema = z.object({
   schemaVersion: z.string(),
@@ -76,6 +79,14 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
   "integrations-status": apiResponseSchema(IntegrationsResponseSchema),
   "sync-run-summary": apiResponseSchema(SyncRunResponseSchema),
   "work-items-imported": apiResponseSchema(WorkItemsResponseSchema),
+
+  // Reviews, reports, account (added in 1.2.0)
+  "reviews-pending": apiResponseSchema(ReviewsResponseSchema),
+  "review-decision-approved": apiResponseSchema(ReviewDecisionResponseSchema),
+  "report-export-markdown": apiResponseSchema(ReportExportResponseSchema),
+  "reports-list": apiResponseSchema(ReportsResponseSchema),
+  "error-review-required": ApiErrorResponseSchema,
+  "password-changed": apiResponseSchema(ChangePasswordResponseSchema),
 };
 
 /** Fixtures used by capacity endpoints are added when generated (Phase 3+). */

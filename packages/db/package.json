@@ -13,9 +13,11 @@
     "migrate": "prisma migrate dev",
     "migrate:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
+    "provision": "tsx scripts/provision-company.ts",
+    "smoke:reset": "tsx scripts/reset-smoke-tenant.ts",
     "studio": "prisma studio",
     "build": "prisma generate",
-    "test": "echo 'no db unit tests'"
+    "test": "vitest run"
   },
   "dependencies": {
     "@cba/contracts": "workspace:*",
@@ -26,7 +28,8 @@
     "@types/bcryptjs": "^2.4.6",
     "prisma": "^6.1.0",
     "tsx": "^4.19.2",
-    "typescript": "^5.7.2"
+    "typescript": "^5.7.2",
+    "vitest": "^2.1.8"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

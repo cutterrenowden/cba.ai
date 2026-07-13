@@ -1,13 +1,13 @@
 import { listIntegrationStatuses } from "@cba/api";
 
-import { ok, requireSession, toErrorResponse } from "../_lib/handler";
+import { ok, requireSession, toErrorResponse, withApi } from "../_lib/handler";
 
 /**
  * GET /api/v1/integrations — connection status per provider. Credentials are
  * never included; connection identity is the site host only.
  * Auth: manageIntegrations (admin).
  */
-export async function GET() {
+export const GET = withApi(async () => {
   const session = await requireSession();
   if ("response" in session) return session.response;
   try {
@@ -15,4 +15,4 @@ export async function GET() {
   } catch (err) {
     return toErrorResponse(err);
   }
-}
+});
