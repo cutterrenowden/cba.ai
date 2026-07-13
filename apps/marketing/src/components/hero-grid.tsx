@@ -7,6 +7,7 @@ import { InteractiveGridPattern } from "@/components/ui/interactive-grid-pattern
 const CELL_SIZE = 68;
 const INITIAL_COLS = 16;
 const INITIAL_ROWS = 8;
+const RESIZE_DEBOUNCE_MS = 180;
 
 export function HeroGrid() {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -21,24 +22,36 @@ export function HeroGrid() {
 
     const updateSquares = () => {
       const { width, height } = element.getBoundingClientRect();
-      setSquares([
+      const nextSquares: [number, number] = [
         Math.max(INITIAL_COLS, Math.ceil(width / CELL_SIZE)),
         Math.max(INITIAL_ROWS, Math.ceil(height / CELL_SIZE)),
-      ]);
+      ];
+      setSquares((current) =>
+        current[0] === nextSquares[0] && current[1] === nextSquares[1]
+          ? current
+          : nextSquares
+      );
     };
 
     updateSquares();
 
-    const observer = new ResizeObserver(updateSquares);
+    let resizeTimer: number | undefined;
+    const observer = new ResizeObserver(() => {
+      if (resizeTimer !== undefined) window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(updateSquares, RESIZE_DEBOUNCE_MS);
+    });
     observer.observe(element);
 
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      if (resizeTimer !== undefined) window.clearTimeout(resizeTimer);
+    };
   }, []);
 
   return (
     <div
       ref={containerRef}
-      data-grid-viewport
+      data-grid-frame
       className="relative flex h-full w-full items-center justify-start overflow-hidden [perspective:900px] [perspective-origin:left_center]"
       aria-hidden
     >

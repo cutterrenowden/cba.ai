@@ -9,8 +9,7 @@ export function SiteFooter() {
             ARCHITECT
           </span>
           <p className="font-sans text-body-sm text-on-surface-variant">
-            © {new Date().getFullYear()} THE SILENT ARCHITECT. ALL RIGHTS
-            RESERVED.
+            © {new Date().getFullYear()} ARCHITECT. ALL RIGHTS RESERVED.
           </p>
         </div>
         <div className="flex flex-wrap justify-center gap-stack-md">

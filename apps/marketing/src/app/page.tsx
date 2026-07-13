@@ -1,63 +1,31 @@
 import Link from "next/link";
 import { HeroGrid } from "@/components/hero-grid";
-import {
-  ButtonLink,
-  CtaSection,
-  DataTable,
-  DataTableRow,
-  Section,
-} from "@/components/marketing";
+import { AnimatedGradientText } from "@/components/ui/animated-gradient-text";
+import { ButtonLink, CtaSection, Section } from "@/components/marketing";
 
-const matrixRows = [
+const routeOptions = [
   {
-    category: "Straight AI",
-    efficiency: "98.4%",
-    latency: "142",
-    cost: "$0.0024",
-    status: "Optimized",
-    statusClass: "border-gold text-gold",
+    route: "AI-only",
+    cost: "$210",
+    turnaround: "2h",
+    note: "Fastest",
+    recommended: false,
   },
   {
-    category: "AI + Intern",
-    efficiency: "82.1%",
-    latency: "4,200",
-    cost: "$1.2400",
-    status: "Balanced",
-    statusClass: "border-outline-variant text-on-surface-variant",
+    route: "Hybrid",
+    cost: "$640",
+    turnaround: "6h",
+    note: "Recommended",
+    recommended: true,
   },
   {
-    category: "Intern",
-    efficiency: "45.0%",
-    latency: "12,400",
-    cost: "$12.5000",
-    status: "Inefficient",
-    statusClass: "border-white/20 text-on-surface-variant",
-  },
-  {
-    category: "Worker",
-    efficiency: "61.5%",
-    latency: "N/A",
-    cost: "$45.0000",
-    status: "Legacy",
-    statusClass: "border-white/20 text-on-surface-variant",
+    route: "Engineer-only",
+    cost: "$1,120",
+    turnaround: "12h",
+    note: "Most context",
+    recommended: false,
   },
 ];
-
-function StatusBadge({
-  label,
-  className,
-}: {
-  label: string;
-  className: string;
-}) {
-  return (
-    <span
-      className={`inline-block rounded border px-3 py-1 text-[10px] font-bold uppercase tracking-widest ${className}`}
-    >
-      {label}
-    </span>
-  );
-}
 
 export default function LandingPage() {
   return (
@@ -76,11 +44,21 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 items-center gap-stack-lg">
             <div className="max-w-2xl">
               <h1 className="mb-stack-md font-display text-headline-xl text-white">
-                The Architecture <br /> of Efficiency.
+                The Architecture <br /> of{" "}
+                <AnimatedGradientText
+                  speed={0.6}
+                  colorFrom="#ffffff"
+                  colorTo="#D4AF37"
+                  className="font-display text-headline-xl"
+                >
+                  Efficiency
+                </AnimatedGradientText>
+                .
               </h1>
               <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
-                Precise cost prediction for Jira and Slack workflows. Aligning AI,
-                human capital, and strategy into a single architectural framework.
+                ARCHITECT reads your Jira and Slack activity, then checks it
+                against current AI model pricing and capability. The result: a
+                clear, cost-effective recommendation — AI, your team, or both.
               </p>
               <div className="flex flex-wrap gap-stack-md">
                 <ButtonLink href="/sample-analysis">Analyze Stack</ButtonLink>
@@ -94,50 +72,80 @@ export default function LandingPage() {
       </section>
 
       <Section borderTop>
-        <div className="mb-stack-lg flex items-end justify-between">
-          <div>
-            <span className="eyebrow mb-2 block">BENCHMARKING</span>
-            <h2 className="font-display text-headline-lg text-white">
-              Prediction Matrix
-            </h2>
-            <p className="mt-2 font-sans text-body-sm italic text-on-surface-variant">
-              Illustrative sample data — not live benchmarks.
-            </p>
-          </div>
-          <div className="hidden text-right md:block">
-            <p className="font-sans text-body-sm italic text-on-surface-variant">
-              Refreshed: Today, 08:00 GMT
-            </p>
-          </div>
+        <div className="mx-auto max-w-3xl text-center">
+          <span className="eyebrow mb-2 block">HOW IT WORKS</span>
+          <h2 className="font-display text-headline-lg text-white">
+            One task. Every viable route.
+          </h2>
+          <p className="mt-2 font-sans text-body-md text-on-surface-variant">
+            See the kind of recommendation ARCHITECT returns.
+          </p>
         </div>
-        <DataTable
-          columns={[
-            "MODEL CATEGORY",
-            "EFFICIENCY RATING",
-            "LATENCY (MS)",
-            "MONTHLY UNIT COST",
-            "STATUS",
-          ]}
-        >
-          {matrixRows.map((row) => (
-            <DataTableRow
-              key={row.category}
-              cells={[
-                row.category,
-                <span key="eff" className="text-gold">
-                  {row.efficiency}
-                </span>,
-                row.latency,
-                row.cost,
-                <StatusBadge
-                  key="status"
-                  label={row.status}
-                  className={row.statusClass}
-                />,
-              ]}
-            />
-          ))}
-        </DataTable>
+
+        <div className="mx-auto mt-stack-lg max-w-3xl border border-outline-variant bg-black p-stack-md">
+          <div className="mb-stack-md flex items-start justify-between gap-stack-md">
+            <div>
+              <p className="font-sans text-mono-data text-white">
+                Resolve recurring webhook failures
+              </p>
+              <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
+                Jira · payment-service · Slack #platform-incidents
+              </p>
+            </div>
+            <span className="shrink-0 font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+              Sample only
+            </span>
+          </div>
+
+          <p className="mb-stack-md font-display text-headline-md text-gold">
+            Hybrid: AI analysis + engineer review
+          </p>
+
+          <div className="mb-stack-md grid grid-cols-1 gap-stack-sm border-y border-outline-variant py-stack-md sm:grid-cols-3">
+            {[
+              ["Cost", "$640"],
+              ["Turnaround", "6 hours"],
+              ["Review", "Required"],
+            ].map(([label, value]) => (
+              <div key={label} className="text-center sm:text-left">
+                <p className="font-display text-headline-md text-white">
+                  {value}
+                </p>
+                <span className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                  {label}
+                </span>
+              </div>
+            ))}
+          </div>
+
+          <ul className="divide-y divide-outline-variant border border-outline-variant">
+            {routeOptions.map((row) => (
+              <li
+                key={row.route}
+                className={`flex items-center justify-between gap-stack-md px-4 py-3 ${
+                  row.recommended ? "bg-surface-container-low" : ""
+                }`}
+              >
+                <span
+                  className={`font-sans text-body-sm font-medium ${
+                    row.recommended ? "text-gold" : "text-white"
+                  }`}
+                >
+                  {row.route}
+                </span>
+                <span className="font-sans text-body-sm text-on-surface-variant">
+                  {row.cost} · {row.turnaround} · {row.note}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="mt-stack-md flex justify-center">
+          <ButtonLink href="/sample-analysis" variant="secondary">
+            Try a sample comparison
+          </ButtonLink>
+        </div>
       </Section>
 
       <Section>
@@ -145,11 +153,13 @@ export default function LandingPage() {
           <div>
             <span className="eyebrow mb-4 block">CONNECTIVITY</span>
             <h2 className="mb-stack-md font-display text-headline-lg leading-tight text-white">
-              Bespoke Integrations for the Enterprise Core.
+              Built on the tools you already use.
             </h2>
             <p className="mb-stack-md font-sans text-body-md text-on-surface-variant">
-              Architect maps directly to your existing communication and project
-              management channels. No migration required—only enlightenment.
+              Connect ARCHITECT to Jira and Slack — no new systems or
+              migration. It reads sprint activity and team conversations to
+              ground every recommendation in what&apos;s actually happening, not
+              guesswork.
             </p>
             <div className="flex gap-stack-md">
               <Link
