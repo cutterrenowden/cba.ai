@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.2.0",
+  "data": {
+    "reports": [
+      {
+        "id": "fx-report-1",
+        "analysisId": "fx-analysis-success",
+        "recommendationId": "fx-recommendation-1",
+        "format": "markdown",
+        "content": "# Decision Support Report\n\n> Decision support only. Not an automated hiring or employment decision.\n\nRecommendation ID: fx-recommendation-1\n",
+        "createdAt": "2026-07-10T00:10:00.000Z"
+      },
+      {
+        "id": "fx-report-2",
+        "analysisId": null,
+        "recommendationId": "fx-recommendation-legacy",
+        "format": "json",
+        "content": "{\n  \"recommendation_id\": \"fx-recommendation-legacy\",\n  \"decision_support_only\": true\n}",
+        "createdAt": "2026-07-09T18:00:00.000Z"
+      }
+    ]
+  }
+}

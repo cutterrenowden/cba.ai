@@ -1,122 +1,295 @@
-# cba.ai
+# ARCHITECT
 
-AI-Powered Intern-vs-AI Cost-Benefit **Decision Support** System.
+**Hybrid human + AI planning for engineering teams** — decision support that turns company context and Jira backlog into scenario-based cost, staffing, and timeline analysis.
 
-This monorepo implements the authenticated client platform and shared packages described in [`intern_ai_cost_benefit_blueprint/`](./intern_ai_cost_benefit_blueprint/). The blueprint markdown files are the product source of truth; application code must preserve those boundaries.
+ARCHITECT helps engineering leaders answer: *given our team, constraints, and backlog, what staffing and delivery plans are viable, what do they cost, and what are the risks?* The system does not make hiring or employment decisions. It produces ranked scenarios with optimistic / expected / pessimistic ranges, policy explanations, and audit trails so humans stay in control.
 
-**Decision support only.** The system does not make final hiring, compensation, or employment decisions. Human review is required for employment-affecting outputs. Protected traits and proxies are prohibited.
+## Product overview
 
-## Workspace layout
+### The problem
 
-| Path | Purpose | README |
-|---|---|---|
-| [`apps/marketing`](./apps/marketing/) | Public product discovery / marketing site | [apps/marketing/README.md](./apps/marketing/README.md) |
-| [`apps/client`](./apps/client/) | Authenticated Next.js client platform (UI + route handlers + server actions) | [apps/client/README.md](./apps/client/README.md) |
-| [`packages/core`](./packages/core/) | Deterministic cost formulas, scoring, sensitivity, safety gates | [packages/core/README.md](./packages/core/README.md) |
-| [`packages/db`](./packages/db/) | Prisma schema, SQLite/Postgres access, seed data | [packages/db/README.md](./packages/db/README.md) |
-| [`packages/api`](./packages/api/) | Server-side domain services (analysis, review, reports, integrations) | [packages/api/README.md](./packages/api/README.md) |
-| [`packages/ai`](./packages/ai/) | Agent interfaces, Zod schemas, mock agent implementations | [packages/ai/README.md](./packages/ai/README.md) |
-| [`packages/integrations`](./packages/integrations/) | Slack and company-system provider interfaces/mocks | [packages/integrations/README.md](./packages/integrations/README.md) |
-| [`packages/ui`](./packages/ui/) | Shared React UI primitives (banners, badges, panels) | [packages/ui/README.md](./packages/ui/README.md) |
-| [`intern_ai_cost_benefit_blueprint/`](./intern_ai_cost_benefit_blueprint/) | Product/system specification (do not treat as runtime code) | [blueprint README](./intern_ai_cost_benefit_blueprint/README.md) |
+Engineering planning is fragmented. Backlog lives in Jira, capacity assumptions live in spreadsheets, and cost models live in people's heads. When leaders ask "should we add interns, lean on AI, or hire contractors for this quarter?", there is rarely one place that combines **real backlog**, **team capacity**, **policy constraints**, and **defensible cost math**.
 
-Also see:
+### The Jira → planning workflow
 
-- [`apps/README.md`](./apps/README.md) — deployable applications
-- [`packages/README.md`](./packages/README.md) — shared libraries and dependency rules
-- [`apps/marketing/STYLE.md`](./apps/marketing/STYLE.md) — marketing site design system (black / white / gold)
+ARCHITECT closes that gap with a repeatable pilot workflow:
 
-### For agents working on UI
+1. **Import company context** — org goals, team structure, resource profiles, and policies as structured JSON (`POST /api/v1/context/import`).
+2. **Connect Jira** — admin connects a Jira Cloud site with a dedicated service account and API token; credentials are validated and encrypted at rest.
+3. **Sync the backlog** — manual pull maps Jira issues into normalized work items stored per tenant (`POST /api/v1/integrations/jira/sync`).
+4. **Run a planning analysis** — the backend loads synced items server-side via `workItemSource: { provider: "jira" }` and runs the deterministic planning engine (`POST /api/v1/analyses`). No need to copy issue bodies into the request.
+5. **Explore scenarios** — compare cheapest, fastest, balanced, AI-heavy, engineer-heavy, and intern-friendly staffing compositions with O/E/P cost and duration ranges.
+6. **Recompute deterministically** — adjust assumptions (rates, effort, capacity, budget, deadline) with `POST /api/v1/analyses/:id/recompute` without calling the LLM again.
+7. **Review and audit** — staffing-affecting plans enter human review; every mutation is logged with tenant-scoped audit events.
 
-| Surface | Style docs |
+### Hybrid human + AI vision
+
+ARCHITECT is built for **human judgment with machine assistance**, not automation of employment decisions.
+
+- **Humans** own goals, policies, final staffing choices, and review approvals.
+- **LLM agents** (optional) normalize pasted backlog text and profile tasks — outputs are Zod-validated proposals, metered, cached, and never trusted for numbers.
+- **`@cba/core`** recomputes all cost, capacity, timeline, sensitivity, and policy math deterministically. Every number shown in the UI comes from the engine, not from model text.
+
+Pasted backlog can use the LLM path; structured imports, JSON context, and Jira-synced items run **fully deterministically**.
+
+---
+
+## Current capabilities
+
+| Area | What ARCHITECT does today |
 |---|---|
-| Marketing (public) | [`apps/marketing/STYLE.md`](./apps/marketing/STYLE.md) → [`src/components/marketing/README.md`](./apps/marketing/src/components/marketing/README.md) |
-| Client (authenticated) | [`apps/client/README.md`](./apps/client/README.md) — uses `@cba/ui` light theme; **no style guide yet** |
+| **Company context** | JSON import with provenance tagging, completeness scoring, missing-fact detection, and resource profile mirroring |
+| **Jira integration** | Jira Cloud connect (API token + Basic auth, pilot posture), manual sync, normalized backlog storage (`ExternalWorkItem`), sync-run history |
+| **Planning analysis** | Scenario generation from goals + work items + context; named cards (cheapest, fastest, balanced, AI-heavy, etc.) |
+| **Cost & duration** | Deterministic optimistic / expected / pessimistic (O/E/P) ranges per plan and per cost bucket |
+| **Staffing & capacity** | Role-level utilization, mentor/reviewer bottlenecks, intern suitability, supported intern ranges |
+| **Sensitivity** | Flip detection and uncertainty drivers on key assumptions |
+| **Policy gates** | Structured rejection reasons (budget, deadline, mentor capacity, security-sensitive AI, etc.) |
+| **Recompute** | Deterministic re-run from stored inputs with overrides — never touches the LLM |
+| **Usage metering** | Per-org LLM quotas, rate limits, input-hash caching; failed provider calls do not consume quota |
+| **Audit & tenancy** | Append-only audit log with payload hashes; all queries scoped by `companyId` from session |
 
-## Prerequisites
+Public API contracts live in `@cba/contracts` (`SCHEMA_VERSION` 1.1.0). Route handlers are under `apps/client/src/app/api/v1/**`.
 
-- Node.js 20+
-- pnpm 9+ (`npx pnpm` works if pnpm is not installed globally)
+Also available from Phase 0/1: legacy task/program intake via server actions, review workflows, report export gating, and Slack integration mocks.
 
-## Setup
+---
 
-Local MVP uses **SQLite** (`packages/db/prisma/dev.db`) so you can run without Docker.
-For production Postgres, see [packages/db/README.md](./packages/db/README.md).
-
-```bash
-npx pnpm install
-npx pnpm --filter @cba/db exec prisma db push
-npx pnpm --filter @cba/db seed
-npx pnpm dev:marketing   # public site → http://localhost:3001
-npx pnpm dev:client      # authenticated app → http://localhost:3000
-```
-
-- Marketing (public): [http://localhost:3001](http://localhost:3001)
-- Client (authenticated): [http://localhost:3000](http://localhost:3000)
-
-### Seeded users (password: `password123`)
-
-| Email | Role |
-|---|---|
-| admin@acme.test | admin |
-| manager@acme.test | manager |
-| finance@acme.test | finance_analyst |
-| reviewer@acme.test | reviewer |
-
-## Scripts
-
-```bash
-npx pnpm --filter @cba/db exec prisma db push   # apply schema (SQLite or Postgres)
-npx pnpm --filter @cba/db seed                  # seed tenant, users, assumptions, example recommendation
-npx pnpm dev:marketing                          # public discovery site (:3001)
-npx pnpm dev:client                             # authenticated client (:3000)
-npx pnpm --filter @cba/core test                # cost/scoring/safety tests
-npx pnpm --filter @cba/marketing test           # sample analysis tests
-npx pnpm --filter @cba/integrations test        # Slack mock tests
-npx pnpm --filter @cba/api test                 # export-gating tests
-npx pnpm --filter @cba/marketing build          # production build of marketing
-npx pnpm --filter @cba/client build             # production build of the client app
-```
-
-## Architecture (high level)
+## Architecture
 
 ```text
 Browser
-  ├── apps/marketing (public discovery, no auth/DB)
-  │     ├── packages/core  (sample calculator math only)
-  │     └── packages/ui    (trust banner)
-  └── apps/client (authenticated platform)
-        ├── packages/api, ai, core, db, integrations, ui
+  └── apps/client (authenticated Next.js — UI + /api/v1 route handlers)
+        ├── packages/api     orchestration, RBAC, audit, Jira services, planning
+        ├── packages/core    deterministic cost, capacity, timeline, policy, sensitivity
+        ├── packages/contracts  public Zod schemas, fixtures, API envelopes
+        ├── packages/db      Prisma + PostgreSQL, migrations, seed (local only)
+        ├── packages/ai      LLM client, normalizers, redaction, metering hooks
+        ├── packages/integrations  Jira client + provider interfaces (DB-free)
+        ├── packages/pricing model-pricing snapshot adapter
+        └── packages/ui      shared React primitives (client app)
+
+apps/marketing (public discovery site, cofounder-owned — separate from planning API)
+
+tools/docs-agents  Cursor SDK agents that keep docs/ model pricing fresh (supporting infra)
+
+intern_ai_cost_benefit_blueprint/  product specification (not runtime code)
 ```
 
-Rules:
+**Invariant:** LLM outputs are proposals. Final calculations, rankings, policy decisions, and sensitivity results are deterministic in `@cba/core`.
 
-1. Cost formulas and ranking live only in `@cba/core`, never in React components.
-2. Recommendations are persisted via `@cba/api` + `@cba/db`; UI is not the source of truth.
-3. Tenant id always comes from the authenticated session, never from request body.
-4. LLM/agent outputs are proposals; `@cba/core` recomputes math and applies gates.
+Dependency flow: `apps/client` → `@cba/api` → `@cba/core`, `@cba/db`, `@cba/ai`, `@cba/integrations`, `@cba/contracts`, `@cba/pricing`. `@cba/core` has no database or network dependencies.
 
-## Testing
+| Package | Role |
+|---|---|
+| [`apps/client`](./apps/client/) | Authenticated platform: pages, server actions, `/api/v1` REST handlers |
+| [`packages/api`](./packages/api/) | Domain services: planning, context, Jira connect/sync, review, audit, usage |
+| [`packages/core`](./packages/core/) | Pure planning engine: cost, capacity, timeline, scenarios, policy, sensitivity |
+| [`packages/contracts`](./packages/contracts/) | Shared API schemas, error codes, fixtures for frontend and tests |
+| [`packages/db`](./packages/db/) | PostgreSQL via Prisma; committed migrations only |
+| [`packages/ai`](./packages/ai/) | LLM normalizers (backlog, task profile); mock provider for CI |
+| [`packages/integrations`](./packages/integrations/) | Jira Cloud REST client, issue→`WorkItemInput` mapper, provider mocks |
+| [`tools/docs-agents`](./tools/docs-agents/) | Automated refresh of `docs/model-pricing.md` and pricing snapshot |
+| [`apps/marketing`](./apps/marketing/) | Public marketing site (not part of the planning API surface) |
 
-Step-by-step instructions for marketing, client, database, and package tests:
+See also: [`apps/README.md`](./apps/README.md), [`packages/README.md`](./packages/README.md).
 
-→ **[TESTING.md](./TESTING.md)**
+---
 
-## Product boundaries
+## Local development setup
 
-- No automated hiring, candidate ranking, or candidate rejection
-- No protected traits or proxies
-- Deterministic services recompute all math
-- Human review required for staffing / employment-adjacent recommendations
-- Report export blocked while required review is unresolved
-- Integrations are optional, permissioned, logged, and revocable
+### Prerequisites
 
-## Environment variables
+- Node.js 20+
+- pnpm 9+ (`npx pnpm` works if pnpm is not installed globally)
+- Docker Desktop (for local PostgreSQL), or any reachable PostgreSQL 16
 
-| Variable | Used by | Purpose |
+### Database and dependencies
+
+```bash
+docker compose up -d postgres
+
+# PowerShell
+$env:DATABASE_URL = "postgresql://cba:cba@localhost:5432/cba?schema=public"
+$env:INTEGRATION_CREDENTIALS_KEY = "<your-long-random-secret-at-least-16-chars>"
+$env:AUTH_SECRET = "<your-dev-hmac-secret>"
+
+# Bash
+export DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
+export INTEGRATION_CREDENTIALS_KEY="<your-long-random-secret-at-least-16-chars>"
+export AUTH_SECRET="<your-dev-hmac-secret>"
+
+npx pnpm install
+npx pnpm db:migrate:deploy          # apply committed migrations (local + CI)
+npx pnpm --filter @cba/db seed      # demo tenant and users (local only)
+```
+
+To author a new schema change in development:
+
+```bash
+npx pnpm db:migrate                 # prisma migrate dev — creates + applies a migration
+```
+
+Optional (only if using pasted-backlog LLM normalization):
+
+```bash
+# PowerShell: $env:ANTHROPIC_API_KEY = "<your-anthropic-api-key>"
+# Bash: export ANTHROPIC_API_KEY="<your-anthropic-api-key>"
+```
+
+Without `ANTHROPIC_API_KEY`, the mock LLM provider is used automatically.
+
+### Environment variables
+
+| Variable | Required | Purpose |
 |---|---|---|
-| `DATABASE_URL` | `@cba/db` | Postgres URL, or SQLite `file:` URL (local MVP auto-resolves `packages/db/prisma/dev.db`) |
-| `AUTH_SECRET` | `apps/client` | HMAC secret for signed session cookies |
-| `APP_URL` | `apps/client`, `@cba/api` | Base URL for redirects and Slack deep links (default `http://localhost:3000`) |
+| `DATABASE_URL` | Yes | PostgreSQL connection string. Local: `postgresql://cba:cba@localhost:5432/cba?schema=public` |
+| `INTEGRATION_CREDENTIALS_KEY` | Yes (for Jira) | Secret passphrase; AES-256-GCM key is derived via SHA-256. Min 16 chars; use 32+ random characters. Rotating invalidates stored credentials |
+| `AUTH_SECRET` | Yes (production) | HMAC secret for `cba_session` cookies. Dev default exists but must be overridden in production |
+| `APP_URL` | Optional | Base URL for redirects (default `http://localhost:3000`) |
+| `ANTHROPIC_API_KEY` | Optional | Enables real LLM for pasted `backlogText`; Jira and structured paths do not need it |
+| `CURSOR_API_KEY` | Optional | Only for `npx pnpm docs:agents` automation |
 
-Copy `apps/client/.env.example` when configuring a new environment.
+Never commit real values. Use placeholders in docs and local shell only.
+
+### Run the app
+
+```bash
+npx pnpm dev:client       # authenticated app → http://localhost:3000
+npx pnpm dev:marketing    # public site → http://localhost:3001
+```
+
+### Seeded users (local seed only — password: `password123`)
+
+| Email | Role |
+|---|---|
+| `admin@acme.test` | admin |
+| `manager@acme.test` | manager |
+| `finance@acme.test` | finance_analyst |
+| `reviewer@acme.test` | reviewer |
+
+### Test, typecheck, and build
+
+```bash
+npx pnpm --filter "./packages/**" build    # typecheck all packages
+npx pnpm --filter "./packages/**" test     # package tests (Postgres required)
+npx pnpm --filter @cba/client build        # production build of client app
+npx pnpm --filter @cba/marketing build     # production build of marketing site
+```
+
+Step-by-step testing guide: **[TESTING.md](./TESTING.md)**
+
+---
+
+## Jira pilot setup
+
+Phase 2 uses **Jira Cloud API token + Basic authentication** against a dedicated service account. This is the pilot posture — **OAuth 2.0 (3LO) is planned for later production use**, not the current architecture.
+
+### One-time Jira side
+
+1. Create a **dedicated Jira service account** (not a personal employee account).
+2. Grant it browse access to the pilot project.
+3. Create an API token at [id.atlassian.com](https://id.atlassian.com) → Security → API tokens. Prefer scoped, expiring tokens when available.
+
+### Connect, sync, and analyze (API)
+
+Log in as `admin@acme.test` and use the session cookie with `/api/v1` endpoints (or browser devtools `fetch` with `credentials: "same-origin"`).
+
+**1. Connect**
+
+```http
+POST /api/v1/integrations/jira/connect
+Content-Type: application/json
+
+{
+  "baseUrl": "https://YOURSITE.atlassian.net",
+  "email": "service-account@yourcompany.com",
+  "apiToken": "YOUR_JIRA_API_TOKEN"
+}
+```
+
+Credentials are validated against Jira `/myself` before storage. They are never returned in responses.
+
+**2. Sync backlog**
+
+```http
+POST /api/v1/integrations/jira/sync
+Content-Type: application/json
+
+{
+  "projectKey": "YOURPROJECT",
+  "maxItems": 200
+}
+```
+
+**3. Inspect synced items**
+
+```http
+GET /api/v1/work-items
+```
+
+**4. Run analysis (deterministic — no LLM)**
+
+```http
+POST /api/v1/analyses
+Content-Type: application/json
+
+{
+  "goal": "Deliver the current sprint backlog",
+  "workItemSource": { "provider": "jira" },
+  "constraints": { "budgetUsd": null, "deadlineWeeks": null }
+}
+```
+
+Optional: restrict to specific keys with `"externalKeys": ["PROJ-1", "PROJ-2"]`.
+
+**5. Recompute with what-if overrides**
+
+```http
+POST /api/v1/analyses/:id/recompute
+Content-Type: application/json
+
+{
+  "overrides": { "effortMultiplier": 1.2, "budgetUsd": 500000 }
+}
+```
+
+Full API contract, error codes, and fixtures: **[docs/frontend-integration/README.md](./docs/frontend-integration/README.md)**
+
+---
+
+## Security
+
+- **Encrypted Jira credentials** — AES-256-GCM at rest; key derived from `INTEGRATION_CREDENTIALS_KEY`. Connect validates before storing.
+- **Tenant isolation** — `companyId` always from the authenticated session, never from request body. Cross-tenant access is blocked in services and covered by automated tests.
+- **Data minimization** — synced Jira payloads are trimmed to mapped fields; audit logs record counts and hashes, not issue bodies or tokens. LLM prompts exclude labor rates unless explicitly opted in per org.
+- **No secrets in source control** — use environment variables and deployment secrets only. CI scans contract fixtures for secret-shaped strings.
+- **Never run the seed against production** — `pnpm --filter @cba/db seed` wipes and recreates demo data. Local and CI only.
+
+Decision-support boundaries: no automated hiring, no protected traits or proxies, human review for staffing-affecting outputs, report export gated until review resolves.
+
+---
+
+## Repository status
+
+| Phase | Status | Summary |
+|---|---|---|
+| **Phase 0** | Complete | Monorepo MVP: marketing site, authenticated client, shared packages, SQLite-era intake |
+| **Phase 1** | Complete | Planning copilot backend: `@cba/contracts`, deterministic planning engine, `/api/v1` endpoints, LLM metering, fixtures, frontend-integration contract |
+| **Phase 2** | Complete | PostgreSQL + Prisma migrations, Jira connect/sync, normalized backlog storage, `workItemSource` analysis path, tenant-isolation tests |
+| **Next** | Planned | Frontend integration against live `/api/v1` endpoints; staging deployment |
+
+---
+
+## Documentation
+
+| Document | Contents |
+|---|---|
+| [docs/frontend-integration/README.md](./docs/frontend-integration/README.md) | API contracts, endpoints, fixtures, field mapping, Jira flow, error codes |
+| [TESTING.md](./TESTING.md) | Step-by-step local testing for marketing, client, database, and packages |
+| [packages/db/README.md](./packages/db/README.md) | PostgreSQL setup, migrations (`migrate deploy`), models, seed behavior |
+| [packages/db/prisma/README.md](./packages/db/prisma/README.md) | Migration commands and seed warnings |
+| [intern_ai_cost_benefit_blueprint/](./intern_ai_cost_benefit_blueprint/) | Original product/system specification |
+| [docs/](./docs/) | Agent-maintained reference docs (model pricing, provider notes) |
+
+For UI work: marketing styles are in [`apps/marketing/STYLE.md`](./apps/marketing/STYLE.md). The authenticated client uses `@cba/ui` — see [`apps/client/README.md`](./apps/client/README.md).

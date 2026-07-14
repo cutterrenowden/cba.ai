@@ -5,6 +5,8 @@ import { redirect } from "next/navigation";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import type { NextResponse } from "next/server";
 
+import { getAuthSecret } from "./env";
+
 export type SessionUser = {
   id: string;
   email: string;
@@ -16,7 +18,9 @@ export type SessionUser = {
 const COOKIE = "cba_session";
 
 function sign(value: string): string {
-  const secret = process.env.AUTH_SECRET ?? "dev-secret-change-me";
+  // getAuthSecret throws in production when AUTH_SECRET is missing/unsafe;
+  // the dev fallback exists only outside production.
+  const secret = getAuthSecret();
   const sig = createHmac("sha256", secret).update(value).digest("base64url");
   return `${value}.${sig}`;
 }

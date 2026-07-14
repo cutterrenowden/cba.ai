@@ -10,18 +10,23 @@
   },
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "fixtures:planning": "tsx scripts/generate-fixtures.ts"
   },
   "dependencies": {
     "@cba/ai": "workspace:*",
+    "@cba/contracts": "workspace:*",
     "@cba/core": "workspace:*",
     "@cba/db": "workspace:*",
     "@cba/integrations": "workspace:*",
+    "@cba/pricing": "workspace:*",
     "bcryptjs": "^2.4.3",
     "zod": "^3.24.1"
   },
   "devDependencies": {
     "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^20.17.0",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
     "vitest": "^2.1.8"
   }

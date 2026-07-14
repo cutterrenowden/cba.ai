@@ -1,0 +1,122 @@
+# Application CI: typecheck and test the backend packages, then verify the
+# deployable client production build.
+#
+# The packages job is scoped to packages/* so the state of apps/marketing
+# (frontend-owned) never blocks backend merges. The client job builds
+# apps/client exactly as the Railway Dockerfile does (standalone output) so a
+# broken deploy build is caught before it reaches staging.
+#
+# LLM-layer tests run against the mock provider only; this workflow never
+# requires a real Anthropic (or any provider) API key or live secrets.
+
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  packages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: cba
+          POSTGRES_PASSWORD: cba
+          POSTGRES_DB: cba
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U cba"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://cba:cba@localhost:5432/cba?schema=public
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @cba/db generate
+
+      - name: Typecheck packages
+        run: pnpm --filter "./packages/**" build
+
+      - name: Apply Prisma migrations
+        run: pnpm --filter @cba/db exec prisma migrate deploy
+
+      - name: Create shadow database for drift check
+        run: PGPASSWORD=cba psql -h localhost -U cba -d cba -c "CREATE DATABASE cba_shadow;"
+
+      # Fails when schema.prisma drifted from the committed migration history,
+      # i.e. someone changed the schema without shipping a migration.
+      - name: Check for schema drift
+        run: >-
+          pnpm --filter @cba/db exec prisma migrate diff
+          --from-migrations prisma/migrations
+          --to-schema-datamodel prisma/schema.prisma
+          --shadow-database-url "postgresql://cba:cba@localhost:5432/cba_shadow?schema=public"
+          --exit-code
+
+      - name: Test packages
+        run: pnpm --filter "./packages/**" test
+
+      - name: Scan fixtures for secrets
+        run: |
+          if [ -d packages/contracts/fixtures ]; then
+            if grep -rInE "sk-[A-Za-z0-9]|xoxb-|ATATT|ghp_[A-Za-z0-9]|-----BEGIN" packages/contracts/fixtures; then
+              echo "Potential secret found in fixtures" >&2
+              exit 1
+            fi
+          fi
+          echo "Fixture secret scan passed"
+
+  client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @cba/db generate
+
+      - name: Test client
+        run: pnpm --filter @cba/client test
+
+      # Same build the Railway Dockerfile runs. No live secrets required:
+      # DATABASE_URL validation is lazy and env assertions run at server start.
+      - name: Production build (standalone)
+        run: pnpm --filter @cba/client build
+        env:
+          NEXT_STANDALONE: "1"
+          NEXT_TELEMETRY_DISABLED: "1"
+
+      - name: Verify standalone output
+        run: test -f apps/client/.next/standalone/apps/client/server.js

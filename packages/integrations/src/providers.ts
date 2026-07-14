@@ -129,10 +129,10 @@ export const PROVIDERS: Record<IntegrationProviderId, IntegrationProvider> = {
       ["task metadata", "deadlines"],
     ),
   ),
-  github_jira: mockProvider(
+  jira: mockProvider(
     meta(
-      "github_jira",
-      "GitHub / Jira",
+      "jira",
+      "Jira",
       "Engineering effort history.",
       ["issues:read", "repos:read"],
       ["issue metadata", "cycle time"],

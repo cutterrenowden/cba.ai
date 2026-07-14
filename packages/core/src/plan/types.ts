@@ -1,0 +1,235 @@
+/**
+ * Internal planning-engine model. Compositions are DATA, not enum members:
+ * an execution plan is resources + work packets + assignments + review
+ * chains + mentorship + sequencing. Public mirrors of these shapes live in
+ * @cba/contracts and are mapped at the API boundary.
+ */
+import type {
+  ResourceProfile,
+  SensitivityLevel,
+  Triplet,
+} from "@cba/contracts";
+
+import { ValidationError } from "../validation";
+import { T } from "./triplet";
+
+export interface PlanResource {
+  /** Unique reference within the plan, e.g. "senior-eng". */
+  ref: string;
+  profile: ResourceProfile;
+  /** Heads from the profile allocated to this plan (<= headcount). */
+  quantity: number;
+}
+
+export interface WorkPacket {
+  id: string;
+  /** Work-item externalKeys this packet covers. */
+  taskRefs: string[];
+  category: string;
+  /** Human-equivalent effort. */
+  effortHours: Triplet;
+  /** 0-1: share of the work an AI agent could do with human review. */
+  aiSuitability: number;
+  requiredSkills: string[];
+  securitySensitivity: SensitivityLevel;
+  blastRadius?: "low" | "medium" | "high";
+  /** Packet ids this packet depends on. */
+  dependencies: string[];
+}
+
+export type ExecutionMode = "human" | "ai_generation";
+
+export interface Assignment {
+  packetId: string;
+  resourceRef: string;
+  /** Fraction of the packet's effort executed by this resource. */
+  share: number;
+  executionMode: ExecutionMode;
+}
+
+export interface ReviewStep {
+  resourceRef: string;
+  /** Review hours per packet (not per share). */
+  hours: Triplet;
+  kind: "code_review" | "qa" | "security_review" | "approval";
+}
+
+export interface MentorshipAllocation {
+  /** Resource ref of the mentee (intern) resource. */
+  menteeRef: string;
+  mentorRef: string;
+  hoursPerWeek: number;
+}
+
+export interface ExecutionPlanInput {
+  id: string;
+  /** Composition template that produced this candidate. */
+  templateId: string;
+  label: string;
+  resources: PlanResource[];
+  packets: WorkPacket[];
+  assignments: Assignment[];
+  /** packetId -> ordered review chain. */
+  reviewChains: Record<string, ReviewStep[]>;
+  mentorships: MentorshipAllocation[];
+  /** Pricing-table id of the AI model used by ai_agent resources. */
+  aiModelId?: string;
+  /** 1 = full scope; < 1 models scope-cut scenarios. */
+  scopePct: number;
+}
+
+const SHARE_TOLERANCE = 1e-6;
+
+/**
+ * Structural invariants. Throws ValidationError (never silently fixes):
+ * - every assignment references an existing packet and resource
+ * - shares per packet sum to 1
+ * - ai_generation assignments target ai_agent resources (and vice versa)
+ * - no dependency cycles among packets
+ * - quantities are positive and do not exceed profile headcount
+ * - mentorship refs exist; every intern resource with assignments has a mentor
+ * - review chains reference existing resources
+ * - all triplets are ordered
+ */
+export function validateExecutionPlan(plan: ExecutionPlanInput): void {
+  const packetIds = new Set(plan.packets.map((p) => p.id));
+  const resourceByRef = new Map(plan.resources.map((r) => [r.ref, r]));
+
+  if (plan.scopePct <= 0 || plan.scopePct > 1) {
+    throw new ValidationError(`scopePct must be in (0, 1], got ${plan.scopePct}`, "PLAN_SCOPE");
+  }
+
+  for (const resource of plan.resources) {
+    if (resource.quantity <= 0) {
+      throw new ValidationError(`Resource ${resource.ref} has non-positive quantity`, "PLAN_RESOURCE_QUANTITY");
+    }
+    if (resource.quantity > resource.profile.headcount) {
+      throw new ValidationError(
+        `Resource ${resource.ref} allocates ${resource.quantity} heads but the profile has ${resource.profile.headcount}`,
+        "PLAN_RESOURCE_QUANTITY",
+      );
+    }
+  }
+
+  for (const packet of plan.packets) {
+    if (!T.isValid(packet.effortHours)) {
+      throw new ValidationError(`Packet ${packet.id} effortHours triplet is out of order`, "PLAN_TRIPLET");
+    }
+    for (const dep of packet.dependencies) {
+      if (!packetIds.has(dep)) {
+        throw new ValidationError(`Packet ${packet.id} depends on unknown packet ${dep}`, "PLAN_DEPENDENCY");
+      }
+    }
+  }
+
+  const shares = new Map<string, number>();
+  for (const assignment of plan.assignments) {
+    if (!packetIds.has(assignment.packetId)) {
+      throw new ValidationError(`Assignment references unknown packet ${assignment.packetId}`, "PLAN_ASSIGNMENT");
+    }
+    const resource = resourceByRef.get(assignment.resourceRef);
+    if (!resource) {
+      throw new ValidationError(`Assignment references unknown resource ${assignment.resourceRef}`, "PLAN_ASSIGNMENT");
+    }
+    if (assignment.share <= 0 || assignment.share > 1) {
+      throw new ValidationError(
+        `Assignment share must be in (0, 1], got ${assignment.share} for packet ${assignment.packetId}`,
+        "PLAN_ASSIGNMENT",
+      );
+    }
+    const isAiResource = resource.profile.type === "ai_agent";
+    if (assignment.executionMode === "ai_generation" && !isAiResource) {
+      throw new ValidationError(
+        `ai_generation assignment on packet ${assignment.packetId} targets non-AI resource ${assignment.resourceRef}`,
+        "PLAN_ASSIGNMENT",
+      );
+    }
+    if (assignment.executionMode === "human" && isAiResource) {
+      throw new ValidationError(
+        `human assignment on packet ${assignment.packetId} targets AI resource ${assignment.resourceRef}`,
+        "PLAN_ASSIGNMENT",
+      );
+    }
+    shares.set(assignment.packetId, (shares.get(assignment.packetId) ?? 0) + assignment.share);
+  }
+
+  for (const packet of plan.packets) {
+    const total = shares.get(packet.id) ?? 0;
+    if (Math.abs(total - 1) > SHARE_TOLERANCE) {
+      throw new ValidationError(
+        `Packet ${packet.id} assignment shares sum to ${total}, expected 1`,
+        "PLAN_ASSIGNMENT_SHARES",
+      );
+    }
+  }
+
+  const cycles = findPacketCycles(plan.packets);
+  if (cycles.length > 0) {
+    throw new ValidationError(
+      `Packet dependency cycle: ${cycles[0].join(" -> ")}`,
+      "PLAN_DEPENDENCY_CYCLE",
+    );
+  }
+
+  for (const [packetId, chain] of Object.entries(plan.reviewChains)) {
+    if (!packetIds.has(packetId)) {
+      throw new ValidationError(`Review chain references unknown packet ${packetId}`, "PLAN_REVIEW");
+    }
+    for (const step of chain) {
+      if (!resourceByRef.has(step.resourceRef)) {
+        throw new ValidationError(`Review step references unknown resource ${step.resourceRef}`, "PLAN_REVIEW");
+      }
+      if (!T.isValid(step.hours)) {
+        throw new ValidationError(`Review step hours triplet is out of order for packet ${packetId}`, "PLAN_TRIPLET");
+      }
+    }
+  }
+
+  for (const mentorship of plan.mentorships) {
+    if (!resourceByRef.has(mentorship.menteeRef) || !resourceByRef.has(mentorship.mentorRef)) {
+      throw new ValidationError(
+        `Mentorship references unknown resource (${mentorship.menteeRef} -> ${mentorship.mentorRef})`,
+        "PLAN_MENTORSHIP",
+      );
+    }
+  }
+
+  // Interns doing work must have a mentor: a structural safety rule, not a
+  // preference. (Preserves the existing "intern without supervision" warning
+  // as a hard invariant at the plan level.)
+  const internRefsWithWork = new Set(
+    plan.assignments
+      .filter((a) => resourceByRef.get(a.resourceRef)?.profile.type === "intern")
+      .map((a) => a.resourceRef),
+  );
+  const mentoredRefs = new Set(plan.mentorships.map((m) => m.menteeRef));
+  for (const ref of internRefsWithWork) {
+    if (!mentoredRefs.has(ref)) {
+      throw new ValidationError(`Intern resource ${ref} has assignments but no mentor`, "PLAN_MENTORSHIP");
+    }
+  }
+}
+
+export function findPacketCycles(packets: WorkPacket[]): string[][] {
+  const byId = new Map(packets.map((p) => [p.id, p]));
+  const state = new Map<string, "visiting" | "done">();
+  const cycles: string[][] = [];
+
+  function visit(id: string, path: string[]): void {
+    const current = state.get(id);
+    if (current === "done") return;
+    if (current === "visiting") {
+      const start = path.indexOf(id);
+      cycles.push([...path.slice(start), id]);
+      return;
+    }
+    state.set(id, "visiting");
+    for (const dep of byId.get(id)?.dependencies ?? []) {
+      if (byId.has(dep)) visit(dep, [...path, id]);
+    }
+    state.set(id, "done");
+  }
+
+  for (const id of byId.keys()) visit(id, []);
+  return cycles;
+}

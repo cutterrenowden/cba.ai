@@ -2,6 +2,13 @@ import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash } from "node:crypto";
 
+import { buildCompanyContext, ContextImportSchema, loadFixture } from "@cba/contracts";
+
+import { assertSeedAllowed } from "./seed-guard";
+
+// Destructive-reset protection: local development only (see seed-guard.ts).
+assertSeedAllowed();
+
 const prisma = new PrismaClient();
 
 function hashPayload(payload: unknown): string {
@@ -9,6 +16,9 @@ function hashPayload(payload: unknown): string {
 }
 
 async function main() {
+  await prisma.contextFactLog.deleteMany();
+  await prisma.companyContext.deleteMany();
+  await prisma.resourceProfile.deleteMany();
   await prisma.integrationEvent.deleteMany();
   await prisma.integrationConnection.deleteMany();
   await prisma.reportExport.deleteMany();
@@ -159,7 +169,7 @@ async function main() {
     "hris",
     "payroll",
     "project_management",
-    "github_jira",
+    "jira",
     "time_tracking",
     "finance",
     "google_workspace",
@@ -185,6 +195,63 @@ async function main() {
                 prohibited_data_warning: true,
               }
             : {},
+      },
+    });
+  }
+
+  // Provenance-tagged planning context from the shared contracts template,
+  // so local dev matches the fixture the frontend builds against.
+  const contextImport = ContextImportSchema.parse(loadFixture("context-import-template"));
+  const storedContext = buildCompanyContext(contextImport, new Date().toISOString());
+
+  await prisma.companyContext.create({
+    data: {
+      companyId: company.id,
+      schemaVersion: storedContext.schemaVersion,
+      sectionsJson: {
+        org: storedContext.org,
+        team: storedContext.team,
+        work: storedContext.work,
+        history: storedContext.history,
+      } as object,
+      factMetaJson: storedContext.factMeta as object,
+      completenessScore: storedContext.completenessScore,
+      missingFactsJson: storedContext.missingFacts,
+      contradictoryFactsJson: storedContext.contradictoryFacts,
+    },
+  });
+
+  for (const [path, meta] of Object.entries(storedContext.factMeta)) {
+    await prisma.contextFactLog.create({
+      data: {
+        companyId: company.id,
+        path,
+        valueJson: { status: meta.status } as object,
+        provenance: meta.provenance,
+        status: meta.status,
+        confidence: meta.confidence,
+      },
+    });
+  }
+
+  for (const profile of contextImport.team.resourceProfiles) {
+    await prisma.resourceProfile.create({
+      data: {
+        companyId: company.id,
+        label: profile.label,
+        resourceType: profile.type,
+        roleLevel: profile.level,
+        headcount: profile.headcount,
+        availabilityPct: profile.availabilityPct,
+        allocationPct: profile.allocationPct,
+        maxConcurrency: profile.maxConcurrency,
+        hourlyCostLowUsd: profile.hourlyCostUsd?.optimistic,
+        hourlyCostBaseUsd: profile.hourlyCostUsd?.expected,
+        hourlyCostHighUsd: profile.hourlyCostUsd?.pessimistic,
+        skillsJson: profile.skills,
+        mentorHoursPerWeek: profile.mentorHoursPerWeek,
+        reviewHoursPerWeek: profile.reviewHoursPerWeek,
+        aiModelJson: profile.aiModel ?? undefined,
       },
     });
   }

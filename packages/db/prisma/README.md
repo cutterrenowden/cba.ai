@@ -1,26 +1,39 @@
 # `packages/db/prisma`
 
-Prisma schema, local database file, and seed script.
+Prisma schema, migration history, and seed script.
 
 ## Files
 
 | File | Purpose |
 |---|---|
-| `schema.prisma` | Models, enums, relations |
+| `schema.prisma` | Models, enums, relations (PostgreSQL) |
+| `migrations/` | Committed migration history — the only way schema changes reach a database |
 | `seed.ts` | Demo tenant bootstrap (destructive reset of demo data) |
-| `dev.db` | Local SQLite database created by `prisma db push` |
 
 ## Commands
 
-Run from `packages/db` or via pnpm filter:
+Run from `packages/db` or via pnpm filter (requires `DATABASE_URL`; locally
+`docker compose up -d postgres` then
+`postgresql://cba:cba@localhost:5432/cba?schema=public`):
 
 ```bash
-npx pnpm --filter @cba/db exec prisma db push
+npx pnpm --filter @cba/db exec prisma migrate dev     # create + apply a migration (dev)
+npx pnpm --filter @cba/db exec prisma migrate deploy  # apply committed migrations (CI/prod)
 npx pnpm --filter @cba/db seed
 npx pnpm --filter @cba/db exec prisma studio
 ```
 
+`prisma db push` is retired: every schema change must ship with a migration.
+
 ## Seed behavior
+
+**The seed is destructive and guarded.** It wipes every tenant before
+recreating demo data, so it refuses to run when `NODE_ENV=production`, when a
+Railway environment is detected (`RAILWAY_ENVIRONMENT_NAME` /
+`RAILWAY_PROJECT_ID`), or when `APP_ENV` is `staging` or `production`. The only
+override is explicitly setting `SEED_ALLOW_DESTRUCTIVE=yes` against a
+disposable database. Never run the seed in staging or production — use the
+provisioning script (`pnpm --filter @cba/db provision`) for real tenants.
 
 `seed.ts` deletes existing demo rows, then creates:
 
@@ -32,11 +45,5 @@ npx pnpm --filter @cba/db exec prisma studio
 6. Example task, analysis run, recommendation, audit events
 
 Safe for local development only; do not run against production data.
-
-## Switching to Postgres
-
-1. Edit `schema.prisma` `datasource.db.provider` to `postgresql`
-2. Point `DATABASE_URL` at Postgres
-3. Re-run `prisma db push` (or create migrations with `prisma migrate dev`)
 
 See [../README.md](../README.md) for full package docs.

@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.2.0",
+  "error": {
+    "code": "TIMEOUT",
+    "message": "The analysis did not complete within the time limit.",
+    "retryable": true
+  }
+}

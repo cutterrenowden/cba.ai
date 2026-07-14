@@ -1,0 +1,183 @@
+import { z } from "zod";
+
+import { RiskToleranceSchema } from "./common";
+import { ContextImportSchema, WorkItemInputSchema } from "./context";
+import { WorkItemSourceSchema } from "./integrations";
+import {
+  AssumptionSchema,
+  ClarificationQuestionSchema,
+  ScenarioSetSchema,
+  SensitivityResultSchema,
+} from "./plan";
+import { ResourceTypeSchema, RoleLevelSchema } from "./resources";
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/analyses
+// ---------------------------------------------------------------------------
+
+export const AnalysisConstraintsSchema = z.object({
+  budgetUsd: z.number().min(0).nullable().default(null),
+  deadlineWeeks: z.number().gt(0).nullable().default(null),
+  riskTolerance: RiskToleranceSchema.optional(),
+});
+
+export const CreateAnalysisRequestSchema = z
+  .object({
+    goal: z.string().min(1),
+    /** Pasted raw backlog; normalized by the LLM backlog normalizer. */
+    backlogText: z.string().optional(),
+    /** Pre-structured items; used as-is (no LLM normalization needed). */
+    workItems: z.array(WorkItemInputSchema).optional(),
+    /**
+     * Server-side reference to synced tracker items (canonical Jira path):
+     * the backend loads stored normalized items itself. Deterministic - no
+     * LLM normalization.
+     */
+    workItemSource: WorkItemSourceSchema.optional(),
+    constraints: AnalysisConstraintsSchema.default({ budgetUsd: null, deadlineWeeks: null }),
+  })
+  .refine(
+    (r) =>
+      r.backlogText !== undefined ||
+      (r.workItems?.length ?? 0) > 0 ||
+      r.workItemSource !== undefined,
+    { message: "Provide backlogText, workItems, or workItemSource" },
+  );
+export type CreateAnalysisRequest = z.infer<typeof CreateAnalysisRequestSchema>;
+
+export const AnalysisStatusSchema = z.enum(["complete", "review_required", "failed"]);
+
+export const AnalysisResponseSchema = z.object({
+  id: z.string(),
+  goal: z.string(),
+  status: AnalysisStatusSchema,
+  scenarioSet: ScenarioSetSchema,
+  sensitivity: z.array(SensitivityResultSchema),
+  clarifications: z.array(ClarificationQuestionSchema),
+  assumptions: z.array(AssumptionSchema),
+  warnings: z.array(z.string()),
+  /** Plan confidence combining context completeness and estimate spread. */
+  confidence: z.number().min(0).max(1),
+  completenessScore: z.number().min(0).max(1),
+  contextSnapshotAt: z.string(),
+  /** Null when pricing was unavailable (fallback rates used, warned). */
+  pricingFetchedAt: z.string().nullable(),
+  /** Data categories included in LLM prompts (data-minimization record). */
+  includedDataCategories: z.array(z.string()),
+  requiresHumanReview: z.boolean(),
+  reviewStatus: z.enum(["not_required", "pending", "approved", "rejected", "overridden", "info_requested"]),
+  createdAt: z.string(),
+});
+export type AnalysisResponse = z.infer<typeof AnalysisResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/analyses/:id/recompute — deterministic, never calls the LLM
+// ---------------------------------------------------------------------------
+
+export const RecomputeOverridesSchema = z.object({
+  laborRateMultiplier: z.number().gt(0).optional(),
+  effortMultiplier: z.number().gt(0).optional(),
+  aiSuitabilityMultiplier: z.number().min(0).optional(),
+  aiPriceMultiplier: z.number().gt(0).optional(),
+  reviewerCapacityMultiplier: z.number().min(0).optional(),
+  mentorCapacityMultiplier: z.number().min(0).optional(),
+  uncertaintyMultiplier: z.number().gt(0).optional(),
+  scopePct: z.number().gt(0).max(1).optional(),
+  budgetUsd: z.number().min(0).nullable().optional(),
+  deadlineWeeks: z.number().gt(0).nullable().optional(),
+  riskTolerance: RiskToleranceSchema.optional(),
+  /** false removes ai_agent profiles from candidate generation. */
+  aiToolingAvailable: z.boolean().optional(),
+});
+export type RecomputeOverrides = z.infer<typeof RecomputeOverridesSchema>;
+
+export const RecomputeRequestSchema = z.object({
+  overrides: RecomputeOverridesSchema,
+});
+export type RecomputeRequest = z.infer<typeof RecomputeRequestSchema>;
+
+// ---------------------------------------------------------------------------
+// Context endpoints
+// ---------------------------------------------------------------------------
+
+/** POST /api/v1/context/import — body is ContextImportSchema (see context.ts). */
+export const ContextImportRequestSchema = ContextImportSchema;
+
+// ---------------------------------------------------------------------------
+// GET /api/v1/capacity
+// ---------------------------------------------------------------------------
+
+export const CapacityReportResponseSchema = z.object({
+  utilization: z.array(
+    z.object({
+      label: z.string(),
+      resourceType: ResourceTypeSchema,
+      roleLevel: RoleLevelSchema,
+      availableHoursPerWeek: z.number(),
+      assignedHoursPerWeek: z.number(),
+      utilization: z.number(),
+      flag: z.enum(["over_allocated", "at_risk", "healthy", "under_utilized"]),
+    }),
+  ),
+  bottlenecks: z.array(
+    z.object({
+      kind: z.enum(["mentor_capacity", "reviewer_capacity", "resource_over_allocation"]),
+      message: z.string(),
+      bindingConstraint: z.string(),
+    }),
+  ),
+  internPlanning: z.object({
+    mentorHoursPerWeekAvailable: z.number(),
+    supportedByMentorCapacity: z.number().int(),
+    internSuitableHours: z.number(),
+    supportedByWorkVolume: z.number().int(),
+    recommendedInternRange: z.tuple([z.number().int(), z.number().int()]),
+    notes: z.array(z.string()),
+  }),
+  reviewer: z.object({
+    availableHoursPerWeek: z.number(),
+    requiredHoursPerWeek: z.number(),
+    maxAiPacketsPerWeek: z.number().int(),
+  }),
+  requiresHumanReview: z.literal(true),
+});
+export type CapacityReportResponse = z.infer<typeof CapacityReportResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// GET /api/v1/usage
+// ---------------------------------------------------------------------------
+
+export const UsageSummaryResponseSchema = z.object({
+  policy: z.object({
+    monthlyIncludedUsd: z.number(),
+    hardCapUsd: z.number(),
+    ratePerMinute: z.number().int(),
+    overagesEnabled: z.boolean(),
+  }),
+  monthToDateSuccessfulCostUsd: z.number(),
+  remainingIncludedUsd: z.number(),
+  successfulCalls: z.number().int(),
+  failedCalls: z.number().int(),
+});
+export type UsageSummaryResponse = z.infer<typeof UsageSummaryResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// GET /api/v1/pricing/models
+// ---------------------------------------------------------------------------
+
+export const PricingModelsResponseSchema = z.object({
+  available: z.boolean(),
+  fetchedAt: z.string().nullable(),
+  isStale: z.boolean(),
+  models: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      provider: z.string(),
+      inputPer1M: z.number().nullable(),
+      outputPer1M: z.number().nullable(),
+      contextLength: z.number().nullable(),
+    }),
+  ),
+});
+export type PricingModelsResponse = z.infer<typeof PricingModelsResponseSchema>;

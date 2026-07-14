@@ -11,7 +11,7 @@ Exact steps to run and verify the **public marketing site**, the **authenticated
 | Shared math / safety library | `@cba/core` | (unit tests) | — |
 | Domain services | `@cba/api` | (unit tests + via client) | — |
 | Integrations mocks | `@cba/integrations` | (unit tests + admin UI) | Admin |
-| Database | `@cba/db` | SQLite file locally | — |
+| Database | `@cba/db` | PostgreSQL (Docker) | — |
 
 ---
 
@@ -25,21 +25,22 @@ cd /path/to/cba.ai
 npx pnpm install
 ```
 
-3. You do **not** need Docker for the default SQLite MVP.
+3. Install **Docker** (for local PostgreSQL), or have any PostgreSQL 16 reachable.
 
 ---
 
-## 1. Database setup (required for the client app)
+## 1. Database setup (required for the client app and package tests)
 
 The authenticated client needs a database and seed users. Marketing does **not**.
 
-### 1.1 Apply schema
+### 1.1 Start PostgreSQL and apply migrations
 
 ```bash
-npx pnpm --filter @cba/db exec prisma db push
+docker compose up -d postgres
+# PowerShell: $env:DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
+export DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
+npx pnpm db:migrate:deploy
 ```
-
-This creates `packages/db/prisma/dev.db` (SQLite).
 
 ### 1.2 Seed demo data
 
@@ -151,7 +152,7 @@ The client app includes:
 If you have not already:
 
 ```bash
-npx pnpm --filter @cba/db exec prisma db push
+npx pnpm db:migrate:deploy
 npx pnpm --filter @cba/db seed
 ```
 
@@ -328,7 +329,7 @@ Expected: all suites pass.
 Use this if you only have a few minutes:
 
 1. `npx pnpm install`
-2. `npx pnpm --filter @cba/db exec prisma db push`
+2. `docker compose up -d postgres` + set `DATABASE_URL`, then `npx pnpm db:migrate:deploy`
 3. `npx pnpm --filter @cba/db seed`
 4. Start marketing → open http://localhost:3001/sample-analysis → run sample demo
 5. Start client → login `manager@acme.test` / `password123`
@@ -348,7 +349,7 @@ Use this if you only have a few minutes:
 | Demo request form (marketing) | Client-side success only; no email/CRM |
 | Sample analysis (marketing) | Placeholder rates; not tenant data |
 | Auth | Local email/password cookies (not SSO) |
-| Database | Local SQLite file by default |
+| Database | Local PostgreSQL via Docker Compose |
 
 ---
 
@@ -356,7 +357,7 @@ Use this if you only have a few minutes:
 
 | Symptom | Fix |
 |---|---|
-| Client login errors / cannot open DB | Re-run `prisma db push` and `seed` from repo root |
+| Client login errors / cannot reach DB | Check `docker compose up -d postgres`, `DATABASE_URL`, then re-run `db:migrate:deploy` and `seed` |
 | Port 3000 or 3001 in use | Stop the other process, or change port in the app `package.json` `dev` script |
 | `pnpm: command not found` | Use `npx pnpm ...` |
 | Empty assumptions / no users | Seed was not run or DB file was deleted |

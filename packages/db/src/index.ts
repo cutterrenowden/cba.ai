@@ -1,38 +1,71 @@
 import { PrismaClient } from "@prisma/client";
-import { existsSync } from "node:fs";
-import path from "node:path";
 
-function resolveDatabaseUrl(): string {
+const LOCAL_DEV_HINT =
+  "DATABASE_URL is not set. @cba/db requires a PostgreSQL connection string.\n" +
+  "Local development: run `docker compose up -d postgres` from the repo root and set\n" +
+  '  DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"';
+
+/**
+ * Validates DATABASE_URL and returns it. Called lazily on first Prisma client
+ * use (not at module import) so that builds and tooling that never touch the
+ * database (e.g. `next build`) do not require a live connection string.
+ */
+export function requireDatabaseUrl(): string {
   const configured = process.env.DATABASE_URL;
-  if (configured && !configured.startsWith("file:")) {
-    return configured;
+  if (!configured) {
+    throw new Error(LOCAL_DEV_HINT);
   }
-
-  const candidates = [
-    path.resolve(process.cwd(), "packages/db/prisma/dev.db"),
-    path.resolve(process.cwd(), "../../packages/db/prisma/dev.db"),
-    path.resolve(process.cwd(), "prisma/dev.db"),
-    path.resolve(process.cwd(), "../db/prisma/dev.db"),
-  ];
-
-  const sqliteFile =
-    candidates.find((candidate) => existsSync(candidate)) ?? candidates[0];
-  return `file:${sqliteFile}`;
+  if (configured.startsWith("file:")) {
+    throw new Error(
+      `DATABASE_URL points at a SQLite file (${configured}), but SQLite was retired in Phase 2.\n${LOCAL_DEV_HINT}`,
+    );
+  }
+  return configured;
 }
-
-process.env.DATABASE_URL = resolveDatabaseUrl();
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };
 
-export const prisma =
-  globalForPrisma.prisma ??
-  new PrismaClient({
+function createPrismaClient(): PrismaClient {
+  requireDatabaseUrl();
+  return new PrismaClient({
     log: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
   });
-
-if (process.env.NODE_ENV !== "production") {
-  globalForPrisma.prisma = prisma;
 }
+
+let cachedClient: PrismaClient | undefined;
+
+function getPrismaClient(): PrismaClient {
+  if (cachedClient) {
+    return cachedClient;
+  }
+  if (process.env.NODE_ENV !== "production" && globalForPrisma.prisma) {
+    cachedClient = globalForPrisma.prisma;
+    return cachedClient;
+  }
+  cachedClient = createPrismaClient();
+  if (process.env.NODE_ENV !== "production") {
+    globalForPrisma.prisma = cachedClient;
+  }
+  return cachedClient;
+}
+
+/**
+ * Lazy singleton PrismaClient. The underlying client (and DATABASE_URL
+ * validation) is created on first property access, preserving the previous
+ * singleton and dev hot-reload semantics.
+ */
+export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
+  get(_target, prop) {
+    const client = getPrismaClient();
+    const value = Reflect.get(client as object, prop, client);
+    return typeof value === "function"
+      ? (value as (...args: unknown[]) => unknown).bind(client)
+      : value;
+  },
+  has(_target, prop) {
+    return Reflect.has(getPrismaClient() as object, prop);
+  },
+});
 
 export * from "@prisma/client";
 export { prisma as db };

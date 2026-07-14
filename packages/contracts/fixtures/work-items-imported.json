@@ -1,0 +1,55 @@
+{
+  "schemaVersion": "1.2.0",
+  "data": {
+    "items": [
+      {
+        "id": "extwi_example_01",
+        "provider": "jira",
+        "externalKey": "CBA-101",
+        "title": "Build capacity report export",
+        "status": "To Do",
+        "issueType": "Story",
+        "remoteUpdatedAt": "2026-07-10T09:12:00.000Z",
+        "syncedAt": "2026-07-11T14:05:00.000Z",
+        "workItem": {
+          "externalKey": "CBA-101",
+          "title": "Build capacity report export",
+          "description": "Export the capacity board as CSV for finance review.",
+          "acceptanceCriteria": ["CSV includes utilization per role level"],
+          "labels": ["reporting"],
+          "dependencies": [],
+          "blockers": [],
+          "storyPoints": 5,
+          "status": "To Do",
+          "priority": "high",
+          "securitySensitivity": "none",
+          "source": "jira"
+        },
+        "prohibitedDataFlagged": false
+      },
+      {
+        "id": "extwi_example_02",
+        "provider": "jira",
+        "externalKey": "CBA-102",
+        "title": "Harden session cookie flags",
+        "status": "In Progress",
+        "issueType": "Task",
+        "remoteUpdatedAt": "2026-07-09T16:40:00.000Z",
+        "syncedAt": "2026-07-11T14:05:00.000Z",
+        "workItem": {
+          "externalKey": "CBA-102",
+          "title": "Harden session cookie flags",
+          "description": "Review cookie attributes for production deployment.",
+          "acceptanceCriteria": [],
+          "labels": ["security"],
+          "dependencies": ["CBA-101"],
+          "blockers": [],
+          "status": "In Progress",
+          "securitySensitivity": "high",
+          "source": "jira"
+        },
+        "prohibitedDataFlagged": false
+      }
+    ]
+  }
+}

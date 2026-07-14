@@ -1,0 +1,8 @@
+{
+  "schemaVersion": "1.2.0",
+  "error": {
+    "code": "LLM_UNAVAILABLE",
+    "message": "The AI provider is unavailable. Retry later.",
+    "retryable": true
+  }
+}

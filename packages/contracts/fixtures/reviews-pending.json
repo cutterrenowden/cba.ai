@@ -1,0 +1,27 @@
+{
+  "schemaVersion": "1.2.0",
+  "data": {
+    "reviews": [
+      {
+        "analysisId": "fx-analysis-success",
+        "recommendationId": "fx-recommendation-1",
+        "goal": "Ship portal v2 before the fall conference",
+        "requiresHumanReview": true,
+        "reviewStatus": "pending",
+        "confidence": 0.62,
+        "recommendedOption": "balanced",
+        "createdAt": "2026-07-10T00:00:00.000Z"
+      },
+      {
+        "analysisId": null,
+        "recommendationId": "fx-recommendation-legacy",
+        "goal": null,
+        "requiresHumanReview": true,
+        "reviewStatus": "info_requested",
+        "confidence": 0.41,
+        "recommendedOption": "intern_only",
+        "createdAt": "2026-07-09T15:30:00.000Z"
+      }
+    ]
+  }
+}

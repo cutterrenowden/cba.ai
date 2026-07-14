@@ -3,9 +3,10 @@ generator client {
 }
 
 datasource db {
-  // Local MVP uses SQLite. For production PostgreSQL, set provider = "postgresql"
-  // and DATABASE_URL to a Postgres connection string, then run `pnpm db:push`.
-  provider = "sqlite"
+  // PostgreSQL everywhere (Phase 2+). Local dev: `docker compose up -d postgres`
+  // then DATABASE_URL=postgresql://cba:cba@localhost:5432/cba?schema=public.
+  // Schema changes require a migration (`prisma migrate dev`); `db push` is retired.
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -58,7 +59,7 @@ enum IntegrationProvider {
   hris
   payroll
   project_management
-  github_jira
+  jira
   time_tracking
   finance
   google_workspace
@@ -70,6 +71,12 @@ enum IntegrationStatus {
   disconnected
   connected
   error
+}
+
+enum SyncRunStatus {
+  running
+  succeeded
+  failed
 }
 
 model Company {
@@ -88,6 +95,15 @@ model Company {
   integrations       IntegrationConnection[]
   adminSettings      AdminSettings?
   promptVersions     PromptVersion[]
+  resourceProfiles   ResourceProfile[]
+  context            CompanyContext?
+  contextFactLogs    ContextFactLog[]
+  llmUsageEvents     LlmUsageEvent[]
+  usagePolicy        UsagePolicy?
+  llmAnalysisCache   LlmAnalysisCache[]
+  planningAnalyses   PlanningAnalysis[]
+  externalWorkItems  ExternalWorkItem[]
+  integrationSyncRuns IntegrationSyncRun[]
 }
 
 model Department {
@@ -237,6 +253,7 @@ model AnalysisRun {
   program         InternshipProgram? @relation(fields: [programId], references: [id])
   recommendation  Recommendation?
   outcomes        OutcomeRecord[]
+  planningAnalysis PlanningAnalysis?
 }
 
 model Recommendation {
@@ -328,8 +345,54 @@ model IntegrationConnection {
   updatedAt       DateTime            @updatedAt
   company         Company             @relation(fields: [companyId], references: [id])
   events          IntegrationEvent[]
+  workItems       ExternalWorkItem[]
+  syncRuns        IntegrationSyncRun[]
 
   @@unique([companyId, provider])
+}
+
+// Work items imported from an external tracker (Jira first; provider-generic
+// so GitHub/Linear can reuse it). Relational columns hold the stable,
+// queryable business fields; rawJson keeps the trimmed provider payload and
+// normalizedJson the validated @cba/contracts WorkItemInput shape that flows
+// into the planning engine.
+model ExternalWorkItem {
+  id              String              @id @default(cuid())
+  companyId       String
+  connectionId    String
+  provider        IntegrationProvider
+  externalKey     String
+  title           String
+  status          String
+  issueType       String?
+  remoteUpdatedAt DateTime?
+  syncedAt        DateTime            @default(now())
+  contentHash     String
+  normalizedJson  Json
+  rawJson         Json
+  company         Company             @relation(fields: [companyId], references: [id])
+  connection      IntegrationConnection @relation(fields: [connectionId], references: [id])
+
+  @@unique([companyId, provider, externalKey])
+  @@index([companyId, syncedAt])
+}
+
+// One row per sync attempt: queryable history of what each pull did.
+model IntegrationSyncRun {
+  id             String              @id @default(cuid())
+  companyId      String
+  connectionId   String
+  status         SyncRunStatus       @default(running)
+  startedAt      DateTime            @default(now())
+  finishedAt     DateTime?
+  itemsCreated   Int                 @default(0)
+  itemsUpdated   Int                 @default(0)
+  itemsUnchanged Int                 @default(0)
+  errorMessage   String?
+  company        Company             @relation(fields: [companyId], references: [id])
+  connection     IntegrationConnection @relation(fields: [connectionId], references: [id])
+
+  @@index([companyId, startedAt])
 }
 
 model IntegrationEvent {
@@ -340,6 +403,155 @@ model IntegrationEvent {
   success        Boolean
   createdAt      DateTime @default(now())
   connection     IntegrationConnection @relation(fields: [connectionId], references: [id])
+}
+
+// Role-level capacity aggregate for the planning engine. Deliberately has no
+// person-name column: staffing recommendations are counts/ranges by role
+// level; final personnel decisions remain human-controlled.
+// resourceType/roleLevel are validated against @cba/contracts enums at the
+// API boundary (kept as String so the contracts package stays the single
+// source of truth for allowed values).
+model ResourceProfile {
+  id                 String   @id @default(cuid())
+  companyId          String
+  label              String
+  resourceType       String
+  roleLevel          String
+  headcount          Int
+  availabilityPct    Float
+  allocationPct      Float
+  maxConcurrency     Int      @default(2)
+  hourlyCostLowUsd   Float?
+  hourlyCostBaseUsd  Float?
+  hourlyCostHighUsd  Float?
+  skillsJson         Json
+  mentorHoursPerWeek Float?
+  reviewHoursPerWeek Float?
+  aiModelJson        Json?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+  company            Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, resourceType])
+}
+
+// Provenance-tagged company context (stored shape of
+// @cba/contracts CompanyContextSchema). Queryable business fields
+// (completeness, timestamps) are relational; the validated sections document
+// lives in sectionsJson per the relational-core-plus-JSON storage decision.
+model CompanyContext {
+  id                     String   @id @default(cuid())
+  companyId              String   @unique
+  schemaVersion          String
+  sectionsJson           Json
+  factMetaJson           Json
+  completenessScore      Float
+  missingFactsJson       Json
+  contradictoryFactsJson Json
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
+  company                Company  @relation(fields: [companyId], references: [id])
+}
+
+// Append-only provenance history: one row per context fact write, so every
+// value the engine used can be traced back to who/what set it and when.
+model ContextFactLog {
+  id           String   @id @default(cuid())
+  companyId    String
+  path         String
+  valueJson    Json
+  provenance   String
+  status       String
+  confidence   Float
+  evidenceJson Json?
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, path])
+  @@index([companyId, createdAt])
+}
+
+// One row per LLM provider call, attributed to the paying organization.
+// Quota math sums costUsd over success=true rows only: failed provider
+// calls never consume the customer's included quota. Cache hits create no
+// row at all (they are not billed as new LLM calls).
+model LlmUsageEvent {
+  id           String   @id @default(cuid())
+  companyId    String
+  analysisId   String?
+  agentName    String
+  model        String
+  provider     String
+  inputTokens  Int
+  outputTokens Int
+  costUsd      Float
+  success      Boolean  @default(true)
+  createdAt    DateTime @default(now())
+  company      Company  @relation(fields: [companyId], references: [id])
+
+  @@index([companyId, createdAt])
+}
+
+// Per-organization AI usage commercial policy (managed mode: usage funded
+// through the platform provider account, monthly included amount, optional
+// usage-based overages, hard spending cap, per-minute rate limit).
+model UsagePolicy {
+  id                 String  @id @default(cuid())
+  companyId          String  @unique
+  monthlyIncludedUsd Float   @default(50)
+  hardCapUsd         Float   @default(100)
+  ratePerMinute      Int     @default(10)
+  overagesEnabled    Boolean @default(false)
+  company            Company @relation(fields: [companyId], references: [id])
+}
+
+// Cache of structured LLM outputs keyed by input hash. Identical inputs
+// reuse the cached result instead of re-calling the provider; deterministic
+// recomputation never touches the LLM at all.
+model LlmAnalysisCache {
+  id         String   @id @default(cuid())
+  companyId  String
+  agentName  String
+  inputHash  String
+  model      String
+  provider   String
+  outputJson Json
+  createdAt  DateTime @default(now())
+  company    Company  @relation(fields: [companyId], references: [id])
+
+  @@unique([companyId, agentName, inputHash])
+}
+
+// Full planning-copilot analysis payload. Links 1:1 to an AnalysisRun (and
+// through it to a Recommendation) so the existing review, approval, and
+// export-gating machinery applies unchanged. Recompute creates a NEW row
+// referencing its parent (recomputation history is append-only).
+model PlanningAnalysis {
+  id                         String    @id @default(cuid())
+  companyId                  String
+  initiatedById              String
+  analysisRunId              String    @unique
+  parentId                   String?
+  goal                       String
+  status                     String
+  contextSnapshotJson        Json
+  normalizedInputsJson       Json
+  overridesJson              Json?
+  scenarioSetJson            Json
+  sensitivityJson            Json
+  clarificationsJson         Json
+  assumptionsJson            Json
+  warningsJson               Json
+  includedDataCategoriesJson Json
+  llmMetaJson                Json
+  confidence                 Float
+  completenessScore          Float
+  pricingFetchedAt           DateTime?
+  createdAt                  DateTime  @default(now())
+  company                    Company   @relation(fields: [companyId], references: [id])
+  analysisRun                AnalysisRun @relation(fields: [analysisRunId], references: [id])
+
+  @@index([companyId, createdAt])
 }
 
 model PromptVersion {

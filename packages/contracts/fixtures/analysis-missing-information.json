@@ -1,0 +1,415 @@
+{
+  "schemaVersion": "1.2.0",
+  "data": {
+    "id": "fx-missing-information",
+    "goal": "Migrate exports",
+    "status": "review_required",
+    "scenarioSet": {
+      "candidates": [
+        {
+          "id": "engineer_only@1",
+          "templateId": "engineer_only",
+          "label": "Engineer-led delivery",
+          "scopePct": 1,
+          "resources": [
+            {
+              "ref": "mid-engineers",
+              "label": "Mid engineers",
+              "type": "engineer",
+              "level": "mid",
+              "quantity": 1
+            }
+          ],
+          "packets": [
+            {
+              "id": "ITEM-1",
+              "taskRefs": [
+                "ITEM-1"
+              ],
+              "category": "general",
+              "effortHours": {
+                "optimistic": 16,
+                "expected": 32,
+                "pessimistic": 64
+              },
+              "aiSuitability": 0.6,
+              "requiredSkills": [],
+              "securitySensitivity": "none",
+              "dependencies": []
+            }
+          ],
+          "assignments": [
+            {
+              "packetId": "ITEM-1",
+              "resourceRef": "mid-engineers",
+              "share": 1,
+              "executionMode": "human"
+            }
+          ],
+          "reviewChains": {
+            "ITEM-1": [
+              {
+                "resourceRef": "mid-engineers",
+                "hours": {
+                  "optimistic": 1.6,
+                  "expected": 3.2,
+                  "pessimistic": 6.4
+                },
+                "kind": "code_review"
+              }
+            ]
+          },
+          "mentorships": [],
+          "cost": {
+            "labor": {
+              "optimistic": 1120,
+              "expected": 2624,
+              "pessimistic": 6080
+            },
+            "ai": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "mentor": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "reviewer": {
+              "optimistic": 112,
+              "expected": 262.4,
+              "pessimistic": 608
+            },
+            "qa": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "securityReview": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "coordination": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "rework": {
+              "optimistic": 50.4,
+              "expected": 118.08,
+              "pessimistic": 273.6
+            },
+            "total": {
+              "optimistic": 1282.4,
+              "expected": 3004.48,
+              "pessimistic": 6961.6
+            },
+            "assumptions": [],
+            "warnings": []
+          },
+          "durationWeeks": {
+            "optimistic": 1.41,
+            "expected": 2.82,
+            "pessimistic": 5.65
+          },
+          "schedule": [
+            {
+              "packetId": "ITEM-1",
+              "startWeek": 0,
+              "finishWeek": 2.82,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            }
+          ],
+          "criticalPath": [
+            "ITEM-1"
+          ],
+          "risk": 0.15,
+          "confidence": 0.434,
+          "paretoOptimal": false,
+          "dominatedBy": [
+            "engineer_only@0.7"
+          ],
+          "tags": [
+            "lowest_risk",
+            "engineer_heavy"
+          ],
+          "requiresHumanReview": true,
+          "reviewReasons": [
+            "Plan allocates people to work; final personnel decisions remain human-controlled."
+          ],
+          "rejectionReasons": [],
+          "warnings": []
+        },
+        {
+          "id": "engineer_only@0.7",
+          "templateId": "engineer_only",
+          "label": "Engineer-led delivery (scope 70%, lowest-priority work deferred)",
+          "scopePct": 0.7,
+          "resources": [
+            {
+              "ref": "mid-engineers",
+              "label": "Mid engineers",
+              "type": "engineer",
+              "level": "mid",
+              "quantity": 1
+            }
+          ],
+          "packets": [
+            {
+              "id": "ITEM-1",
+              "taskRefs": [
+                "ITEM-1"
+              ],
+              "category": "general",
+              "effortHours": {
+                "optimistic": 16,
+                "expected": 32,
+                "pessimistic": 64
+              },
+              "aiSuitability": 0.6,
+              "requiredSkills": [],
+              "securitySensitivity": "none",
+              "dependencies": []
+            }
+          ],
+          "assignments": [
+            {
+              "packetId": "ITEM-1",
+              "resourceRef": "mid-engineers",
+              "share": 1,
+              "executionMode": "human"
+            }
+          ],
+          "reviewChains": {
+            "ITEM-1": [
+              {
+                "resourceRef": "mid-engineers",
+                "hours": {
+                  "optimistic": 1.6,
+                  "expected": 3.2,
+                  "pessimistic": 6.4
+                },
+                "kind": "code_review"
+              }
+            ]
+          },
+          "mentorships": [],
+          "cost": {
+            "labor": {
+              "optimistic": 784,
+              "expected": 1836.8,
+              "pessimistic": 4256
+            },
+            "ai": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "mentor": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "reviewer": {
+              "optimistic": 112,
+              "expected": 262.4,
+              "pessimistic": 608
+            },
+            "qa": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "securityReview": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "coordination": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "rework": {
+              "optimistic": 35.28,
+              "expected": 82.66,
+              "pessimistic": 191.52
+            },
+            "total": {
+              "optimistic": 931.28,
+              "expected": 2181.86,
+              "pessimistic": 5055.52
+            },
+            "assumptions": [],
+            "warnings": []
+          },
+          "durationWeeks": {
+            "optimistic": 1.18,
+            "expected": 2.35,
+            "pessimistic": 4.71
+          },
+          "schedule": [
+            {
+              "packetId": "ITEM-1",
+              "startWeek": 0,
+              "finishWeek": 2.35,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            }
+          ],
+          "criticalPath": [
+            "ITEM-1"
+          ],
+          "risk": 0.15,
+          "confidence": 0.435,
+          "paretoOptimal": true,
+          "dominatedBy": [],
+          "tags": [
+            "cheapest",
+            "fastest",
+            "balanced"
+          ],
+          "requiresHumanReview": true,
+          "reviewReasons": [
+            "Plan allocates people to work; final personnel decisions remain human-controlled."
+          ],
+          "rejectionReasons": [],
+          "warnings": []
+        }
+      ],
+      "rejected": [],
+      "recommendedPlanId": "engineer_only@0.7",
+      "named": {
+        "cheapest": "engineer_only@0.7",
+        "fastest": "engineer_only@0.7",
+        "lowest_risk": "engineer_only@1",
+        "balanced": "engineer_only@0.7",
+        "engineer_heavy": "engineer_only@1"
+      },
+      "warnings": []
+    },
+    "sensitivity": [
+      {
+        "variable": "effort_estimates",
+        "description": "Work-packet effort estimates",
+        "flipMultiplier": null,
+        "maxCostImpactPct": 1,
+        "maxDurationImpactPct": 1.004
+      },
+      {
+        "variable": "labor_rates",
+        "description": "Loaded hourly labor rates",
+        "flipMultiplier": null,
+        "maxCostImpactPct": 1,
+        "maxDurationImpactPct": 0
+      },
+      {
+        "variable": "reviewer_capacity",
+        "description": "Available reviewer hours per week",
+        "flipMultiplier": null,
+        "maxCostImpactPct": 0,
+        "maxDurationImpactPct": 0.536
+      },
+      {
+        "variable": "ai_model_price",
+        "description": "AI model token pricing",
+        "flipMultiplier": null,
+        "maxCostImpactPct": 0,
+        "maxDurationImpactPct": 0
+      },
+      {
+        "variable": "ai_suitability",
+        "description": "Share of work suitable for AI execution",
+        "flipMultiplier": null,
+        "maxCostImpactPct": 0,
+        "maxDurationImpactPct": 0
+      },
+      {
+        "variable": "mentor_capacity",
+        "description": "Available mentor hours per week",
+        "flipMultiplier": null,
+        "maxCostImpactPct": 0,
+        "maxDurationImpactPct": 0
+      },
+      {
+        "variable": "uncertainty_spread",
+        "description": "Estimate uncertainty spread",
+        "flipMultiplier": null,
+        "maxCostImpactPct": 0,
+        "maxDurationImpactPct": 0
+      }
+    ],
+    "clarifications": [
+      {
+        "question": "Provide org.goals in company context.",
+        "relatedPath": "org.goals",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide org.priorities in company context.",
+        "relatedPath": "org.priorities",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide org.riskTolerance in company context.",
+        "relatedPath": "org.riskTolerance",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide org.budgets in company context.",
+        "relatedPath": "org.budgets",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide org.deadlines in company context.",
+        "relatedPath": "org.deadlines",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide org.aiUsagePolicy in company context.",
+        "relatedPath": "org.aiUsagePolicy",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide org.techStack in company context.",
+        "relatedPath": "org.techStack",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide team.mentorCapacity in company context.",
+        "relatedPath": "team.mentorCapacity",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide history.velocityPerWeek in company context.",
+        "relatedPath": "history.velocityPerWeek",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Provide history.cycleTimeHoursByCategory in company context.",
+        "relatedPath": "history.cycleTimeHoursByCategory",
+        "reason": "Missing context lowers plan confidence; it is never treated as fact."
+      },
+      {
+        "question": "Estimate effort for \"Migrate exports to the new PDF service\" (ITEM-1).",
+        "relatedPath": "work.items.ITEM-1",
+        "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+      }
+    ],
+    "assumptions": [],
+    "warnings": [],
+    "confidence": 0.421,
+    "completenessScore": 0.4,
+    "contextSnapshotAt": "2026-07-10T00:00:00.000Z",
+    "pricingFetchedAt": null,
+    "includedDataCategories": [],
+    "requiresHumanReview": true,
+    "reviewStatus": "pending",
+    "createdAt": "2026-07-10T00:00:00.000Z"
+  }
+}

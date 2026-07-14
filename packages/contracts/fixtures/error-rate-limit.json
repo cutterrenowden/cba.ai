@@ -1,0 +1,11 @@
+{
+  "schemaVersion": "1.2.0",
+  "error": {
+    "code": "RATE_LIMITED",
+    "message": "Too many requests for this organization. Retry after a backoff.",
+    "details": {
+      "retryAfterSeconds": 30
+    },
+    "retryable": true
+  }
+}
