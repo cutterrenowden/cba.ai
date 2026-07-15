@@ -48,8 +48,9 @@ Pasted backlog can use the LLM path; structured imports, JSON context, and Jira-
 | **Recompute** | Deterministic re-run from stored inputs with overrides — never touches the LLM |
 | **Usage metering** | Per-org LLM quotas, rate limits, input-hash caching; failed provider calls do not consume quota |
 | **Audit & tenancy** | Append-only audit log with payload hashes; all queries scoped by `companyId` from session |
+| **Client UI** | `/planning/**` + `/account` in `apps/client`: context, capacity, analyses (composer + scenario simulator), reviews, reports, Jira integrations, usage — a black/gold section wired live against `/api/v1`, no mocks. See [`apps/client/src/app/planning/README.md`](./apps/client/src/app/planning/README.md) |
 
-Public API contracts live in `@cba/contracts` (`SCHEMA_VERSION` 1.1.0). Route handlers are under `apps/client/src/app/api/v1/**`.
+Public API contracts live in `@cba/contracts` (`SCHEMA_VERSION` 1.2.0). Route handlers are under `apps/client/src/app/api/v1/**`.
 
 Also available from Phase 0/1: legacy task/program intake via server actions, review workflows, report export gating, and Slack integration mocks.
 
@@ -277,7 +278,8 @@ Decision-support boundaries: no automated hiring, no protected traits or proxies
 | **Phase 0** | Complete | Monorepo MVP: marketing site, authenticated client, shared packages, SQLite-era intake |
 | **Phase 1** | Complete | Planning copilot backend: `@cba/contracts`, deterministic planning engine, `/api/v1` endpoints, LLM metering, fixtures, frontend-integration contract |
 | **Phase 2** | Complete | PostgreSQL + Prisma migrations, Jira connect/sync, normalized backlog storage, `workItemSource` analysis path, tenant-isolation tests |
-| **Next** | Planned | Frontend integration against live `/api/v1` endpoints; staging deployment |
+| **Phase 3** | Complete | Client UI for the planning copilot (`/planning/**`, `/account` in `apps/client`) wired live against `/api/v1`: Context, Capacity, Analyses (Plan Composer + Scenario Simulator), Reviews, Reports, Integrations, Usage — see [`apps/client/src/app/planning/README.md`](./apps/client/src/app/planning/README.md) |
+| **Next** | Planned | Staging deployment |
 
 ---
 
@@ -291,5 +293,7 @@ Decision-support boundaries: no automated hiring, no protected traits or proxies
 | [packages/db/prisma/README.md](./packages/db/prisma/README.md) | Migration commands and seed warnings |
 | [intern_ai_cost_benefit_blueprint/](./intern_ai_cost_benefit_blueprint/) | Original product/system specification |
 | [docs/](./docs/) | Agent-maintained reference docs (model pricing, provider notes) |
+| [apps/client/STYLE.md](./apps/client/STYLE.md) | Client app's two coexisting design systems (legacy light theme vs. `/planning/**`'s black/gold theme) |
+| [apps/client/src/app/planning/README.md](./apps/client/src/app/planning/README.md) | How the Planning Copilot client section is built: routes, permissions, data flow, client/server validation split |
 
-For UI work: marketing styles are in [`apps/marketing/STYLE.md`](./apps/marketing/STYLE.md). The authenticated client uses `@cba/ui` — see [`apps/client/README.md`](./apps/client/README.md).
+For UI work: marketing styles are in [`apps/marketing/STYLE.md`](./apps/marketing/STYLE.md). The authenticated client has two design systems — legacy routes use `@cba/ui`; `/planning/**` and `/account` use a separate black/gold system (see [`apps/client/STYLE.md`](./apps/client/STYLE.md)). Start from [`apps/client/README.md`](./apps/client/README.md).

@@ -1,0 +1,47 @@
+import { can } from "@cba/api";
+
+import { requireUser } from "@/lib/auth";
+import { dataSource } from "@/lib/planning-data-source";
+import { ErrorBanner, PermissionDenied, PlanningPageHeader } from "@/components/planning/ui";
+
+import { IntegrationsJiraCard } from "./integrations-jira-card";
+
+export default async function IntegrationsPage() {
+  const user = await requireUser();
+
+  if (!can(user, "manageIntegrations")) {
+    return (
+      <div className="bg-black text-on-surface">
+        <PlanningPageHeader
+          eyebrow="Planning"
+          title="Integrations"
+          description="Connect external systems to the planning engine."
+        />
+        <div className="py-stack-lg">
+          <PermissionDenied description="Only administrators can manage integrations. Contact an administrator if you need Jira connected." />
+        </div>
+      </div>
+    );
+  }
+
+  const result = await dataSource.getIntegrations();
+
+  return (
+    <div className="bg-black text-on-surface">
+      <PlanningPageHeader
+        eyebrow="Planning"
+        title="Integrations"
+        description="Connect Jira to pull backlog issues into planning analyses as normalized work items."
+      />
+      <div className="py-stack-lg">
+        {result.ok ? (
+          <IntegrationsJiraCard
+            initialStatus={result.data.integrations.find((integration) => integration.provider === "jira")}
+          />
+        ) : (
+          <ErrorBanner error={result.error} />
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,100 @@
+import { can } from "@cba/api";
+import { AppShell } from "@/components/app-shell";
+import {
+  EmptyState,
+  ErrorBanner,
+  Panel,
+  PermissionDenied,
+  PlanningPageHeader,
+} from "@/components/planning/ui";
+import { requireUser } from "@/lib/auth";
+import { dataSource } from "@/lib/planning-data-source";
+import { ContextImportForm } from "./context-import-form";
+import {
+  ContextCompletenessCard,
+  ContradictoryFactsList,
+  isContextEmpty,
+  MissingFactsList,
+  OrgHighlightsPanel,
+  TeamHighlightsPanel,
+} from "./context-sections";
+
+export default async function ContextHubPage() {
+  const user = await requireUser();
+
+  if (!can(user, "viewRecommendations")) {
+    return (
+      <AppShell user={user}>
+        <PlanningPageHeader eyebrow="Planning" title="Context hub" />
+        <div className="mt-stack-md">
+          <PermissionDenied />
+        </div>
+      </AppShell>
+    );
+  }
+
+  const canImport = can(user, "manageAssumptions");
+  const contextResult = await dataSource.getContext();
+
+  return (
+    <AppShell user={user}>
+      <PlanningPageHeader
+        eyebrow="Planning"
+        title="Context hub"
+        description="Company goals, team, work, and history that ground every planning analysis, with provenance for every fact."
+      />
+
+      {!contextResult.ok ? (
+        <div className="mt-stack-md">
+          <ErrorBanner error={contextResult.error} />
+        </div>
+      ) : isContextEmpty(contextResult.data) ? (
+        <div className="mt-stack-md">
+          <EmptyState
+            title="No context yet"
+            description="Import company context to unlock planning analyses. Start from the template below, fill in what you know, and paste it into the import form."
+            actionHref="/planning/context/template"
+            actionLabel="Download template"
+          />
+        </div>
+      ) : (
+        <div className="mt-stack-md grid gap-stack-md lg:grid-cols-2">
+          <div className="flex flex-col gap-stack-md">
+            <ContextCompletenessCard context={contextResult.data} />
+            <MissingFactsList missingFacts={contextResult.data.missingFacts} />
+            <ContradictoryFactsList context={contextResult.data} />
+          </div>
+          <div className="flex flex-col gap-stack-md">
+            <OrgHighlightsPanel context={contextResult.data} />
+            <TeamHighlightsPanel context={contextResult.data} />
+          </div>
+        </div>
+      )}
+
+      <div className="mt-stack-md">
+        <Panel title="Import context">
+          {canImport ? (
+            <>
+              <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+                Paste JSON matching the context import schema below, or{" "}
+                <a
+                  href="/planning/context/template"
+                  className="text-gold underline-offset-4 hover:underline"
+                >
+                  download the template
+                </a>{" "}
+                to see a complete worked example first.
+              </p>
+              <ContextImportForm />
+            </>
+          ) : (
+            <p className="font-plan-sans text-body-sm text-on-surface-variant">
+              Importing context requires the finance analyst or admin role. Contact an
+              administrator if company context needs to be updated.
+            </p>
+          )}
+        </Panel>
+      </div>
+    </AppShell>
+  );
+}

@@ -17,25 +17,33 @@ Allow tenant users (managers, finance analysts, reviewers, admins) to:
 
 This app is **not** a public marketing site and must not expose private client workflows anonymously.
 
+This README covers the original (legacy) app. For the newer **Planning Copilot** section (`/planning/**` + `/account`, a client UI over the previously-headless `/api/v1/**` cost-benefit-analysis backend), see [`src/app/planning/README.md`](./src/app/planning/README.md) and the "Planning Copilot section" below.
+
 ## Requirements
 
 - Node.js 20+
 - Workspace packages installed (`npx pnpm install` from repo root)
-- Database applied and seeded (see [`packages/db/README.md`](../../packages/db/README.md))
+- PostgreSQL 16 (Docker Compose or local) applied and seeded — see [`packages/db/README.md`](../../packages/db/README.md)
 - Env vars (see `.env.example`):
 
 | Variable | Required | Default / notes |
 |---|---|---|
-| `DATABASE_URL` | optional for SQLite MVP | `@cba/db` auto-resolves `packages/db/prisma/dev.db` |
+| `DATABASE_URL` | yes | `postgresql://cba:cba@localhost:5432/cba?schema=public` (SQLite is retired) |
 | `AUTH_SECRET` | yes in production | HMAC secret for session cookies |
 | `APP_URL` | recommended | `http://localhost:3000` for local redirects/deep links |
+| `INTEGRATION_CREDENTIALS_KEY` | for Jira connect | 16+ character secret used to encrypt credentials at rest |
 
 ## Run
 
-From repo root:
+From repo root (typical local loop):
 
 ```bash
-npx pnpm dev
+docker compose up -d postgres
+export DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
+npx pnpm db:migrate:deploy
+npx pnpm --filter @cba/db seed
+npx pnpm dev:client
+# → http://localhost:3000 — login e.g. manager@acme.test / password123
 ```
 
 Or from this package:
@@ -44,7 +52,10 @@ Or from this package:
 npx pnpm --filter @cba/client dev
 npx pnpm --filter @cba/client build
 npx pnpm --filter @cba/client start
+npx pnpm --filter @cba/client test
 ```
+
+**Planning Copilot** (new black/gold section under the **Planning** nav): run/test walkthrough in [`src/app/planning/README.md`](./src/app/planning/README.md#running-locally). Full manual QA checklist: [`TESTING.md` §3.11](../../TESTING.md#311-planning-copilot-flow-new-planning--account-ui).
 
 ## Folder structure
 
@@ -68,11 +79,20 @@ apps/client/
 │   │   ├── audit-log/
 │   │   ├── reports/
 │   │   ├── outcomes/new/
-│   │   └── admin/           # settings, integrations, policies, prompts
-│   ├── components/          # App shell / navigation
-│   └── lib/auth.ts          # Session cookie auth helpers
+│   │   ├── admin/           # settings, integrations, policies, prompts
+│   │   ├── planning/        # Planning Copilot section — see planning/README.md
+│   │   ├── account/         # password change (part of the Planning Copilot design system)
+│   │   └── api/v1/          # Planning Copilot REST handlers (19 endpoints)
+│   ├── components/
+│   │   ├── app-shell.tsx    # Shared nav for every authenticated page (legacy + planning)
+│   │   └── planning/ui/     # Black/gold UI primitives for planning/ + account/ — see ../STYLE.md
+│   └── lib/
+│       ├── auth.ts               # Session cookie auth helpers
+│       ├── planning-api.ts       # Typed HTTP client for /api/v1
+│       └── planning-data-source.ts  # Interface the planning/ pages depend on
 ├── next.config.ts
 ├── tailwind.config.ts
+├── STYLE.md                 # Two coexisting design systems
 └── .env.example
 ```
 
@@ -177,6 +197,32 @@ On recommendation and analysis surfaces, always show:
 
 Never present recommendations as automated hiring or employment decisions.
 
+## Planning Copilot section (`/planning/**`, `/account`)
+
+A separate, newer client UI over `src/app/api/v1/**` (19 route handlers backed by
+`@cba/contracts`, `@cba/api`, and the deterministic `packages/core` engines). Coexists
+with everything above without modifying it.
+
+| Route | Auth | Permission | Description |
+|---|---|---|---|
+| `/planning` | required | any session | Hub: pricing freshness, admin-only usage stats, links to every section |
+| `/planning/context` | required | `viewRecommendations` | Company context: completeness, missing/contradictory facts, import |
+| `/planning/capacity` | required | `viewRecommendations` | Utilization, bottlenecks, intern planning, reviewer capacity |
+| `/planning/analyses` | required | `viewRecommendations` | List of analyses |
+| `/planning/analyses/new` | required | `runAnalysis` | Plan Composer (backlog text / structured items / Jira) |
+| `/planning/analyses/[id]` | required | `viewRecommendations` (+ `reviewRecommendations`, `runAnalysis`) | Scenario Simulator: candidates, sensitivity, recompute, review, export |
+| `/planning/reviews` | required | `viewRecommendations` (+ `reviewRecommendations`) | Pending review queue |
+| `/planning/reports` | required | `viewRecommendations` | Exported reports |
+| `/planning/integrations` | required | `manageIntegrations` | Jira connect/disconnect/sync |
+| `/planning/usage` | required | `adminSettings` | AI spend vs. policy cap |
+| `/account` | required | any session | Password change |
+
+Full detail — data flow, the client/server validation split needed because
+`@cba/contracts`'s barrel isn't safe to import by value into client components, and
+conventions for adding a new page — lives in
+[`src/app/planning/README.md`](./src/app/planning/README.md). Visual design system:
+[`STYLE.md`](./STYLE.md).
+
 ## Dependencies
 
 | Package | Usage |
@@ -184,8 +230,9 @@ Never present recommendations as automated hiring or employment decisions.
 | `@cba/api` | Analysis, review, export, integrations |
 | `@cba/db` | Direct reads for pages; auth user lookup |
 | `@cba/core` | Intake prohibited-data / misuse detection in actions |
-| `@cba/ui` | Shared banners/chips/panels |
+| `@cba/ui` | Shared banners/chips/panels (legacy routes only — not `/planning/**`) |
 | `@cba/integrations` | Admin integrations metadata display |
+| `@cba/contracts` | Zod schemas/types for `/planning/**`'s API client and forms (Planning Copilot only) |
 
 ## What not to put here
 

@@ -319,4 +319,14 @@ write(
 write("analysis-approved", envelope({ ...success, id: "fx-analysis-approved", reviewStatus: "approved" }));
 write("analysis-rejected", envelope({ ...success, id: "fx-analysis-rejected", reviewStatus: "rejected" }));
 
+// --- Standalone capacity report -----------------------------------------------
+
+const capacityReport = computeCapacityReport({
+  profiles: template.team.resourceProfiles,
+  plans: [],
+  packets: packetsFromTemplate(),
+  horizonWeeks: 12,
+});
+write("capacity-report", envelope(capacityReport));
+
 console.log("done");

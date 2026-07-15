@@ -42,4 +42,13 @@ The public site has its **own design system and page methodology**, separate fro
 - **[marketing/STYLE.md](./marketing/STYLE.md)** — canonical style and methodology guide
 - **[marketing/src/components/marketing/README.md](./marketing/src/components/marketing/README.md)** — UI primitives and Tailwind tokens
 
-Do not apply marketing styles to `apps/client` or vice versa until an explicit client style rollout.
+Do not apply marketing styles to `apps/client` or vice versa outside of an explicit client style rollout — one now exists for a single section, not the whole app.
+
+### Client visual style
+
+`apps/client` has **two coexisting design systems**, not one:
+
+- The original light theme (legacy routes: `/tasks`, `/projects`, `/programs`, `/assumptions`, `/recommendations`, `/reviews`, `/reports`, `/admin/*`, `/dashboard`) — Tailwind defaults + `@cba/ui`. Unchanged, frozen.
+- A black/gold dark theme for `/planning/**` and `/account`, deliberately mirroring `apps/marketing/STYLE.md` by explicit product decision — see **[client/STYLE.md](./client/STYLE.md)** and **[client/src/app/planning/README.md](./client/src/app/planning/README.md)**.
+
+Never mix the two: no `@cba/ui` inside `/planning/**`/`/account`, no `planning/ui/**` primitives outside them.

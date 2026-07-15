@@ -24,6 +24,8 @@ const PlanFixtureSchema = z.object({
   plan: ExecutionPlanSchema,
 });
 
+export const CAPACITY_FIXTURE_SCHEMA = apiResponseSchema(CapacityReportResponseSchema);
+
 /**
  * Every fixture in fixtures/ must appear here and parse against its schema
  * (enforced by contracts.test.ts). Adding a fixture without registering it
@@ -87,7 +89,7 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
   "reports-list": apiResponseSchema(ReportsResponseSchema),
   "error-review-required": ApiErrorResponseSchema,
   "password-changed": apiResponseSchema(ChangePasswordResponseSchema),
-};
 
-/** Fixtures used by capacity endpoints are added when generated (Phase 3+). */
-export const CAPACITY_FIXTURE_SCHEMA = apiResponseSchema(CapacityReportResponseSchema);
+  // Capacity (Phase 3)
+  "capacity-report": CAPACITY_FIXTURE_SCHEMA,
+};

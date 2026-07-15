@@ -1,0 +1,25 @@
+import { MIN_PASSWORD_LENGTH } from "@cba/contracts";
+
+import { requireUser } from "@/lib/auth";
+import { Panel, PlanningPageHeader } from "@/components/planning/ui";
+
+import { PasswordChangeForm } from "./password-change-form";
+
+export default async function AccountPage() {
+  const user = await requireUser();
+
+  return (
+    <div className="bg-black text-on-surface">
+      <PlanningPageHeader
+        eyebrow="Account"
+        title="Account settings"
+        description={`Signed in as ${user.name} (${user.email}), ${user.role.replaceAll("_", " ")}.`}
+      />
+      <div className="py-stack-lg">
+        <Panel title="Change password">
+          <PasswordChangeForm minPasswordLength={MIN_PASSWORD_LENGTH} />
+        </Panel>
+      </div>
+    </div>
+  );
+}

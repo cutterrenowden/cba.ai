@@ -1,0 +1,162 @@
+/**
+ * Shared shape/validation logic for the Plan Composer, used both by the
+ * client form (immediate inline errors) and the "use server" action
+ * (authoritative re-validation). `CreateAnalysisRequestSchema` is not a
+ * discriminated union: `backlogText` / `workItems` / `workItemSource` are
+ * three independent optional fields, and its `.refine` just requires
+ * exactly one input mode to be populated. The composer's three tabs map
+ * 1:1 onto those three fields — only the active tab's field is ever sent.
+ *
+ * This module intentionally does NOT import `CreateAnalysisRequestSchema`
+ * (a value, not just a type) from `@cba/contracts`: that package's barrel
+ * re-exports `./fixtures`, which uses `node:fs`/`node:path`/`node:url` at
+ * module scope. Any "use client" component that transitively pulls in a
+ * *value* import from `@cba/contracts` fails the Next.js client bundle
+ * with an `UnhandledSchemeError` for those node: specifiers. This file is
+ * imported directly by the client component (`NewAnalysisForm.tsx`), so it
+ * sticks to plain hand-rolled checks (`validateComposerFormValues` below)
+ * for instant client-side feedback. The real `CreateAnalysisRequestSchema.safeParse`
+ * still runs authoritatively in `./validate.ts`, which is only ever
+ * imported by the server action in `actions.ts`.
+ */
+
+export type InputMode = "backlog" | "structured" | "jira";
+
+export type StructuredItemDraft = {
+  title: string;
+  estimatedHours: string;
+  labels: string;
+};
+
+export type ComposerFormValues = {
+  goal: string;
+  inputMode: InputMode;
+  backlogText: string;
+  structuredItems: StructuredItemDraft[];
+  jiraExternalKeys: string[];
+  budgetUsd: string;
+  deadlineWeeks: string;
+  riskTolerance: "" | "low" | "medium" | "high";
+};
+
+export const EMPTY_STRUCTURED_ITEM: StructuredItemDraft = {
+  title: "",
+  estimatedHours: "",
+  labels: "",
+};
+
+export function emptyComposerFormValues(): ComposerFormValues {
+  return {
+    goal: "",
+    inputMode: "backlog",
+    backlogText: "",
+    structuredItems: [{ ...EMPTY_STRUCTURED_ITEM }],
+    jiraExternalKeys: [],
+    budgetUsd: "",
+    deadlineWeeks: "",
+    riskTolerance: "",
+  };
+}
+
+/**
+ * Builds a "loose" candidate request object (still needs
+ * `CreateAnalysisRequestSchema.safeParse`) from the composer's form state.
+ * Only the active tab's field is populated so submitting never accidentally
+ * mixes input modes.
+ */
+export function buildCreateAnalysisCandidate(values: ComposerFormValues): unknown {
+  const constraints: Record<string, unknown> = {};
+  if (values.budgetUsd.trim() !== "") constraints.budgetUsd = Number(values.budgetUsd);
+  if (values.deadlineWeeks.trim() !== "") constraints.deadlineWeeks = Number(values.deadlineWeeks);
+  if (values.riskTolerance !== "") constraints.riskTolerance = values.riskTolerance;
+
+  const candidate: Record<string, unknown> = {
+    goal: values.goal,
+    constraints,
+  };
+
+  if (values.inputMode === "backlog") {
+    candidate.backlogText = values.backlogText;
+  } else if (values.inputMode === "structured") {
+    candidate.workItems = values.structuredItems
+      .filter((item) => item.title.trim() !== "")
+      .map((item) => {
+        const workItem: Record<string, unknown> = { title: item.title.trim() };
+        const labels = item.labels
+          .split(",")
+          .map((label) => label.trim())
+          .filter((label) => label.length > 0);
+        if (labels.length > 0) workItem.labels = labels;
+        const hours = Number(item.estimatedHours);
+        if (item.estimatedHours.trim() !== "" && Number.isFinite(hours) && hours > 0) {
+          // Manual entry only captures a single "expected" hours figure; the
+          // optimistic/pessimistic bounds are derived with a fixed +/-50%
+          // spread so the triplet invariant (optimistic <= expected <=
+          // pessimistic) holds without asking the user for three numbers.
+          workItem.estimatedHours = {
+            optimistic: Math.round(hours * 0.5 * 100) / 100,
+            expected: hours,
+            pessimistic: Math.round(hours * 1.5 * 100) / 100,
+          };
+        }
+        return workItem;
+      });
+  } else {
+    candidate.workItemSource =
+      values.jiraExternalKeys.length > 0
+        ? { provider: "jira", externalKeys: values.jiraExternalKeys }
+        : { provider: "jira" };
+  }
+
+  return candidate;
+}
+
+export type FieldErrors = Record<string, string>;
+
+/** Flattens Zod issues into a single message per top-level-ish field path. */
+export function fieldErrorsFromIssues(issues: { path: (string | number)[]; message: string }[]): FieldErrors {
+  const errors: FieldErrors = {};
+  for (const issue of issues) {
+    const key = issue.path.length > 0 ? issue.path.join(".") : "form";
+    if (!errors[key]) errors[key] = issue.message;
+  }
+  return errors;
+}
+
+/**
+ * Lightweight, dependency-free mirror of `CreateAnalysisRequestSchema`'s
+ * meaningful constraints, for instant client-side feedback before the
+ * round trip to the server action (which re-validates authoritatively via
+ * the real schema in `./validate.ts`). Kept in sync by hand with:
+ * `goal: z.string().min(1)`, the `.refine` requiring exactly one input
+ * mode, and `constraints.budgetUsd: z.number().min(0)` /
+ * `constraints.deadlineWeeks: z.number().gt(0)`.
+ */
+export function validateComposerFormValues(values: ComposerFormValues): FieldErrors {
+  const errors: FieldErrors = {};
+
+  if (values.goal.trim() === "") {
+    errors.goal = "Goal is required.";
+  }
+
+  if (values.inputMode === "structured") {
+    const hasItem = values.structuredItems.some((item) => item.title.trim() !== "");
+    if (!hasItem) errors.workItems = "Add at least one work item with a title.";
+  }
+
+  if (values.budgetUsd.trim() !== "") {
+    const budget = Number(values.budgetUsd);
+    if (!Number.isFinite(budget) || budget < 0) {
+      errors["constraints.budgetUsd"] = "Budget must be a number greater than or equal to 0.";
+    }
+  }
+
+  if (values.deadlineWeeks.trim() !== "") {
+    const deadline = Number(values.deadlineWeeks);
+    if (!Number.isFinite(deadline) || deadline <= 0) {
+      errors["constraints.deadlineWeeks"] = "Deadline must be a number greater than 0.";
+    }
+  }
+
+  return errors;
+}

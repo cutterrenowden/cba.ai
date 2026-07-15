@@ -36,6 +36,8 @@ Each folder maps to a URL segment. Dynamic segments use `[id]`.
 | `admin/integrations/` | `/admin/integrations` |
 | `admin/policies/` | `/admin/policies` |
 | `admin/prompts/` | `/admin/prompts` |
+| `planning/` | `/planning/**` — new Planning Copilot section, see [`planning/README.md`](./planning/README.md) |
+| `account/` | `/account` — password change |
 
 ## Conventions
 
@@ -43,3 +45,4 @@ Each folder maps to a URL segment. Dynamic segments use `[id]`.
 - Mutations use **server actions** from `actions.ts` (except login/logout HTTP routes).
 - Never trust `companyId` from form data; always use session user from `@/lib/auth`.
 - Show `@cba/ui` decision-support banner on authenticated analysis surfaces.
+- `planning/**` and `account/**` are a separate, newer black/gold design system (see [`../../STYLE.md`](../../STYLE.md) and [`planning/README.md`](./planning/README.md)) that coexists with the legacy light theme above rather than replacing it. Do not mix `@cba/ui` components into `planning/**`, and do not use `planning/ui/**` primitives outside `planning/**` or `account/**`.

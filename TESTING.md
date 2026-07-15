@@ -259,7 +259,62 @@ Login as manager or finance.
 | 1 | http://localhost:3000/outcomes/new | Select an analysis run |
 | 2 | Enter actual cost/time/quality; submit | Redirect to dashboard; audit `outcome.logged` |
 
-### 3.11 Client production build (optional)
+### 3.11 Planning Copilot flow (new `/planning/**` + `/account` UI)
+
+This is the newer, previously-headless cost-benefit-analysis backend now wired to a
+client UI. It uses a black/gold theme distinct from the rest of the client app (see
+[`apps/client/STYLE.md`](./apps/client/STYLE.md) and
+[`apps/client/src/app/planning/README.md`](./apps/client/src/app/planning/README.md)),
+lives entirely behind the same login as section 3, and talks to the real `/api/v1/**`
+routes and Postgres — nothing here is mocked.
+
+**Golden path** — login as `manager@acme.test` / `password123`:
+
+| Step | URL / action | Expected |
+|---:|---|---|
+| 1 | http://localhost:3000/planning | Hub: pricing freshness badge, quick links to Context/Analyses/Capacity/Reviews/Reports (Integrations/Usage hidden — manager lacks those permissions) |
+| 2 | http://localhost:3000/planning/context | Completeness score + progress bar, missing/contradictory facts (if any), org/team facts with provenance chips |
+| 3 | http://localhost:3000/planning/capacity | Utilization table, bottlenecks (or "No bottlenecks"), intern planning, reviewer capacity |
+| 4 | http://localhost:3000/planning/analyses | "No analyses yet" on a fresh seed, with a **Create your first analysis** link |
+| 5 | http://localhost:3000/planning/analyses/new → **Structured items** tab | Add 2-3 items with title + optimistic/expected/pessimistic hours; submit |
+| 6 | Redirected to `/planning/analyses/[id]` | Ranked candidates, rejected candidates (if any) with rejection reasons, sensitivity drivers, assumptions, warnings, confidence; **Recompute** and **Export** panels visible; **Review** panel is *not* visible (manager lacks `reviewRecommendations`) |
+| 7 | Try **Export report** as manager | Blocked with an inline error linking to review (staffing recommendations require human review first) |
+
+Continue as `reviewer@acme.test` / `password123`:
+
+| Step | URL / action | Expected |
+|---:|---|---|
+| 8 | Open the same `/planning/analyses/[id]` | **Review** panel now visible (chip shows "Pending review") |
+| 9 | Submit **Approve** with a reason code + reason | Chip updates to "Approved"; banner confirms |
+| 10 | **Export report** (markdown or JSON) | Succeeds; content renders inline |
+| 11 | http://localhost:3000/planning/reports | The new export is listed, linking back to the source analysis |
+| 12 | http://localhost:3000/planning/reviews | Entry no longer pending (or shows updated status) |
+
+Recompute and soft-fail check (any role with `runAnalysis`):
+
+| Step | Action | Expected |
+|---:|---|---|
+| 13 | On an analysis detail page, **Recompute** with a very tight `deadlineWeeks` (e.g. `1`) and a low `budgetUsd` | New version may come back with `status: "failed"` (no candidates survive the constraints) — rendered as a "no viable plan" empty state, **not** an error banner |
+
+Admin-only sections — login as `admin@acme.test` / `password123`:
+
+| Step | URL / action | Expected |
+|---:|---|---|
+| 14 | http://localhost:3000/planning/integrations | Jira connection status; connect/disconnect/sync forms |
+| 15 | http://localhost:3000/planning/usage | Month-to-date spend vs. policy cap, remaining budget, call counts |
+| 16 | Login as `manager@acme.test` and open the two URLs above directly | Both render `PermissionDenied` (link is also hidden from nav) |
+
+Account (any role):
+
+| Step | URL / action | Expected |
+|---:|---|---|
+| 17 | http://localhost:3000/account | Change password form; rejects passwords under 12 characters client-side before submit; success state on a valid change |
+
+**RBAC spot check** (any two roles): confirm a `finance_analyst` session gets a
+`403 FORBIDDEN` (not a silently-empty page) if you drive `POST /api/v1/analyses/:id/review`
+directly — `reviewRecommendations` is restricted to `reviewer`/`admin`.
+
+### 3.12 Client production build (optional)
 
 ```bash
 npx pnpm --filter @cba/client build
@@ -336,7 +391,9 @@ Use this if you only have a few minutes:
 6. Create a task → open recommendation
 7. Login `reviewer@acme.test` → approve recommendation → export report
 8. Login `admin@acme.test` → connect Slack mock
-9. Run package tests from section 5
+9. Login `manager@acme.test` → http://localhost:3000/planning/analyses/new → create an analysis from structured items → open it
+10. Login `reviewer@acme.test` → approve + export that analysis → confirm it appears in `/planning/reports`
+11. Run package tests from section 5
 
 ---
 
@@ -350,6 +407,7 @@ Use this if you only have a few minutes:
 | Sample analysis (marketing) | Placeholder rates; not tenant data |
 | Auth | Local email/password cookies (not SSO) |
 | Database | Local PostgreSQL via Docker Compose |
+| Planning Copilot (`/planning/**`, `/account`) | Nothing mocked — real `/api/v1/**` routes, real `packages/core` engines, real Postgres. (Phase 3 of its build used a fixture-backed mock seam for UI development; that seam was removed once verified — see `apps/client/src/app/planning/README.md`.) |
 
 ---
 

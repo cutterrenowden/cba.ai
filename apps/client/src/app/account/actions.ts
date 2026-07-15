@@ -1,0 +1,41 @@
+"use server";
+
+import { ChangePasswordRequestSchema } from "@cba/contracts";
+
+import { requireUser } from "@/lib/auth";
+import { dataSource } from "@/lib/planning-data-source";
+import type { PlanningApiError } from "@/components/planning/ui";
+
+type FieldName = "currentPassword" | "newPassword";
+
+export type ChangePasswordState =
+  | { status: "idle" }
+  | { status: "field_error"; fieldErrors: Partial<Record<FieldName, string>> }
+  | { status: "error"; error: PlanningApiError }
+  | { status: "success" };
+
+export async function changePasswordAction(
+  _prevState: ChangePasswordState,
+  formData: FormData,
+): Promise<ChangePasswordState> {
+  await requireUser(); // any authenticated session may change their own password
+
+  const raw = {
+    currentPassword: String(formData.get("currentPassword") ?? ""),
+    newPassword: String(formData.get("newPassword") ?? ""),
+  };
+
+  const parsed = ChangePasswordRequestSchema.safeParse(raw);
+  if (!parsed.success) {
+    const fieldErrors: Partial<Record<FieldName, string>> = {};
+    for (const issue of parsed.error.issues) {
+      const key = issue.path[0];
+      if (key === "currentPassword" || key === "newPassword") fieldErrors[key] = issue.message;
+    }
+    return { status: "field_error", fieldErrors };
+  }
+
+  const result = await dataSource.changePassword(parsed.data);
+  if (!result.ok) return { status: "error", error: result.error };
+  return { status: "success" };
+}

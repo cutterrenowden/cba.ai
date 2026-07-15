@@ -1,0 +1,70 @@
+{
+  "schemaVersion": "1.2.0",
+  "data": {
+    "utilization": [
+      {
+        "label": "Senior engineers",
+        "resourceType": "engineer",
+        "roleLevel": "senior",
+        "availableHoursPerWeek": 32,
+        "assignedHoursPerWeek": 0,
+        "utilization": 0,
+        "flag": "under_utilized"
+      },
+      {
+        "label": "Mid-level engineers",
+        "resourceType": "engineer",
+        "roleLevel": "mid",
+        "availableHoursPerWeek": 61.2,
+        "assignedHoursPerWeek": 0,
+        "utilization": 0,
+        "flag": "under_utilized"
+      },
+      {
+        "label": "QA engineers",
+        "resourceType": "qa_engineer",
+        "roleLevel": "mid",
+        "availableHoursPerWeek": 25.2,
+        "assignedHoursPerWeek": 0,
+        "utilization": 0,
+        "flag": "under_utilized"
+      },
+      {
+        "label": "Interns (planned)",
+        "resourceType": "intern",
+        "roleLevel": "junior",
+        "availableHoursPerWeek": 80,
+        "assignedHoursPerWeek": 0,
+        "utilization": 0,
+        "flag": "under_utilized"
+      },
+      {
+        "label": "Coding agents",
+        "resourceType": "ai_agent",
+        "roleLevel": "na",
+        "availableHoursPerWeek": 160,
+        "assignedHoursPerWeek": 0,
+        "utilization": 0,
+        "flag": "under_utilized"
+      }
+    ],
+    "bottlenecks": [],
+    "internPlanning": {
+      "mentorHoursPerWeekAvailable": 6.4,
+      "supportedByMentorCapacity": 1,
+      "internSuitableHours": 108,
+      "supportedByWorkVolume": 1,
+      "recommendedInternRange": [
+        1,
+        1
+      ],
+      "notes": []
+    },
+    "reviewer": {
+      "availableHoursPerWeek": 17.25,
+      "requiredHoursPerWeek": 0,
+      "maxAiPacketsPerWeek": 5
+    },
+    "requiresHumanReview": true
+  }
+}

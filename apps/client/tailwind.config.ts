@@ -8,9 +8,95 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
+        // Legacy light-theme tokens (untouched — used by /tasks, /projects,
+        // /programs, /assumptions, /recommendations, /reviews, /reports,
+        // /admin/*, /dashboard).
         ink: "#0f172a",
         panel: "#f8fafc",
         accent: "#1d4ed8",
+
+        // New /planning + /account dark theme tokens, ported 1:1 from
+        // apps/marketing/tailwind.config.ts so the two design systems stay
+        // in sync. See apps/client/STYLE.md.
+        gold: "#D4AF37",
+        background: "#131313",
+        surface: "#131313",
+        "on-surface": "#e5e2e1",
+        "on-surface-variant": "#cfc4c5",
+        "outline-variant": "#4c4546",
+        "surface-container-high": "#2a2a2a",
+        "surface-container-low": "#1c1b1b",
+        // Deliberate, restrained addition beyond marketing's palette: a
+        // muted/desaturated red for hard error/rejected states on this
+        // operational surface. Always paired with text + an icon, never
+        // color alone. See apps/client/STYLE.md "Error color" section.
+        rose: "#c2534f",
+      },
+      spacing: {
+        "container-max": "1440px",
+        "margin-desktop": "64px",
+        "margin-mobile": "20px",
+        "stack-sm": "8px",
+        "stack-md": "24px",
+        "stack-lg": "48px",
+        gutter: "24px",
+      },
+      maxWidth: {
+        "container-max": "1440px",
+      },
+      fontFamily: {
+        // NOTE: Tailwind's default `sans`/`display` families are left alone
+        // (legacy pages rely on the default sans stack). New planning
+        // components reference these fonts through the distinctly-named
+        // `font-display`/`font-plan-sans` tokens below instead of
+        // overriding `sans`.
+        "plan-sans": [
+          "var(--font-inter)",
+          "ui-sans-serif",
+          "system-ui",
+          "sans-serif",
+        ],
+        display: [
+          "var(--font-playfair)",
+          "Georgia",
+          "Times New Roman",
+          "serif",
+        ],
+      },
+      fontSize: {
+        "label-caps": [
+          "12px",
+          { lineHeight: "1", letterSpacing: "0.1em", fontWeight: "600" },
+        ],
+        "body-sm": ["14px", { lineHeight: "1.5", fontWeight: "400" }],
+        "body-md": ["16px", { lineHeight: "1.5", fontWeight: "400" }],
+        "body-lg": ["18px", { lineHeight: "1.6", fontWeight: "400" }],
+        "headline-md": ["24px", { lineHeight: "1.3", fontWeight: "500" }],
+        "headline-lg": [
+          "32px",
+          { lineHeight: "1.2", letterSpacing: "-0.01em", fontWeight: "600" },
+        ],
+        "headline-xl": [
+          "48px",
+          { lineHeight: "1.1", letterSpacing: "-0.02em", fontWeight: "700" },
+        ],
+        "mono-data": [
+          "14px",
+          { lineHeight: "1", letterSpacing: "0.02em", fontWeight: "500" },
+        ],
+      },
+      // NOTE: we intentionally do NOT override the reserved `DEFAULT`/`lg`/
+      // `xl` borderRadius keys the way apps/marketing does — legacy `.card`
+      // (globals.css) uses `rounded-xl`, and overriding that key here would
+      // silently change its rendered corner radius with no CSS line
+      // changed, violating the "legacy pages pixel-identical" requirement.
+      // Same token values are exposed under distinct `plan-*` keys instead;
+      // new planning components use `rounded-plan`/`rounded-plan-lg`/
+      // `rounded-plan-xl`.
+      borderRadius: {
+        plan: "0.125rem",
+        "plan-lg": "0.25rem",
+        "plan-xl": "0.5rem",
       },
     },
   },

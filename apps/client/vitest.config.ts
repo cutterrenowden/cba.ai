@@ -10,6 +10,13 @@ export default defineConfig({
       "@": path.join(__dirname, "src"),
     },
   },
+  // Without a React plugin, Vite/esbuild's default JSX transform is the
+  // classic "React.createElement" form, which needs React in scope. Next's
+  // own build pipeline handles this automatically; component tests running
+  // directly under Vitest need it set explicitly here instead.
+  esbuild: {
+    jsx: "automatic",
+  },
   test: {
     environment: "node",
   },
