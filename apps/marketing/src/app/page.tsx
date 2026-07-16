@@ -1,5 +1,10 @@
 import Link from "next/link";
 import { HeroGrid } from "@/components/hero-grid";
+import {
+  ApiIcon,
+  ArrowOutwardIcon,
+  ChartThresholdIcon,
+} from "@/components/icons";
 import { AnimatedGradientText } from "@/components/ui/animated-gradient-text";
 import { ButtonLink, CtaSection, Section } from "@/components/marketing";
 
@@ -162,9 +167,7 @@ export default function LandingPage() {
                 className="group flex cursor-pointer items-center gap-2"
               >
                 <div className="flex h-10 w-10 items-center justify-center border border-white/10 bg-black transition-colors group-hover:border-gold">
-                  <span className="material-symbols-outlined text-white">
-                    data_thresholding
-                  </span>
+                  <ChartThresholdIcon className="text-white" />
                 </div>
                 <span className="font-sans text-[10px] uppercase tracking-widest text-white">
                   Product Overview
@@ -175,9 +178,7 @@ export default function LandingPage() {
                 className="group flex cursor-pointer items-center gap-2"
               >
                 <div className="flex h-10 w-10 items-center justify-center border border-white/10 bg-black transition-colors group-hover:border-gold">
-                  <span className="material-symbols-outlined text-white">
-                    api
-                  </span>
+                  <ApiIcon className="text-white" />
                 </div>
                 <span className="font-sans text-[10px] uppercase tracking-widest text-white">
                   Sample Analysis
@@ -190,12 +191,12 @@ export default function LandingPage() {
               <div className="mb-stack-md flex justify-between">
                 <img
                   alt="Jira logo"
-                  className="h-8 grayscale transition-all group-hover:grayscale-0"
-                  src="https://cdn.worldvectorlogo.com/logos/jira-1.svg"
+                  className="h-8 w-auto grayscale transition-all group-hover:grayscale-0"
+                  src="/logos/jira.svg"
+                  width={29}
+                  height={32}
                 />
-                <span className="material-symbols-outlined text-white/40 transition-colors group-hover:text-gold">
-                  arrow_outward
-                </span>
+                <ArrowOutwardIcon className="text-white/40 transition-colors group-hover:text-gold" />
               </div>
               <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-white">
                 Jira Cloud
@@ -209,12 +210,12 @@ export default function LandingPage() {
               <div className="mb-stack-md flex justify-between">
                 <img
                   alt="Slack logo"
-                  className="h-8 grayscale transition-all group-hover:grayscale-0"
-                  src="https://cdn.worldvectorlogo.com/logos/slack-new-logo.svg"
+                  className="h-8 w-auto grayscale transition-all group-hover:grayscale-0"
+                  src="/logos/slack.svg"
+                  width={32}
+                  height={32}
                 />
-                <span className="material-symbols-outlined text-white/40 transition-colors group-hover:text-gold">
-                  arrow_outward
-                </span>
+                <ArrowOutwardIcon className="text-white/40 transition-colors group-hover:text-gold" />
               </div>
               <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-white">
                 Slack Enterprise
