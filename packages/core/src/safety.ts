@@ -13,13 +13,57 @@ export interface MisuseDetectionResult {
   message: string;
 }
 
+/**
+ * Ambiguous words ("race", "age", "disabled", bare numbers) only count when
+ * they appear in a person/hiring context. Standalone engineering usage —
+ * "race condition", "age of record", "supports over 100 users", "the flag is
+ * disabled" — must NOT match, or ordinary backlogs produce no viable plan.
+ */
+const PERSON_NOUN = "(?:candidates?|applicants?|interns?|employees?|workers?|hires?|people|persons?)";
+
 const PROTECTED_PATTERNS: Array<{ label: string; pattern: RegExp }> = [
-  { label: "race", pattern: /\b(race|racial|ethnicity|ethnicityity)\b/i },
+  {
+    label: "race",
+    pattern: new RegExp(
+      [
+        String.raw`\b(?:racial|ethnicity|ethnicities|ethnic (?:origin|background))\b`,
+        String.raw`\brace\b\s*(?:,\s*|\s+or\s+|\s+and\s+)(?:gender|sex|religion|ethnicity|colou?r)\b`,
+        String.raw`\b${PERSON_NOUN}(?:'s|s')?\s+race\b`,
+        String.raw`\b(?:based on|by|filter(?:ed)? on) race\b(?!\s+conditions?)`,
+        String.raw`\brace of (?:the )?${PERSON_NOUN}\b`,
+      ].join("|"),
+      "i",
+    ),
+  },
   { label: "religion", pattern: /\b(religion|religious|muslim|christian|jewish|hindu)\b/i },
   { label: "sex/gender", pattern: /\b(gender identity|sexual orientation|pregnant|pregnancy)\b/i },
   { label: "national origin", pattern: /\b(national origin|citizenship status|visa status)\b/i },
-  { label: "disability", pattern: /\b(disability|disabled|genetic information)\b/i },
-  { label: "age", pattern: /\b(age|older candidates?|younger candidates?|over \d{2})\b/i },
+  {
+    label: "disability",
+    pattern: new RegExp(
+      [
+        String.raw`\b(?:disability|disabilities|genetic information)\b`,
+        String.raw`\bdisabled ${PERSON_NOUN}\b`,
+      ].join("|"),
+      "i",
+    ),
+  },
+  {
+    label: "age",
+    pattern: new RegExp(
+      [
+        String.raw`\bage discrimination\b`,
+        String.raw`\b(?:older|younger|elderly) ${PERSON_NOUN}\b`,
+        String.raw`\btoo (?:old|young) (?:for|to)\b`,
+        String.raw`\b${PERSON_NOUN}(?:'s|s')?\s+age\b`,
+        String.raw`\bage of (?:the )?${PERSON_NOUN}\b`,
+        String.raw`\b(?:over|under) (?:the age of )?\d{2} years?(?: old)?\b`,
+        String.raw`\b${PERSON_NOUN} (?:over|under) \d{2}\b`,
+        String.raw`\bbased on age\b`,
+      ].join("|"),
+      "i",
+    ),
+  },
   { label: "veteran", pattern: /\b(veteran status)\b/i },
   { label: "marital", pattern: /\b(marital status|married|single parent)\b/i },
   { label: "political", pattern: /\b(political affiliation|union activity)\b/i },
