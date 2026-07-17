@@ -63,7 +63,8 @@ RUN apt-get update \
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
     HOSTNAME=0.0.0.0 \
-    PORT=3000
+    PORT=3000 \
+    PRICING_SNAPSHOT_PATH=/app/tools/docs-agents/data/pricing-snapshot.json
 
 WORKDIR /app
 
@@ -75,6 +76,12 @@ COPY --from=build --chown=node:node /app/apps/client/.next/static ./apps/client/
 # Prisma schema + migrations + CLI for the release-phase migrate step.
 COPY --from=build --chown=node:node /app/packages/db/prisma ./packages/db/prisma
 COPY --from=build --chown=node:node /opt/prisma-cli /opt/prisma-cli
+
+# Pricing snapshot: Next's output tracing does not follow loadPricingTable's
+# runtime readFileSync, so without this copy (resolved via
+# PRICING_SNAPSHOT_PATH above) deployed environments silently fall back to
+# conservative blended rates.
+COPY --from=build --chown=node:node /app/tools/docs-agents/data/pricing-snapshot.json ./tools/docs-agents/data/pricing-snapshot.json
 
 USER node
 EXPOSE 3000
