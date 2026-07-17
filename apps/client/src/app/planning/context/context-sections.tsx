@@ -1,4 +1,4 @@
-import type { CompanyContext, FactMeta } from "@cba/contracts";
+import type { ApiError, CompanyContext, FactMeta } from "@cba/contracts";
 import type { ReactNode } from "react";
 import { Panel, ProgressBar, ProvenanceChip, StatCard } from "@/components/planning/ui";
 
@@ -42,6 +42,23 @@ export function isContextEmpty(context: CompanyContext): boolean {
     context.team.resourceProfiles.length === 0 &&
     context.org.goals.length === 0
   );
+}
+
+export type ContextViewState = "error" | "empty" | "ready";
+
+/**
+ * Maps the GET /api/v1/context result to what the hub should render. A
+ * brand-new company has no context row yet, so the API answers NOT_FOUND —
+ * that is the normal first-run state and must onboard with the empty state,
+ * not an error banner.
+ */
+export function contextViewState(
+  result: { ok: true; data: CompanyContext } | { ok: false; error: ApiError },
+): ContextViewState {
+  if (!result.ok) {
+    return result.error.code === "NOT_FOUND" ? "empty" : "error";
+  }
+  return isContextEmpty(result.data) ? "empty" : "ready";
 }
 
 export function ContextCompletenessCard({ context }: { context: CompanyContext }) {

@@ -22,6 +22,7 @@ afterEach(cleanup);
 import {
   ContextCompletenessCard,
   ContradictoryFactsList,
+  contextViewState,
   isContextEmpty,
   MissingFactsList,
   OrgHighlightsPanel,
@@ -78,6 +79,37 @@ describe("context-missing-fields fixture", () => {
   it("renders 'None provided' for org highlights with no data", () => {
     render(<OrgHighlightsPanel context={context} />);
     expect(screen.getAllByText("None provided").length).toBeGreaterThan(0);
+  });
+});
+
+describe("contextViewState (H7 regression)", () => {
+  it("treats first-run NOT_FOUND as the onboarding empty state, not an error", () => {
+    expect(
+      contextViewState({
+        ok: false,
+        error: {
+          code: "NOT_FOUND",
+          message: "No company context imported yet.",
+          retryable: false,
+        },
+      }),
+    ).toBe("empty");
+  });
+
+  it("keeps real failures as errors", () => {
+    expect(
+      contextViewState({
+        ok: false,
+        error: { code: "INTERNAL", message: "boom", retryable: true },
+      }),
+    ).toBe("error");
+  });
+
+  it("maps successful results to ready/empty via isContextEmpty", () => {
+    const complete = loadContext("context-complete");
+    expect(contextViewState({ ok: true, data: complete })).toBe("ready");
+    const sparse = loadContext("context-missing-fields");
+    expect(contextViewState({ ok: true, data: sparse })).toBe("ready");
   });
 });
 
