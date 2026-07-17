@@ -35,8 +35,8 @@ export async function POST(request: Request) {
     return response;
   }
 
-  const user = await authenticate(email, password);
-  if (!user) {
+  const authenticated = await authenticate(email, password);
+  if (!authenticated) {
     // Only failed attempts count toward the limit.
     loginRateLimiter.record(rateKey);
     const response = NextResponse.redirect(new URL("/login?error=invalid", base), 303);
@@ -46,9 +46,11 @@ export async function POST(request: Request) {
   }
 
   loginRateLimiter.reset(rateKey);
+  const { user, sessionVersion } = authenticated;
   const response = attachSessionCookie(
     NextResponse.redirect(new URL("/dashboard", base), 303),
     user,
+    sessionVersion,
   );
   response.headers.set("x-request-id", requestId);
   log(303, { userId: user.id, companyId: user.companyId });

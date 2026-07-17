@@ -52,6 +52,7 @@ describe("changeOwnPassword", () => {
   });
 
   it("changes the password after re-verifying the current one", async () => {
+    const before = await prisma.user.findUniqueOrThrow({ where: { id: session.id } });
     await changeOwnPassword(session, {
       currentPassword: "initial-password-123",
       newPassword: "brand-new-password-456",
@@ -59,6 +60,8 @@ describe("changeOwnPassword", () => {
     const updated = await prisma.user.findUniqueOrThrow({ where: { id: session.id } });
     expect(await bcrypt.compare("brand-new-password-456", updated.passwordHash)).toBe(true);
     expect(await bcrypt.compare("initial-password-123", updated.passwordHash)).toBe(false);
+    // H1 regression: a password change revokes all outstanding sessions.
+    expect(updated.sessionVersion).toBe(before.sessionVersion + 1);
   });
 
   it("writes an audit event carrying no password material", async () => {
