@@ -69,9 +69,18 @@ export class FixedWindowRateLimiter {
 /** Login brute-force protection: 10 failed attempts per 5 minutes per key. */
 export const loginRateLimiter = new FixedWindowRateLimiter(10, 5 * 60 * 1000);
 
-/** Rate-limit key: client IP (first x-forwarded-for hop) + normalized email. */
+/**
+ * Rate-limit key: client IP + normalized email.
+ *
+ * Uses the RIGHTMOST x-forwarded-for hop: that entry is appended by our own
+ * reverse proxy (Railway) from the actual TCP peer and cannot be forged by
+ * the client. Any hops the client sends itself sit to the LEFT of it, so
+ * keying on the first hop would let an attacker rotate fake IPs to bypass
+ * the per-key limit.
+ */
 export function loginRateLimitKey(request: Request, email: string): string {
   const forwarded = request.headers.get("x-forwarded-for");
-  const ip = forwarded?.split(",")[0]?.trim() || "unknown";
+  const hops = forwarded?.split(",").map((hop) => hop.trim()).filter(Boolean) ?? [];
+  const ip = hops[hops.length - 1] || "unknown";
   return `${ip}:${email.trim().toLowerCase()}`;
 }

@@ -42,17 +42,39 @@ describe("FixedWindowRateLimiter", () => {
 });
 
 describe("loginRateLimitKey", () => {
-  it("combines the first forwarded IP with the normalized email", () => {
+  it("combines the proxy-appended (rightmost) IP with the normalized email", () => {
     const request = new Request("http://localhost/api/login", {
       headers: { "x-forwarded-for": "203.0.113.9, 10.0.0.1" },
     });
     expect(loginRateLimitKey(request, "  Admin@Acme.TEST ")).toBe(
-      "203.0.113.9:admin@acme.test",
+      "10.0.0.1:admin@acme.test",
     );
+  });
+
+  it("ignores client-forged x-forwarded-for prefixes (H2 regression)", () => {
+    // A client spoofing rotating IPs still keys to the real peer IP that the
+    // trusted reverse proxy appended as the last hop.
+    const spoofed = new Request("http://localhost/api/login", {
+      headers: { "x-forwarded-for": "1.2.3.4, 198.51.100.7" },
+    });
+    const spoofedDifferently = new Request("http://localhost/api/login", {
+      headers: { "x-forwarded-for": "5.6.7.8, 198.51.100.7" },
+    });
+    expect(loginRateLimitKey(spoofed, "a@b.c")).toBe(
+      loginRateLimitKey(spoofedDifferently, "a@b.c"),
+    );
+    expect(loginRateLimitKey(spoofed, "a@b.c")).toBe("198.51.100.7:a@b.c");
   });
 
   it("falls back to unknown without forwarding headers", () => {
     const request = new Request("http://localhost/api/login");
+    expect(loginRateLimitKey(request, "a@b.c")).toBe("unknown:a@b.c");
+  });
+
+  it("falls back to unknown for an empty header", () => {
+    const request = new Request("http://localhost/api/login", {
+      headers: { "x-forwarded-for": " " },
+    });
     expect(loginRateLimitKey(request, "a@b.c")).toBe("unknown:a@b.c");
   });
 });
