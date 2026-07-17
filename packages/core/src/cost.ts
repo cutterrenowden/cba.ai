@@ -128,6 +128,7 @@ export function computeInternCost(
       (input.securityRiskCost ?? 0) + (input.privacyRiskCost ?? 0),
     maintenanceCost: input.maintenanceCost ?? 0,
     strategicValueOffset: strategic,
+    learningValueOffset: input.learningValue ?? 0,
   };
 
   if ((input.supervisionHours ?? 0) <= 0 && internHours > 0) {
@@ -173,6 +174,7 @@ export function computeEmployeeCost(
       (input.contextSwitchingCost ?? 0) + (input.opportunityCost ?? 0),
     maintenanceCost: input.maintenanceCost ?? 0,
     strategicValueOffset: strategic,
+    learningValueOffset: 0,
   };
 
   return buildResult(
@@ -224,6 +226,7 @@ export function computeContractorCost(
     expectedRiskCost: input.ipRiskCost ?? 0,
     maintenanceCost: input.maintenanceCost ?? 0,
     strategicValueOffset: strategic,
+    learningValueOffset: 0,
   };
 
   return buildResult(
@@ -271,6 +274,7 @@ export function computeAiOnlyCost(
       (input.securityRiskCost ?? 0) + (input.privacyRiskCost ?? 0),
     maintenanceCost: input.maintenanceCost ?? 0,
     strategicValueOffset: 0,
+    learningValueOffset: 0,
   };
 
   return buildResult("ai_only", components, input, businessValue, warnings);
@@ -342,6 +346,7 @@ export function computeHybridCost(
       (input.integrationCost ?? 0),
     maintenanceCost: input.maintenanceCost ?? 0,
     strategicValueOffset: strategic,
+    learningValueOffset: input.learningValue ?? 0,
   };
 
   return buildResult(optionType, components, input, businessValue, warnings);
@@ -366,6 +371,7 @@ export function computeDeferCost(
     expectedRiskCost: 0,
     maintenanceCost: 0,
     strategicValueOffset: 0,
+    learningValueOffset: 0,
   };
   return buildResult("defer", components, input, businessValue, [
     "Defer pending more information; no staffing action recommended.",
@@ -388,6 +394,7 @@ export function computeDoNotPerformCost(
     expectedRiskCost: businessValue ?? 0,
     maintenanceCost: 0,
     strategicValueOffset: 0,
+    learningValueOffset: 0,
   };
   return buildResult("do_not_perform", components, input, businessValue, [
     "Do-not-perform avoids execution cost but forgoes business value.",

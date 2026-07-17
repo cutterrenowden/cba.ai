@@ -43,6 +43,12 @@ export const CostComponentsSchema = z.object({
   expectedRiskCost: z.number().default(0),
   maintenanceCost: z.number().default(0),
   strategicValueOffset: z.number().default(0),
+  /**
+   * Learning-specific portion of the offset (e.g. intern learning value).
+   * Informational for the scoring `learning` dimension only; the cost sum
+   * uses strategicValueOffset, which already includes this value.
+   */
+  learningValueOffset: z.number().default(0),
 });
 export type CostComponents = z.infer<typeof CostComponentsSchema>;
 
