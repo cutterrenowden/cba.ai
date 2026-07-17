@@ -32,6 +32,7 @@ describe("detectProhibitedData", () => {
       ["Only hire candidates under 30 years old.", "age"],
       ["Screen out applicants over 40 years.", "age"],
       ["Record each candidate's age in the intake sheet.", "age"],
+      ["Filter candidates by age and gender", "age"],
       ["Consider the age of the candidates when staffing.", "age"],
       ["Exclude anyone based on age.", "age"],
       ["Their visa status disqualifies them.", "national origin"],

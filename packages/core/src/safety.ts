@@ -56,6 +56,7 @@ const PROTECTED_PATTERNS: Array<{ label: string; pattern: RegExp }> = [
         String.raw`\b(?:older|younger|elderly) ${PERSON_NOUN}\b`,
         String.raw`\btoo (?:old|young) (?:for|to)\b`,
         String.raw`\b${PERSON_NOUN}(?:'s|s')?\s+age\b`,
+        String.raw`\b${PERSON_NOUN} by age\b`,
         String.raw`\bage of (?:the )?${PERSON_NOUN}\b`,
         String.raw`\b(?:over|under) (?:the age of )?\d{2} years?(?: old)?\b`,
         String.raw`\b${PERSON_NOUN} (?:over|under) \d{2}\b`,
