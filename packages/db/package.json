@@ -14,6 +14,7 @@
     "migrate:deploy": "prisma migrate deploy",
     "seed": "tsx prisma/seed.ts",
     "provision": "tsx scripts/provision-company.ts",
+    "add-user": "tsx scripts/add-user.ts",
     "smoke:reset": "tsx scripts/reset-smoke-tenant.ts",
     "studio": "prisma studio",
     "build": "prisma generate",

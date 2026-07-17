@@ -61,7 +61,23 @@ Package scripts:
 | `migrate` | `prisma migrate dev` |
 | `migrate:deploy` | `prisma migrate deploy` |
 | `seed` | `tsx prisma/seed.ts` |
+| `provision` | Create a new company and its first admin |
+| `add-user` | Add a user to an existing company and print a one-time password |
 | `studio` | `prisma studio` |
+
+Add another user to an existing company:
+
+```bash
+DATABASE_URL="<target PostgreSQL URL>" npx pnpm --filter @cba/db add-user -- \
+  --company-id "<company-id>" \
+  --email "admin2@example.com" \
+  --name "Second Admin" \
+  --role admin
+```
+
+Supported roles are `manager`, `finance_analyst`, `reviewer`, and `admin`.
+Pass `--department-id` to select a specific department; otherwise the first
+department in the company is used. The temporary password is printed once.
 
 ## Folder structure
 
