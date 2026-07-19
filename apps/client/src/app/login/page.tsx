@@ -1,55 +1,84 @@
-import { DecisionSupportBanner } from "@cba/ui";
-
+/**
+ * Branded sign-in. First screen most users ever see, so it carries the
+ * black/gold identity and a one-line value statement instead of internal
+ * jargon. Form markup (action, field names) is unchanged — the login route
+ * and rate limiting behave exactly as before.
+ */
 export default async function LoginPage({
   searchParams,
 }: {
   searchParams: Promise<{ error?: string }>;
 }) {
   const params = await searchParams;
+  const isProduction = process.env.NODE_ENV === "production";
   return (
-    <div className="mx-auto flex min-h-screen max-w-lg flex-col justify-center px-4">
-      <DecisionSupportBanner />
-      <div className="card">
-        <h1 className="mb-2 text-2xl font-semibold">Sign in</h1>
-        <p className="mb-4 text-sm text-slate-600">
-          Authenticated client platform for intern-vs-AI cost-benefit decision
-          support. Seeded users use password <code>password123</code>.
+    <div className="flex min-h-screen flex-col justify-center bg-black px-4 text-on-surface">
+      <div className="mx-auto w-full max-w-md">
+        <p className="text-center font-display text-3xl tracking-wide text-white">
+          ARCHITECT
         </p>
-        {params.error ? (
-          <p className="mb-3 rounded-md bg-red-50 p-2 text-sm text-red-700">
-            Invalid email or password.
-          </p>
-        ) : null}
-        <form action="/api/login" method="post" className="space-y-3">
-          <div>
-            <label htmlFor="email">Work email</label>
-            <input
-              className="input"
-              id="email"
-              name="email"
-              type="email"
-              defaultValue="manager@acme.test"
-              required
-            />
-          </div>
-          <div>
-            <label htmlFor="password">Password</label>
-            <input
-              className="input"
-              id="password"
-              name="password"
-              type="password"
-              defaultValue="password123"
-              required
-            />
-          </div>
-          <button className="btn w-full" type="submit">
+        <p className="mt-2 text-center font-plan-sans text-body-sm text-on-surface-variant">
+          Turn your backlog into ranked staffing scenarios — with cost and
+          timeline ranges you can defend. Decision support only; humans make
+          the final call.
+        </p>
+
+        <div className="mt-stack-md rounded-plan-lg border border-outline-variant bg-surface p-stack-md">
+          <h1 className="mb-stack-sm font-display text-headline-md text-white">
             Sign in
-          </button>
-        </form>
-        <div className="mt-4 text-xs text-slate-500">
-          Roles: admin@acme.test, manager@acme.test, finance@acme.test,
-          reviewer@acme.test
+          </h1>
+          {params.error ? (
+            <p className="mb-3 rounded-plan border border-rose/60 bg-rose/10 p-2 font-plan-sans text-body-sm text-rose">
+              Invalid email or password.
+            </p>
+          ) : null}
+          <form action="/api/login" method="post" className="space-y-4">
+            <div>
+              <label
+                htmlFor="email"
+                className="mb-1 block font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant"
+              >
+                Work email
+              </label>
+              <input
+                className="w-full rounded-plan border border-outline-variant bg-black px-3 py-2 font-plan-sans text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold"
+                id="email"
+                name="email"
+                type="email"
+                defaultValue={isProduction ? undefined : "manager@acme.test"}
+                required
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="password"
+                className="mb-1 block font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant"
+              >
+                Password
+              </label>
+              <input
+                className="w-full rounded-plan border border-outline-variant bg-black px-3 py-2 font-plan-sans text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold"
+                id="password"
+                name="password"
+                type="password"
+                defaultValue={isProduction ? undefined : "password123"}
+                required
+              />
+            </div>
+            <button
+              className="w-full rounded-plan bg-gold px-6 py-2 font-plan-sans text-label-caps font-bold uppercase tracking-widest text-black transition-colors hover:bg-white"
+              type="submit"
+            >
+              Sign in
+            </button>
+          </form>
+          {!isProduction ? (
+            <p className="mt-4 font-plan-sans text-xs text-on-surface-variant/70">
+              Local demo accounts (password <code>password123</code>):
+              admin@acme.test, manager@acme.test, finance@acme.test,
+              reviewer@acme.test
+            </p>
+          ) : null}
         </div>
       </div>
     </div>

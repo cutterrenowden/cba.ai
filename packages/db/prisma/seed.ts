@@ -19,6 +19,14 @@ async function main() {
   await prisma.contextFactLog.deleteMany();
   await prisma.companyContext.deleteMany();
   await prisma.resourceProfile.deleteMany();
+  // Planning-era tables must go before their parents (AnalysisRun,
+  // IntegrationConnection, Company) or the FK constraints abort the reset.
+  await prisma.llmAnalysisCache.deleteMany();
+  await prisma.llmUsageEvent.deleteMany();
+  await prisma.usagePolicy.deleteMany();
+  await prisma.planningAnalysis.deleteMany();
+  await prisma.externalWorkItem.deleteMany();
+  await prisma.integrationSyncRun.deleteMany();
   await prisma.integrationEvent.deleteMany();
   await prisma.integrationConnection.deleteMany();
   await prisma.reportExport.deleteMany();

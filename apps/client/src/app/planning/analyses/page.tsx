@@ -44,9 +44,9 @@ export default async function AnalysesListPage() {
   return (
     <div className="bg-black text-on-surface">
       <PlanningPageHeader
-        eyebrow="Planning"
+        eyebrow="Analyses"
         title="Analyses"
-        description="Cost-benefit analyses run against your backlog, constraints, and company context."
+        description="Every analysis answers one question: can we profitably deliver this work, and how should we staff it? Reopen any run to compare scenarios, recompute what-ifs, review, and export."
         actions={newAnalysisAction}
       />
 
@@ -55,10 +55,10 @@ export default async function AnalysesListPage() {
           <ErrorBanner error={result.error} />
         ) : result.data.length === 0 ? (
           <EmptyState
-            title="No analyses yet"
-            description="Run your first cost-benefit analysis to see scenario recommendations here."
+            title="Run your first analysis"
+            description="Takes about two minutes: paste a backlog (no Jira required), set an optional budget and deadline, and get ranked staffing scenarios with cost and timeline ranges."
             actionHref={canCreate ? "/planning/analyses/new" : undefined}
-            actionLabel={canCreate ? "Create your first analysis" : undefined}
+            actionLabel={canCreate ? "Start first analysis" : undefined}
           />
         ) : (
           <AnalysesTable analyses={result.data} />

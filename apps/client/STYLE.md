@@ -4,8 +4,7 @@ This app has **two coexisting design systems**. Know which one you're in
 before touching styling.
 
 ## 1. Legacy light theme — `/tasks`, `/projects`, `/programs`,
-`/assumptions`, `/recommendations`, `/reviews`, `/reports`, `/admin/*`,
-`/dashboard`
+`/assumptions`, `/recommendations`, `/reviews`, `/reports`, `/admin/*`
 
 The original, unstyled-guide light theme: `bg-slate-50` body, Tailwind's
 default `slate`/`blue`/`red`/`amber` palette used directly, and the
@@ -17,7 +16,14 @@ at the top of `src/app/globals.css`. Components live in
 new page under one of the routes above, follow the existing patterns in
 sibling pages (Tailwind utilities + `.card`/`.btn`/`.input`), not this guide.
 
-## 2. Planning dark theme — `/planning/**`, `/account`
+Note: `/dashboard` was removed from this frozen list by explicit product
+decision (UX redesign, July 2026) — it is now the black/gold product
+homepage and follows section 2. `/login`, `/settings`, and the shared
+`AppShell` header (`src/components/app-shell.tsx`) also use the section-2
+tokens; legacy pages render their light content beneath the dark header.
+
+## 2. Planning dark theme — `/planning/**`, `/account`, `/dashboard`,
+`/settings`, `/login`, and the `AppShell` header
 
 By explicit, confirmed product decision, this section **mirrors
 `apps/marketing`'s black/white/gold dark design system exactly**. The
