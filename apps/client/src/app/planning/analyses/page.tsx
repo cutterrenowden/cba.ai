@@ -23,7 +23,7 @@ export default async function AnalysesListPage() {
 
   if (!can(user, "viewRecommendations")) {
     return (
-      <div className="bg-black text-on-surface">
+      <div className="bg-background text-on-surface">
         <PlanningPageHeader eyebrow="Planning" title="Analyses" />
         <div className="py-stack-lg">
           <PermissionDenied />
@@ -42,7 +42,7 @@ export default async function AnalysesListPage() {
   ) : null;
 
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Analyses"
         title="Analyses"

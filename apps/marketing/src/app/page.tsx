@@ -48,12 +48,12 @@ export default function LandingPage() {
         <div className="container-page relative z-10 w-full">
           <div className="grid grid-cols-1 items-center gap-stack-lg">
             <div className="max-w-2xl">
-              <h1 className="mb-stack-md font-display text-headline-xl text-white">
+              <h1 className="mb-stack-md font-display text-headline-xl text-on-surface">
                 The Architecture <br /> of{" "}
                 <AnimatedGradientText
                   speed={0.6}
-                  colorFrom="#ffffff"
-                  colorTo="#D4AF37"
+                  colorFrom="rgb(var(--color-efficiency-from))"
+                  colorTo="rgb(var(--color-gold))"
                   className="font-display text-headline-xl"
                 >
                   Efficiency
@@ -79,7 +79,7 @@ export default function LandingPage() {
       <Section borderTop>
         <div className="mx-auto max-w-3xl text-center">
           <span className="eyebrow mb-2 block">HOW IT WORKS</span>
-          <h2 className="font-display text-headline-lg text-white">
+          <h2 className="font-display text-headline-lg text-on-surface">
             One task. Every viable route.
           </h2>
           <p className="mt-2 font-sans text-body-md text-on-surface-variant">
@@ -87,9 +87,9 @@ export default function LandingPage() {
           </p>
         </div>
 
-        <div className="mx-auto mt-stack-lg max-w-3xl border border-outline-variant bg-black p-stack-md">
+        <div className="mx-auto mt-stack-lg max-w-3xl border border-outline-variant bg-background p-stack-md">
           <div className="mb-stack-md">
-            <p className="font-sans text-mono-data text-white">
+            <p className="font-sans text-mono-data text-on-surface">
               Resolve recurring webhook failures
             </p>
             <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
@@ -108,7 +108,7 @@ export default function LandingPage() {
               ["Review", "Required"],
             ].map(([label, value]) => (
               <div key={label} className="text-center sm:text-left">
-                <p className="font-display text-headline-md text-white">
+                <p className="font-display text-headline-md text-on-surface">
                   {value}
                 </p>
                 <span className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
@@ -128,7 +128,7 @@ export default function LandingPage() {
               >
                 <span
                   className={`font-sans text-body-sm font-medium ${
-                    row.recommended ? "text-gold" : "text-white"
+                    row.recommended ? "text-gold" : "text-on-surface"
                   }`}
                 >
                   {row.route}
@@ -152,7 +152,7 @@ export default function LandingPage() {
         <div className="grid grid-cols-1 items-center gap-stack-lg md:grid-cols-2">
           <div>
             <span className="eyebrow mb-4 block">CONNECTIVITY</span>
-            <h2 className="mb-stack-md font-display text-headline-lg leading-tight text-white">
+            <h2 className="mb-stack-md font-display text-headline-lg leading-tight text-on-surface">
               Built on the tools you already use.
             </h2>
             <p className="mb-stack-md font-sans text-body-md text-on-surface-variant">
@@ -166,10 +166,10 @@ export default function LandingPage() {
                 href="/product"
                 className="group flex cursor-pointer items-center gap-2"
               >
-                <div className="flex h-10 w-10 items-center justify-center border border-white/10 bg-black transition-colors group-hover:border-gold">
-                  <ChartThresholdIcon className="text-white" />
+                <div className="flex h-10 w-10 items-center justify-center border border-outline-variant bg-background transition-colors group-hover:border-gold">
+                  <ChartThresholdIcon className="text-on-surface" />
                 </div>
-                <span className="font-sans text-[10px] uppercase tracking-widest text-white">
+                <span className="font-sans text-[10px] uppercase tracking-widest text-on-surface">
                   Product Overview
                 </span>
               </Link>
@@ -177,17 +177,17 @@ export default function LandingPage() {
                 href="/sample-analysis"
                 className="group flex cursor-pointer items-center gap-2"
               >
-                <div className="flex h-10 w-10 items-center justify-center border border-white/10 bg-black transition-colors group-hover:border-gold">
-                  <ApiIcon className="text-white" />
+                <div className="flex h-10 w-10 items-center justify-center border border-outline-variant bg-background transition-colors group-hover:border-gold">
+                  <ApiIcon className="text-on-surface" />
                 </div>
-                <span className="font-sans text-[10px] uppercase tracking-widest text-white">
+                <span className="font-sans text-[10px] uppercase tracking-widest text-on-surface">
                   Sample Analysis
                 </span>
               </Link>
             </div>
           </div>
           <div className="grid grid-cols-2 gap-gutter">
-            <div className="group border border-outline-variant bg-black p-stack-md transition-colors hover:border-gold">
+            <div className="group border border-outline-variant bg-background p-stack-md transition-colors hover:border-gold">
               <div className="mb-stack-md flex justify-between">
                 <img
                   alt="Jira logo"
@@ -196,9 +196,9 @@ export default function LandingPage() {
                   width={29}
                   height={32}
                 />
-                <ArrowOutwardIcon className="text-white/40 transition-colors group-hover:text-gold" />
+                <ArrowOutwardIcon className="text-on-surface-variant/60 transition-colors group-hover:text-gold" />
               </div>
-              <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-white">
+              <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-on-surface">
                 Jira Cloud
               </h3>
               <p className="font-sans text-body-sm text-on-surface-variant">
@@ -206,7 +206,7 @@ export default function LandingPage() {
                 real-time.
               </p>
             </div>
-            <div className="group border border-outline-variant bg-black p-stack-md transition-colors hover:border-gold">
+            <div className="group border border-outline-variant bg-background p-stack-md transition-colors hover:border-gold">
               <div className="mb-stack-md flex justify-between">
                 <img
                   alt="Slack logo"
@@ -215,9 +215,9 @@ export default function LandingPage() {
                   width={32}
                   height={32}
                 />
-                <ArrowOutwardIcon className="text-white/40 transition-colors group-hover:text-gold" />
+                <ArrowOutwardIcon className="text-on-surface-variant/60 transition-colors group-hover:text-gold" />
               </div>
-              <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-white">
+              <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-on-surface">
                 Slack Enterprise
               </h3>
               <p className="font-sans text-body-sm text-on-surface-variant">

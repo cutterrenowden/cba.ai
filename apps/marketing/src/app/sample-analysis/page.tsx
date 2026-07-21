@@ -22,7 +22,7 @@ export default function SampleAnalysisPage() {
           Want the version with Jira, Slack, review queues, and audit logs?{" "}
           <Link
             href="/request-demo"
-            className="font-semibold text-gold hover:text-white"
+            className="font-semibold text-gold hover:text-on-surface"
           >
             Request a demo
           </Link>

@@ -45,7 +45,7 @@ export default function SafetyPage() {
       <Section>
         <div className="mb-stack-md max-w-2xl">
           <span className="eyebrow">Principles</span>
-          <h2 className="mt-2 font-display text-headline-lg text-white">
+          <h2 className="mt-2 font-display text-headline-lg text-on-surface">
             What the product will not do.
           </h2>
         </div>
@@ -55,7 +55,7 @@ export default function SafetyPage() {
               key={item.title}
               className="border-t border-outline-variant py-5 first:border-t-0 md:even:border-l md:even:pl-stack-lg md:[&:nth-child(2)]:border-t-0"
             >
-              <h3 className="font-display text-headline-md text-white">
+              <h3 className="font-display text-headline-md text-on-surface">
                 {item.title}
               </h3>
               <p className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface-variant">
@@ -69,7 +69,7 @@ export default function SafetyPage() {
       <Section borderTop>
         <div className="grid gap-stack-lg lg:grid-cols-[0.9fr_1.1fr]">
           <div>
-            <h2 className="font-display text-headline-lg text-white">
+            <h2 className="font-display text-headline-lg text-on-surface">
               How the product reinforces this.
             </h2>
             <ul className="mt-4 space-y-3 font-sans text-body-sm leading-relaxed text-on-surface-variant">
@@ -88,7 +88,7 @@ export default function SafetyPage() {
             </ul>
           </div>
           <div className="border border-outline-variant p-stack-md">
-            <h2 className="font-display text-headline-md text-white">
+            <h2 className="font-display text-headline-md text-on-surface">
               Ready for a pilot?
             </h2>
             <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
@@ -97,7 +97,7 @@ export default function SafetyPage() {
             </p>
             <Link
               href="/request-demo"
-              className="mt-5 inline-flex font-sans text-body-sm font-semibold text-gold hover:text-white"
+              className="mt-5 inline-flex font-sans text-body-sm font-semibold text-gold hover:text-on-surface"
             >
               Talk with us about a pilot -&gt;
             </Link>

@@ -146,7 +146,7 @@ function HubSection({
                 href={link.href}
                 className="block rounded-plan-lg border border-outline-variant p-stack-sm transition-colors hover:border-gold"
               >
-                <span className="block font-plan-sans text-body-md text-white">
+                <span className="block font-plan-sans text-body-md text-on-surface">
                   {link.label}
                 </span>
                 <span className="mt-1 block font-plan-sans text-body-sm text-on-surface-variant">
@@ -165,7 +165,7 @@ export default async function SettingsPage() {
   const user = await requireUser();
 
   return (
-    <div className="min-h-screen bg-black text-on-surface">
+    <div className="min-h-screen bg-background text-on-surface">
       <AppShell user={user}>
         <PlanningPageHeader
           eyebrow="Settings"

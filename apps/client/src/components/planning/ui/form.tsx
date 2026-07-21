@@ -65,7 +65,7 @@ export function Button({
 }
 
 const fieldClassName =
-  "w-full rounded-plan border border-outline-variant bg-black px-3 py-2 font-plan-sans text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full rounded-plan border border-outline-variant bg-background px-3 py-2 font-plan-sans text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold disabled:cursor-not-allowed disabled:opacity-50";
 
 export function Input({
   className = "",
@@ -101,7 +101,7 @@ export function Checkbox({
     <input
       type="checkbox"
       {...props}
-      className={`h-4 w-4 rounded-plan border border-outline-variant bg-black text-gold focus:outline-none focus:ring-1 focus:ring-gold ${className}`}
+      className={`h-4 w-4 rounded-plan border border-outline-variant bg-background text-gold focus:outline-none focus:ring-1 focus:ring-gold ${className}`}
     />
   );
 }
@@ -142,7 +142,7 @@ export function RadioGroup({
             }
             disabled={disabled}
             onChange={() => onChange?.(option.value)}
-            className="h-4 w-4 border border-outline-variant bg-black text-gold focus:outline-none focus:ring-1 focus:ring-gold"
+            className="h-4 w-4 border border-outline-variant bg-background text-gold focus:outline-none focus:ring-1 focus:ring-gold"
           />
           {option.label}
         </label>

@@ -13,7 +13,7 @@ export function PageHeader({
     <section className="border-b border-outline-variant pt-20">
       <div className="container-page py-16 md:py-20">
         <p className="eyebrow">{eyebrow}</p>
-        <h1 className="mt-3 max-w-3xl font-display text-headline-xl text-white">
+        <h1 className="mt-3 max-w-3xl font-display text-headline-xl text-on-surface">
           {title}
         </h1>
         {description ? (

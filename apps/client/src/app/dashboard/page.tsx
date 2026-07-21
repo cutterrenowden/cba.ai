@@ -57,7 +57,7 @@ function WorkflowStrip({ steps }: { steps: WorkflowStep[] }) {
                 </span>
               )}
             </span>
-            <span className="mt-1 block font-plan-sans text-body-md text-white">
+            <span className="mt-1 block font-plan-sans text-body-md text-on-surface">
               {step.label}
             </span>
             <span className="mt-1 block font-plan-sans text-body-sm text-on-surface-variant">
@@ -192,14 +192,14 @@ export default async function DashboardPage({
   const checklistDone = steps.every((step) => step.done);
 
   return (
-    <div className="min-h-screen bg-black text-on-surface">
+    <div className="min-h-screen bg-background text-on-surface">
       <AppShell user={user}>
         {/* Hero */}
         <section className="border-b border-outline-variant pb-stack-lg pt-stack-md">
           <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
             ARCHITECT · Planning copilot
           </p>
-          <h1 className="mt-stack-sm max-w-3xl font-display text-headline-xl text-white">
+          <h1 className="mt-stack-sm max-w-3xl font-display text-headline-xl text-on-surface">
             Plan projects with confidence.
           </h1>
           <p className="mt-stack-sm max-w-2xl font-plan-sans text-body-lg text-on-surface-variant">

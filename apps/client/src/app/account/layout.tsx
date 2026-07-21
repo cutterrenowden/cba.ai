@@ -7,7 +7,7 @@ import { requireUser } from "@/lib/auth";
 export default async function AccountLayout({ children }: { children: ReactNode }) {
   const user = await requireUser();
   return (
-    <div className="min-h-screen bg-black text-on-surface">
+    <div className="min-h-screen bg-background text-on-surface">
       <AppShell user={user}>{children}</AppShell>
     </div>
   );

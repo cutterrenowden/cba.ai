@@ -15,7 +15,7 @@ export function DataTable({
             {columns.map((col) => (
               <th
                 key={col}
-                className="px-6 py-4 text-left font-sans text-label-caps uppercase tracking-widest text-white last:text-right"
+                className="px-6 py-4 text-left font-sans text-label-caps uppercase tracking-widest text-on-surface last:text-right"
               >
                 {col}
               </th>
@@ -43,7 +43,7 @@ export function DataTableRow({
       {cells.map((cell, i) => (
         <td
           key={i}
-          className={`px-6 py-6 ${i === 0 ? "font-semibold text-white" : "text-right text-on-surface-variant"}`}
+          className={`px-6 py-6 ${i === 0 ? "font-semibold text-on-surface" : "text-right text-on-surface-variant"}`}
         >
           {cell}
         </td>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 const nav = [
   { href: "/product", label: "Product" },
@@ -23,14 +24,14 @@ export function SiteHeader() {
   return (
     <header
       className={`fixed top-0 z-50 flex h-20 w-full items-center justify-between border-b border-outline-variant px-margin-mobile backdrop-blur-md transition-colors md:px-margin-desktop ${
-        scrolled ? "bg-black" : "bg-black/40"
+        scrolled ? "bg-surface" : "bg-surface/70"
       }`}
     >
       <div className="mx-auto flex w-full max-w-container-max items-center justify-between">
         <div className="flex items-center gap-12">
           <Link
             href="/"
-            className="font-display text-headline-md font-bold tracking-tighter text-white"
+            className="font-display text-headline-md font-bold tracking-tighter text-on-surface"
           >
             ARCHITECT
           </Link>
@@ -49,12 +50,15 @@ export function SiteHeader() {
             ))}
           </nav>
         </div>
-        <Link
-          href="/request-demo"
-          className="border border-white/20 bg-transparent px-stack-md py-stack-sm font-sans text-label-caps uppercase tracking-widest transition-colors hover:border-gold"
-        >
-          Request Demo
-        </Link>
+        <div className="flex items-center gap-stack-sm">
+          <ThemeToggle />
+          <Link
+            href="/request-demo"
+            className="border border-outline-variant bg-transparent px-stack-md py-stack-sm font-sans text-label-caps uppercase tracking-widest text-on-surface transition-colors hover:border-gold hover:text-gold"
+          >
+            Request Demo
+          </Link>
+        </div>
       </div>
     </header>
   );

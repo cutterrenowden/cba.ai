@@ -66,7 +66,7 @@ export function ContextCompletenessCard({ context }: { context: CompanyContext }
   return (
     <Panel title="Context completeness">
       <div className="flex items-center gap-stack-md">
-        <span className="font-display text-headline-xl text-white">{pct}%</span>
+        <span className="font-display text-headline-xl text-on-surface">{pct}%</span>
         <div className="flex-1">
           <ProgressBar
             value={context.completenessScore}
@@ -142,7 +142,7 @@ export function ContradictoryFactsList({ context }: { context: CompanyContext })
               className="rounded-plan-lg border border-rose/40 bg-surface-container-low p-stack-sm"
             >
               <div className="flex items-center justify-between gap-stack-sm">
-                <span className="font-plan-sans text-body-md font-semibold text-white">
+                <span className="font-plan-sans text-body-md font-semibold text-on-surface">
                   {factLabel(path)} ({path}) — contradictory
                 </span>
                 {meta ? <ProvenanceChip source={meta.provenance} /> : null}

@@ -168,7 +168,7 @@ export function ErrorBanner({
       <div className="flex items-start gap-2">
         <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-rose" />
         <div className="min-w-0 flex-1">
-          <p className="text-body-md font-semibold text-white">{copy.title}</p>
+          <p className="text-body-md font-semibold text-on-surface">{copy.title}</p>
           <p className="mt-1 text-body-sm text-on-surface-variant">
             {copy.description}
           </p>

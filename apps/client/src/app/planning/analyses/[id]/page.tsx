@@ -39,7 +39,7 @@ export default async function AnalysisDetailPage({
 
   if (!can(user, "viewRecommendations")) {
     return (
-      <div className="bg-black text-on-surface">
+      <div className="bg-background text-on-surface">
         <PlanningPageHeader eyebrow="Planning" title="Analysis" />
         <div className="py-stack-lg">
           <PermissionDenied />
@@ -52,7 +52,7 @@ export default async function AnalysisDetailPage({
 
   if (!result.ok && result.error.code === "NOT_FOUND") {
     return (
-      <div className="bg-black text-on-surface">
+      <div className="bg-background text-on-surface">
         <PlanningPageHeader eyebrow="Planning" title="Analysis not found" />
         <div className="py-stack-lg">
           <EmptyState
@@ -68,7 +68,7 @@ export default async function AnalysisDetailPage({
 
   if (!result.ok) {
     return (
-      <div className="bg-black text-on-surface">
+      <div className="bg-background text-on-surface">
         <PlanningPageHeader eyebrow="Planning" title="Analysis" />
         <div className="py-stack-lg">
           <ErrorBanner error={result.error} />
@@ -96,7 +96,7 @@ export default async function AnalysisDetailPage({
   ];
 
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
         title={analysis.goal}
@@ -168,7 +168,7 @@ export default async function AnalysisDetailPage({
         ) : null}
 
         <div>
-          <h2 className="mb-stack-sm font-display text-headline-md text-white">Scenario candidates</h2>
+          <h2 className="mb-stack-sm font-display text-headline-md text-on-surface">Scenario candidates</h2>
           {scenarioSet.candidates.length === 0 ? (
             <EmptyState
               title="No viable plan found for the given constraints"
@@ -190,7 +190,7 @@ export default async function AnalysisDetailPage({
 
         {scenarioSet.rejected.length > 0 ? (
           <div>
-            <h2 className="mb-stack-sm font-display text-headline-md text-white">Rejected plans</h2>
+            <h2 className="mb-stack-sm font-display text-headline-md text-on-surface">Rejected plans</h2>
             <div className="flex flex-col gap-stack-md">
               {scenarioSet.rejected.map((plan) => (
                 <RejectedPlanCard key={plan.id} plan={plan} />

@@ -62,7 +62,7 @@ export function TripletBar({
       <div className="relative mt-2 h-4 font-plan-sans text-body-sm text-on-surface-variant">
         <span className="absolute left-0">{format(optimistic)}</span>
         <span
-          className="absolute -translate-x-1/2 font-semibold text-white"
+          className="absolute -translate-x-1/2 font-semibold text-on-surface"
           style={{ left: `${markerPct}%` }}
         >
           {format(expected)}

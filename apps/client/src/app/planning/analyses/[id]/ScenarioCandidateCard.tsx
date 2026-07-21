@@ -31,7 +31,7 @@ export function ScenarioCandidateCard({
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-headline-md text-white">{plan.label}</h3>
+          <h3 className="font-display text-headline-md text-on-surface">{plan.label}</h3>
           <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.id}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">

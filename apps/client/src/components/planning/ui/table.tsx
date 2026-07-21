@@ -41,7 +41,7 @@ export function DataTable<T>({
               {columns.map((column) => (
                 <th
                   key={column.header}
-                  className="px-4 py-3 text-left font-plan-sans text-label-caps uppercase tracking-widest text-white"
+                  className="px-4 py-3 text-left font-plan-sans text-label-caps uppercase tracking-widest text-on-surface"
                 >
                   {column.header}
                 </th>

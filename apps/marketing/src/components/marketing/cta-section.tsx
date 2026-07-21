@@ -21,7 +21,7 @@ export function CtaSection({
         <div className="mb-stack-md inline-block border border-gold/30 px-6 py-2">
           <span className="eyebrow">{eyebrow}</span>
         </div>
-        <h2 className="mx-auto mb-stack-lg max-w-3xl font-display text-headline-xl text-white">
+        <h2 className="mx-auto mb-stack-lg max-w-3xl font-display text-headline-xl text-on-surface">
           {title}
         </h2>
         <div className="flex flex-wrap justify-center gap-stack-md">

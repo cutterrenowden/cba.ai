@@ -11,5 +11,5 @@ import type { ReactNode } from "react";
  * just a background/text wrapper, not a second nav bar.
  */
 export default function PlanningLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen bg-black text-on-surface">{children}</div>;
+  return <div className="min-h-screen bg-background text-on-surface">{children}</div>;
 }

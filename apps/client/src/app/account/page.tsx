@@ -9,7 +9,7 @@ export default async function AccountPage() {
   const user = await requireUser();
 
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Account"
         title="Account settings"

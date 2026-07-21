@@ -4,6 +4,38 @@
 
 :root {
   color-scheme: light;
+  --color-gold: 212 175 55;
+  --color-background: 255 255 255;
+  --color-surface: 255 255 255;
+  --color-on-surface: 0 0 0;
+  --color-on-surface-variant: 64 64 64;
+  --color-outline-variant: 210 210 210;
+  --color-surface-container-high: 238 238 238;
+  --color-surface-container-low: 246 246 246;
+  --color-rose: 194 83 79;
+}
+
+html.dark {
+  color-scheme: dark;
+  --color-gold: 212 175 55;
+  --color-background: 0 0 0;
+  --color-surface: 19 19 19;
+  --color-on-surface: 255 255 255;
+  --color-on-surface-variant: 207 207 207;
+  --color-outline-variant: 76 69 70;
+  --color-surface-container-high: 42 42 42;
+  --color-surface-container-low: 28 27 27;
+  --color-rose: 194 83 79;
+}
+
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-property: background-color, color, border-color, fill, stroke,
+    box-shadow, transform !important;
+  transition-duration: 250ms !important;
+  transition-timing-function: ease !important;
 }
 
 body {
