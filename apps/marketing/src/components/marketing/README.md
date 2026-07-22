@@ -95,7 +95,7 @@ Centered bottom-of-page call to action. Keep it compact; page-end spacing decisi
 ```tsx
 <CtaSection
   eyebrow="NEXT STEP"
-  title="See how structured decision support works."
+  title="See how structured work routing works."
   primaryLabel="Request demo"
   primaryHref="/request-demo"
   secondaryLabel="Try sample analysis"   // optional
@@ -121,12 +121,12 @@ Centered bottom-of-page call to action. Keep it compact; page-end spacing decisi
 |---|---|---|
 | `font-display` | Playfair Display | headlines |
 | `font-sans` | Inter | body, labels |
-| `text-headline-xl` | — | 48px hero |
-| `text-headline-lg` | — | 32px section |
-| `text-headline-md` | — | 24px card title |
-| `text-body-lg/md/sm` | — | 18 / 16 / 14px |
-| `text-label-caps` | — | 12px uppercase |
-| `eyebrow` | — | global utility in `globals.css` |
+| `text-headline-xl` | - | 48px hero |
+| `text-headline-lg` | - | 32px section |
+| `text-headline-md` | - | 24px card title |
+| `text-body-lg/md/sm` | - | 18 / 16 / 14px |
+| `text-label-caps` | - | 12px uppercase |
+| `eyebrow` | - | global utility in `globals.css` |
 
 ## Global utilities (`globals.css`)
 

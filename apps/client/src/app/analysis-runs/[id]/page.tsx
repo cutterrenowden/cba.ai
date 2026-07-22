@@ -1,5 +1,5 @@
 import { prisma } from "@cba/db";
-import { DecisionSupportBanner, Panel } from "@cba/ui";
+import { Panel } from "@cba/ui";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AppShell } from "@/components/app-shell";
@@ -20,7 +20,6 @@ export default async function AnalysisRunPage({
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Analysis run</h1>
       <Panel title="Run metadata">
         <dl className="grid gap-2 text-sm md:grid-cols-2">

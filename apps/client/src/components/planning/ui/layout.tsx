@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * Top-of-page header for every /planning/** (and /account) page. Mirrors
  * apps/marketing's PageHeader pattern (see apps/marketing/src/components/
- * marketing/page-header.tsx) — eyebrow, display headline, short description.
+ * marketing/page-header.tsx) - eyebrow, display headline, short description.
  */
 export function PlanningPageHeader({
   eyebrow,

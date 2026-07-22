@@ -1,4 +1,4 @@
-import { DecisionSupportBanner, WarningList } from "@cba/ui";
+import { WarningList } from "@cba/ui";
 import { createTaskAction } from "@/app/actions";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -12,7 +12,6 @@ export default async function NewTaskPage({
   const params = await searchParams;
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Task intake</h1>
       {params.error ? <WarningList warnings={[params.error]} /> : null}
       <form action={createTaskAction} className="card grid gap-3 md:grid-cols-2">

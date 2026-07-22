@@ -3,7 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { apiError, ok, requireSession, toErrorResponse, withApi } from "../../_lib/handler";
 
-/** GET /api/v1/analyses/:id — read one analysis. Auth: viewRecommendations. */
+/** GET /api/v1/analyses/:id - read one analysis. Auth: viewRecommendations. */
 export const GET = withApi(async (
   _request: NextRequest,
   { params }: { params: Promise<{ id: string }> },

@@ -2,7 +2,7 @@ import { getCompanyContext } from "@cba/api";
 
 import { apiError, ok, requireSession, toErrorResponse, withApi } from "../_lib/handler";
 
-/** GET /api/v1/context — stored, provenance-tagged company context. */
+/** GET /api/v1/context - stored, provenance-tagged company context. */
 export const GET = withApi(async () => {
   const session = await requireSession();
   if ("response" in session) return session.response;

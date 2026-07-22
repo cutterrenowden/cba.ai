@@ -1,5 +1,4 @@
 import { prisma } from "@cba/db";
-import { DecisionSupportBanner } from "@cba/ui";
 import { logOutcomeAction } from "@/app/actions";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -15,11 +14,10 @@ export default async function NewOutcomePage() {
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Outcome logging</h1>
       <p className="mb-4 text-sm text-slate-600">
-        Log actuals for calibration. Do not enter protected traits or personal
-        sensitive attributes.
+        Log actual cost, time, quality, and rework so future comparisons get
+        sharper.
       </p>
       <form action={logOutcomeAction} className="card grid gap-3 md:grid-cols-2">
         <div className="md:col-span-2">

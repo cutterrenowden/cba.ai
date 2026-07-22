@@ -16,7 +16,7 @@ export async function POST(request: Request) {
   const base = process.env.APP_URL ?? "http://localhost:3000";
 
   const log = (status: number, fields: { userId?: string; companyId?: string; errorCode?: string } = {}) =>
-    // Metadata only — never the email/password.
+    // Metadata only - never the email/password.
     logApiRequest({
       requestId,
       method: "POST",

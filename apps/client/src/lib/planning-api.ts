@@ -3,7 +3,7 @@
  *
  * Server-only: reads `process.env.APP_URL` and the `cba_session` cookie
  * directly, so every exported function here must only ever be called from a
- * Server Component, Route Handler, or Server Action — never from the
+ * Server Component, Route Handler, or Server Action - never from the
  * browser. Each function validates its input against the matching
  * `@cba/contracts` request schema before sending anything over the network,
  * and parses the response against the matching response schema before
@@ -12,7 +12,7 @@
  * IMPORTANT (mutation guard finding): `mutationGuardResponse` in
  * `apps/client/src/app/api/v1/_lib/handler.ts` only rejects a mutating
  * request when an `Origin` header IS present and mismatches the request's
- * own host — it does not require an `Origin` header at all. Omitting it
+ * own host - it does not require an `Origin` header at all. Omitting it
  * entirely (as this file does) is therefore the simplest way to satisfy the
  * guard from a server-to-server fetch; sending a *mismatched* Origin would
  * fail instead. Do not add an `Origin` header here.

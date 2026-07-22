@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { ok, requireSession, toErrorResponse, withApi } from "../../../_lib/handler";
 
 /**
- * POST /api/v1/integrations/jira/sync — manual pull. Body:
+ * POST /api/v1/integrations/jira/sync - manual pull. Body:
  * JiraSyncRequestSchema ({ projectKey? | jql?, maxItems? }); empty body syncs
  * the most recently updated issues. Returns the sync-run summary.
  * Auth: manageIntegrations (admin).

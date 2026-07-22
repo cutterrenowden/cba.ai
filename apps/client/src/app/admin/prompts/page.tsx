@@ -1,5 +1,4 @@
 import { prisma } from "@cba/db";
-import { DecisionSupportBanner } from "@cba/ui";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
 
@@ -12,7 +11,6 @@ export default async function PromptsPage() {
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Prompt versions</h1>
       <p className="mb-4 text-sm text-slate-600">
         MVP agents are mock implementations. Prompt versions are stored for

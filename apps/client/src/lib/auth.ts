@@ -55,7 +55,7 @@ export async function destroySession() {
 /**
  * Returns the session user for a signed, unexpired, unrevoked token.
  * Revocation: the token's `sv` must match the user's current
- * `sessionVersion` — bumping that column (e.g. on password change)
+ * `sessionVersion` - bumping that column (e.g. on password change)
  * invalidates every outstanding session for the user.
  */
 export async function getSessionUser(): Promise<SessionUser | null> {

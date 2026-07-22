@@ -31,9 +31,31 @@ export function SiteHeader() {
         <div className="flex items-center gap-12">
           <Link
             href="/"
-            className="font-display text-headline-md font-bold tracking-tighter text-on-surface"
+            aria-label="ARCHITECT"
+            className="group flex items-center text-on-surface"
           >
-            ARCHITECT
+            <span
+              aria-hidden="true"
+              className="inline-block h-6 w-6 shrink-0 bg-gold"
+              style={{
+                maskImage: "url('/logos/architect-a-mask.png')",
+                WebkitMaskImage: "url('/logos/architect-a-mask.png')",
+                maskMode: "alpha",
+                WebkitMaskRepeat: "no-repeat",
+                maskRepeat: "no-repeat",
+                WebkitMaskPosition: "center",
+                maskPosition: "center",
+                WebkitMaskSize: "contain",
+                maskSize: "contain",
+              }}
+            />
+            <span
+              aria-hidden="true"
+              className="text-[28px] font-bold leading-none text-on-surface transition-colors group-hover:text-gold"
+              style={{ fontFamily: '"Times New Roman", Times, serif' }}
+            >
+              RCHITECT
+            </span>
           </Link>
           <nav
             aria-label="Primary"

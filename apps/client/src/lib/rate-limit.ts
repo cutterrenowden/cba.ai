@@ -1,5 +1,5 @@
 /**
- * Fixed-window in-memory rate limiting — appropriate for the current
+ * Fixed-window in-memory rate limiting - appropriate for the current
  * single-instance deployment (state is per-process; revisit with Redis only
  * if the app ever scales out).
  */

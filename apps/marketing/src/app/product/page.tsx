@@ -64,20 +64,20 @@ export default function ProductPage() {
       <Section borderTop>
         <div className="flex flex-col justify-between gap-stack-md border border-outline-variant p-stack-md md:flex-row md:items-center">
           <div>
-            <span className="eyebrow">Decision support</span>
+            <span className="eyebrow">Proof</span>
             <h2 className="mt-2 font-display text-headline-md text-on-surface">
-              Deterministic math. Advisory recommendations.
+              Deterministic math. Clear recommendations.
             </h2>
             <p className="prose-muted mt-3 max-w-3xl">
               Cost totals, rankings, and sensitivity checks come from explicit
-              assumptions. Language models can help structure explanations, but
-              policy gates and human review still control action.
+              assumptions. Language models structure the work; deterministic
+              services calculate the answer.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-stack-md">
             <ButtonLink href="/sample-analysis">Try sample analysis</ButtonLink>
             <ButtonLink href="/safety" variant="secondary">
-              Safety boundaries
+              Trust controls
             </ButtonLink>
           </div>
         </div>
@@ -85,7 +85,7 @@ export default function ProductPage() {
 
       <CtaSection
         eyebrow="NEXT STEP"
-        title="See how structured decision support works."
+        title="See how structured work routing works."
         primaryLabel="Request demo"
         primaryHref="/request-demo"
         secondaryLabel="Try sample analysis"

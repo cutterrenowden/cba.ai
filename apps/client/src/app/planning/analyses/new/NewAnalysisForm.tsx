@@ -27,17 +27,17 @@ const INPUT_MODE_TABS: { value: InputMode; label: string; hint: string }[] = [
   {
     value: "backlog",
     label: "Paste backlog",
-    hint: "Fastest start — paste tickets or notes from anywhere. No integration needed.",
+    hint: "Fastest start. Paste tickets or notes from anywhere.",
   },
   {
     value: "structured",
     label: "Structured items",
-    hint: "Enter work items with hours directly. Fully deterministic — never calls the AI.",
+    hint: "Enter work items with hours and labels directly.",
   },
   {
     value: "jira",
     label: "From Jira (optional)",
-    hint: "Uses your synced Jira backlog. Jira is never required — pasting works just as well.",
+    hint: "Use synced Jira work when the backlog is already connected.",
   },
 ];
 
@@ -197,7 +197,7 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
           <FormField
             label="Backlog text"
             htmlFor="backlogText"
-            hint="Paste raw ticket titles or notes; the AI normalizer structures them (every number is still computed deterministically)."
+            hint="Paste raw ticket titles, notes, or a rough backlog. ARCHITECT structures the work for comparison."
             error={fieldErrors.backlogText}
           >
             <Textarea

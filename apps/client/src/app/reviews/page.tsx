@@ -1,5 +1,4 @@
 import { prisma } from "@cba/db";
-import { DecisionSupportBanner } from "@cba/ui";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -18,8 +17,7 @@ export default async function ReviewsPage() {
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
-      <h1 className="mb-4 text-2xl font-semibold">Human review queue</h1>
+      <h1 className="mb-4 text-2xl font-semibold">Decision queue</h1>
       <div className="card">
         <table className="table">
           <thead>
@@ -46,7 +44,7 @@ export default async function ReviewsPage() {
           </tbody>
         </table>
         {pending.length === 0 ? (
-          <p className="text-sm text-slate-500">No pending reviews.</p>
+          <p className="text-sm text-slate-500">No pending decisions.</p>
         ) : null}
       </div>
     </AppShell>

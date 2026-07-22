@@ -3,7 +3,7 @@
 This app has **two coexisting design systems**. Know which one you're in
 before touching styling.
 
-## 1. Legacy light theme — `/tasks`, `/projects`, `/programs`,
+## 1. Legacy light theme - `/tasks`, `/projects`, `/programs`,
 `/assumptions`, `/recommendations`, `/reviews`, `/reports`, `/admin/*`
 
 The original, unstyled-guide light theme: `bg-slate-50` body, Tailwind's
@@ -17,17 +17,17 @@ new page under one of the routes above, follow the existing patterns in
 sibling pages (Tailwind utilities + `.card`/`.btn`/`.input`), not this guide.
 
 Note: `/dashboard` was removed from this frozen list by explicit product
-decision (UX redesign, July 2026) — it is now the black/gold product
+decision (UX redesign, July 2026) - it is now the black/gold product
 homepage and follows section 2. `/login`, `/settings`, and the shared
 `AppShell` header (`src/components/app-shell.tsx`) also use the section-2
 tokens; legacy pages render their light content beneath the themed header.
 
-## 2. Planning dark theme — `/planning/**`, `/account`, `/dashboard`,
+## 2. Planning dark theme - `/planning/**`, `/account`, `/dashboard`,
 `/settings`, `/login`, and the `AppShell` header
 
 By explicit, confirmed product decision, this section **mirrors
 `apps/marketing`'s black/white/gold dark design system exactly**. The
-canonical reference is [`apps/marketing/STYLE.md`](../marketing/STYLE.md) —
+canonical reference is [`apps/marketing/STYLE.md`](../marketing/STYLE.md) -
 read it in full before building here. Everything in that document applies
 to `/planning/**` and `/account` verbatim, with one addition (see below).
 
@@ -53,6 +53,17 @@ into anything under `/planning/**` or `/account`.**
 
 The planning token set mirrors `apps/marketing` and now supports light and dark mode through CSS variables. First visit follows `prefers-color-scheme`; the top-right `AppShell` horizontal switch saves a manual preference in `localStorage`. Theme toggles fade colors over ~250ms (`theme-transitioning`); the fade is skipped when `prefers-reduced-motion: reduce`.
 
+### Voice
+
+Client copy should be **pithy, tactile, direct, persuasive, and confident**.
+
+- Use short sentences that name concrete objects: backlog, route, cost, timeline, confidence, report.
+- Prefer action verbs: generate, compare, choose, export, tune, inspect.
+- Remove page-level disclaimer banners. Keep legal language in the footer
+  footnote and `/legal`.
+- Avoid apology copy and timid qualifiers. Error states can be calm without sounding unsure.
+- Keep compliance mechanics in code and docs, not in every product surface.
+
 | Token | Dark value | Light value | Usage |
 |---|---|---|---|
 | `gold` | `#D4AF37` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges |
@@ -63,7 +74,7 @@ The planning token set mirrors `apps/marketing` and now supports light and dark 
 | `outline-variant` | `#4c4546` | light warm gray | Borders, dividers |
 | `surface-container-high` | `#2a2a2a` | soft warm gray | Table header background, progress track |
 | `surface-container-low` | `#1c1b1b` | very light warm surface | Banner/alert background |
-| `rose` | `#c2534f` | same | **New.** Hard error/rejected states only — see below |
+| `rose` | `#c2534f` | same | **New.** Hard error/rejected states only - see below |
 
 Page background/text for planning routes: `bg-background text-on-surface`,
 applied by the planning route layout/pages themselves (the shared
@@ -71,7 +82,7 @@ applied by the planning route layout/pages themselves (the shared
 legacy pages and is not overridden globally).
 
 Spacing: `container-max` (1440px), `margin-desktop` (64px), `margin-mobile`
-(20px), `stack-sm/md/lg` (8/24/48px), `gutter` (24px) — same as marketing.
+(20px), `stack-sm/md/lg` (8/24/48px), `gutter` (24px) - same as marketing.
 
 Fonts: `font-display` (Playfair Display, headlines) and `font-plan-sans`
 (Inter, body/labels/data). **Note the name**: Tailwind's default `font-sans`
@@ -82,7 +93,7 @@ not `font-sans`. Font faces are loaded once, additively, in the root
 `--font-playfair` CSS variables on `<html>`).
 
 Font sizes: `label-caps`, `body-sm/md/lg`, `headline-md/lg/xl`, `mono-data`
-— identical scale to marketing.
+- identical scale to marketing.
 
 Border radius: marketing overrides Tailwind's reserved `DEFAULT`/`lg`/`xl`
 borderRadius keys directly. This app can't do that safely: the legacy
@@ -108,8 +119,8 @@ only affordance for hard error/rejected states (failed API calls, rejected
 recommendations, insufficient confidence, stale/unavailable pricing) that
 gold can't represent without becoming ambiguous with normal accents.
 
-`rose` (`#c2534f`) is a single, restrained, desaturated red — not a bright
-"bootstrap" red — added for exactly this purpose. Rules:
+`rose` (`#c2534f`) is a single, restrained, desaturated red - not a bright
+"bootstrap" red - added for exactly this purpose. Rules:
 
 - Use `rose` **only** for hard error/rejected states. Never for warnings-in-
   general, disabled states, or decoration.
@@ -120,7 +131,7 @@ gold can't represent without becoming ambiguous with normal accents.
   `ConfidenceBadge`) over ad-hoc `text-rose`/`border-rose` usage so this
   stays consistent.
 
-### Components — `src/components/planning/ui/`
+### Components - `src/components/planning/ui/`
 
 Import from the barrel:
 
@@ -160,8 +171,8 @@ import {
 | `Panel` | Bordered content block (`border-outline-variant bg-surface`). Equivalent of `@cba/ui`'s `Panel`. |
 | `StatCard` | Small label/value/hint stat block. |
 | `EmptyState` | Centered neutral empty state with optional action link. |
-| `PermissionDenied` | RBAC-failure panel — "Access restricted", no hard 404. |
-| `Banner` | Gold-bordered decision-support disclaimer. Equivalent of `@cba/ui`'s `DecisionSupportBanner`. |
+| `PermissionDenied` | RBAC-failure panel - "Access restricted", no hard 404. |
+| `Banner` | Gold-bordered note for concrete success/info states. It renders nothing without children. |
 | `ErrorBanner` | Renders any `@cba/contracts` `ApiError`-shaped object with friendly copy per error code, icon, optional Retry button (`retryable`), optional `actionHref`/`actionLabel` link. |
 | `WarningList` | Rose-bordered list, one icon+text row per warning. |
 | `ConfidenceBadge` | Same thresholds as `@cba/ui`'s original; rose only below 0.5 ("Insufficient"). |
@@ -179,7 +190,7 @@ See each file under `src/components/planning/ui/` for exact prop types.
 ### When adding a new `/planning/**` or `/account` page
 
 1. Wrap content in `PlanningPageHeader` + `Panel`/`DataTable`/etc. from the
-   barrel above — never `@cba/ui`.
+   barrel above - never `@cba/ui`.
 2. Stick to the tokens above; no ad-hoc hex colors or Tailwind default
    `slate`/`blue`/`amber`/`emerald` classes.
 3. Every error/rejected-state affordance must pair `rose` with text + an

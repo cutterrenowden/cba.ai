@@ -1,6 +1,5 @@
 import { prisma } from "@cba/db";
 import { getProvider, type IntegrationProviderId } from "@cba/integrations";
-import { DecisionSupportBanner } from "@cba/ui";
 import {
   connectIntegrationAction,
   disconnectIntegrationAction,
@@ -17,7 +16,6 @@ export default async function IntegrationsPage() {
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Integrations</h1>
       <p className="mb-4 text-sm text-slate-600">
         All integrations are optional, permissioned, logged, and revocable.

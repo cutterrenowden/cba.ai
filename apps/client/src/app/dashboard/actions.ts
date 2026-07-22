@@ -12,8 +12,8 @@ import { DEMO_ANALYSIS_REQUEST } from "./demo-data";
 /**
  * "Load demo project": runs the sample client-portal analysis through the
  * exact same `/api/v1` contracts as a real one (no special backend path),
- * so everything downstream — scenario cards, review gate, export block,
- * audit log — behaves exactly as it would with real data.
+ * so everything downstream - scenario cards, review gate, export block,
+ * audit log - behaves exactly as it would with real data.
  *
  * Best-effort context import first: when the role may manage assumptions
  * and no context exists yet, the worked-example context template is

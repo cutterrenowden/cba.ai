@@ -63,7 +63,7 @@ export default function LandingPage() {
               <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
                 ARCHITECT reads your Jira and Slack activity, then checks it
                 against current AI model pricing and capability. The result: a
-                clear, cost-effective recommendation — AI, your team, or both.
+                clear, cost-effective recommendation: AI, your team, or both.
               </p>
               <div className="flex flex-wrap gap-stack-md">
                 <ButtonLink href="/sample-analysis">Analyze Stack</ButtonLink>
@@ -105,7 +105,7 @@ export default function LandingPage() {
             {[
               ["Cost", "$640"],
               ["Turnaround", "6 hours"],
-              ["Review", "Required"],
+              ["Confidence", "High"],
             ].map(([label, value]) => (
               <div key={label} className="text-center sm:text-left">
                 <p className="font-display text-headline-md text-on-surface">
@@ -156,7 +156,7 @@ export default function LandingPage() {
               Built on the tools you already use.
             </h2>
             <p className="mb-stack-md font-sans text-body-md text-on-surface-variant">
-              Connect ARCHITECT to Jira and Slack — no new systems or
+              Connect ARCHITECT to Jira and Slack. No new systems or
               migration. It reads sprint activity and team conversations to
               ground every recommendation in what&apos;s actually happening, not
               guesswork.
