@@ -5,6 +5,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import Link from "next/link";
 import { AlertIcon } from "./icons";
 import { Spinner } from "./spinner";
 
@@ -24,6 +25,10 @@ const buttonVariants: Record<ButtonVariant, string> = {
   secondary: `${buttonBase} border border-outline-variant bg-transparent text-on-surface hover:border-gold hover:text-gold`,
   danger: `${buttonBase} border border-rose/60 bg-transparent text-rose hover:bg-rose/10`,
 };
+
+function buttonClassName(variant: ButtonVariant, className = "") {
+  return `${buttonVariants[variant]} ${className}`;
+}
 
 /**
  * Primary=gold bg/black text, secondary=outlined, danger=rose-outlined.
@@ -54,13 +59,31 @@ export function Button({
       disabled={disabled || pending}
       onClick={onClick}
       aria-busy={pending || undefined}
-      className={`${buttonVariants[variant]} ${className}`}
+      className={buttonClassName(variant, className)}
     >
       {pending ? (
         <Spinner className={`h-3.5 w-3.5 ${variant === "primary" ? "text-black" : "text-current"}`} />
       ) : null}
       {children}
     </button>
+  );
+}
+
+export function ButtonLink({
+  children,
+  href,
+  variant = "primary",
+  className = "",
+}: {
+  children: ReactNode;
+  href: string;
+  variant?: Exclude<ButtonVariant, "danger">;
+  className?: string;
+}) {
+  return (
+    <Link href={href} className={buttonClassName(variant, className)}>
+      {children}
+    </Link>
   );
 }
 

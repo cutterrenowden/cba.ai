@@ -1,5 +1,6 @@
 import { can } from "@cba/api";
 import Link from "next/link";
+import { AppShellNav } from "@/components/app-shell-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { SessionUser } from "@/lib/auth";
 
@@ -23,14 +24,48 @@ export function AppShell({
   user: SessionUser;
   children: React.ReactNode;
 }) {
-  const nav: { href: string; label: string }[] = [
-    { href: "/dashboard", label: "Dashboard" },
-    { href: "/planning/analyses", label: "Analyses" },
+  const nav: { href: string; label: string; match: string[] }[] = [
+    { href: "/dashboard", label: "Dashboard", match: ["/dashboard"] },
+    {
+      href: "/planning/analyses",
+      label: "Analyses",
+      match: ["/planning/analyses"],
+    },
     ...(can(user, "reviewRecommendations")
-      ? [{ href: "/planning/reviews", label: "Reviews" }]
+      ? [
+          {
+            href: "/planning/reviews",
+            label: "Reviews",
+            match: ["/planning/reviews"],
+          },
+        ]
       : []),
-    { href: "/planning/reports", label: "Reports" },
-    { href: "/settings", label: "Settings" },
+    {
+      href: "/planning/reports",
+      label: "Reports",
+      match: ["/planning/reports"],
+    },
+    {
+      href: "/settings",
+      label: "Settings",
+      match: [
+        "/settings",
+        "/account",
+        "/planning/context",
+        "/planning/capacity",
+        "/planning/integrations",
+        "/planning/usage",
+        "/audit-log",
+        "/admin",
+        "/tasks",
+        "/projects",
+        "/programs",
+        "/assumptions",
+        "/outcomes",
+        "/reviews",
+        "/reports",
+      ],
+    },
   ];
 
   return (
@@ -46,20 +81,7 @@ export function AppShell({
             </span>
           </Link>
 
-          <nav
-            aria-label="Primary"
-            className="flex flex-wrap items-center gap-x-6 gap-y-2"
-          >
-            {nav.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="font-plan-sans text-sm text-on-surface transition-colors hover:text-gold"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+          <AppShellNav links={nav} />
 
           <div className="ml-auto flex items-center gap-4">
             <ThemeToggle />

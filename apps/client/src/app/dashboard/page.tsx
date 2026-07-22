@@ -6,6 +6,7 @@ import { AppShell } from "@/components/app-shell";
 import {
   Banner,
   Button,
+  ButtonLink,
   ErrorBanner,
   Panel,
   PricingFreshnessBadge,
@@ -210,17 +211,13 @@ export default async function DashboardPage({
           </p>
           <div className="mt-stack-md flex flex-wrap items-center gap-stack-sm">
             {canRun ? (
-              <Link href="/planning/analyses/new">
-                <Button variant="primary" type="button">
-                  {hasAnalyses ? "New analysis" : "Start first analysis"}
-                </Button>
-              </Link>
+              <ButtonLink href="/planning/analyses/new" variant="primary">
+                {hasAnalyses ? "New analysis" : "Start first analysis"}
+              </ButtonLink>
             ) : (
-              <Link href="/planning/reviews">
-                <Button variant="primary" type="button">
-                  Open review queue
-                </Button>
-              </Link>
+              <ButtonLink href="/planning/reviews" variant="primary">
+                Open review queue
+              </ButtonLink>
             )}
             {canRun && !hasAnalyses ? (
               <form action={loadDemoProjectAction}>

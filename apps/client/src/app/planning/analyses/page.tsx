@@ -2,7 +2,7 @@ import Link from "next/link";
 import { can } from "@cba/api";
 
 import {
-  Button,
+  ButtonLink,
   ConfidenceBadge,
   DataTable,
   EmptyState,
@@ -36,9 +36,9 @@ export default async function AnalysesListPage() {
   const canCreate = can(user, "runAnalysis");
 
   const newAnalysisAction = canCreate ? (
-    <Link href="/planning/analyses/new">
-      <Button variant="primary">New analysis</Button>
-    </Link>
+    <ButtonLink href="/planning/analyses/new" variant="primary">
+      New analysis
+    </ButtonLink>
   ) : null;
 
   return (
