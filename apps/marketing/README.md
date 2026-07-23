@@ -24,7 +24,7 @@ This app explains the product to prospective buyers. It does **not** expose auth
 - Persona signals on the product page
 - Trust-control positioning
 - Lightweight public sample demo (illustrative only)
-- Demo request CTA (placeholder form; no persistence in MVP)
+- Demo request form (server-validated, reCAPTCHA v3 protected, sends internal notification + requester confirmation emails via Resend; see `.env.example`)
 
 ## Requirements
 
@@ -62,7 +62,7 @@ npx pnpm --filter @cba/marketing test
 | `/use-cases` | Redirects to `/product` |
 | `/safety` | Trust controls and rollout confidence |
 | `/sample-analysis` | Scenario-driven demo using deterministic placeholder math |
-| `/request-demo` | Demo request form (client-side placeholder only) |
+| `/request-demo` | Demo request form (POSTs to `/api/demo-request`; reCAPTCHA v3 + email delivery) |
 
 ## Sample analysis behavior
 
