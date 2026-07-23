@@ -75,10 +75,14 @@ export type ApiResult<T> = { ok: true; data: T } | { ok: false; error: ApiError 
 
 function appUrl(): string {
   const url = process.env.APP_URL;
-  if (!url) {
-    throw new Error("APP_URL is not set. Configure it in the environment (see .env.example).");
+  if (url) return url;
+  // Development fallback: `next dev` serves `/api/v1/**` from the same
+  // origin, so default to the local server. Production still requires an
+  // explicit APP_URL (assertProductionEnv refuses to start without it).
+  if (process.env.NODE_ENV !== "production") {
+    return `http://localhost:${process.env.PORT ?? "3000"}`;
   }
-  return url;
+  throw new Error("APP_URL is not set. Configure it in the environment (see .env.example).");
 }
 
 function validationError(error: ZodError): { ok: false; error: ApiError } {
@@ -115,6 +119,10 @@ async function request<S extends z.ZodTypeAny>(
   init: { method: "GET" | "POST"; body?: unknown },
   responseSchema: S,
 ): Promise<ApiResult<z.infer<S>>> {
+  // Resolved outside the try/catch below: a missing/invalid APP_URL is a
+  // configuration error and must fail loudly, never be reported to the
+  // caller as a retryable "network error".
+  const baseUrl = appUrl();
   try {
     const jar = await cookies();
     const token = jar.get(SESSION_COOKIE)?.value;
@@ -123,7 +131,7 @@ async function request<S extends z.ZodTypeAny>(
     if (token) headers.Cookie = `${SESSION_COOKIE}=${token}`;
     if (init.body !== undefined) headers["Content-Type"] = "application/json";
 
-    const response = await fetch(`${appUrl()}${path}`, {
+    const response = await fetch(`${baseUrl}${path}`, {
       method: init.method,
       headers,
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
@@ -141,7 +149,13 @@ async function request<S extends z.ZodTypeAny>(
     const parsed = apiResponseSchema(responseSchema).safeParse(json);
     if (!parsed.success) return { ok: false, error: UNEXPECTED_RESPONSE_ERROR };
     return { ok: true, data: parsed.data.data };
-  } catch {
+  } catch (err) {
+    // Server-side diagnostics only; the user still receives the generic
+    // retryable error without internal details or stack traces.
+    console.error(
+      `[planning-api] ${init.method} ${path} failed:`,
+      err instanceof Error ? err.message : err,
+    );
     return { ok: false, error: NETWORK_ERROR };
   }
 }
