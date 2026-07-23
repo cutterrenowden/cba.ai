@@ -20,7 +20,7 @@ export function Panel({
       className={`rounded-plan-lg border border-outline-variant bg-surface p-stack-md ${className}`}
     >
       {title ? (
-        <h2 className="mb-stack-sm font-display text-headline-md text-white">
+        <h2 className="mb-stack-sm font-display text-headline-md text-on-surface">
           {title}
         </h2>
       ) : null}
@@ -47,7 +47,7 @@ export function StatCard({
       <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
         {label}
       </p>
-      <p className="mt-stack-sm font-display text-headline-lg text-white">
+      <p className="mt-stack-sm font-display text-headline-lg text-on-surface">
         {value}
       </p>
       {hint ? (
@@ -75,7 +75,7 @@ export function EmptyState({
 }) {
   return (
     <div className="rounded-plan-lg border border-dashed border-outline-variant bg-surface px-stack-md py-stack-lg text-center">
-      <p className="font-display text-headline-md text-white">{title}</p>
+      <p className="font-display text-headline-md text-on-surface">{title}</p>
       {description ? (
         <p className="mx-auto mt-stack-sm max-w-md font-plan-sans text-body-sm text-on-surface-variant">
           {description}
@@ -109,7 +109,7 @@ export function PermissionDenied({
       <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant">
         <LockIcon className="h-5 w-5" />
       </div>
-      <p className="mt-stack-sm font-display text-headline-md text-white">
+      <p className="mt-stack-sm font-display text-headline-md text-on-surface">
         {title}
       </p>
       <p className="mx-auto mt-2 max-w-md font-plan-sans text-body-sm text-on-surface-variant">

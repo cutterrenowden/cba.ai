@@ -56,17 +56,22 @@ The site is static and confident. Content is visible on load. Prefer no motion o
 
 ## Color palette
 
-| Token | Hex | Usage |
-|---|---|---|
-| `black` | `#000000` | Page background, primary surfaces |
-| `background` / `surface` | `#131313` | Elevated surfaces, table headers |
-| `white` | `#ffffff` | Primary headlines, emphasis |
-| `on-surface` | `#e5e2e1` | Body text |
-| `on-surface-variant` | `#cfc4c5` | Secondary text, table data |
-| `outline-variant` | `#4c4546` | Borders, dividers |
-| `gold` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges |
+The site supports light and dark mode through semantic CSS variables mapped in `tailwind.config.ts`. The first visit follows `prefers-color-scheme`; the top-right `SiteHeader` horizontal switch saves a manual preference in `localStorage`. Theme toggles fade colors over ~250ms (`theme-transitioning`); the fade is skipped when `prefers-reduced-motion: reduce`.
 
-Use **black and white** as the base. Use **gold sparingly** — eyebrows, primary buttons, key metrics, and one accent per section at most.
+| Token | Dark value | Light value | Usage |
+|---|---|---|---|
+| `background` | black | white | Page background |
+| `surface` | charcoal | white | Header, elevated surfaces, table headers |
+| `on-surface` | white | black | Headlines and body text |
+| `on-surface-variant` | muted light gray | muted dark gray | Secondary text, table data |
+| `outline-variant` | `#4c4546` | light warm gray | Borders, dividers |
+| `surface-container-high` | `#2a2a2a` | soft warm gray | Table/header fills, progress tracks |
+| `surface-container-low` | `#1c1b1b` | very light warm surface | Subtle cards/banners |
+| `grid-stroke` | muted light gray | muted dark gray | Animated homepage grid lines |
+| `efficiency-from` | white | black | Homepage "Efficiency" gradient text stop |
+| `gold` | `#D4AF37` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges, grid flashes |
+
+Use **semantic tokens** (`bg-background`, `bg-surface`, `text-on-surface`) rather than hardcoded `bg-black` / `text-white`. Use **gold sparingly** — eyebrows, primary buttons, key metrics, and one accent per section at most.
 
 Do not introduce blue brand colors, amber warning boxes, gradients, or colored shadows on marketing pages.
 
@@ -118,7 +123,7 @@ Reuse primitives from `src/components/marketing/`:
 
 Global shell:
 
-- `SiteHeader` — fixed black header, ARCHITECT wordmark, caps nav, Request Demo CTA
+- `SiteHeader` — fixed semantic-surface header, ARCHITECT wordmark, caps nav, horizontal sun/moon theme switch, Request Demo CTA
 - `SiteFooter` — brand, legal links, copyright
 
 ## Copy tone
@@ -140,7 +145,7 @@ The product's premise is that AI, interns, employees, and contractors are all le
 
 Do not use on marketing pages:
 
-- Light/white page backgrounds with blue accents
+- Blue-accented light themes or ad-hoc theme colors outside the semantic token set
 - Gradient hero sections
 - Large drop shadows (`shadow-soft`, `shadow-lg`)
 - Amber or emerald alert boxes

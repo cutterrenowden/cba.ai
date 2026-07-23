@@ -32,7 +32,7 @@ function WizardSteps() {
           </span>
           <span
             className={`font-plan-sans text-body-sm ${
-              step.state === "current" ? "text-white" : "text-on-surface-variant"
+              step.state === "current" ? "text-on-surface" : "text-on-surface-variant"
             }`}
           >
             {step.label}
@@ -48,7 +48,7 @@ export default async function NewAnalysisPage() {
 
   if (!can(user, "runAnalysis")) {
     return (
-      <div className="bg-black text-on-surface">
+      <div className="bg-background text-on-surface">
         <PlanningPageHeader eyebrow="New analysis" title="New analysis" />
         <div className="py-stack-lg">
           <PermissionDenied />
@@ -60,7 +60,7 @@ export default async function NewAnalysisPage() {
   const workItemsResult = await dataSource.getWorkItems();
 
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="New analysis · about 2 minutes"
         title="Can you profitably deliver this project?"

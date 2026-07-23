@@ -55,15 +55,15 @@ function TicketRow({
       className={`border px-4 py-3 transition-all duration-500 ${
         active
           ? "border-gold bg-surface-container-low opacity-100"
-          : "border-outline-variant bg-black opacity-70"
+          : "border-outline-variant bg-background opacity-70"
       }`}
     >
       <div className="flex items-start justify-between gap-stack-md">
         <div>
-          <p className={active ? "font-sans text-body-sm text-gold" : "font-sans text-body-sm text-white"}>
+          <p className={active ? "font-sans text-body-sm text-gold" : "font-sans text-body-sm text-on-surface"}>
             {ticket.key}
           </p>
-          <p className="mt-1 font-display text-headline-md text-white">
+          <p className="mt-1 font-display text-headline-md text-on-surface">
             {ticket.title}
           </p>
         </div>
@@ -88,7 +88,7 @@ function StageProgress({
   progress: number;
 }) {
   return (
-    <div className="border border-outline-variant bg-black p-4">
+    <div className="border border-outline-variant bg-background p-4">
       <div className="flex items-center justify-between gap-stack-md">
         <div>
           <p className="font-sans text-label-caps uppercase tracking-widest text-gold">
@@ -249,7 +249,7 @@ export function SampleDemo() {
           <>
             <div>
               <p className="eyebrow">Live sample</p>
-              <h2 className="mt-2 font-display text-headline-lg text-white">
+              <h2 className="mt-2 font-display text-headline-lg text-on-surface">
                 Pick a ticket, then watch the route form.
               </h2>
               <p className="prose-muted mt-2 max-w-2xl">
@@ -283,7 +283,7 @@ export function SampleDemo() {
             <div className="flex items-start justify-between gap-stack-md">
               <div>
                 <p className="eyebrow">Scanning Jira + Slack</p>
-                <h2 className="mt-2 font-display text-headline-lg text-white">
+                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
                   Finding work with routing signal.
                 </h2>
                 <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
@@ -321,7 +321,7 @@ export function SampleDemo() {
             <div className="flex items-start justify-between gap-stack-md">
               <div>
                 <p className="eyebrow">Assessing intensity</p>
-                <h2 className="mt-2 font-display text-headline-lg text-white">
+                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
                   {selectedScenario.ticket.title}
                 </h2>
                 <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
@@ -377,7 +377,7 @@ export function SampleDemo() {
             <div className="flex flex-col gap-stack-md md:flex-row md:items-start md:justify-between">
               <div>
                 <p className="eyebrow">Route recommendation</p>
-                <h2 className="mt-2 font-display text-headline-lg text-white">
+                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
                   {result.recommendedLabel ?? "No viable option"}
                 </h2>
                 <p className="mt-2 max-w-2xl font-sans text-body-sm leading-relaxed text-on-surface-variant">
@@ -387,7 +387,7 @@ export function SampleDemo() {
               <button
                 type="button"
                 onClick={reset}
-                className="font-sans text-label-caps uppercase tracking-widest text-gold hover:text-white"
+                className="font-sans text-label-caps uppercase tracking-widest text-gold hover:text-on-surface"
               >
                 Run another ticket
               </button>
@@ -408,7 +408,7 @@ export function SampleDemo() {
                 <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                   Turnaround
                 </p>
-                <p className="mt-1 font-display text-headline-md text-white">
+                <p className="mt-1 font-display text-headline-md text-on-surface">
                   {recommendedRow ? `${recommendedRow.expectedTimeHours}h` : "n/a"}
                 </p>
               </div>
@@ -416,7 +416,7 @@ export function SampleDemo() {
                 <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                   Intensity
                 </p>
-                <p className="mt-1 font-display text-headline-md text-white">
+                <p className="mt-1 font-display text-headline-md text-on-surface">
                   {result.taskInsight.complexityLabel}
                 </p>
               </div>
@@ -442,7 +442,7 @@ export function SampleDemo() {
                     <div>
                       <p
                         className={`font-sans text-body-sm font-medium ${
-                          isRecommended ? "text-gold" : "text-white"
+                          isRecommended ? "text-gold" : "text-on-surface"
                         }`}
                       >
                         {row.label}

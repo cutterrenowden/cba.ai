@@ -2,7 +2,7 @@ import { Panel, PlanningPageHeader, Spinner } from "@/components/planning/ui";
 
 export default function UsageLoading() {
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
         title="Usage"

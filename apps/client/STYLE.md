@@ -20,7 +20,7 @@ Note: `/dashboard` was removed from this frozen list by explicit product
 decision (UX redesign, July 2026) — it is now the black/gold product
 homepage and follows section 2. `/login`, `/settings`, and the shared
 `AppShell` header (`src/components/app-shell.tsx`) also use the section-2
-tokens; legacy pages render their light content beneath the dark header.
+tokens; legacy pages render their light content beneath the themed header.
 
 ## 2. Planning dark theme — `/planning/**`, `/account`, `/dashboard`,
 `/settings`, `/login`, and the `AppShell` header
@@ -51,21 +51,21 @@ into anything under `/planning/**` or `/account`.**
 
 ### Tokens (`tailwind.config.ts`)
 
-All values are copied 1:1 from `apps/marketing/tailwind.config.ts` so the
-two apps stay visually identical, plus one addition.
+The planning token set mirrors `apps/marketing` and now supports light and dark mode through CSS variables. First visit follows `prefers-color-scheme`; the top-right `AppShell` horizontal switch saves a manual preference in `localStorage`. Theme toggles fade colors over ~250ms (`theme-transitioning`); the fade is skipped when `prefers-reduced-motion: reduce`.
 
-| Token | Hex/Value | Usage |
-|---|---|---|
-| `gold` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges |
-| `background` / `surface` | `#131313` | Elevated surfaces, table headers |
-| `on-surface` | `#e5e2e1` | Body text |
-| `on-surface-variant` | `#cfc4c5` | Secondary text, table data |
-| `outline-variant` | `#4c4546` | Borders, dividers |
-| `surface-container-high` | `#2a2a2a` | Table header background, progress track |
-| `surface-container-low` | `#1c1b1b` | Banner/alert background |
-| `rose` | `#c2534f` | **New.** Hard error/rejected states only — see below |
+| Token | Dark value | Light value | Usage |
+|---|---|---|---|
+| `gold` | `#D4AF37` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges |
+| `background` | black | white | Dashboard/planning/account/settings backgrounds |
+| `surface` | charcoal | white | AppShell header, elevated surfaces, table headers |
+| `on-surface` | white | black | Primary text |
+| `on-surface-variant` | muted light gray | muted dark gray | Secondary text, table data |
+| `outline-variant` | `#4c4546` | light warm gray | Borders, dividers |
+| `surface-container-high` | `#2a2a2a` | soft warm gray | Table header background, progress track |
+| `surface-container-low` | `#1c1b1b` | very light warm surface | Banner/alert background |
+| `rose` | `#c2534f` | same | **New.** Hard error/rejected states only — see below |
 
-Page background/text for planning routes: `bg-black text-on-surface`,
+Page background/text for planning routes: `bg-background text-on-surface`,
 applied by the planning route layout/pages themselves (the shared
 `<body>` in `src/app/layout.tsx` stays `bg-slate-50 text-slate-900` for the
 legacy pages and is not overridden globally).

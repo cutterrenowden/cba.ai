@@ -29,7 +29,7 @@ export default async function UsagePage() {
 
   if (!can(user, "adminSettings")) {
     return (
-      <div className="bg-black text-on-surface">
+      <div className="bg-background text-on-surface">
         <PlanningPageHeader
           eyebrow="Planning"
           title="Usage"
@@ -45,7 +45,7 @@ export default async function UsagePage() {
   const result = await dataSource.getUsage();
 
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
         title="Usage"

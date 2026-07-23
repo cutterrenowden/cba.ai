@@ -17,7 +17,7 @@ export function PlanningPageHeader({
   actions?: ReactNode;
 }) {
   return (
-    <header className="border-b border-outline-variant bg-black pb-stack-md pt-stack-md">
+    <header className="border-b border-outline-variant bg-background pb-stack-md pt-stack-md">
       <div className="flex flex-col gap-stack-sm md:flex-row md:items-end md:justify-between">
         <div>
           {eyebrow ? (
@@ -25,7 +25,7 @@ export function PlanningPageHeader({
               {eyebrow}
             </p>
           ) : null}
-          <h1 className="mt-2 font-display text-headline-lg text-white">
+          <h1 className="mt-2 font-display text-headline-lg text-on-surface">
             {title}
           </h1>
           {description ? (

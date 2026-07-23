@@ -5,7 +5,7 @@ import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 const GOLD = "#D4AF37";
-const GRID_STROKE = "#4c4546";
+const GRID_STROKE = "rgb(var(--color-grid-stroke))";
 const MIN_INITIAL_WAIT_MS = 100;
 const MAX_INITIAL_WAIT_MS = 800;
 const MIN_WAIT_MS = 1000;
@@ -257,8 +257,12 @@ export function InteractiveGridPattern({
               stroke-opacity: 0;
             }
             38% {
-              fill-opacity: var(--firefly-fill);
-              stroke-opacity: var(--firefly-stroke);
+              fill-opacity: calc(
+                var(--firefly-fill) * var(--grid-flash-opacity-scale, 1)
+              );
+              stroke-opacity: calc(
+                var(--firefly-stroke) * var(--grid-flash-opacity-scale, 1)
+              );
             }
             100% {
               fill-opacity: 0;

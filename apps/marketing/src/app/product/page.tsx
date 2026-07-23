@@ -25,7 +25,7 @@ export default function ProductPage() {
         <div className="grid gap-stack-lg lg:grid-cols-[0.8fr_1.2fr]">
           <div>
             <span className="eyebrow">How it works</span>
-            <h2 className="mt-2 font-display text-headline-lg text-white">
+            <h2 className="mt-2 font-display text-headline-lg text-on-surface">
               From signal to recommendation.
             </h2>
             <p className="prose-muted mt-3 max-w-xl">
@@ -40,7 +40,7 @@ export default function ProductPage() {
       <Section borderTop>
         <div className="mb-stack-md max-w-2xl">
           <span className="eyebrow">Who uses it</span>
-          <h2 className="mt-2 font-display text-headline-lg text-white">
+          <h2 className="mt-2 font-display text-headline-lg text-on-surface">
             One model, different questions.
           </h2>
         </div>
@@ -50,7 +50,7 @@ export default function ProductPage() {
               key={useCase.id}
               className="border-t border-outline-variant pt-stack-md"
             >
-              <h3 className="font-sans text-label-caps uppercase tracking-widest text-white">
+              <h3 className="font-sans text-label-caps uppercase tracking-widest text-on-surface">
                 {useCase.persona}
               </h3>
               <p className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface-variant">
@@ -65,7 +65,7 @@ export default function ProductPage() {
         <div className="flex flex-col justify-between gap-stack-md border border-outline-variant p-stack-md md:flex-row md:items-center">
           <div>
             <span className="eyebrow">Decision support</span>
-            <h2 className="mt-2 font-display text-headline-md text-white">
+            <h2 className="mt-2 font-display text-headline-md text-on-surface">
               Deterministic math. Advisory recommendations.
             </h2>
             <p className="prose-muted mt-3 max-w-3xl">

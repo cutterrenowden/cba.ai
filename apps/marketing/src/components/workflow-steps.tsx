@@ -29,7 +29,7 @@ export function WorkflowSteps() {
             0{index + 1}
           </div>
           <div>
-            <h3 className="font-display text-headline-md text-white">
+            <h3 className="font-display text-headline-md text-on-surface">
               {step.title}
             </h3>
             <p className="mt-1 font-sans text-body-sm leading-relaxed text-on-surface-variant">

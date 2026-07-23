@@ -16,7 +16,7 @@ export function DemoRequestForm() {
     return (
       <Card>
         <div role="status">
-          <h2 className="font-display text-headline-md text-white">
+          <h2 className="font-display text-headline-md text-on-surface">
             Request received
           </h2>
           <p className="mt-2 font-sans text-body-sm text-on-surface-variant">

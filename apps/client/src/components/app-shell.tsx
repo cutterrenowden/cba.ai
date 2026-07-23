@@ -1,5 +1,7 @@
 import { can } from "@cba/api";
 import Link from "next/link";
+import { AppShellNav } from "@/components/app-shell-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { SessionUser } from "@/lib/auth";
 
 /**
@@ -13,7 +15,7 @@ import type { SessionUser } from "@/lib/auth";
  *
  * The shell only paints the header; page background stays with the page
  * (legacy routes keep their light theme, planning routes and the dashboard
- * paint bg-black themselves), so both design systems remain readable.
+ * paint bg-background themselves), so both design systems remain readable.
  */
 export function AppShell({
   user,
@@ -22,22 +24,56 @@ export function AppShell({
   user: SessionUser;
   children: React.ReactNode;
 }) {
-  const nav: { href: string; label: string }[] = [
-    { href: "/dashboard", label: "Dashboard" },
-    { href: "/planning/analyses", label: "Analyses" },
+  const nav: { href: string; label: string; match: string[] }[] = [
+    { href: "/dashboard", label: "Dashboard", match: ["/dashboard"] },
+    {
+      href: "/planning/analyses",
+      label: "Analyses",
+      match: ["/planning/analyses"],
+    },
     ...(can(user, "reviewRecommendations")
-      ? [{ href: "/planning/reviews", label: "Reviews" }]
+      ? [
+          {
+            href: "/planning/reviews",
+            label: "Reviews",
+            match: ["/planning/reviews"],
+          },
+        ]
       : []),
-    { href: "/planning/reports", label: "Reports" },
-    { href: "/settings", label: "Settings" },
+    {
+      href: "/planning/reports",
+      label: "Reports",
+      match: ["/planning/reports"],
+    },
+    {
+      href: "/settings",
+      label: "Settings",
+      match: [
+        "/settings",
+        "/account",
+        "/planning/context",
+        "/planning/capacity",
+        "/planning/integrations",
+        "/planning/usage",
+        "/audit-log",
+        "/admin",
+        "/tasks",
+        "/projects",
+        "/programs",
+        "/assumptions",
+        "/outcomes",
+        "/reviews",
+        "/reports",
+      ],
+    },
   ];
 
   return (
     <div className="min-h-screen">
-      <header className="border-b border-outline-variant bg-black">
+      <header className="border-b border-outline-variant bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4">
           <Link href="/dashboard" className="group flex items-baseline gap-3">
-            <span className="font-display text-2xl tracking-wide text-white transition-colors group-hover:text-gold">
+            <span className="font-display text-2xl tracking-wide text-on-surface transition-colors group-hover:text-gold">
               ARCHITECT
             </span>
             <span className="hidden font-plan-sans text-label-caps uppercase tracking-widest text-gold md:inline">
@@ -45,24 +81,12 @@ export function AppShell({
             </span>
           </Link>
 
-          <nav
-            aria-label="Primary"
-            className="flex flex-wrap items-center gap-x-6 gap-y-2"
-          >
-            {nav.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                className="font-plan-sans text-sm text-on-surface transition-colors hover:text-gold"
-              >
-                {link.label}
-              </Link>
-            ))}
-          </nav>
+          <AppShellNav links={nav} />
 
           <div className="ml-auto flex items-center gap-4">
+            <ThemeToggle />
             <Link href="/account" className="text-right" title="Account settings">
-              <span className="block font-plan-sans text-sm text-white">
+              <span className="block font-plan-sans text-sm text-on-surface">
                 {user.name}
               </span>
               <span className="block font-plan-sans text-xs capitalize text-on-surface-variant">

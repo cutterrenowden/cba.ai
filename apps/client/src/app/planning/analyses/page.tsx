@@ -2,7 +2,7 @@ import Link from "next/link";
 import { can } from "@cba/api";
 
 import {
-  Button,
+  ButtonLink,
   ConfidenceBadge,
   DataTable,
   EmptyState,
@@ -23,7 +23,7 @@ export default async function AnalysesListPage() {
 
   if (!can(user, "viewRecommendations")) {
     return (
-      <div className="bg-black text-on-surface">
+      <div className="bg-background text-on-surface">
         <PlanningPageHeader eyebrow="Planning" title="Analyses" />
         <div className="py-stack-lg">
           <PermissionDenied />
@@ -36,13 +36,13 @@ export default async function AnalysesListPage() {
   const canCreate = can(user, "runAnalysis");
 
   const newAnalysisAction = canCreate ? (
-    <Link href="/planning/analyses/new">
-      <Button variant="primary">New analysis</Button>
-    </Link>
+    <ButtonLink href="/planning/analyses/new" variant="primary">
+      New analysis
+    </ButtonLink>
   ) : null;
 
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Analyses"
         title="Analyses"

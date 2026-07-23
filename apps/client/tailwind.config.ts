@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: [
     "./src/**/*.{ts,tsx}",
     "../../packages/ui/src/**/*.{ts,tsx}",
@@ -18,19 +19,19 @@ const config: Config = {
         // New /planning + /account dark theme tokens, ported 1:1 from
         // apps/marketing/tailwind.config.ts so the two design systems stay
         // in sync. See apps/client/STYLE.md.
-        gold: "#D4AF37",
-        background: "#131313",
-        surface: "#131313",
-        "on-surface": "#e5e2e1",
-        "on-surface-variant": "#cfc4c5",
-        "outline-variant": "#4c4546",
-        "surface-container-high": "#2a2a2a",
-        "surface-container-low": "#1c1b1b",
+        gold: "rgb(var(--color-gold) / <alpha-value>)",
+        background: "rgb(var(--color-background) / <alpha-value>)",
+        surface: "rgb(var(--color-surface) / <alpha-value>)",
+        "on-surface": "rgb(var(--color-on-surface) / <alpha-value>)",
+        "on-surface-variant": "rgb(var(--color-on-surface-variant) / <alpha-value>)",
+        "outline-variant": "rgb(var(--color-outline-variant) / <alpha-value>)",
+        "surface-container-high": "rgb(var(--color-surface-container-high) / <alpha-value>)",
+        "surface-container-low": "rgb(var(--color-surface-container-low) / <alpha-value>)",
         // Deliberate, restrained addition beyond marketing's palette: a
         // muted/desaturated red for hard error/rejected states on this
         // operational surface. Always paired with text + an icon, never
         // color alone. See apps/client/STYLE.md "Error color" section.
-        rose: "#c2534f",
+        rose: "rgb(var(--color-rose) / <alpha-value>)",
       },
       spacing: {
         "container-max": "1440px",

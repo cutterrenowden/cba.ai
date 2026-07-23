@@ -79,7 +79,7 @@ export function ExportPanel({ analysisId }: { analysisId: string }) {
             </a>
             .
           </Banner>
-          <pre className="mt-stack-sm max-h-96 overflow-auto whitespace-pre-wrap rounded-plan-lg border border-outline-variant bg-black p-stack-sm font-plan-sans text-body-sm text-on-surface">
+          <pre className="mt-stack-sm max-h-96 overflow-auto whitespace-pre-wrap rounded-plan-lg border border-outline-variant bg-background p-stack-sm font-plan-sans text-body-sm text-on-surface">
             {state.content}
           </pre>
         </div>
