@@ -27,7 +27,7 @@ here.
 ## `planning/ui/`
 
 A separate, black/gold component library used **only** by `/planning/**` and
-`/account` — `Panel`, `DataTable`, `Banner`, `ErrorBanner`, badges, form primitives,
+`/account` - `Panel`, `DataTable`, `Banner`, `ErrorBanner`, badges, form primitives,
 etc. Full component-by-component reference: [`../../STYLE.md`](../../STYLE.md).
 Never import `@cba/ui` inside `/planning/**`/`/account`, and never import
-`planning/ui/**` outside them — see that doc for why two systems coexist here.
+`planning/ui/**` outside them - see that doc for why two systems coexist here.

@@ -4,7 +4,7 @@ import { LockIcon } from "./icons";
 /**
  * Black/gold equivalent of @cba/ui's `Panel`. Mirrors apps/marketing's
  * `Card` (border-outline-variant bg-surface, no drop shadow, tight radius).
- * Deliberately does not import @cba/ui — see apps/client/STYLE.md.
+ * Deliberately does not import @cba/ui - see apps/client/STYLE.md.
  */
 export function Panel({
   title,
@@ -94,7 +94,7 @@ export function EmptyState({
 }
 
 /**
- * Shown when a page-level RBAC check fails. No hard 404 — explains the
+ * Shown when a page-level RBAC check fails. No hard 404 - explains the
  * restriction in place.
  */
 export function PermissionDenied({

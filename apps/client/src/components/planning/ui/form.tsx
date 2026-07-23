@@ -32,7 +32,7 @@ function buttonClassName(variant: ButtonVariant, className = "") {
 
 /**
  * Primary=gold bg/black text, secondary=outlined, danger=rose-outlined.
- * `pending` shows an inline spinner and disables the button — intended for
+ * `pending` shows an inline spinner and disables the button - intended for
  * use with React 19 `useActionState`/`useFormStatus` (pass `pending` down
  * from the parent client component that owns the action state).
  */

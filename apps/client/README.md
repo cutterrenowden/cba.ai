@@ -1,6 +1,6 @@
 # `@cba/client`
 
-Authenticated Next.js App Router client for the Intern-vs-AI cost-benefit decision support platform.
+Authenticated Next.js App Router client for ARCHITECT, a work-routing platform for comparing AI, team, and hybrid staffing routes.
 
 ## Purpose
 
@@ -9,8 +9,8 @@ Allow tenant users (managers, finance analysts, reviewers, admins) to:
 - Intake tasks, projects, and internship programs
 - Manage cost assumptions
 - Run analyses and inspect recommendations
-- Complete human review
-- Export reports (when review allows)
+- Record decisions
+- Export reports
 - Log outcomes
 - Configure admin policies, prompts, and integrations
 - View append-only audit logs
@@ -23,7 +23,7 @@ This README covers the original (legacy) app. For the newer **Planning Copilot**
 
 - Node.js 20+
 - Workspace packages installed (`npx pnpm install` from repo root)
-- PostgreSQL 16 (Docker Compose or local) applied and seeded — see [`packages/db/README.md`](../../packages/db/README.md)
+- PostgreSQL 16 (Docker Compose or local) applied and seeded - see [`packages/db/README.md`](../../packages/db/README.md)
 - Env vars (see `.env.example`):
 
 | Variable | Required | Default / notes |
@@ -43,7 +43,7 @@ export DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
 npx pnpm db:migrate:deploy
 npx pnpm --filter @cba/db seed
 npx pnpm dev:client
-# → http://localhost:3000 — login e.g. manager@acme.test / password123
+# → http://localhost:3000 - login e.g. manager@acme.test / password123
 ```
 
 Or from this package:
@@ -80,12 +80,12 @@ apps/client/
 │   │   ├── reports/
 │   │   ├── outcomes/new/
 │   │   ├── admin/           # settings, integrations, policies, prompts
-│   │   ├── planning/        # Planning Copilot section — see planning/README.md
+│   │   ├── planning/        # Planning Copilot section - see planning/README.md
 │   │   ├── account/         # password change (part of the Planning Copilot design system)
 │   │   └── api/v1/          # Planning Copilot REST handlers (19 endpoints)
 │   ├── components/
 │   │   ├── app-shell.tsx    # Shared nav for every authenticated page (legacy + planning)
-│   │   └── planning/ui/     # Black/gold UI primitives for planning/ + account/ — see ../STYLE.md
+│   │   └── planning/ui/     # Black/gold UI primitives for planning/ + account/ - see ../STYLE.md
 │   └── lib/
 │       ├── auth.ts               # Session cookie auth helpers
 │       ├── planning-api.ts       # Typed HTTP client for /api/v1
@@ -100,17 +100,17 @@ apps/client/
 
 | Route | Auth | Roles (intended) | Description |
 |---|---|---|---|
-| `/` | public | — | Redirects to `/dashboard` or `/login` |
-| `/login` | public | — | Email/password sign-in |
+| `/` | public | - | Redirects to `/dashboard` or `/login` |
+| `/login` | public | - | Email/password sign-in |
 | `/dashboard` | required | all | Recent tasks, recommendations, pending review count |
 | `/tasks/new` | required | manager, admin | Task intake + analysis |
 | `/projects/new` | required | manager, admin | Project intake + analysis |
-| `/programs/new` | required | manager, admin | Internship program economics (not candidate selection) |
+| `/programs/new` | required | manager, admin | Internship program economics |
 | `/assumptions` | required | finance_analyst, admin (UI open; mutations RBAC-enforced in API) | Versioned cost assumptions |
 | `/analysis-runs/[id]` | required | all authenticated | Estimates + decision engine JSON for a run |
 | `/recommendations/[id]` | required | all authenticated | Full recommendation detail, sensitivity, export |
-| `/recommendations/[id]/review` | required | reviewer, admin | Human review form |
-| `/reviews` | required | reviewer, admin | Pending review queue |
+| `/recommendations/[id]/review` | required | reviewer, admin | Decision form |
+| `/reviews` | required | reviewer, admin | Pending decision queue |
 | `/audit-log` | required | reviewer, admin | Append-only audit events |
 | `/reports` | required | manager, finance, reviewer, admin | Exported markdown/JSON reports |
 | `/outcomes/new` | required | manager, finance, admin | Log actuals for calibration |
@@ -119,7 +119,7 @@ apps/client/
 | `/admin/policies` | required | admin | Review thresholds, retention, offset caps |
 | `/admin/prompts` | required | admin | Prompt version registry (mock agents) |
 
-Every authenticated page shows the decision-support banner from `@cba/ui`.
+Copy should be pithy, tactile, direct, persuasive, and confident. Name the object in front of the user, then name the payoff. Keep legal disclaimer copy in the footer footnote and `/legal`.
 
 ## HTTP API endpoints
 
@@ -188,14 +188,13 @@ Production should replace this with SSO/OIDC + MFA (see blueprint `03_system_des
 
 On recommendation and analysis surfaces, always show:
 
-- “Decision support only” banner
 - Confidence
 - Assumptions
 - Warnings
 - Sensitivity drivers
-- Human-review status
+- Decision status
 
-Never present recommendations as automated hiring or employment decisions.
+Keep copy pithy, tactile, direct, persuasive, and confident.
 
 ## Planning Copilot section (`/planning/**`, `/account`)
 
@@ -217,9 +216,9 @@ with everything above without modifying it.
 | `/planning/usage` | required | `adminSettings` | AI spend vs. policy cap |
 | `/account` | required | any session | Password change |
 
-Full detail — data flow, the client/server validation split needed because
+Full detail - data flow, the client/server validation split needed because
 `@cba/contracts`'s barrel isn't safe to import by value into client components, and
-conventions for adding a new page — lives in
+conventions for adding a new page - lives in
 [`src/app/planning/README.md`](./src/app/planning/README.md). Visual design system:
 [`STYLE.md`](./STYLE.md).
 
@@ -230,7 +229,7 @@ conventions for adding a new page — lives in
 | `@cba/api` | Analysis, review, export, integrations |
 | `@cba/db` | Direct reads for pages; auth user lookup |
 | `@cba/core` | Intake prohibited-data / misuse detection in actions |
-| `@cba/ui` | Shared banners/chips/panels (legacy routes only — not `/planning/**`) |
+| `@cba/ui` | Shared banners/chips/panels (legacy routes only - not `/planning/**`) |
 | `@cba/integrations` | Admin integrations metadata display |
 | `@cba/contracts` | Zod schemas/types for `/planning/**`'s API client and forms (Planning Copilot only) |
 

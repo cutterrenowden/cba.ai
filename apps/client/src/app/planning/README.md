@@ -4,7 +4,7 @@ The **Planning Copilot** section: a client UI over the previously-headless `/api
 cost-benefit-analysis backend (19 route handlers, `packages/core`'s deterministic
 engines, `PlanningAnalysis`/`CompanyContext`/`ResourceProfile` in Postgres). Coexists
 with the legacy pages one level up (`dashboard/`, `tasks/new/`, etc.) without touching
-them — see [`../README.md`](../README.md) for how the two sections relate.
+them - see [`../README.md`](../README.md) for how the two sections relate.
 
 Read [`../../../STYLE.md`](../../../STYLE.md) before touching anything here: this
 section uses a black/gold dark theme (mirroring `apps/marketing`), not the legacy
@@ -28,16 +28,16 @@ light theme.
 
 Permissions are `packages/api/src/rbac.ts`'s `can(user, action)`. Pages that gate on a
 permission render `PermissionDenied` (see `components/planning/ui/panel.tsx`) and skip
-the data fetch entirely when denied — no partial/leaked data ever reaches the client.
+the data fetch entirely when denied - no partial/leaked data ever reaches the client.
 
 ## Layout and data flow
 
-- `layout.tsx` — applies the black/gold background/text for every route under
+- `layout.tsx` - applies the black/gold background/text for every route under
   `/planning/**`. It does **not** render its own nav; `AppShell`
   (`apps/client/src/components/app-shell.tsx`) already renders a "Planning" nav group
   above `{children}` for every authenticated page, including these.
 - Every page is a Server Component that calls `dataSource` (see
-  `apps/client/src/lib/planning-data-source.ts`) directly — no client-side fetching for
+  `apps/client/src/lib/planning-data-source.ts`) directly - no client-side fetching for
   initial reads. `dataSource` is `httpDataSource`, a thin typed wrapper
   (`apps/client/src/lib/planning-api.ts`) over `fetch` against this same app's own
   `/api/v1/**` routes, forwarding the `cba_session` cookie and validating every
@@ -51,22 +51,22 @@ the data fetch entirely when denied — no partial/leaked data ever reaches the 
   `scenarioSet.candidates` ("no viable plan"), non-empty `clarifications` ("missing
   information"), non-empty `contradictoryFacts`, and `pricingFetchedAt: null`
   ("pricing degraded") are all normal `200`/`201` responses per the backend's
-  "never throw for a soft business outcome" design — see each page's empty/soft-state
+  "never throw for a soft business outcome" design - see each page's empty/soft-state
   branch rather than its `ErrorBanner` branch.
 
 ## Client bundle constraint: `@cba/contracts` value imports
 
 `@cba/contracts`'s package barrel re-exports `fixtures.ts`, which uses `node:fs` at
 module scope. Importing any **value** (not just a `type`) from `@cba/contracts` inside
-a `"use client"` component — even transitively — breaks `next build` with an
+a `"use client"` component - even transitively - breaks `next build` with an
 `UnhandledSchemeError` for the `node:` scheme. Every form in this section that needs
 both instant client-side feedback and authoritative server-side validation splits the
 two:
 
 - A plain, hand-rolled client-side pre-check (no `@cba/contracts` value import) for
-  instant feedback — e.g. `analyses/new/payload.ts`'s `validateComposerFormValues`.
+  instant feedback - e.g. `analyses/new/payload.ts`'s `validateComposerFormValues`.
 - The real `@cba/contracts` Zod schema, imported only by the `"use server"` action or a
-  server-only module it alone imports — e.g. `analyses/new/validate.ts`, imported only
+  server-only module it alone imports - e.g. `analyses/new/validate.ts`, imported only
   from `analyses/new/actions.ts`.
 
 `type`-only imports (`import type { X } from "@cba/contracts"`) are always safe in
@@ -83,14 +83,14 @@ cards below), `Banner`, `WarningList`, `ErrorBanner`, `ConfidenceBadge`,
 `ReviewStatusChip`, `ProvenanceChip`, `PricingFreshnessBadge`, `ProgressBar`,
 `TripletBar`, `Spinner`, form primitives (`Button`, `Input`, `Textarea`, `Select`,
 `Checkbox`, `RadioGroup`, `Label`, `FieldError`, `FormField`), and minimal inline SVG
-icons. Every status/warning/error affordance pairs an icon and a text label — color
+icons. Every status/warning/error affordance pairs an icon and a text label - color
 (including the `rose` error color, reserved for hard errors/rejected states) is never
 the only signal. Reuse these instead of writing new ad-hoc styling.
 
 ## Running locally
 
 Planning pages need the same Postgres + seeded tenant as the rest of the client app.
-They talk to live `/api/v1/**` handlers — nothing is mocked.
+They talk to live `/api/v1/**` handlers - nothing is mocked.
 
 From the **repo root**:
 

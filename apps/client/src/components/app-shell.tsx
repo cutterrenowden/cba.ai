@@ -11,7 +11,7 @@ import type { SessionUser } from "@/lib/auth";
  * Analyses → Reviews (only for roles that can act on them) → Reports →
  * Settings. Every other destination (context, capacity, integrations,
  * usage, audit log, admin, and the legacy intake tools) is reachable from
- * the Settings hub (`/settings`) — reorganized, never removed.
+ * the Settings hub (`/settings`) - reorganized, never removed.
  *
  * The shell only paints the header; page background stays with the page
  * (legacy routes keep their light theme, planning routes and the dashboard
@@ -69,7 +69,7 @@ export function AppShell({
   ];
 
   return (
-    <div className="min-h-screen">
+    <div className="flex min-h-screen flex-col">
       <header className="border-b border-outline-variant bg-surface">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4">
           <Link href="/dashboard" className="group flex items-baseline gap-3">
@@ -104,7 +104,21 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+      <footer className="border-t border-outline-variant bg-surface px-4 py-4">
+        <div className="mx-auto max-w-7xl font-plan-sans text-xs text-on-surface-variant">
+          ARCHITECT provides planning analysis, not legal, financial, tax, or
+          employment advice. Review important decisions with qualified
+          counsel.{" "}
+          <Link
+            href="/legal"
+            className="text-gold underline-offset-4 hover:underline"
+          >
+            Legal notice
+          </Link>
+          .
+        </div>
+      </footer>
     </div>
   );
 }

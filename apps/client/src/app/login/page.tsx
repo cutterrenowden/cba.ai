@@ -1,7 +1,9 @@
+import Link from "next/link";
+
 /**
  * Branded sign-in. First screen most users ever see, so it carries the
  * black/gold identity and a one-line value statement instead of internal
- * jargon. Form markup (action, field names) is unchanged — the login route
+ * jargon. Form markup (action, field names) is unchanged; the login route
  * and rate limiting behave exactly as before.
  */
 export default async function LoginPage({
@@ -12,15 +14,14 @@ export default async function LoginPage({
   const params = await searchParams;
   const isProduction = process.env.NODE_ENV === "production";
   return (
-    <div className="flex min-h-screen flex-col justify-center bg-black px-4 text-on-surface">
-      <div className="mx-auto w-full max-w-md">
+    <div className="flex min-h-screen flex-col bg-black px-4 text-on-surface">
+      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
         <p className="text-center font-display text-3xl tracking-wide text-white">
           ARCHITECT
         </p>
         <p className="mt-2 text-center font-plan-sans text-body-sm text-on-surface-variant">
-          Turn your backlog into ranked staffing scenarios — with cost and
-          timeline ranges you can defend. Decision support only; humans make
-          the final call.
+          Turn your backlog into ranked staffing scenarios with cost and
+          timeline ranges you can defend.
         </p>
 
         <div className="mt-stack-md rounded-plan-lg border border-outline-variant bg-surface p-stack-md">
@@ -81,6 +82,17 @@ export default async function LoginPage({
           ) : null}
         </div>
       </div>
+      <footer className="mx-auto w-full max-w-md pb-4 text-center font-plan-sans text-xs text-on-surface-variant">
+        ARCHITECT provides planning analysis, not legal, financial, tax, or
+        employment advice.{" "}
+        <Link
+          href="/legal"
+          className="text-gold underline-offset-4 hover:underline"
+        >
+          Legal notice
+        </Link>
+        .
+      </footer>
     </div>
   );
 }

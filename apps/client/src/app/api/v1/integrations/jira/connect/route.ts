@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { ok, requireSession, toErrorResponse, withApi } from "../../../_lib/handler";
 
 /**
- * POST /api/v1/integrations/jira/connect — body: JiraConnectRequestSchema
+ * POST /api/v1/integrations/jira/connect - body: JiraConnectRequestSchema
  * (baseUrl, email, apiToken; prefer a dedicated Jira service account with a
  * scoped, expiring token). Credentials are validated against Jira before
  * being encrypted at rest, and never appear in any response.

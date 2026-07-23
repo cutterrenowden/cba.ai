@@ -2,7 +2,7 @@
  * Health-report builder for GET /api/health (Railway healthcheck target).
  *
  * Output policy: no secrets, connection details, stack traces, credential
- * state, or customer data — booleans and freshness metadata only. Stale or
+ * state, or customer data - booleans and freshness metadata only. Stale or
  * missing pricing reports "degraded" but never makes the app unavailable;
  * only database unreachability does.
  */

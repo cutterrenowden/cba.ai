@@ -6,7 +6,7 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "CBA Decision Support",
   description:
-    "Intern-vs-AI cost-benefit decision support. Advisory only; human review required.",
+    "ARCHITECT compares AI, team, and hybrid routes for project staffing.",
 };
 
 // Fonts for the new /planning + /account dark design system (mirrors

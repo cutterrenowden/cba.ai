@@ -1,6 +1,6 @@
 /**
  * Shared black/gold UI primitives for /planning/** + /account. Deliberately
- * does not re-export or depend on @cba/ui — see apps/client/STYLE.md.
+ * does not re-export or depend on @cba/ui - see apps/client/STYLE.md.
  */
 
 export { Banner, WarningList, ErrorBanner } from "./banner";

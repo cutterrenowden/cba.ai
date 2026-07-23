@@ -2,7 +2,7 @@
  * Stateless session-token encoding: HMAC-SHA256-signed payloads carrying an
  * absolute expiry (`exp`, epoch ms) and the user's session version (`sv`).
  *
- * Expiry is enforced server-side here — the cookie `maxAge` alone is only
+ * Expiry is enforced server-side here - the cookie `maxAge` alone is only
  * advisory, since a captured token could otherwise be replayed forever.
  * Revocation is enforced in `auth.ts` by comparing `sv` against the user's
  * current `sessionVersion` in the database; bumping that column invalidates

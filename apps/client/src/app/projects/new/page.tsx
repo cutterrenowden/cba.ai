@@ -1,4 +1,3 @@
-import { DecisionSupportBanner } from "@cba/ui";
 import { createProjectAction } from "@/app/actions";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -7,11 +6,10 @@ export default async function NewProjectPage() {
   const user = await requireUser();
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Project intake</h1>
       <p className="mb-4 text-sm text-slate-600">
-        MVP uses manual subtasks and a mock decomposition service. Analysis is
-        decision support only.
+        Add project scope, subtasks, value, and timing. ARCHITECT turns it into
+        a route comparison.
       </p>
       <form action={createProjectAction} className="card grid gap-3">
         <div>

@@ -1,6 +1,6 @@
 import { can } from "@cba/api";
 import { AppShell } from "@/components/app-shell";
-import { Banner, ErrorBanner, PermissionDenied, PlanningPageHeader } from "@/components/planning/ui";
+import { ErrorBanner, PermissionDenied, PlanningPageHeader } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 import {
@@ -31,7 +31,7 @@ export default async function CapacityBoardPage() {
       <PlanningPageHeader
         eyebrow="Planning"
         title="Capacity board"
-        description="Role-level utilization, bottlenecks, and intern/reviewer capacity. Figures are aggregates by role level only — never named-person assignments."
+        description="See utilization, bottlenecks, intern support, and reviewer load by role level."
       />
 
       {!capacityResult.ok ? (
@@ -40,13 +40,6 @@ export default async function CapacityBoardPage() {
         </div>
       ) : (
         <>
-          <div className="mt-stack-md">
-            <Banner>
-              Capacity figures are role-level aggregates only, advisory. Human review is
-              required before acting on staffing or hiring decisions.
-            </Banner>
-          </div>
-
           <div className="mt-stack-md flex flex-col gap-stack-md">
             <CapacityUtilizationTable utilization={capacityResult.data.utilization} />
             <BottleneckList bottlenecks={capacityResult.data.bottlenecks} />

@@ -3,21 +3,16 @@ import type { ApiErrorCode } from "@cba/api";
 import { Button } from "./form";
 import { AlertIcon, InfoIcon } from "./icons";
 
-/**
- * Equivalent of @cba/ui's `DecisionSupportBanner`, gold-bordered instead of
- * amber (marketing's STYLE.md forbids amber/emerald alert boxes).
- */
 export function Banner({ children }: { children?: ReactNode }) {
+  if (!children) return null;
+
   return (
     <div
       role="note"
       className="mb-stack-md flex items-start gap-2 rounded-plan-lg border border-gold/50 bg-surface-container-low px-4 py-3 font-plan-sans text-body-sm text-on-surface"
     >
       <InfoIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-      <p>
-        {children ??
-          "Decision support only. Human review required for staffing/financial decisions."}
-      </p>
+      <p>{children}</p>
     </div>
   );
 }

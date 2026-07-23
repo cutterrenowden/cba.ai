@@ -12,7 +12,7 @@ Non-UI logic and static content for the marketing site.
 
 ## `sample-analysis.ts`
 
-- Runs **entirely in the browser** — no API, no DB, no LLM.
+- Runs **entirely in the browser** - no API, no DB, no LLM.
 - Used by [`../components/sample-demo.tsx`](../components/sample-demo.tsx).
 - Exports preset Jira-style scenarios plus decoy ticket rows for the scan animation.
 - Scenario inputs use structured task categories, named complexity bands, and explicit task-signal selections.

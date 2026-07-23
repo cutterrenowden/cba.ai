@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { ok, requireSession, toErrorResponse, withApi } from "../../../_lib/handler";
 
 /**
- * POST /api/v1/analyses/:id/review — record a human review decision
+ * POST /api/v1/analyses/:id/review - record a human review decision
  * (approve/reject/override/request_info) on the analysis's recommendation.
  * reasonCode + reason are mandatory; selectedOption is required for
  * override. Auth: reviewRecommendations.

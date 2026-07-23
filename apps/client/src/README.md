@@ -6,7 +6,7 @@ Application source for the authenticated client.
 
 | Path | Purpose |
 |---|---|
-| [`app/`](./app/) | Next.js App Router pages, layouts, server actions, API routes — includes both the legacy app and the newer `app/planning/` + `app/account/` section |
+| [`app/`](./app/) | Next.js App Router pages, layouts, server actions, API routes - includes both the legacy app and the newer `app/planning/` + `app/account/` section |
 | [`components/`](./components/) | Shared app chrome (navigation shell) and the `components/planning/ui/` design system for `/planning/**` + `/account` |
 | [`lib/`](./lib/) | Auth/session helpers, plus the typed `/api/v1` client and data-source seam used by `/planning/**` |
 

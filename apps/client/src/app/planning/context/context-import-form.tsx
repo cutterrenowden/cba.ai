@@ -13,16 +13,16 @@ import { importContextAction, initialImportContextState } from "./actions";
 /**
  * Deliberately hand-rolled instead of importing `ContextImportSchema` from
  * `@cba/contracts` here: that package's barrel (`src/index.ts`) re-exports
- * `fixtures.ts`, which imports `node:fs`/`node:path`/`node:url` — fine for
+ * `fixtures.ts`, which imports `node:fs`/`node:path`/`node:url` - fine for
  * server code (this file's `actions.ts` imports the real schema safely,
  * since "use server" actions never ship their implementation to the
  * browser), but statically importing anything from that barrel in a
  * "use client" component pulls `node:fs` into the browser bundle and fails
  * `next build` ("UnhandledSchemeError: node:fs"). This mirrors
  * `ContextImportSchema`'s top-level shape (`schemaVersion` + object
- * sections — see packages/contracts/src/context.ts) closely enough to catch
+ * sections - see packages/contracts/src/context.ts) closely enough to catch
  * the obvious mistakes instantly; it is fast client feedback only, never the
- * enforcement point — `importContextAction` re-validates with the real
+ * enforcement point - `importContextAction` re-validates with the real
  * schema server-side regardless of what this function returns.
  */
 function validateImportJson(raw: string): string | null {

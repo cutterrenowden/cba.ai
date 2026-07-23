@@ -18,7 +18,7 @@ export const USE_CASES: UseCase[] = [
   {
     id: "hr-legal",
     persona: "HR / legal reviewer",
-    value: "Keep staffing-adjacent recommendations advisory and reviewable.",
+    value: "Trace staffing-sensitive recommendations back to facts and costs.",
   },
   {
     id: "pm-ops",

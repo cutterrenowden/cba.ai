@@ -5,7 +5,7 @@
  * heroicons, or @radix-ui/react-icons dependency anywhere), and adding one
  * is outside this subagent's file ownership. These are deliberately tiny,
  * dependency-free, and `currentColor`-based so they inherit text color
- * (never a color-only affordance — every usage below pairs an icon with a
+ * (never a color-only affordance - every usage below pairs an icon with a
  * text label).
  */
 

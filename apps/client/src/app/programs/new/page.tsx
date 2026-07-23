@@ -1,4 +1,3 @@
-import { DecisionSupportBanner } from "@cba/ui";
 import { createProgramAction } from "@/app/actions";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -7,11 +6,10 @@ export default async function NewProgramPage() {
   const user = await requireUser();
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Internship program intake</h1>
       <p className="mb-4 text-sm text-slate-600">
-        Program economics only. This is not candidate selection, ranking, or
-        hiring automation.
+        Model program capacity, support load, delivery value, and offsets in
+        one pass.
       </p>
       <form action={createProgramAction} className="card grid gap-3 md:grid-cols-2">
         <div className="md:col-span-2">

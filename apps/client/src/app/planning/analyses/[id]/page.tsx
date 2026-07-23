@@ -89,7 +89,7 @@ export default async function AnalysisDetailPage({
     { header: "Description", cell: (row) => row.description },
     {
       header: "Flip multiplier",
-      cell: (row) => (row.flipMultiplier === null ? "—" : row.flipMultiplier.toFixed(2)),
+      cell: (row) => (row.flipMultiplier === null ? "N/A" : row.flipMultiplier.toFixed(2)),
     },
     { header: "Max cost impact", cell: (row) => formatPct(row.maxCostImpactPct) },
     { header: "Max duration impact", cell: (row) => formatPct(row.maxDurationImpactPct) },
@@ -100,7 +100,7 @@ export default async function AnalysisDetailPage({
       <PlanningPageHeader
         eyebrow="Planning"
         title={analysis.goal}
-        description={`Created ${formatDateTime(analysis.createdAt)} · Status: ${formatAnalysisStatus(analysis.status)}`}
+        description={`Created ${formatDateTime(analysis.createdAt)} · ${formatAnalysisStatus(analysis.status)}`}
         actions={
           <Link
             href="/planning/analyses"
@@ -168,11 +168,11 @@ export default async function AnalysisDetailPage({
         ) : null}
 
         <div>
-          <h2 className="mb-stack-sm font-display text-headline-md text-on-surface">Scenario candidates</h2>
+          <h2 className="mb-stack-sm font-display text-headline-md text-on-surface">Scenario routes</h2>
           {scenarioSet.candidates.length === 0 ? (
             <EmptyState
               title="No viable plan found for the given constraints"
-              description="Every candidate plan was rejected by policy or constraint checks. See the rejected plans below for the binding constraints, then recompute with adjusted constraints."
+              description="The current constraints leave no profitable route. Review the rejected plans, adjust the inputs, and run it again."
             />
           ) : (
             <div className="flex flex-col gap-stack-md">

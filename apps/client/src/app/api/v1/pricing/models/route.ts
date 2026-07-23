@@ -3,7 +3,7 @@ import { loadPricingTable } from "@cba/api";
 import { ok, requireSession, toErrorResponse, withApi } from "../../_lib/handler";
 
 /**
- * GET /api/v1/pricing/models — current AI model pricing with freshness
+ * GET /api/v1/pricing/models - current AI model pricing with freshness
  * metadata. Degrades to { available: false } rather than failing.
  * Auth: any authenticated user.
  */

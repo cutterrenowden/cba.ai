@@ -154,7 +154,7 @@ export default async function DashboardPage({
   const steps: WorkflowStep[] = [
     {
       label: "Import backlog",
-      hint: "Paste it in — no integration needed. ~2 min.",
+      hint: "Paste tickets or notes. No setup.",
       href: "/planning/analyses/new",
       done: hasAnalyses,
     },
@@ -177,8 +177,8 @@ export default async function DashboardPage({
       done: hasAnalyses,
     },
     {
-      label: "Human review",
-      hint: "Staffing plans need sign-off. Always.",
+      label: "Choose a route",
+      hint: "Pick the plan your team can defend.",
       href: "/planning/reviews",
       done: reviewedOnce,
     },
@@ -204,10 +204,9 @@ export default async function DashboardPage({
             Plan projects with confidence.
           </h1>
           <p className="mt-stack-sm max-w-2xl font-plan-sans text-body-lg text-on-surface-variant">
-            Turn your backlog into ranked staffing scenarios — AI agents, senior
-            engineers, or interns — each with optimistic-to-pessimistic cost and
-            timeline ranges. Every number is computed deterministically; humans
-            make the final call.
+            Turn your backlog into ranked staffing scenarios across AI,
+            senior engineers, and interns. Compare cost, timeline, confidence,
+            and risk in one pass.
           </p>
           <div className="mt-stack-md flex flex-wrap items-center gap-stack-sm">
             {canRun ? (
@@ -261,8 +260,8 @@ export default async function DashboardPage({
           {!checklistDone ? (
             <Panel title="Getting started" className="lg:col-span-1">
               <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-                First analysis takes about two minutes. Jira is optional —
-                pasting a backlog works out of the box.
+                First analysis takes about two minutes. Paste a backlog and
+                get a ranked answer.
               </p>
               <ul>
                 <ChecklistItem
@@ -285,9 +284,9 @@ export default async function DashboardPage({
                 />
                 <ChecklistItem
                   done={reviewedOnce}
-                  label="Approve a plan in review"
+                  label="Choose a staffing route"
                   href="/planning/reviews"
-                  linkLabel="Review"
+                  linkLabel="Open"
                 />
                 <ChecklistItem
                   done={exportedOnce}
@@ -302,11 +301,11 @@ export default async function DashboardPage({
               <StatCard
                 label="Pending reviews"
                 value={pendingReviews}
-                hint={pendingReviews > 0 ? "Plans waiting on human sign-off" : "Queue is clear"}
+                hint={pendingReviews > 0 ? "Plans ready for a decision" : "Queue is clear"}
               />
               <StatCard
                 label="Reports exported"
-                value={reportsResult?.ok ? reportsResult.data.reports.length : "—"}
+                value={reportsResult?.ok ? reportsResult.data.reports.length : "-"}
               />
             </div>
           )}
@@ -316,9 +315,8 @@ export default async function DashboardPage({
               <ErrorBanner error={analysesResult?.error ?? { code: "FORBIDDEN", message: "Your role cannot view analyses.", retryable: false }} />
             ) : analyses.length === 0 ? (
               <p className="font-plan-sans text-body-sm text-on-surface-variant">
-                Nothing here yet. Your first analysis — real or demo — will show
-                up here with its status, confidence, and review state, ready to
-                reopen and recompute at any time.
+                Nothing here yet. Your first analysis will appear here with
+                status, confidence, and next steps.
               </p>
             ) : (
               <ul className="flex flex-col">
@@ -346,7 +344,7 @@ export default async function DashboardPage({
           </Panel>
         </section>
 
-        {/* Footer strip: pricing freshness + decision-support boundary */}
+        {/* Footer strip: pricing freshness */}
         <section className="mt-stack-lg flex flex-col gap-stack-sm">
           {pricingResult?.ok ? (
             <PricingFreshnessBadge

@@ -29,7 +29,7 @@ function factLabel(path: string): string {
 
 /**
  * A brand-new company context has no absent-fact representation of its own
- * — `buildCompanyContext` always returns a full object, so "no context yet"
+ * - `buildCompanyContext` always returns a full object, so "no context yet"
  * really means "every weighted fact is still missing and nothing meaningful
  * has been entered". `context-missing-fields` is deliberately NOT this case
  * (it already has one work item and a non-zero completenessScore), so this
@@ -48,7 +48,7 @@ export type ContextViewState = "error" | "empty" | "ready";
 
 /**
  * Maps the GET /api/v1/context result to what the hub should render. A
- * brand-new company has no context row yet, so the API answers NOT_FOUND —
+ * brand-new company has no context row yet, so the API answers NOT_FOUND -
  * that is the normal first-run state and must onboard with the empty state,
  * not an error banner.
  */
@@ -103,7 +103,7 @@ export function MissingFactsList({ missingFacts }: { missingFacts: string[] }) {
             key={path}
             className="font-plan-sans text-body-sm text-on-surface-variant"
           >
-            <span className="text-on-surface">{factLabel(path)}</span> ({path}) — not
+            <span className="text-on-surface">{factLabel(path)}</span> ({path}) - not
             provided
           </li>
         ))}
@@ -143,7 +143,7 @@ export function ContradictoryFactsList({ context }: { context: CompanyContext })
             >
               <div className="flex items-center justify-between gap-stack-sm">
                 <span className="font-plan-sans text-body-md font-semibold text-on-surface">
-                  {factLabel(path)} ({path}) — contradictory
+                  {factLabel(path)} ({path}) - contradictory
                 </span>
                 {meta ? <ProvenanceChip source={meta.provenance} /> : null}
               </div>
@@ -195,8 +195,8 @@ function FactRow({
 }
 
 /**
- * Representative, legible subset of populated context — org goals/
- * priorities/riskTolerance and team resource profiles — rather than an
+ * Representative, legible subset of populated context - org goals/
+ * priorities/riskTolerance and team resource profiles - rather than an
  * exhaustive dump of the (dense) `CompanyContext` object.
  */
 export function OrgHighlightsPanel({ context }: { context: CompanyContext }) {
@@ -239,7 +239,7 @@ export function TeamHighlightsPanel({ context }: { context: CompanyContext }) {
           <ul className="space-y-1">
             {context.team.resourceProfiles.map((profile) => (
               <li key={profile.label}>
-                {profile.label} — {profile.headcount}× {profile.type.replaceAll("_", " ")} (
+                {profile.label} - {profile.headcount}× {profile.type.replaceAll("_", " ")} (
                 {profile.level})
               </li>
             ))}

@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { ok, requireSession, toErrorResponse, withApi } from "../../../_lib/handler";
 
 /**
- * POST /api/v1/analyses/:id/export — export the decision-support report
+ * POST /api/v1/analyses/:id/export - export the decision-support report
  * (markdown or json; empty body defaults to markdown). Returns CONFLICT with
  * details.reason "review_required" while required human review is
  * unresolved. Auth: exportReports.

@@ -9,7 +9,7 @@ import { requireUser } from "@/lib/auth";
  * Settings & advanced hub. The primary nav stays workflow-only (Dashboard /
  * Analyses / Reviews / Reports); every other destination in the product is
  * reachable from here, grouped and role-gated. Nothing was removed from the
- * app when the nav was simplified — it was reorganized under this page.
+ * app when the nav was simplified - it was reorganized under this page.
  */
 
 type HubLink = {

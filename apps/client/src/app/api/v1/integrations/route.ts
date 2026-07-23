@@ -3,7 +3,7 @@ import { listIntegrationStatuses } from "@cba/api";
 import { ok, requireSession, toErrorResponse, withApi } from "../_lib/handler";
 
 /**
- * GET /api/v1/integrations — connection status per provider. Credentials are
+ * GET /api/v1/integrations - connection status per provider. Credentials are
  * never included; connection identity is the site host only.
  * Auth: manageIntegrations (admin).
  */

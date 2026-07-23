@@ -3,7 +3,7 @@ import { listReports } from "@cba/api";
 import { ok, requireSession, toErrorResponse, withApi } from "../_lib/handler";
 
 /**
- * GET /api/v1/reports — the company's exported reports, newest first.
+ * GET /api/v1/reports - the company's exported reports, newest first.
  * Auth: exportReports.
  */
 export const GET = withApi(async () => {

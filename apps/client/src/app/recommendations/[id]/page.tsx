@@ -1,7 +1,6 @@
 import { prisma } from "@cba/db";
 import {
   ConfidenceBadge,
-  DecisionSupportBanner,
   Panel,
   ReviewStatusChip,
   WarningList,
@@ -61,7 +60,6 @@ export default async function RecommendationPage({
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       {query.error ? <WarningList warnings={[query.error]} /> : null}
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <h1 className="text-2xl font-semibold">Recommendation</h1>
@@ -171,9 +169,9 @@ export default async function RecommendationPage({
         </pre>
       </Panel>
 
-      <Panel title="Human-review status">
+      <Panel title="Decision status">
         <p className="text-sm">
-          Requires human review:{" "}
+          Decision needed:{" "}
           <strong>{recommendation.requiresHumanReview ? "yes" : "no"}</strong>
         </p>
         <p className="text-sm">Status: {recommendation.reviewStatus}</p>
@@ -194,7 +192,7 @@ export default async function RecommendationPage({
 
       <Panel title="Export report">
         <p className="mb-3 text-sm text-slate-600">
-          Final export is blocked while required human review is unresolved.
+          Export the recommendation with its assumptions and tradeoffs.
         </p>
         <div className="flex gap-3">
           <form action={exportReportAction}>

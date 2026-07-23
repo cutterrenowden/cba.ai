@@ -16,7 +16,7 @@ import {
  * The schema has no explicit "near limit" flag. Judgment-call threshold:
  * flag as near-limit once month-to-date spend reaches 90% of the policy's
  * hard cap (the absolute ceiling, which still applies even when overages
- * are enabled) — see report for this call-out.
+ * are enabled) - see report for this call-out.
  */
 const NEAR_LIMIT_THRESHOLD = 0.9;
 
@@ -93,7 +93,7 @@ export default async function UsagePage() {
                           `Month-to-date spend has reached ${capPct}% of the hard cap. ${
                             usage.policy.overagesEnabled
                               ? "Overages are enabled but AI calls will stop once the hard cap is reached."
-                              : "Overages are disabled — AI calls will be rejected once the hard cap is reached."
+                              : "Overages are disabled - AI calls will be rejected once the hard cap is reached."
                           }`,
                         ]}
                       />

@@ -64,7 +64,7 @@ export default async function NewAnalysisPage() {
       <PlanningPageHeader
         eyebrow="New analysis · about 2 minutes"
         title="Can you profitably deliver this project?"
-        description="Describe the work — paste a backlog, enter items, or pull from Jira (optional) — and ARCHITECT generates ranked staffing scenarios with cost and timeline ranges. Staffing plans go to human review before any report can be exported."
+        description="Describe the work. Paste a backlog, enter items, or pull from Jira. ARCHITECT returns ranked staffing scenarios with cost, timeline, and confidence."
       />
 
       <div className="mt-stack-sm">

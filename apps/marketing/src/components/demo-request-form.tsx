@@ -20,7 +20,7 @@ export function DemoRequestForm() {
             Request received
           </h2>
           <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-            Thanks — we will follow up shortly. Meanwhile, you can explore the
+            Thanks - we will follow up shortly. Meanwhile, you can explore the
             sample analysis.
           </p>
         </div>
