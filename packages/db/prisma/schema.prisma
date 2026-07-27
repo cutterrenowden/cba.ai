@@ -104,6 +104,7 @@ model Company {
   planningAnalyses   PlanningAnalysis[]
   externalWorkItems  ExternalWorkItem[]
   integrationSyncRuns IntegrationSyncRun[]
+  invitations        Invitation[]
 }
 
 model Department {
@@ -132,6 +133,55 @@ model User {
   analysisRuns AnalysisRun[]
   reviewDecisions ReviewDecision[]
   outcomes     OutcomeRecord[]
+  passwordResetTokens PasswordResetToken[]
+  invitationsSent Invitation[] @relation("InvitationCreator")
+}
+
+/**
+ * Single-use password reset grant emailed to a user who cannot sign in.
+ *
+ * Only the SHA-256 of the token is stored, so a database read cannot be
+ * replayed as a reset. Consuming a token bumps the user's sessionVersion,
+ * which revokes every outstanding session.
+ */
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+/**
+ * Pending teammate invitation issued by a company admin. The invited person
+ * sets their own password when accepting, so no temporary password is ever
+ * transmitted. Only the SHA-256 of the token is stored.
+ *
+ * Rows are retained after acceptance/revocation as an invitation history;
+ * "pending" means acceptedAt and revokedAt are both null and expiresAt is in
+ * the future.
+ */
+model Invitation {
+  id          String    @id @default(cuid())
+  companyId   String
+  email       String
+  name        String
+  role        Role
+  tokenHash   String    @unique
+  invitedById String
+  expiresAt   DateTime
+  acceptedAt  DateTime?
+  revokedAt   DateTime?
+  createdAt   DateTime  @default(now())
+  company     Company   @relation(fields: [companyId], references: [id])
+  invitedBy   User      @relation("InvitationCreator", fields: [invitedById], references: [id])
+
+  @@index([companyId])
+  @@index([email])
 }
 
 model AdminSettings {

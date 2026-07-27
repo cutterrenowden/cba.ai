@@ -70,7 +70,34 @@ export class FixedWindowRateLimiter {
 export const loginRateLimiter = new FixedWindowRateLimiter(10, 5 * 60 * 1000);
 
 /**
- * Rate-limit key: client IP + normalized email.
+ * Password-reset request throttle: 5 per 15 minutes per key. Lower than the
+ * login limit because each accepted request sends an email, so the abuse to
+ * prevent is using a stranger's inbox as a mail relay.
+ */
+export const passwordResetRateLimiter = new FixedWindowRateLimiter(
+  5,
+  15 * 60 * 1000,
+);
+
+/** Invitation acceptance throttle: guards token guessing. */
+export const invitationRateLimiter = new FixedWindowRateLimiter(
+  10,
+  15 * 60 * 1000,
+);
+
+/**
+ * Invitation sending throttle: 20 per hour per admin. Sending is already
+ * restricted to admins, so this is not an anti-abuse control against
+ * outsiders - it caps how much mail one compromised or mistaken admin
+ * account can emit from our sending domain before someone notices.
+ */
+export const invitationSendRateLimiter = new FixedWindowRateLimiter(
+  20,
+  60 * 60 * 1000,
+);
+
+/**
+ * Client IP from proxy headers.
  *
  * Uses the RIGHTMOST x-forwarded-for hop: that entry is appended by our own
  * reverse proxy (Railway) from the actual TCP peer and cannot be forged by
@@ -78,9 +105,28 @@ export const loginRateLimiter = new FixedWindowRateLimiter(10, 5 * 60 * 1000);
  * keying on the first hop would let an attacker rotate fake IPs to bypass
  * the per-key limit.
  */
-export function loginRateLimitKey(request: Request, email: string): string {
-  const forwarded = request.headers.get("x-forwarded-for");
+/** Minimal shape shared by `Headers` and next/headers' `ReadonlyHeaders`. */
+export interface HeaderLookup {
+  get(name: string): string | null;
+}
+
+export function clientIpFromHeaders(headers: HeaderLookup): string {
+  const forwarded = headers.get("x-forwarded-for");
   const hops = forwarded?.split(",").map((hop) => hop.trim()).filter(Boolean) ?? [];
-  const ip = hops[hops.length - 1] || "unknown";
-  return `${ip}:${email.trim().toLowerCase()}`;
+  return hops[hops.length - 1] || "unknown";
+}
+
+/** Rate-limit key: client IP + normalized email. */
+export function loginRateLimitKey(request: Request, email: string): string {
+  return `${clientIpFromHeaders(request.headers)}:${email.trim().toLowerCase()}`;
+}
+
+/** Rate-limit key for password resets, keyed off a server-action header set. */
+export function resetRateLimitKey(headers: HeaderLookup, email: string): string {
+  return `${clientIpFromHeaders(headers)}:${email.trim().toLowerCase()}`;
+}
+
+/** Rate-limit key for invitation acceptance, which has no email to key on. */
+export function invitationRateLimitKey(headers: HeaderLookup): string {
+  return clientIpFromHeaders(headers);
 }
