@@ -16,6 +16,7 @@ const SEND_TIMEOUT_MS = 15_000;
 export interface EmailMessage {
   from: string;
   to: string[];
+  bcc?: string[];
   replyTo?: string;
   subject: string;
   text: string;
@@ -51,6 +52,7 @@ export async function sendEmail(
       body: JSON.stringify({
         from: message.from,
         to: message.to,
+        ...(message.bcc && message.bcc.length > 0 ? { bcc: message.bcc } : {}),
         reply_to: message.replyTo,
         subject: message.subject,
         text: message.text,
@@ -62,10 +64,20 @@ export async function sendEmail(
   }
 
   if (!response.ok) {
-    // Deliberately omits the response body: provider errors can echo request
-    // contents, and callers only need the status to act.
-    throw new EmailDeliveryError(
-      `Email provider returned HTTP ${response.status}.`,
-    );
+    // In development, surface the provider message so local setup issues
+    // (sandbox recipient restrictions, bad keys) are diagnosable from logs.
+    // Production keeps the status-only message to avoid leaking provider text.
+    let detail = `Email provider returned HTTP ${response.status}.`;
+    if (process.env.NODE_ENV === "development") {
+      try {
+        const body = (await response.json()) as { message?: string };
+        if (typeof body.message === "string" && body.message.trim()) {
+          detail = `${detail} ${body.message.trim()}`;
+        }
+      } catch {
+        // ignore non-JSON error bodies
+      }
+    }
+    throw new EmailDeliveryError(detail);
   }
 }

@@ -8,8 +8,8 @@ import {
 
 const completeEnv = {
   RESEND_API_KEY: "re_key",
-  DEMO_REQUEST_FROM_EMAIL: "demo@architect.example",
-  DEMO_REQUEST_TO_EMAIL: "sales@architect.example",
+  DEMO_REQUEST_FROM_EMAIL: "onboarding@resend.dev",
+  DEMO_REQUEST_TO_EMAIL: "architectai.support@gmail.com",
   RECAPTCHA_SECRET_KEY: "secret",
   NEXT_PUBLIC_RECAPTCHA_SITE_KEY: "site",
 } as NodeJS.ProcessEnv;
@@ -70,8 +70,8 @@ describe("getDemoRequestEnv", () => {
       } as NodeJS.ProcessEnv),
     ).toEqual({
       resendApiKey: "re_key",
-      fromEmail: "demo@architect.example",
-      toEmail: "sales@architect.example",
+      fromEmail: "onboarding@resend.dev",
+      toEmail: "architectai.support@gmail.com",
       recaptchaSecretKey: undefined,
     });
   });

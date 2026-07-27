@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  buildConfirmationEmail,
-  buildInternalNotificationEmail,
+  buildDemoRequestEmail,
   DemoRequestSchema,
   roleLabel,
 } from "./demo-request";
@@ -51,20 +50,21 @@ describe("DemoRequestSchema", () => {
   });
 });
 
-describe("email builders", () => {
+describe("buildDemoRequestEmail", () => {
   const request = DemoRequestSchema.parse(validInput);
   const submittedAt = new Date("2026-07-23T12:00:00.000Z");
 
-  it("builds the internal notification with all details and reply-to", () => {
-    const email = buildInternalNotificationEmail({
+  it("sends to the team inbox with reply-to set to the work email", () => {
+    const email = buildDemoRequestEmail({
       request,
-      from: "demo@architect.example",
-      to: "sales@architect.example",
+      from: "onboarding@resend.dev",
+      to: "architectai.support@gmail.com",
       submittedAt,
     });
-    expect(email.to).toEqual(["sales@architect.example"]);
-    expect(email.from).toBe("demo@architect.example");
+    expect(email.to).toEqual(["architectai.support@gmail.com"]);
+    expect(email.from).toBe("onboarding@resend.dev");
     expect(email.replyTo).toBe("jane.doe@corp.com");
+    expect(email.bcc).toBeUndefined();
     expect(email.subject).toBe("Demo request: Jane Doe (Corp Inc)");
     expect(email.text).toContain("Name: Jane Doe");
     expect(email.text).toContain("Email: jane.doe@corp.com");
@@ -72,34 +72,23 @@ describe("email builders", () => {
     expect(email.text).toContain("Role: Finance analyst");
     expect(email.text).toContain("Submitted: 2026-07-23T12:00:00.000Z");
     expect(email.text).toContain("Compare AI vs engineer routes.");
+    expect(email.text).toContain("Reply directly to this email to reach jane.doe@corp.com.");
   });
 
-  it("marks missing role and notes in the internal notification", () => {
+  it("marks missing role and notes", () => {
     const minimal = DemoRequestSchema.parse({
       name: "Jane",
       email: "jane@corp.com",
       company: "Corp",
     });
-    const email = buildInternalNotificationEmail({
+    const email = buildDemoRequestEmail({
       request: minimal,
-      from: "demo@architect.example",
-      to: "sales@architect.example",
+      from: "onboarding@resend.dev",
+      to: "architectai.support@gmail.com",
       submittedAt,
     });
     expect(email.text).toContain("Role: Not specified");
     expect(email.text).toContain("(not provided)");
-  });
-
-  it("builds the requester confirmation addressed to the requester", () => {
-    const email = buildConfirmationEmail({
-      request,
-      from: "demo@architect.example",
-    });
-    expect(email.to).toEqual(["jane.doe@corp.com"]);
-    expect(email.replyTo).toBeUndefined();
-    expect(email.subject).toBe("We received your ARCHITECT demo request");
-    expect(email.text).toContain("Hi Jane Doe,");
-    expect(email.text).toContain("received your request");
   });
 });
 

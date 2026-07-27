@@ -11,9 +11,9 @@ import { ButtonLink, CtaSection, Section } from "@/components/marketing";
 const routeOptions = [
   {
     route: "AI-only",
-    cost: "$210",
-    turnaround: "2h",
-    note: "Fastest",
+    cost: "$1,450",
+    turnaround: "18h",
+    note: "Rework risk",
     recommended: false,
   },
   {
