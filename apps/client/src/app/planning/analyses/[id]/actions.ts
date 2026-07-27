@@ -5,9 +5,6 @@ import {
   ExportReportRequestSchema,
   RecomputeOverridesSchema,
   SubmitReviewRequestSchema,
-  type ApiError,
-  type ReportFormat,
-  type ReviewStatus,
 } from "@cba/contracts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -15,16 +12,18 @@ import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 
+// Every export below must be an async function: the `"use server"` directive
+// above turns this whole module into a Server Action module. The form-state
+// types and their idle values therefore live in ./action-state.
+import type {
+  ExportActionState,
+  RecomputeActionState,
+  ReviewActionState,
+} from "./action-state";
+
 // ---------------------------------------------------------------------------
 // Recompute
 // ---------------------------------------------------------------------------
-
-export type RecomputeActionState = {
-  status: "idle" | "error";
-  formError?: ApiError;
-};
-
-export const initialRecomputeActionState: RecomputeActionState = { status: "idle" };
 
 function numberOrUndefined(value: FormDataEntryValue | null): number | undefined {
   if (typeof value !== "string" || value.trim() === "") return undefined;
@@ -95,14 +94,6 @@ export async function recomputeAction(
 // Review
 // ---------------------------------------------------------------------------
 
-export type ReviewActionState = {
-  status: "idle" | "success" | "error";
-  formError?: ApiError;
-  reviewStatus?: ReviewStatus;
-};
-
-export const initialReviewActionState: ReviewActionState = { status: "idle" };
-
 export async function reviewAction(
   _prevState: ReviewActionState,
   formData: FormData,
@@ -149,15 +140,6 @@ export async function reviewAction(
 // ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
-
-export type ExportActionState = {
-  status: "idle" | "success" | "error";
-  formError?: ApiError;
-  content?: string;
-  format?: ReportFormat;
-};
-
-export const initialExportActionState: ExportActionState = { status: "idle" };
 
 export async function exportAction(
   _prevState: ExportActionState,

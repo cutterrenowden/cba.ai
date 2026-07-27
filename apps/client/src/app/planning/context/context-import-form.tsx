@@ -8,7 +8,11 @@ import {
   FormField,
   Textarea,
 } from "@/components/planning/ui";
-import { importContextAction, initialImportContextState } from "./actions";
+import { importContextAction, type ImportContextActionState } from "./actions";
+
+// Idle form state lives here, not in `./actions`: a module-level `"use server"`
+// file may only export async functions. Types are erased and remain importable.
+const IDLE_STATE: ImportContextActionState = { status: "idle" };
 
 /**
  * Deliberately hand-rolled instead of importing `ContextImportSchema` from
@@ -51,10 +55,7 @@ function validateImportJson(raw: string): string | null {
 }
 
 export function ContextImportForm() {
-  const [state, formAction, pending] = useActionState(
-    importContextAction,
-    initialImportContextState,
-  );
+  const [state, formAction, pending] = useActionState(importContextAction, IDLE_STATE);
   const [clientError, setClientError] = useState<string | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
