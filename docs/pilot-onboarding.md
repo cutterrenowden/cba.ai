@@ -45,7 +45,36 @@ plaintext anywhere; if it is lost before delivery, provision cannot reprint it.
    the account UI).
 3. Confirm the temporary password no longer works.
 
-## 3. Connect Jira (optional but expected for pilots)
+## 3. Teammates and roles
+
+The provisioned admin adds the rest of their own team in-app under
+**Settings → Team**. Invitees set their own password from an emailed link, so
+no temporary password is ever shared for teammates.
+
+**Known limitation: roles cannot be edited in the app.** A role is chosen when
+the invitation is created. The practical consequences, in the order an admin
+hits them:
+
+- A **pending** invitation can still be corrected by the admin: revoke it and
+  invite the same address again with the intended role.
+- Once the invitation has been accepted, that is no longer possible.
+  `createInvitation` rejects any address that already has an account, so
+  re-inviting an existing member is not a role-change path. The Team page says
+  this up front rather than letting an admin discover it as an error.
+- Changing an existing member's role is therefore **not self-service**. It
+  requires Architect AI operator support: the customer admin asks us, and we
+  make the change.
+
+Admins should not be told to work around this by creating a second account for
+the same person — duplicate accounts split audit history and leave a stale set
+of credentials behind. Operators should not edit `User.role` directly in a
+deployed database either; that path skips audit logging and leaves the member's
+existing sessions carrying the old role until they expire. Until a supported
+role-change path exists (with the same authorization, audit, and session
+invalidation as the rest of the account lifecycle), treat these as tracked
+support requests.
+
+## 4. Connect Jira (optional but expected for pilots)
 
 The admin (in-app, Admin → Integrations) needs:
 
@@ -57,7 +86,7 @@ Credentials are encrypted at rest with `INTEGRATION_CREDENTIALS_KEY`. After
 connecting, run a first backlog sync and confirm imported work items appear.
 Jira→analysis is deterministic — no LLM spend.
 
-## 4. First analysis walkthrough (suggested)
+## 5. First analysis walkthrough (suggested)
 
 1. Import/confirm company context (rates, team profile).
 2. Sync Jira or paste a backlog (pasted text uses the LLM and counts toward
@@ -67,7 +96,7 @@ Jira→analysis is deterministic — no LLM spend.
    report export — walk the admin through the review queue once.
 5. Export a report; note the "decision support only" framing.
 
-## 5. Aftercare
+## 6. Aftercare
 
 - **Spend**: usage events are metered per company; the policy warns at the
   included amount and hard-stops at the cap. Raising a cap is a deliberate
