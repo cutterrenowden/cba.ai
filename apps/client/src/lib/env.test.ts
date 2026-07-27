@@ -13,6 +13,8 @@ const SAFE_PROD_ENV: NodeJS.ProcessEnv = {
   INTEGRATION_CREDENTIALS_KEY: "b".repeat(32),
   DATABASE_URL: "postgresql://cba:cba@db.internal:5432/cba?schema=public",
   APP_URL: "https://app.example.com",
+  RESEND_API_KEY: "re_test_key",
+  AUTH_EMAIL_FROM: "ARCHITECT <no-reply@example.com>",
 };
 
 describe("assertProductionEnv", () => {
@@ -76,6 +78,15 @@ describe("assertProductionEnv", () => {
     expect(() =>
       assertProductionEnv({ ...SAFE_PROD_ENV, APP_URL: "app.example.com" }),
     ).toThrowError(/absolute http/);
+  });
+
+  it("fails production startup when the auth mailer is unconfigured", () => {
+    expect(() =>
+      assertProductionEnv({ ...SAFE_PROD_ENV, RESEND_API_KEY: undefined }),
+    ).toThrowError(/RESEND_API_KEY is not set/);
+    expect(() =>
+      assertProductionEnv({ ...SAFE_PROD_ENV, AUTH_EMAIL_FROM: undefined }),
+    ).toThrowError(/AUTH_EMAIL_FROM is not set/);
   });
 
   it("reports all issues at once", () => {

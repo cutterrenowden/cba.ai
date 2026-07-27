@@ -1,5 +1,7 @@
 import type { Provenance } from "@cba/api";
 import type { ReviewStatus } from "@cba/api";
+import type { PricingStatus } from "@cba/pricing";
+import { PRICING_STATUS_COPY } from "@/lib/pricing-status-copy";
 import { AlertIcon, CheckCircleIcon, DotIcon } from "./icons";
 
 /**
@@ -91,36 +93,30 @@ export function ProvenanceChip({ source }: { source: Provenance }) {
 }
 
 /**
- * "Pricing live" (gold dot) vs "Pricing stale"/"Pricing unavailable" (rose,
- * with text) when fetchedAt is null or isStale is true.
+ * Pricing freshness label. The caller derives `status` from the shared
+ * interpretation in `lib/pricing-freshness.ts`, so the four states stay
+ * mutually exclusive and the dashboard and analysis page always agree.
  */
-export function PricingFreshnessBadge({
-  fetchedAt,
-  isStale = false,
-}: {
-  fetchedAt: string | null;
-  isStale?: boolean;
-}) {
-  if (fetchedAt === null) {
+export function PricingFreshnessBadge({ status }: { status: PricingStatus }) {
+  const copy = PRICING_STATUS_COPY[status];
+
+  if (status === "current") {
     return (
-      <span className="inline-flex items-center gap-1.5 font-plan-sans text-body-sm text-rose">
-        <AlertIcon className="h-3.5 w-3.5" />
-        Pricing unavailable
+      <span className="inline-flex items-center gap-1.5 font-plan-sans text-body-sm text-on-surface-variant">
+        <DotIcon className="h-2 w-2 text-gold" />
+        {copy.title}
       </span>
     );
   }
-  if (isStale) {
-    return (
-      <span className="inline-flex items-center gap-1.5 font-plan-sans text-body-sm text-rose">
-        <AlertIcon className="h-3.5 w-3.5" />
-        Pricing stale
-      </span>
-    );
-  }
+
   return (
-    <span className="inline-flex items-center gap-1.5 font-plan-sans text-body-sm text-on-surface-variant">
-      <DotIcon className="h-2 w-2 text-gold" />
-      Pricing live
+    <span
+      className={`inline-flex items-center gap-1.5 font-plan-sans text-body-sm ${
+        copy.severity === "critical" ? "text-rose" : "text-gold"
+      }`}
+    >
+      <AlertIcon className="h-3.5 w-3.5" />
+      {copy.title}
     </span>
   );
 }

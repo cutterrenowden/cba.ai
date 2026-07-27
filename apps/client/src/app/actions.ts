@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  assertCan,
   connectIntegration,
   disconnectIntegration,
   exportReport,
@@ -17,6 +18,7 @@ import { requireUser } from "@/lib/auth";
 
 export async function createTaskAction(formData: FormData) {
   const user = await requireUser();
+  assertCan(user, "manageTasks");
   const title = String(formData.get("title") ?? "");
   const description = String(formData.get("description") ?? "");
   const text = `${title}\n${description}`;
@@ -92,6 +94,7 @@ export async function createTaskAction(formData: FormData) {
 
 export async function createProjectAction(formData: FormData) {
   const user = await requireUser();
+  assertCan(user, "manageProjects");
   const subtasksRaw = String(formData.get("subtasks") ?? "");
   const subtasks = subtasksRaw
     .split("\n")
@@ -142,6 +145,7 @@ export async function createProjectAction(formData: FormData) {
 
 export async function createProgramAction(formData: FormData) {
   const user = await requireUser();
+  assertCan(user, "managePrograms");
   const program = await prisma.internshipProgram.create({
     data: {
       companyId: user.companyId,
@@ -174,6 +178,7 @@ export async function createProgramAction(formData: FormData) {
 
 export async function updateAssumptionAction(formData: FormData) {
   const user = await requireUser();
+  assertCan(user, "manageAssumptions");
   const key = String(formData.get("key") ?? "");
   const baseValue = Number(formData.get("baseValue"));
   const latest = await prisma.costAssumption.findFirst({
@@ -250,6 +255,7 @@ export async function exportReportAction(formData: FormData) {
 
 export async function logOutcomeAction(formData: FormData) {
   const user = await requireUser();
+  assertCan(user, "logOutcomes");
   const analysisRunId = String(formData.get("analysisRunId") ?? "");
   const run = await prisma.analysisRun.findFirst({
     where: { id: analysisRunId, companyId: user.companyId },
@@ -307,6 +313,7 @@ export async function disconnectIntegrationAction(formData: FormData) {
 
 export async function updatePoliciesAction(formData: FormData) {
   const user = await requireUser();
+  assertCan(user, "adminSettings");
   await prisma.adminSettings.update({
     where: { companyId: user.companyId },
     data: {

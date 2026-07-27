@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
+import { NavigationProgress } from "@/components/navigation-progress";
 import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "CBA Decision Support",
+  title: "ARCHITECT",
   description:
     "ARCHITECT compares AI, team, and hybrid routes for project staffing.",
 };
@@ -33,6 +34,7 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        <NavigationProgress />
         {children}
       </body>
     </html>

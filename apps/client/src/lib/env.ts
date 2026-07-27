@@ -60,6 +60,20 @@ export function collectProductionEnvIssues(
     issues.push("APP_URL must be an absolute http(s) URL.");
   }
 
+  // Password resets and teammate invitations are only deliverable by email.
+  // Failing at startup surfaces the gap to whoever is deploying, rather than
+  // to a locked-out customer who never receives their reset link.
+  if (!env.RESEND_API_KEY) {
+    issues.push(
+      "RESEND_API_KEY is not set. Required to send password-reset and invitation emails.",
+    );
+  }
+  if (!env.AUTH_EMAIL_FROM) {
+    issues.push(
+      "AUTH_EMAIL_FROM is not set. Required as the sender for password-reset and invitation emails.",
+    );
+  }
+
   return issues;
 }
 

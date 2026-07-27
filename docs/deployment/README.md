@@ -41,8 +41,16 @@ start** in production mode when any required value is missing or unsafe
 | `DATABASE_URL` | yes | Reference Railway Postgres: `${{Postgres.DATABASE_URL}}` |
 | `AUTH_SECRET` | yes | 32+ random chars, unique per environment. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 | `INTEGRATION_CREDENTIALS_KEY` | yes | 16+ (use 32+) random chars; encrypts stored Jira credentials. Rotating it invalidates stored integration credentials. |
-| `APP_URL` | yes | Absolute base URL. Staging: the Railway-generated URL. Production: the custom domain once it exists. |
+| `APP_URL` | yes | Absolute base URL. Staging: the Railway-generated URL. Production: the custom domain once it exists. Also the origin of emailed password-reset and invitation links. |
+| `RESEND_API_KEY` | yes | Resend API key used to send password-reset and invitation email. Shared with the marketing app's demo-request mailer (same provider account). |
+| `AUTH_EMAIL_FROM` | yes | Sender for password-reset and invitation email only, e.g. `ARCHITECT <no-reply@yourdomain>`. Must be a verified Resend sender. Distinct from the marketing app's `DEMO_REQUEST_FROM_EMAIL`/`DEMO_REQUEST_TO_EMAIL`, which are unchanged. |
 | `ANTHROPIC_API_KEY` | staging/prod | Separate key per environment. Without it the mock LLM provider is used (fine for CI, not for pilots). |
+
+> **Deploying the invitation/password-reset release for the first time**: set
+> `RESEND_API_KEY` and `AUTH_EMAIL_FROM` in each environment *before* rolling
+> it out. They are validated by `assertProductionEnv()`, so a deploy without
+> them fails the health check and rolls back rather than starting a workspace
+> where nobody can be invited or recover an account.
 
 Do not set `NODE_ENV` (the image sets `production`) or `PORT` (Railway
 injects it). Never copy production values into staging or vice versa.

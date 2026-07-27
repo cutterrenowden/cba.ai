@@ -2,7 +2,6 @@ import Link from "next/link";
 import { can } from "@cba/api";
 
 import {
-  ConfidenceBadge,
   DataTable,
   EmptyState,
   ErrorBanner,
@@ -15,17 +14,21 @@ import {
   WarningList,
   type DataTableColumn,
 } from "@/components/planning/ui";
+import { PricingStatusNotice } from "@/components/pricing-status-notice";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
+import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
+import { pricingCurrentDescription } from "@/lib/pricing-status-copy";
 import type { SensitivityResultSchema } from "@cba/contracts";
 import type { z } from "zod";
 
 import { formatAnalysisStatus, formatDateTime, formatPct } from "../format";
 import { ExportPanel } from "./ExportPanel";
+import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
 import { RecomputeForm } from "./RecomputeForm";
-import { RejectedPlanCard } from "./RejectedPlanCard";
 import { ReviewPanel } from "./ReviewPanel";
 import { ScenarioCandidateCard } from "./ScenarioCandidateCard";
+import { capacityWaitNotice, isCapacityWaitWarning } from "./scenario-notices";
 
 type SensitivityResult = z.infer<typeof SensitivityResultSchema>;
 
@@ -48,7 +51,10 @@ export default async function AnalysisDetailPage({
     );
   }
 
-  const result = await dataSource.getAnalysis(id);
+  const [result, pricingResult] = await Promise.all([
+    dataSource.getAnalysis(id),
+    dataSource.getPricingModels(),
+  ]);
 
   if (!result.ok && result.error.code === "NOT_FOUND") {
     return (
@@ -79,6 +85,13 @@ export default async function AnalysisDetailPage({
 
   const analysis = result.data;
   const { scenarioSet } = analysis;
+  const pricing = pricingResult.ok ? pricingResult.data : undefined;
+  const freshness = pricingStatus(pricing);
+  const pricingUpdatedAt = pricingFetchedAt(pricing);
+  const hasCapacityWait = scenarioSet.candidates.some((plan) => capacityWaitNotice(plan));
+  const overviewWarnings = hasCapacityWait
+    ? analysis.warnings.filter((warning) => !isCapacityWaitWarning(warning))
+    : analysis.warnings;
 
   const canRecompute = can(user, "runAnalysis");
   const canReview = can(user, "reviewRecommendations");
@@ -112,24 +125,57 @@ export default async function AnalysisDetailPage({
       />
 
       <div className="flex flex-col gap-stack-lg py-stack-lg">
-        <Panel title="Overview">
-          <div className="grid grid-cols-1 gap-stack-md md:grid-cols-2">
-            <div className="flex flex-wrap items-center gap-stack-sm">
-              <ConfidenceBadge value={analysis.confidence} />
-              <PricingFreshnessBadge fetchedAt={analysis.pricingFetchedAt} />
+        <Panel>
+          <h2 className="mb-stack-md font-plan-sans text-body-md font-semibold text-on-surface">
+            Analysis overview
+          </h2>
+          <div className="grid grid-cols-1 gap-stack-md md:grid-cols-3">
+            <div>
+              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                Analysis completeness
+              </p>
+              <p className="mt-1 font-plan-sans text-body-md text-on-surface">
+                {formatPct(analysis.completenessScore)}
+              </p>
+              <div className="mt-2">
+                <ProgressBar value={analysis.completenessScore} />
+              </div>
+              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                Required inputs and sections present when this analysis ran.
+              </p>
             </div>
             <div>
               <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                Completeness: {formatPct(analysis.completenessScore)}
+                Data freshness
               </p>
-              <div className="mt-1">
-                <ProgressBar value={analysis.completenessScore} />
+              <div className="mt-2">
+                <PricingFreshnessBadge status={freshness} />
               </div>
+              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                {freshness === "current"
+                  ? pricingCurrentDescription(pricingUpdatedAt)
+                  : "Cost estimates may not reflect the latest model pricing."}
+              </p>
+            </div>
+            <div>
+              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                Planning constraints
+              </p>
+              <p className="mt-2 font-plan-sans text-body-sm text-on-surface">
+                {hasCapacityWait ? "Capacity wait time detected" : "No capacity wait time detected"}
+              </p>
+              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                {hasCapacityWait
+                  ? "Review the affected scenario timelines for competing resource demand."
+                  : "Scenario timelines do not currently report capacity wait time."}
+              </p>
             </div>
           </div>
         </Panel>
 
-        <WarningList warnings={analysis.warnings} />
+        <PricingStatusNotice status={freshness} fetchedAt={pricingUpdatedAt} />
+
+        <WarningList warnings={overviewWarnings} />
 
         {analysis.clarifications.length > 0 ? (
           <Panel title="Open questions">
@@ -172,7 +218,7 @@ export default async function AnalysisDetailPage({
           {scenarioSet.candidates.length === 0 ? (
             <EmptyState
               title="No viable plan found for the given constraints"
-              description="The current constraints leave no profitable route. Review the rejected plans, adjust the inputs, and run it again."
+              description="The current constraints leave no profitable route. Review the plans needing adjustment below, change the inputs, and run it again."
             />
           ) : (
             <div className="flex flex-col gap-stack-md">
@@ -190,10 +236,16 @@ export default async function AnalysisDetailPage({
 
         {scenarioSet.rejected.length > 0 ? (
           <div>
-            <h2 className="mb-stack-sm font-display text-headline-md text-on-surface">Rejected plans</h2>
+            <h2 className="font-display text-headline-md text-on-surface">
+              Plans needing adjustment
+            </h2>
+            <p className="mb-stack-sm mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+              These options do not currently meet one or more deadlines, capacity limits, or
+              company policies. Review the constraints below to see what would need to change.
+            </p>
             <div className="flex flex-col gap-stack-md">
               {scenarioSet.rejected.map((plan) => (
-                <RejectedPlanCard key={plan.id} plan={plan} />
+                <PlanAdjustmentCard key={plan.id} plan={plan} />
               ))}
             </div>
           </div>

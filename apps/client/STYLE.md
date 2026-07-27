@@ -178,7 +178,7 @@ import {
 | `ConfidenceBadge` | Same thresholds as `@cba/ui`'s original; rose only below 0.5 ("Insufficient"). |
 | `ReviewStatusChip` | Styled per `@cba/contracts` `ReviewStatus`: gold for pending/info_requested, neutral for approved/overridden/not_required, rose for rejected. |
 | `ProvenanceChip` | Labels a fact's `@cba/contracts` `Provenance` value. |
-| `PricingFreshnessBadge` | "Pricing live" (gold dot) vs "Pricing stale"/"Pricing unavailable" (rose). |
+| `PricingFreshnessBadge` | Takes a `PricingStatus` from `lib/pricing-freshness.ts`: "Pricing current" (gold dot), "Pricing update overdue" (gold), "Pricing update failed"/"Pricing data unavailable" (rose). |
 | `ProgressBar` | Determinate 0-1 progress bar, `gold` or `rose` fill. |
 | `TripletBar` | Optimistic/expected/pessimistic range visualization; takes a `format` fn for currency vs. duration. |
 | `Spinner` | Inline spinner; falls back to a static glyph under `prefers-reduced-motion`. |
