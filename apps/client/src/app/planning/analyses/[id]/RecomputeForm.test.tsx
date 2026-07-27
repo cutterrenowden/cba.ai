@@ -39,6 +39,33 @@ describe("RecomputeForm", () => {
     expect(screen.getByRole("button", { name: /recompute/i })).toBeInTheDocument();
   });
 
+  it("describes recompute without exposing implementation wording", () => {
+    render(<RecomputeForm analysisId="fx-analysis-success" />);
+
+    expect(
+      screen.getByText(
+        "Adjust assumptions and create a new analysis version. Leave any field blank to keep its current value.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "The existing backlog interpretation will be reused while cost, capacity, timeline, and policy outcomes are recalculated.",
+      ),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/no AI call/i);
+    expect(document.body.textContent).not.toMatch(/deterministic/i);
+  });
+
+  it("keeps the recompute submission wiring unchanged", () => {
+    render(<RecomputeForm analysisId="fx-analysis-success" />);
+
+    const submit = screen.getByRole("button", { name: /recompute/i });
+    const form = submit.closest("form");
+    expect(form).not.toBeNull();
+    expect(form?.querySelector('input[name="analysisId"]')).toHaveValue("fx-analysis-success");
+    expect(screen.getByLabelText("Deadline (weeks)")).toHaveAttribute("name", "deadlineWeeks");
+  });
+
   it("lets the user fill in an override value before submitting", async () => {
     const user = userEvent.setup();
     render(<RecomputeForm analysisId="fx-analysis-success" />);
