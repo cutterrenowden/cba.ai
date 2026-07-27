@@ -542,24 +542,27 @@ export function buildSampleEstimates(
     },
     {
       optionType: "hybrid_intern_ai",
-      internHours: Math.round(45 * scale),
-      supervisionHours: Math.round(8 * scale * reviewMultiplier),
-      trainingHours: Math.round(5 * scale),
-      aiUsageCost: Math.round(300 * scale),
-      reviewHours: Math.round(4 * scale * reviewMultiplier),
+      // Keep hybrid leaner than human-only so it can win on cost and turnaround
+      // when quality clears — the marketing demo should not recommend a
+      // dominated route.
+      internHours: Math.round(28 * scale),
+      supervisionHours: Math.round(6 * scale * reviewMultiplier),
+      trainingHours: Math.round(4 * scale),
+      aiUsageCost: Math.round(280 * scale),
+      reviewHours: Math.round(3 * scale * reviewMultiplier),
       softwareCost: 300,
       expectedQuality: clamp(
-        0.86 - complexity * 0.06 - adjustments.aiQualityPenalty * 0.35,
+        0.9 - complexity * 0.09 - adjustments.aiQualityPenalty * 0.15,
         0.65,
-        0.92,
+        0.93,
       ),
-      expectedTimeHours: Math.round(45 * scale),
+      expectedTimeHours: Math.round(28 * scale),
       riskScore: clamp(
-        0.22 + complexity * 0.12 + adjustments.aiRiskBump * 0.45,
+        0.2 + complexity * 0.1 + adjustments.aiRiskBump * 0.4,
         0,
         1,
       ),
-      confidence: 0.72,
+      confidence: 0.74,
       deadlineMissProbability: missByOption.hybrid_intern_ai,
       delayCost,
       learningValue: 200,

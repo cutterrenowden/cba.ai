@@ -13,9 +13,15 @@
 export interface DemoRequestEnv {
   /** Resend API key. Absent in local dev = email sending is skipped. */
   resendApiKey: string | undefined;
-  /** Verified sender address for both emails. */
+  /**
+   * Sender address. Use onboarding@resend.dev until a custom domain is
+   * verified in Resend. Absent in local dev = email sending is skipped.
+   */
   fromEmail: string | undefined;
-  /** Internal inbox that receives demo-request notifications. */
+  /**
+   * Team inbox that receives every demo request. With the Resend sandbox
+   * sender, this must be the email on the Resend account.
+   */
   toEmail: string | undefined;
   /** reCAPTCHA v3 secret. Absent in local dev = verification is skipped. */
   recaptchaSecretKey: string | undefined;
@@ -47,7 +53,7 @@ export function collectProductionEnvIssues(
 
   if (!env.DEMO_REQUEST_FROM_EMAIL) {
     issues.push(
-      "DEMO_REQUEST_FROM_EMAIL is not set. Set it to a sender address on a domain verified with the email provider.",
+      "DEMO_REQUEST_FROM_EMAIL is not set. Set it to onboarding@resend.dev (sandbox) or a sender on a domain verified with Resend.",
     );
   } else if (!EMAIL_LIKE.test(env.DEMO_REQUEST_FROM_EMAIL)) {
     issues.push("DEMO_REQUEST_FROM_EMAIL is not a valid email address.");
@@ -55,7 +61,7 @@ export function collectProductionEnvIssues(
 
   if (!env.DEMO_REQUEST_TO_EMAIL) {
     issues.push(
-      "DEMO_REQUEST_TO_EMAIL is not set. Set it to the internal inbox that receives demo requests.",
+      "DEMO_REQUEST_TO_EMAIL is not set. Set it to the inbox that receives demo requests (Resend account email when using the sandbox sender).",
     );
   } else if (!EMAIL_LIKE.test(env.DEMO_REQUEST_TO_EMAIL)) {
     issues.push("DEMO_REQUEST_TO_EMAIL is not a valid email address.");

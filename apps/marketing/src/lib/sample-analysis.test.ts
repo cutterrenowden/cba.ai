@@ -118,4 +118,25 @@ describe("runSampleAnalysis", () => {
     }
     expect(recommendedRoutes.size).toBeGreaterThanOrEqual(2);
   });
+
+  it("does not recommend a route that is slower and costlier than another eligible option", () => {
+    for (const scenario of SAMPLE_SCENARIOS) {
+      const result = runSampleAnalysis(scenario.input);
+      const recommended = result.rows.find(
+        (row) => row.optionType === result.recommendedOption,
+      );
+      expect(recommended).toBeDefined();
+      expect(recommended?.excluded).toBe(false);
+
+      const dominatedBy = result.rows.filter(
+        (row) =>
+          !row.excluded &&
+          row.optionType !== recommended!.optionType &&
+          row.expectedTotalCost < recommended!.expectedTotalCost &&
+          row.expectedTimeHours < recommended!.expectedTimeHours,
+      );
+
+      expect(dominatedBy.map((row) => row.label)).toEqual([]);
+    }
+  });
 });

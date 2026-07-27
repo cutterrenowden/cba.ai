@@ -56,8 +56,13 @@ export function roleLabel(role: DemoRequest["role"]): string {
   return role ? ROLE_LABELS[role] : "Not specified";
 }
 
-/** Internal notification sent to the demo-request inbox. */
-export function buildInternalNotificationEmail(args: {
+/**
+ * Demo-request notification to the team inbox.
+ * The form work email is reply-to (and in the body) so you can reply to the
+ * requester. Until a custom domain is verified in Resend, delivery must go
+ * to the Resend account inbox only.
+ */
+export function buildDemoRequestEmail(args: {
   request: DemoRequest;
   from: string;
   to: string;
@@ -75,38 +80,14 @@ export function buildInternalNotificationEmail(args: {
     "",
     "What they want to evaluate:",
     request.notes || "(not provided)",
+    "",
+    `Reply directly to this email to reach ${request.email}.`,
   ];
   return {
     from,
     to: [to],
     replyTo: request.email,
     subject: `Demo request: ${request.name} (${request.company})`,
-    text: lines.join("\n"),
-  };
-}
-
-/** Confirmation sent back to the requester. */
-export function buildConfirmationEmail(args: {
-  request: DemoRequest;
-  from: string;
-}): EmailMessage {
-  const { request, from } = args;
-  const lines = [
-    `Hi ${request.name},`,
-    "",
-    "Thanks for requesting an ARCHITECT demo. Our team has received your request and will follow up shortly.",
-    "",
-    "What happens next:",
-    "1. Context review - we define the routing questions your team needs answered.",
-    "2. Workflow walkthrough - we compare AI, human, and hybrid routes with review controls visible.",
-    "3. Pilot fit - we discuss integrations, boundaries, and deployment requirements.",
-    "",
-    "- The ARCHITECT team",
-  ];
-  return {
-    from,
-    to: [request.email],
-    subject: "We received your ARCHITECT demo request",
     text: lines.join("\n"),
   };
 }

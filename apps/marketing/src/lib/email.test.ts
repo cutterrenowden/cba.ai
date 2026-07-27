@@ -31,6 +31,20 @@ describe("sendEmail", () => {
     });
   });
 
+  it("includes bcc when provided", async () => {
+    const fetchImpl = vi.fn(
+      async () => new Response("{}", { status: 200 }),
+    ) as unknown as typeof fetch;
+
+    await sendEmail(
+      { ...message, bcc: ["demo@example.com"] },
+      { apiKey: "re_test_key", fetchImpl },
+    );
+
+    const [, init] = (fetchImpl as ReturnType<typeof vi.fn>).mock.calls[0];
+    expect(JSON.parse(init.body).bcc).toEqual(["demo@example.com"]);
+  });
+
   it("omits reply_to when not provided", async () => {
     const fetchImpl = vi.fn(
       async () => new Response("{}", { status: 200 }),

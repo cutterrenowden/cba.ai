@@ -2,8 +2,8 @@
  * POST /api/demo-request - public endpoint behind the "Request a Demo" form.
  *
  * Flow: guards (origin, content type, rate limits) -> Zod validation ->
- * honeypot -> server-side reCAPTCHA verification -> internal notification
- * email -> requester confirmation email.
+ * honeypot -> server-side reCAPTCHA verification -> team notification
+ * email (reply-to = form work email).
  *
  * Responses are intentionally generic: no provider errors, tokens, or form
  * contents are echoed back or logged.
@@ -12,8 +12,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
 import {
-  buildConfirmationEmail,
-  buildInternalNotificationEmail,
+  buildDemoRequestEmail,
   DemoRequestSchema,
   RECAPTCHA_ACTION,
 } from "@/lib/demo-request";
@@ -213,17 +212,17 @@ async function handleDemoRequest(request: Request): Promise<NextResponse> {
     return successResponse();
   }
 
-  const internal = buildInternalNotificationEmail({
+  const message = buildDemoRequestEmail({
     request: parsed,
     from: env.fromEmail,
     to: env.toEmail,
     submittedAt: new Date(),
   });
   try {
-    await sendEmail(internal, { apiKey: env.resendApiKey });
+    await sendEmail(message, { apiKey: env.resendApiKey });
   } catch (err) {
     logOutcome(
-      "internal_email_failed",
+      "email_failed",
       err instanceof EmailDeliveryError ? err.message : undefined,
     );
     return errorResponse(
@@ -234,22 +233,6 @@ async function handleDemoRequest(request: Request): Promise<NextResponse> {
   }
 
   demoRequestEmailRateLimiter.record(parsed.email);
-
-  // Confirmation is best-effort: the team already has the request, so a
-  // failure here must not surface as an error to the requester.
-  const confirmation = buildConfirmationEmail({
-    request: parsed,
-    from: env.fromEmail,
-  });
-  try {
-    await sendEmail(confirmation, { apiKey: env.resendApiKey });
-  } catch (err) {
-    logOutcome(
-      "confirmation_email_failed",
-      err instanceof EmailDeliveryError ? err.message : undefined,
-    );
-  }
-
   logOutcome("accepted");
   return successResponse();
 }

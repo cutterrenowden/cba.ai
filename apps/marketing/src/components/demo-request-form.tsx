@@ -107,13 +107,16 @@ export function DemoRequestForm() {
   if (status === "success") {
     return (
       <Card>
-        <div role="status">
-          <h2 className="font-display text-headline-md text-on-surface">
+        <div role="status" aria-live="polite">
+          <p className="font-sans text-label-caps uppercase tracking-widest text-gold">
+            Submitted
+          </p>
+          <h2 className="mt-2 font-display text-headline-md text-on-surface">
             Request received
           </h2>
           <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-            Thanks - we will follow up shortly. A confirmation email is on its
-            way to you. Meanwhile, you can explore the sample analysis.
+            Thanks — we got your demo request and will follow up shortly.
+            Meanwhile, you can explore the sample analysis.
           </p>
         </div>
       </Card>
