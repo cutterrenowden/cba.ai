@@ -18,12 +18,12 @@ import { Spinner } from "./spinner";
 type ButtonVariant = "primary" | "secondary" | "danger";
 
 const buttonBase =
-  "inline-flex items-center justify-center gap-2 rounded-plan px-6 py-2 font-plan-sans text-label-caps uppercase tracking-widest transition-colors disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex items-center justify-center gap-2 rounded-plan px-6 py-2 font-plan-sans text-label-caps uppercase tracking-widest transition-colors active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-background";
 
 const buttonVariants: Record<ButtonVariant, string> = {
-  primary: `${buttonBase} bg-gold font-bold text-black hover:bg-white`,
-  secondary: `${buttonBase} border border-outline-variant bg-transparent text-on-surface hover:border-gold hover:text-gold`,
-  danger: `${buttonBase} border border-rose/60 bg-transparent text-rose hover:bg-rose/10`,
+  primary: `${buttonBase} bg-gold font-bold text-black hover:bg-white active:bg-gold/90`,
+  secondary: `${buttonBase} border border-outline-variant bg-transparent text-on-surface hover:border-gold hover:text-gold active:bg-surface-container-low`,
+  danger: `${buttonBase} border border-rose/60 bg-transparent text-rose hover:bg-rose/10 active:bg-rose/20`,
 };
 
 function buttonClassName(variant: ButtonVariant, className = "") {

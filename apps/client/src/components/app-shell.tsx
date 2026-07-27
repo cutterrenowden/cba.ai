@@ -71,31 +71,35 @@ export function AppShell({
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-outline-variant bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4">
-          <Link href="/dashboard" className="group flex items-baseline gap-3">
-            <span className="font-display text-2xl tracking-wide text-on-surface transition-colors group-hover:text-gold">
+        <div className="mx-auto flex max-w-container-max flex-wrap items-center gap-x-5 gap-y-2 px-5 py-3 sm:px-6">
+          <Link
+            href="/dashboard"
+            className="group flex items-baseline rounded-plan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+          >
+            <span className="font-display text-headline-md tracking-wide text-on-surface transition-colors group-hover:text-gold">
               ARCHITECT
-            </span>
-            <span className="hidden font-plan-sans text-label-caps uppercase tracking-widest text-gold md:inline">
-              Staffing scenarios you can defend
             </span>
           </Link>
 
           <AppShellNav links={nav} />
 
-          <div className="ml-auto flex items-center gap-4">
+          <div className="ml-auto flex items-center gap-3">
             <ThemeToggle />
-            <Link href="/account" className="text-right" title="Account settings">
+            <Link
+              href="/account"
+              className="rounded-plan text-right transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              title="Account settings"
+            >
               <span className="block font-plan-sans text-sm text-on-surface">
-                {user.name}
+                {user.name.split(" ")[0]}
               </span>
-              <span className="block font-plan-sans text-xs capitalize text-on-surface-variant">
+              <span className="hidden font-plan-sans text-xs capitalize text-on-surface-variant sm:block">
                 {user.role.replaceAll("_", " ")}
               </span>
             </Link>
             <form action="/api/logout" method="post">
               <button
-                className="rounded-plan border border-outline-variant px-3 py-1.5 font-plan-sans text-xs uppercase tracking-widest text-on-surface transition-colors hover:border-gold hover:text-gold"
+                className="rounded-plan border border-outline-variant px-2.5 py-1.5 font-plan-sans text-xs text-on-surface transition-colors hover:border-gold hover:text-gold active:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
                 type="submit"
               >
                 Sign out
@@ -104,15 +108,15 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
-      <footer className="border-t border-outline-variant bg-surface px-4 py-4">
-        <div className="mx-auto max-w-7xl font-plan-sans text-xs text-on-surface-variant">
+      <main className="mx-auto w-full max-w-container-max flex-1 px-5 py-5 sm:px-6 sm:py-6">{children}</main>
+      <footer className="border-t border-outline-variant bg-surface px-5 py-4 sm:px-6">
+        <div className="mx-auto max-w-container-max font-plan-sans text-xs text-on-surface-variant">
           ARCHITECT provides planning analysis, not legal, financial, tax, or
           employment advice. Review important decisions with qualified
           counsel.{" "}
           <Link
             href="/legal"
-            className="text-gold underline-offset-4 hover:underline"
+            className="rounded-plan text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           >
             Legal notice
           </Link>
