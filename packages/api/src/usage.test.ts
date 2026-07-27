@@ -110,9 +110,30 @@ describe("computeCallCostUsd", () => {
 });
 
 describe("inputHashFor", () => {
+  const baseKey = {
+    agentName: "a",
+    system: "s",
+    user: "u",
+    model: "claude-sonnet-4-5",
+    provider: "anthropic",
+    promptVersion: "planning-v1",
+  };
+
   it("is stable for identical inputs and differs across agents", () => {
-    expect(inputHashFor("a", "s", "u")).toBe(inputHashFor("a", "s", "u"));
-    expect(inputHashFor("a", "s", "u")).not.toBe(inputHashFor("b", "s", "u"));
+    expect(inputHashFor(baseKey)).toBe(inputHashFor({ ...baseKey }));
+    expect(inputHashFor(baseKey)).not.toBe(inputHashFor({ ...baseKey, agentName: "b" }));
+  });
+
+  it("differs across model, provider, and prompt version (H5 regression)", () => {
+    expect(inputHashFor(baseKey)).not.toBe(
+      inputHashFor({ ...baseKey, model: "claude-opus-4" }),
+    );
+    expect(inputHashFor(baseKey)).not.toBe(
+      inputHashFor({ ...baseKey, provider: "mock" }),
+    );
+    expect(inputHashFor(baseKey)).not.toBe(
+      inputHashFor({ ...baseKey, promptVersion: "planning-v2" }),
+    );
   });
 });
 

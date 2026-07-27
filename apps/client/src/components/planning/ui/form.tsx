@@ -5,6 +5,7 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes,
 } from "react";
+import Link from "next/link";
 import { AlertIcon } from "./icons";
 import { Spinner } from "./spinner";
 
@@ -25,9 +26,13 @@ const buttonVariants: Record<ButtonVariant, string> = {
   danger: `${buttonBase} border border-rose/60 bg-transparent text-rose hover:bg-rose/10`,
 };
 
+function buttonClassName(variant: ButtonVariant, className = "") {
+  return `${buttonVariants[variant]} ${className}`;
+}
+
 /**
  * Primary=gold bg/black text, secondary=outlined, danger=rose-outlined.
- * `pending` shows an inline spinner and disables the button — intended for
+ * `pending` shows an inline spinner and disables the button - intended for
  * use with React 19 `useActionState`/`useFormStatus` (pass `pending` down
  * from the parent client component that owns the action state).
  */
@@ -54,7 +59,7 @@ export function Button({
       disabled={disabled || pending}
       onClick={onClick}
       aria-busy={pending || undefined}
-      className={`${buttonVariants[variant]} ${className}`}
+      className={buttonClassName(variant, className)}
     >
       {pending ? (
         <Spinner className={`h-3.5 w-3.5 ${variant === "primary" ? "text-black" : "text-current"}`} />
@@ -64,8 +69,26 @@ export function Button({
   );
 }
 
+export function ButtonLink({
+  children,
+  href,
+  variant = "primary",
+  className = "",
+}: {
+  children: ReactNode;
+  href: string;
+  variant?: Exclude<ButtonVariant, "danger">;
+  className?: string;
+}) {
+  return (
+    <Link href={href} className={buttonClassName(variant, className)}>
+      {children}
+    </Link>
+  );
+}
+
 const fieldClassName =
-  "w-full rounded-plan border border-outline-variant bg-black px-3 py-2 font-plan-sans text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold disabled:cursor-not-allowed disabled:opacity-50";
+  "w-full rounded-plan border border-outline-variant bg-background px-3 py-2 font-plan-sans text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold disabled:cursor-not-allowed disabled:opacity-50";
 
 export function Input({
   className = "",
@@ -101,7 +124,7 @@ export function Checkbox({
     <input
       type="checkbox"
       {...props}
-      className={`h-4 w-4 rounded-plan border border-outline-variant bg-black text-gold focus:outline-none focus:ring-1 focus:ring-gold ${className}`}
+      className={`h-4 w-4 rounded-plan border border-outline-variant bg-background text-gold focus:outline-none focus:ring-1 focus:ring-gold ${className}`}
     />
   );
 }
@@ -142,7 +165,7 @@ export function RadioGroup({
             }
             disabled={disabled}
             onChange={() => onChange?.(option.value)}
-            className="h-4 w-4 border border-outline-variant bg-black text-gold focus:outline-none focus:ring-1 focus:ring-gold"
+            className="h-4 w-4 border border-outline-variant bg-background text-gold focus:outline-none focus:ring-1 focus:ring-gold"
           />
           {option.label}
         </label>

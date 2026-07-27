@@ -44,7 +44,7 @@ export function scoreOptions(
   const strategic = eligible.map(
     (r) => r.components.strategicValueOffset,
   );
-  const learning = eligible.map((r) => r.components.strategicValueOffset);
+  const learning = eligible.map((r) => r.components.learningValueOffset);
   const minCost = Math.min(...costs);
   const maxCost = Math.max(...costs);
   const minTime = Math.min(...times);
@@ -87,7 +87,7 @@ export function scoreOptions(
     const strategicScore =
       r.components.strategicValueOffset / maxStrategic;
     const learningScore =
-      r.components.strategicValueOffset / maxLearning;
+      r.components.learningValueOffset / maxLearning;
     const confidenceScore = r.confidence;
 
     const scoreBreakdown = {

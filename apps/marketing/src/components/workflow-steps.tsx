@@ -12,8 +12,8 @@ const steps = [
     body: "Expected cost, turnaround, quality risk, and confidence stay visible.",
   },
   {
-    title: "Require review",
-    body: "Staffing-adjacent recommendations stay advisory until a human records the rationale.",
+    title: "Export the answer",
+    body: "Reports carry the recommendation, assumptions, and tradeoffs in one crisp package.",
   },
 ];
 
@@ -29,7 +29,7 @@ export function WorkflowSteps() {
             0{index + 1}
           </div>
           <div>
-            <h3 className="font-display text-headline-md text-white">
+            <h3 className="font-display text-headline-md text-on-surface">
               {step.title}
             </h3>
             <p className="mt-1 font-sans text-body-sm leading-relaxed text-on-surface-variant">

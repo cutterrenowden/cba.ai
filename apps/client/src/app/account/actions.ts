@@ -2,7 +2,7 @@
 
 import { ChangePasswordRequestSchema } from "@cba/contracts";
 
-import { requireUser } from "@/lib/auth";
+import { refreshSession, requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 import type { PlanningApiError } from "@/components/planning/ui";
 
@@ -37,5 +37,8 @@ export async function changePasswordAction(
 
   const result = await dataSource.changePassword(parsed.data);
   if (!result.ok) return { status: "error", error: result.error };
+  // The password change revoked all sessions (sessionVersion bump); re-issue
+  // this session's cookie so the user who made the change stays signed in.
+  await refreshSession();
   return { status: "success" };
 }

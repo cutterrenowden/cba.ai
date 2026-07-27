@@ -118,7 +118,7 @@ function mutationGuardResponse(request: NextRequest): NextResponse | null {
 /**
  * Wraps a route handler with per-request infrastructure: a request ID
  * (returned as `x-request-id`), one structured JSON log line per request
- * (metadata only — never bodies, tokens, or issue content), origin and
+ * (metadata only - never bodies, tokens, or issue content), origin and
  * content-type checks on mutations, and last-resort error mapping to the
  * stable error contract.
  */

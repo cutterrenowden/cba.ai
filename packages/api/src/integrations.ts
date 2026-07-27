@@ -1,6 +1,7 @@
 import { Prisma, prisma, type IntegrationProvider } from "@cba/db";
 import { getProvider, type IntegrationProviderId } from "@cba/integrations";
 import { writeAuditLog } from "./audit";
+import { encryptCredentials } from "./credentials";
 import type { SessionUser } from "./rbac";
 import { assertCan } from "./rbac";
 
@@ -24,6 +25,13 @@ export async function connectIntegration(
     scopes: adapter.meta.defaultScopes,
   });
 
+  // Credentials are sealed with the same AES-256-GCM path as the Jira
+  // integration; plaintext secrets must never reach credentialsJson.
+  const hasCredentials = Object.keys(result.credentialsStored).length > 0;
+  const credentialsJson = hasCredentials
+    ? { encrypted: encryptCredentials(result.credentialsStored) }
+    : Prisma.DbNull;
+
   const connection = await prisma.integrationConnection.update({
     where: {
       companyId_provider: {
@@ -35,7 +43,7 @@ export async function connectIntegration(
       status: "connected",
       scopes: adapter.meta.defaultScopes,
       dataCategories: adapter.meta.dataCategories,
-      credentialsJson: JSON.parse(JSON.stringify(result.credentialsStored)),
+      credentialsJson,
       lastSyncAt: new Date(),
     },
   });

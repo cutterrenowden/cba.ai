@@ -5,8 +5,8 @@ const base =
   "inline-flex items-center justify-center rounded px-8 py-3 font-sans text-label-caps uppercase tracking-widest transition-colors";
 
 const variants = {
-  primary: `${base} bg-gold font-bold text-black hover:bg-white`,
-  secondary: `${base} border border-white/40 bg-transparent text-white hover:border-white`,
+  primary: `${base} bg-gold font-bold text-black hover:bg-on-surface hover:text-background`,
+  secondary: `${base} border border-outline-variant bg-transparent text-on-surface hover:border-gold`,
 };
 
 export function ButtonLink({
@@ -33,18 +33,21 @@ export function Button({
   className = "",
   type = "button",
   onClick,
+  disabled = false,
 }: {
   children: ReactNode;
   variant?: "primary" | "secondary";
   className?: string;
   type?: "button" | "submit";
   onClick?: () => void;
+  disabled?: boolean;
 }) {
   return (
     <button
       type={type}
       onClick={onClick}
-      className={`${variants[variant]} ${className}`}
+      disabled={disabled}
+      className={`${variants[variant]} disabled:cursor-not-allowed disabled:opacity-60 ${className}`}
     >
       {children}
     </button>

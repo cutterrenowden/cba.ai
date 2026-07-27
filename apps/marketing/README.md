@@ -1,6 +1,6 @@
 # `@cba/marketing`
 
-Public product discovery site for **ARCHITECT** — decision support for routing work across AI, people, and hybrid execution paths.
+Public product discovery site for **ARCHITECT** - work routing across AI, people, and hybrid execution paths.
 
 This app explains the product to prospective buyers. It does **not** expose authenticated client workflows, tenant data, review queues, or audit logs.
 
@@ -22,9 +22,9 @@ This app explains the product to prospective buyers. It does **not** expose auth
 
 - Landing and product education
 - Persona signals on the product page
-- Safety / compliance positioning
+- Trust-control positioning
 - Lightweight public sample demo (illustrative only)
-- Demo request CTA (placeholder form; no persistence in MVP)
+- Demo request form (server-validated, reCAPTCHA v3 protected, sends internal notification + requester confirmation emails via Resend; see `.env.example`)
 
 ## Requirements
 
@@ -60,9 +60,9 @@ npx pnpm --filter @cba/marketing test
 | `/` | Landing hero, product explanation, integrations, CTAs |
 | `/product` | Product overview, workflow, and persona signals |
 | `/use-cases` | Redirects to `/product` |
-| `/safety` | Decision-support boundaries in plain English |
+| `/safety` | Trust controls and rollout confidence |
 | `/sample-analysis` | Scenario-driven demo using deterministic placeholder math |
-| `/request-demo` | Demo request form (client-side placeholder only) |
+| `/request-demo` | Demo request form (POSTs to `/api/demo-request`; reCAPTCHA v3 + email delivery) |
 
 ## Sample analysis behavior
 
@@ -74,18 +74,15 @@ npx pnpm --filter @cba/marketing test
 - Results compare public work-route options
 - No storage, no network writes, no LLM
 
-## Product boundaries (copy and UX)
+## Voice
 
-Marketing pages state that the product:
+Marketing copy should be pithy, tactile, direct, persuasive, and confident.
 
-- Is decision support only
-- Is not an automated hiring system
-- Does not select, reject, or rank candidates
-- Prohibits protected characteristics and proxies
-- Requires human review for employment-affecting outputs
-- Requires legal review before deployment
-
-Do not claim guaranteed savings or legal compliance.
+- Name concrete objects: backlog, route, cost, timeline, confidence, report.
+- Prefer active verbs: compare, route, generate, export, inspect.
+- Avoid page-level disclaimers and timid qualifiers.
+- Explain trust through controls, proof points, and workflow details.
+- Do not claim guaranteed savings.
 
 ## Folder structure
 

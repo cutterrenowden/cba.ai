@@ -1,10 +1,12 @@
 # Application CI: typecheck and test the backend packages, then verify the
 # deployable client production build.
 #
-# The packages job is scoped to packages/* so the state of apps/marketing
-# (frontend-owned) never blocks backend merges. The client job builds
-# apps/client exactly as the Railway Dockerfile does (standalone output) so a
-# broken deploy build is caught before it reaches staging.
+# The packages job is scoped to packages/* so backend merges are not blocked
+# by unrelated app state. The client job builds apps/client exactly as the
+# Railway Dockerfile does (standalone output) so a broken deploy build is
+# caught before it reaches staging. The marketing job covers the
+# security-sensitive public demo-request endpoint (validation, reCAPTCHA,
+# email, rate limiting) and the marketing production build.
 #
 # LLM-layer tests run against the mock provider only; this workflow never
 # requires a real Anthropic (or any provider) API key or live secrets.
@@ -120,3 +122,29 @@ jobs:
 
       - name: Verify standalone output
         run: test -f apps/client/.next/standalone/apps/client/server.js
+
+  marketing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Test marketing
+        run: pnpm --filter @cba/marketing test
+
+      # Type-checks and builds the marketing app. No live secrets required:
+      # demo-request env assertions run at server start, not build time.
+      - name: Production build
+        run: pnpm --filter @cba/marketing build
+        env:
+          NEXT_TELEMETRY_DISABLED: "1"

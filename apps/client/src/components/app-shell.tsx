@@ -1,36 +1,22 @@
 import { can } from "@cba/api";
 import Link from "next/link";
+import { AppShellNav } from "@/components/app-shell-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
 import type { SessionUser } from "@/lib/auth";
 
-const links = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/tasks/new", label: "New task" },
-  { href: "/projects/new", label: "New project" },
-  { href: "/programs/new", label: "New program" },
-  { href: "/assumptions", label: "Assumptions" },
-  { href: "/reviews", label: "Reviews" },
-  { href: "/reports", label: "Reports" },
-  { href: "/outcomes/new", label: "Outcomes" },
-  { href: "/audit-log", label: "Audit log" },
-  { href: "/admin", label: "Admin" },
-  { href: "/admin/integrations", label: "Integrations" },
-  { href: "/admin/policies", label: "Policies" },
-  { href: "/admin/prompts", label: "Prompts" },
-];
-
-// New /planning/** + /account nav group (see Task 2.3). Kept separate from
-// `links` above so the legacy nav array/markup stays untouched. Context,
-// Analyses, Capacity, Reviews, and Reports are visible to any session;
-// Integrations/Usage are gated behind the same RBAC checks the rest of the
-// app uses (`@cba/api`'s `can(user, action)`, packages/api/src/rbac.ts).
-const planningLinks: { href: string; label: string }[] = [
-  { href: "/planning/context", label: "Context" },
-  { href: "/planning/analyses", label: "Analyses" },
-  { href: "/planning/capacity", label: "Capacity" },
-  { href: "/planning/reviews", label: "Reviews" },
-  { href: "/planning/reports", label: "Reports" },
-];
-
+/**
+ * Single black/gold application shell shared by every authenticated page.
+ *
+ * The primary nav is deliberately small and workflow-ordered: Dashboard →
+ * Analyses → Reviews (only for roles that can act on them) → Reports →
+ * Settings. Every other destination (context, capacity, integrations,
+ * usage, audit log, admin, and the legacy intake tools) is reachable from
+ * the Settings hub (`/settings`) - reorganized, never removed.
+ *
+ * The shell only paints the header; page background stays with the page
+ * (legacy routes keep their light theme, planning routes and the dashboard
+ * paint bg-background themselves), so both design systems remain readable.
+ */
 export function AppShell({
   user,
   children,
@@ -38,83 +24,101 @@ export function AppShell({
   user: SessionUser;
   children: React.ReactNode;
 }) {
+  const nav: { href: string; label: string; match: string[] }[] = [
+    { href: "/dashboard", label: "Dashboard", match: ["/dashboard"] },
+    {
+      href: "/planning/analyses",
+      label: "Analyses",
+      match: ["/planning/analyses"],
+    },
+    ...(can(user, "reviewRecommendations")
+      ? [
+          {
+            href: "/planning/reviews",
+            label: "Reviews",
+            match: ["/planning/reviews"],
+          },
+        ]
+      : []),
+    {
+      href: "/planning/reports",
+      label: "Reports",
+      match: ["/planning/reports"],
+    },
+    {
+      href: "/settings",
+      label: "Settings",
+      match: [
+        "/settings",
+        "/account",
+        "/planning/context",
+        "/planning/capacity",
+        "/planning/integrations",
+        "/planning/usage",
+        "/audit-log",
+        "/admin",
+        "/tasks",
+        "/projects",
+        "/programs",
+        "/assumptions",
+        "/outcomes",
+        "/reviews",
+        "/reports",
+      ],
+    },
+  ];
+
   return (
-    <div className="min-h-screen">
-      <header className="border-b border-slate-200 bg-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 py-3">
-          <div>
-            <div className="text-lg font-semibold text-slate-900">
-              CBA Decision Support
-            </div>
-            <div className="text-xs text-slate-500">
-              Advisory only · human review required for employment-affecting uses
-            </div>
-          </div>
-          <div className="text-right text-sm">
-            <div className="font-medium">{user.name}</div>
-            <div className="text-slate-500">
-              {user.role.replaceAll("_", " ")} · {user.email}
-            </div>
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-outline-variant bg-surface">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-8 gap-y-3 px-4 py-4">
+          <Link href="/dashboard" className="group flex items-baseline gap-3">
+            <span className="font-display text-2xl tracking-wide text-on-surface transition-colors group-hover:text-gold">
+              ARCHITECT
+            </span>
+            <span className="hidden font-plan-sans text-label-caps uppercase tracking-widest text-gold md:inline">
+              Staffing scenarios you can defend
+            </span>
+          </Link>
+
+          <AppShellNav links={nav} />
+
+          <div className="ml-auto flex items-center gap-4">
+            <ThemeToggle />
+            <Link href="/account" className="text-right" title="Account settings">
+              <span className="block font-plan-sans text-sm text-on-surface">
+                {user.name}
+              </span>
+              <span className="block font-plan-sans text-xs capitalize text-on-surface-variant">
+                {user.role.replaceAll("_", " ")}
+              </span>
+            </Link>
             <form action="/api/logout" method="post">
-              <button className="text-xs text-blue-700" type="submit">
+              <button
+                className="rounded-plan border border-outline-variant px-3 py-1.5 font-plan-sans text-xs uppercase tracking-widest text-on-surface transition-colors hover:border-gold hover:text-gold"
+                type="submit"
+              >
                 Sign out
               </button>
             </form>
           </div>
         </div>
-        <nav className="mx-auto flex max-w-7xl flex-wrap gap-3 px-4 pb-3 text-sm">
-          {links.map((link) => (
-            <Link key={link.href} href={link.href} className="text-slate-700">
-              {link.label}
-            </Link>
-          ))}
-        </nav>
       </header>
-      {/*
-        Additive "Planning" nav group for the new /planning/** + /account
-        section. Deliberately not styled to match the light header above —
-        a visually distinct black/gold sub-bar makes clear this leads into a
-        separate part of the app (see apps/client/STYLE.md).
-      */}
-      <div className="border-b border-outline-variant bg-black">
-        <nav className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-2.5 text-sm">
-          <span className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
-            Planning
-          </span>
-          {planningLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="font-plan-sans text-on-surface transition-colors hover:text-gold"
-            >
-              {link.label}
-            </Link>
-          ))}
-          {can(user, "manageIntegrations") ? (
-            <Link
-              href="/planning/integrations"
-              className="font-plan-sans text-on-surface transition-colors hover:text-gold"
-            >
-              Integrations
-            </Link>
-          ) : null}
-          {can(user, "adminSettings") ? (
-            <Link
-              href="/planning/usage"
-              className="font-plan-sans text-on-surface transition-colors hover:text-gold"
-            >
-              Usage
-            </Link>
-          ) : null}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>
+      <footer className="border-t border-outline-variant bg-surface px-4 py-4">
+        <div className="mx-auto max-w-7xl font-plan-sans text-xs text-on-surface-variant">
+          ARCHITECT provides planning analysis, not legal, financial, tax, or
+          employment advice. Review important decisions with qualified
+          counsel.{" "}
           <Link
-            href="/account"
-            className="ml-auto font-plan-sans text-on-surface transition-colors hover:text-gold"
+            href="/legal"
+            className="text-gold underline-offset-4 hover:underline"
           >
-            Account
+            Legal notice
           </Link>
-        </nav>
-      </div>
-      <main className="mx-auto max-w-7xl px-4 py-6">{children}</main>
+          .
+        </div>
+      </footer>
     </div>
   );
 }

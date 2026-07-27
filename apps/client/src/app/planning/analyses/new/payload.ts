@@ -5,7 +5,7 @@
  * discriminated union: `backlogText` / `workItems` / `workItemSource` are
  * three independent optional fields, and its `.refine` just requires
  * exactly one input mode to be populated. The composer's three tabs map
- * 1:1 onto those three fields — only the active tab's field is ever sent.
+ * 1:1 onto those three fields - only the active tab's field is ever sent.
  *
  * This module intentionally does NOT import `CreateAnalysisRequestSchema`
  * (a value, not just a type) from `@cba/contracts`: that package's barrel

@@ -11,7 +11,7 @@
  */
 import { createHash } from "node:crypto";
 
-import type { CompleteRequest, CompleteResult, LlmClient } from "@cba/ai";
+import { PROMPT_VERSION, type CompleteRequest, type CompleteResult, type LlmClient } from "@cba/ai";
 import { prisma } from "@cba/db";
 import { findModel, loadPricingTable, type PricingResult } from "@cba/pricing";
 import type { ZodTypeAny } from "zod";
@@ -125,8 +125,29 @@ function normalizeModelId(id: string): string {
   return id.toLowerCase().replace(/[.\-_]/g, "");
 }
 
-export function inputHashFor(agentName: string, system: string, user: string): string {
-  return createHash("sha256").update(JSON.stringify([agentName, system, user])).digest("hex");
+export interface CacheKeyInput {
+  agentName: string;
+  system: string;
+  user: string;
+  /** Active model id: a model change must never serve another model's cached output. */
+  model: string;
+  provider: string;
+  promptVersion: string;
+}
+
+export function inputHashFor(input: CacheKeyInput): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify([
+        input.agentName,
+        input.system,
+        input.user,
+        input.model,
+        input.provider,
+        input.promptVersion,
+      ]),
+    )
+    .digest("hex");
 }
 
 function monthStart(now: Date): Date {
@@ -172,6 +193,8 @@ export interface MeteredCompleteInput<S extends ZodTypeAny> {
   client: LlmClient;
   request: CompleteRequest<S>;
   analysisId?: string;
+  /** Prompt-template version for cache keying; defaults to the planning prompt version. */
+  promptVersion?: string;
   /** Injected in tests; defaults to the repo snapshot. */
   pricing?: PricingResult;
   now?: Date;
@@ -192,7 +215,14 @@ export async function meteredComplete<S extends ZodTypeAny>(
 ): Promise<MeteredCompleteResult<S>> {
   const { companyId, agentName, client, request } = input;
   const now = input.now ?? new Date();
-  const hash = inputHashFor(agentName, request.system, request.user);
+  const hash = inputHashFor({
+    agentName,
+    system: request.system,
+    user: request.user,
+    model: client.config.model,
+    provider: client.config.provider,
+    promptVersion: input.promptVersion ?? PROMPT_VERSION,
+  });
 
   const cachedRow = await prisma.llmAnalysisCache.findUnique({
     where: { companyId_agentName_inputHash: { companyId, agentName, inputHash: hash } },

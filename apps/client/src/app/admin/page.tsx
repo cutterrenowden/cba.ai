@@ -1,5 +1,4 @@
 import { prisma } from "@cba/db";
-import { DecisionSupportBanner } from "@cba/ui";
 import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -12,7 +11,6 @@ export default async function AdminPage() {
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Admin</h1>
       <div className="grid gap-4 md:grid-cols-3">
         <Link className="card hover:border-blue-300" href="/admin/integrations">

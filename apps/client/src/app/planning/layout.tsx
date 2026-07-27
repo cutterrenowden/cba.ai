@@ -7,9 +7,9 @@ import type { ReactNode } from "react";
  * its own black/gold background/text here instead (see apps/client/STYLE.md).
  *
  * The Planning subnav itself already lives in `AppShell` (`components/
- * app-shell.tsx`) and is rendered by each page — this layout is deliberately
+ * app-shell.tsx`) and is rendered by each page - this layout is deliberately
  * just a background/text wrapper, not a second nav bar.
  */
 export default function PlanningLayout({ children }: { children: ReactNode }) {
-  return <div className="min-h-screen bg-black text-on-surface">{children}</div>;
+  return <div className="min-h-screen bg-background text-on-surface">{children}</div>;
 }

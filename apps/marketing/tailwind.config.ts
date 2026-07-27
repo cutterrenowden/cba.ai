@@ -9,14 +9,14 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        gold: "#D4AF37",
-        background: "#131313",
-        surface: "#131313",
-        "on-surface": "#e5e2e1",
-        "on-surface-variant": "#cfc4c5",
-        "outline-variant": "#4c4546",
-        "surface-container-high": "#2a2a2a",
-        "surface-container-low": "#1c1b1b",
+        gold: "rgb(var(--color-gold) / <alpha-value>)",
+        background: "rgb(var(--color-background) / <alpha-value>)",
+        surface: "rgb(var(--color-surface) / <alpha-value>)",
+        "on-surface": "rgb(var(--color-on-surface) / <alpha-value>)",
+        "on-surface-variant": "rgb(var(--color-on-surface-variant) / <alpha-value>)",
+        "outline-variant": "rgb(var(--color-outline-variant) / <alpha-value>)",
+        "surface-container-high": "rgb(var(--color-surface-container-high) / <alpha-value>)",
+        "surface-container-low": "rgb(var(--color-surface-container-low) / <alpha-value>)",
       },
       spacing: {
         "container-max": "1440px",

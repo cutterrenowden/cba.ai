@@ -1,4 +1,4 @@
-import type { CompanyContext, FactMeta } from "@cba/contracts";
+import type { ApiError, CompanyContext, FactMeta } from "@cba/contracts";
 import type { ReactNode } from "react";
 import { Panel, ProgressBar, ProvenanceChip, StatCard } from "@/components/planning/ui";
 
@@ -29,7 +29,7 @@ function factLabel(path: string): string {
 
 /**
  * A brand-new company context has no absent-fact representation of its own
- * — `buildCompanyContext` always returns a full object, so "no context yet"
+ * - `buildCompanyContext` always returns a full object, so "no context yet"
  * really means "every weighted fact is still missing and nothing meaningful
  * has been entered". `context-missing-fields` is deliberately NOT this case
  * (it already has one work item and a non-zero completenessScore), so this
@@ -44,12 +44,29 @@ export function isContextEmpty(context: CompanyContext): boolean {
   );
 }
 
+export type ContextViewState = "error" | "empty" | "ready";
+
+/**
+ * Maps the GET /api/v1/context result to what the hub should render. A
+ * brand-new company has no context row yet, so the API answers NOT_FOUND -
+ * that is the normal first-run state and must onboard with the empty state,
+ * not an error banner.
+ */
+export function contextViewState(
+  result: { ok: true; data: CompanyContext } | { ok: false; error: ApiError },
+): ContextViewState {
+  if (!result.ok) {
+    return result.error.code === "NOT_FOUND" ? "empty" : "error";
+  }
+  return isContextEmpty(result.data) ? "empty" : "ready";
+}
+
 export function ContextCompletenessCard({ context }: { context: CompanyContext }) {
   const pct = Math.round(context.completenessScore * 100);
   return (
     <Panel title="Context completeness">
       <div className="flex items-center gap-stack-md">
-        <span className="font-display text-headline-xl text-white">{pct}%</span>
+        <span className="font-display text-headline-xl text-on-surface">{pct}%</span>
         <div className="flex-1">
           <ProgressBar
             value={context.completenessScore}
@@ -86,7 +103,7 @@ export function MissingFactsList({ missingFacts }: { missingFacts: string[] }) {
             key={path}
             className="font-plan-sans text-body-sm text-on-surface-variant"
           >
-            <span className="text-on-surface">{factLabel(path)}</span> ({path}) — not
+            <span className="text-on-surface">{factLabel(path)}</span> ({path}) - not
             provided
           </li>
         ))}
@@ -125,8 +142,8 @@ export function ContradictoryFactsList({ context }: { context: CompanyContext })
               className="rounded-plan-lg border border-rose/40 bg-surface-container-low p-stack-sm"
             >
               <div className="flex items-center justify-between gap-stack-sm">
-                <span className="font-plan-sans text-body-md font-semibold text-white">
-                  {factLabel(path)} ({path}) — contradictory
+                <span className="font-plan-sans text-body-md font-semibold text-on-surface">
+                  {factLabel(path)} ({path}) - contradictory
                 </span>
                 {meta ? <ProvenanceChip source={meta.provenance} /> : null}
               </div>
@@ -178,8 +195,8 @@ function FactRow({
 }
 
 /**
- * Representative, legible subset of populated context — org goals/
- * priorities/riskTolerance and team resource profiles — rather than an
+ * Representative, legible subset of populated context - org goals/
+ * priorities/riskTolerance and team resource profiles - rather than an
  * exhaustive dump of the (dense) `CompanyContext` object.
  */
 export function OrgHighlightsPanel({ context }: { context: CompanyContext }) {
@@ -222,7 +239,7 @@ export function TeamHighlightsPanel({ context }: { context: CompanyContext }) {
           <ul className="space-y-1">
             {context.team.resourceProfiles.map((profile) => (
               <li key={profile.label}>
-                {profile.label} — {profile.headcount}× {profile.type.replaceAll("_", " ")} (
+                {profile.label} - {profile.headcount}× {profile.type.replaceAll("_", " ")} (
                 {profile.level})
               </li>
             ))}

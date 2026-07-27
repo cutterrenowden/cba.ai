@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { ok, requireSession, toErrorResponse, withApi } from "../../../_lib/handler";
 
 /**
- * POST /api/v1/analyses/:id/recompute — deterministic re-run with
+ * POST /api/v1/analyses/:id/recompute - deterministic re-run with
  * overrides. NEVER calls the LLM; safe to call on every assumption-slider
  * change. Creates a new analysis version referencing its parent.
  * Auth: runAnalysis.

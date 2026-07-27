@@ -80,9 +80,9 @@ describe("NewAnalysisForm", () => {
     expect(screen.getByLabelText("Goal")).toBeInTheDocument();
     expect(screen.getByLabelText("Backlog text")).toBeInTheDocument();
     expect(screen.queryByLabelText("Title")).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /run analysis/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /generate scenarios/i })).toBeInTheDocument();
 
-    const backlogTab = screen.getByRole("button", { name: "Paste backlog text" });
+    const backlogTab = screen.getByRole("button", { name: "Paste backlog" });
     expect(backlogTab).toHaveAttribute("aria-pressed", "true");
   });
 
@@ -90,7 +90,7 @@ describe("NewAnalysisForm", () => {
     const user = userEvent.setup();
     render(<NewAnalysisForm workItems={[]} />);
 
-    await user.click(screen.getByRole("button", { name: "Structured work items" }));
+    await user.click(screen.getByRole("button", { name: "Structured items" }));
 
     expect(screen.getByLabelText("Title")).toBeInTheDocument();
     expect(screen.getByLabelText("Est. hours")).toBeInTheDocument();
@@ -103,7 +103,7 @@ describe("NewAnalysisForm", () => {
     const user = userEvent.setup();
     render(<NewAnalysisForm workItems={[]} />);
 
-    await user.click(screen.getByRole("button", { name: "Synced Jira work items" }));
+    await user.click(screen.getByRole("button", { name: "From Jira (optional)" }));
 
     expect(screen.getByText(/no synced jira work items found/i)).toBeInTheDocument();
     expect(screen.queryByLabelText("Backlog text")).not.toBeInTheDocument();
@@ -113,10 +113,28 @@ describe("NewAnalysisForm", () => {
     const user = userEvent.setup();
     render(<NewAnalysisForm workItems={[jiraItem()]} />);
 
-    await user.click(screen.getByRole("button", { name: "Synced Jira work items" }));
+    await user.click(screen.getByRole("button", { name: "From Jira (optional)" }));
 
     expect(screen.getByText("Portal authentication and session management")).toBeInTheDocument();
     expect(screen.getByText(/no items selected/i)).toBeInTheDocument();
+  });
+
+  it("fills goal, structured items, and constraints from the sample project", async () => {
+    const user = userEvent.setup();
+    render(<NewAnalysisForm workItems={[]} />);
+
+    await user.click(screen.getByRole("button", { name: "Fill with a sample project" }));
+
+    // Switches to structured mode with the sample backlog loaded.
+    expect(screen.getByLabelText("Goal")).toHaveValue(
+      "Deliver the client portal rebuild in 12 weeks",
+    );
+    expect(
+      screen.getByDisplayValue("Auth and session management on the new identity service"),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("Budget (USD, optional)")).toHaveValue(250000);
+    expect(screen.getByLabelText("Deadline (weeks, optional)")).toHaveValue(12);
+    expect(screen.queryByLabelText("Backlog text")).not.toBeInTheDocument();
   });
 
   it("shows a client-side error and does not invoke the action when Goal is empty", async () => {
@@ -144,8 +162,8 @@ describe("NewAnalysisForm", () => {
     render(<NewAnalysisForm workItems={[]} />);
 
     await user.type(screen.getByLabelText("Goal"), "Ship portal v2");
-    await user.click(screen.getByRole("button", { name: "Structured work items" }));
-    await user.click(screen.getByRole("button", { name: /run analysis/i }));
+    await user.click(screen.getByRole("button", { name: "Structured items" }));
+    await user.click(screen.getByRole("button", { name: /generate scenarios/i }));
 
     expect(
       await screen.findByText("Add at least one work item with a title."),
@@ -159,7 +177,7 @@ describe("NewAnalysisForm", () => {
 
     await user.type(screen.getByLabelText("Goal"), "Ship portal v2 before the fall conference");
     await user.type(screen.getByLabelText("Backlog text"), "Backlog notes pasted from the planning doc.");
-    await user.click(screen.getByRole("button", { name: /run analysis/i }));
+    await user.click(screen.getByRole("button", { name: /generate scenarios/i }));
 
     expect(createAnalysisAction).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("Goal is required.")).not.toBeInTheDocument();
@@ -170,9 +188,9 @@ describe("NewAnalysisForm", () => {
     render(<NewAnalysisForm workItems={[]} />);
 
     await user.type(screen.getByLabelText("Goal"), "Ship portal v2 before the fall conference");
-    await user.click(screen.getByRole("button", { name: "Structured work items" }));
+    await user.click(screen.getByRole("button", { name: "Structured items" }));
     await user.type(screen.getByLabelText("Title"), "Portal authentication");
-    await user.click(screen.getByRole("button", { name: /run analysis/i }));
+    await user.click(screen.getByRole("button", { name: /generate scenarios/i }));
 
     expect(createAnalysisAction).toHaveBeenCalledTimes(1);
     expect(

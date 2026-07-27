@@ -1,5 +1,4 @@
 import { prisma } from "@cba/db";
-import { DecisionSupportBanner } from "@cba/ui";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
 
@@ -13,7 +12,6 @@ export default async function AuditLogPage() {
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Audit log</h1>
       <p className="mb-4 text-sm text-slate-600">
         Append-only application audit trail with payload hashes.
@@ -35,7 +33,7 @@ export default async function AuditLogPage() {
                 <td className="whitespace-nowrap">{log.createdAt.toISOString()}</td>
                 <td>{log.eventType}</td>
                 <td>{log.actorId?.slice(0, 8) ?? "system"}</td>
-                <td>{log.targetId?.slice(0, 8) ?? "—"}</td>
+                <td>{log.targetId?.slice(0, 8) ?? "-"}</td>
                 <td className="font-mono text-xs">{log.payloadHash.slice(0, 12)}</td>
               </tr>
             ))}

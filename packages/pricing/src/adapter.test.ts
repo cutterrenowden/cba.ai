@@ -85,6 +85,24 @@ describe("loadPricingTable", () => {
     if (!result.available) return;
     expect(result.models.length).toBeGreaterThan(0);
   });
+
+  it("resolves the snapshot from PRICING_SNAPSHOT_PATH (H4 regression)", () => {
+    // Deployed images point PRICING_SNAPSHOT_PATH at the copied snapshot;
+    // the env var must win over the repo-relative default path.
+    const path = writeSnapshot(JSON.stringify(validSnapshot));
+    const previous = process.env.PRICING_SNAPSHOT_PATH;
+    process.env.PRICING_SNAPSHOT_PATH = path;
+    try {
+      const result = loadPricingTable({ now: new Date("2026-07-11T00:00:00Z") });
+      expect(result.available).toBe(true);
+      if (!result.available) return;
+      expect(result.models).toHaveLength(1);
+      expect(result.models[0]?.id).toBe("anthropic/claude-sonnet-5");
+    } finally {
+      if (previous === undefined) delete process.env.PRICING_SNAPSHOT_PATH;
+      else process.env.PRICING_SNAPSHOT_PATH = previous;
+    }
+  });
 });
 
 describe("findModel", () => {

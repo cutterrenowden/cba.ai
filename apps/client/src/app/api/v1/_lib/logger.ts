@@ -1,7 +1,7 @@
 /**
  * Structured JSON logging for backend API infrastructure.
  *
- * Policy: log routing metadata only — request ID, route, method, status,
+ * Policy: log routing metadata only - request ID, route, method, status,
  * duration, tenant/user ids, error codes. NEVER log request or response
  * bodies, tokens, credentials, prompts, or issue content (matches the audit
  * posture: hashes and counts, not payloads).

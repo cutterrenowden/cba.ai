@@ -4,7 +4,7 @@ import type { NextRequest } from "next/server";
 import { ok, requireSession, toErrorResponse, withApi } from "../../_lib/handler";
 
 /**
- * POST /api/v1/auth/password — the authenticated user changes their own
+ * POST /api/v1/auth/password - the authenticated user changes their own
  * password. Re-verifies the current password (UNAUTHORIZED on mismatch);
  * minimum length enforced by the contract schema. Auth: any session.
  */

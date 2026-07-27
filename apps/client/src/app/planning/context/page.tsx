@@ -13,7 +13,8 @@ import { ContextImportForm } from "./context-import-form";
 import {
   ContextCompletenessCard,
   ContradictoryFactsList,
-  isContextEmpty,
+  contextViewState,
+  type ContextViewState,
   MissingFactsList,
   OrgHighlightsPanel,
   TeamHighlightsPanel,
@@ -35,6 +36,9 @@ export default async function ContextHubPage() {
 
   const canImport = can(user, "manageAssumptions");
   const contextResult = await dataSource.getContext();
+  // NOT_FOUND is the normal first-run state (no context imported yet): it
+  // onboards with the empty state below rather than an error banner.
+  const viewState: ContextViewState = contextViewState(contextResult);
 
   return (
     <AppShell user={user}>
@@ -44,11 +48,11 @@ export default async function ContextHubPage() {
         description="Company goals, team, work, and history that ground every planning analysis, with provenance for every fact."
       />
 
-      {!contextResult.ok ? (
+      {viewState === "error" && !contextResult.ok ? (
         <div className="mt-stack-md">
           <ErrorBanner error={contextResult.error} />
         </div>
-      ) : isContextEmpty(contextResult.data) ? (
+      ) : viewState === "empty" || !contextResult.ok ? (
         <div className="mt-stack-md">
           <EmptyState
             title="No context yet"

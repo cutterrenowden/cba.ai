@@ -1,18 +1,55 @@
 import { can } from "@cba/api";
 
-import { ErrorBanner, PermissionDenied, PlanningPageHeader } from "@/components/planning/ui";
+import {
+  ErrorBanner,
+  PermissionDenied,
+  PlanningPageHeader,
+} from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 
 import { NewAnalysisForm } from "./NewAnalysisForm";
+
+const WIZARD_STEPS = [
+  { n: 1, label: "Describe the work", state: "current" as const },
+  { n: 2, label: "Generate scenarios", state: "next" as const },
+  { n: 3, label: "Review & export", state: "next" as const },
+];
+
+function WizardSteps() {
+  return (
+    <ol className="flex flex-wrap items-center gap-x-6 gap-y-2">
+      {WIZARD_STEPS.map((step) => (
+        <li key={step.n} className="flex items-center gap-2">
+          <span
+            className={`flex h-6 w-6 items-center justify-center rounded-full font-plan-sans text-xs ${
+              step.state === "current"
+                ? "bg-gold font-bold text-black"
+                : "border border-outline-variant text-on-surface-variant"
+            }`}
+          >
+            {step.n}
+          </span>
+          <span
+            className={`font-plan-sans text-body-sm ${
+              step.state === "current" ? "text-on-surface" : "text-on-surface-variant"
+            }`}
+          >
+            {step.label}
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default async function NewAnalysisPage() {
   const user = await requireUser();
 
   if (!can(user, "runAnalysis")) {
     return (
-      <div className="bg-black text-on-surface">
-        <PlanningPageHeader eyebrow="Planning" title="New analysis" />
+      <div className="bg-background text-on-surface">
+        <PlanningPageHeader eyebrow="New analysis" title="New analysis" />
         <div className="py-stack-lg">
           <PermissionDenied />
         </div>
@@ -23,12 +60,16 @@ export default async function NewAnalysisPage() {
   const workItemsResult = await dataSource.getWorkItems();
 
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
-        eyebrow="Planning"
-        title="New analysis"
-        description="Describe the work and constraints for a new cost-benefit analysis. Human review is required before staffing/financial decisions are acted on."
+        eyebrow="New analysis · about 2 minutes"
+        title="Can you profitably deliver this project?"
+        description="Describe the work. Paste a backlog, enter items, or pull from Jira. ARCHITECT returns ranked staffing scenarios with cost, timeline, and confidence."
       />
+
+      <div className="mt-stack-sm">
+        <WizardSteps />
+      </div>
 
       <div className="py-stack-lg">
         {!workItemsResult.ok ? <ErrorBanner error={workItemsResult.error} /> : null}

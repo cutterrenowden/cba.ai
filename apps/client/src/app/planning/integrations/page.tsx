@@ -11,7 +11,7 @@ export default async function IntegrationsPage() {
 
   if (!can(user, "manageIntegrations")) {
     return (
-      <div className="bg-black text-on-surface">
+      <div className="bg-background text-on-surface">
         <PlanningPageHeader
           eyebrow="Planning"
           title="Integrations"
@@ -27,7 +27,7 @@ export default async function IntegrationsPage() {
   const result = await dataSource.getIntegrations();
 
   return (
-    <div className="bg-black text-on-surface">
+    <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
         title="Integrations"

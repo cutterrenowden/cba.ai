@@ -2,7 +2,7 @@
 /**
  * Renders the Context Hub's presentational sections against the three
  * documented context fixtures (`context-complete`, `context-missing-
- * fields`, `context-contradictory` — see packages/contracts/fixtures/) to
+ * fields`, `context-contradictory` - see packages/contracts/fixtures/) to
  * verify each state visually/structurally without a live login flow. Loads
  * fixtures directly via `loadFixture` (bypassing `dataSource`/
  * `planning-fixtures.ts` entirely), so this file never needs to touch that
@@ -15,13 +15,14 @@ import { afterEach, describe, expect, it } from "vitest";
 
 // The shared vitest.config.ts doesn't set `test.globals: true`, so
 // @testing-library/react's automatic afterEach(cleanup) registration (which
-// depends on detecting a global `afterEach`) doesn't kick in — without this,
+// depends on detecting a global `afterEach`) doesn't kick in - without this,
 // each `render()` call appends to `document.body` instead of replacing the
 // previous one, leaking markup across tests in this file.
 afterEach(cleanup);
 import {
   ContextCompletenessCard,
   ContradictoryFactsList,
+  contextViewState,
   isContextEmpty,
   MissingFactsList,
   OrgHighlightsPanel,
@@ -64,7 +65,7 @@ describe("context-complete fixture", () => {
 describe("context-missing-fields fixture", () => {
   const context = loadContext("context-missing-fields");
 
-  it("is sparse (low completeness) but not 'empty' — it has one work item", () => {
+  it("is sparse (low completeness) but not 'empty' - it has one work item", () => {
     expect(context.completenessScore).toBeCloseTo(0.15);
     expect(isContextEmpty(context)).toBe(false);
   });
@@ -78,6 +79,37 @@ describe("context-missing-fields fixture", () => {
   it("renders 'None provided' for org highlights with no data", () => {
     render(<OrgHighlightsPanel context={context} />);
     expect(screen.getAllByText("None provided").length).toBeGreaterThan(0);
+  });
+});
+
+describe("contextViewState (H7 regression)", () => {
+  it("treats first-run NOT_FOUND as the onboarding empty state, not an error", () => {
+    expect(
+      contextViewState({
+        ok: false,
+        error: {
+          code: "NOT_FOUND",
+          message: "No company context imported yet.",
+          retryable: false,
+        },
+      }),
+    ).toBe("empty");
+  });
+
+  it("keeps real failures as errors", () => {
+    expect(
+      contextViewState({
+        ok: false,
+        error: { code: "INTERNAL", message: "boom", retryable: true },
+      }),
+    ).toBe("error");
+  });
+
+  it("maps successful results to ready/empty via isContextEmpty", () => {
+    const complete = loadContext("context-complete");
+    expect(contextViewState({ ok: true, data: complete })).toBe("ready");
+    const sparse = loadContext("context-missing-fields");
+    expect(contextViewState({ ok: true, data: sparse })).toBe("ready");
   });
 });
 

@@ -34,7 +34,12 @@ export async function changeOwnPassword(
   if (!verified) throw new InvalidCurrentPasswordError();
 
   const passwordHash = await bcrypt.hash(input.newPassword, 10);
-  await prisma.user.update({ where: { id: dbUser.id }, data: { passwordHash } });
+  // Bumping sessionVersion revokes every outstanding session for the user;
+  // the caller re-issues the current session's cookie afterwards.
+  await prisma.user.update({
+    where: { id: dbUser.id },
+    data: { passwordHash, sessionVersion: { increment: 1 } },
+  });
 
   await writeAuditLog({
     companyId: user.companyId,

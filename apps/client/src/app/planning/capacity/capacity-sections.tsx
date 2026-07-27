@@ -17,8 +17,8 @@ type UtilizationRow = CapacityReportResponse["utilization"][number];
 
 /**
  * `flag` is always rendered as text (never color alone). `at_risk`/
- * `over_allocated` get gold "needs attention" styling — the same semantic
- * `ReviewStatusChip` uses for pending/info_requested — rather than `rose`,
+ * `over_allocated` get gold "needs attention" styling - the same semantic
+ * `ReviewStatusChip` uses for pending/info_requested - rather than `rose`,
  * which apps/client/STYLE.md reserves for hard error/rejected states, not
  * general utilization warnings.
  */
@@ -98,7 +98,7 @@ export function BottleneckList({
     <Panel title="Bottlenecks">
       <WarningList
         warnings={bottlenecks.map(
-          (b) => `${humanize(b.kind)}: ${b.message} — binding constraint: ${b.bindingConstraint}`,
+          (b) => `${humanize(b.kind)}: ${b.message} - binding constraint: ${b.bindingConstraint}`,
         )}
       />
     </Panel>

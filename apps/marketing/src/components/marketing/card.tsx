@@ -12,7 +12,7 @@ export function Card({
   return (
     <div
       id={id}
-      className={`border border-outline-variant bg-black p-stack-md ${className}`}
+      className={`border border-outline-variant bg-background p-stack-md ${className}`}
     >
       {children}
     </div>

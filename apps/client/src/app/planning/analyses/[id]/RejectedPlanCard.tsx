@@ -16,7 +16,7 @@ export function RejectedPlanCard({ plan }: { plan: PublicExecutionPlan }) {
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-headline-md text-white">{plan.label}</h3>
+          <h3 className="font-display text-headline-md text-on-surface">{plan.label}</h3>
           <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.id}</p>
         </div>
         <span className="inline-flex items-center rounded-plan-xl border border-rose/60 px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-rose">

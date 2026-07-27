@@ -41,7 +41,7 @@ export default function RequestDemoPage() {
                     {index + 1}
                   </div>
                   <div>
-                    <h2 className="font-display text-headline-md text-white">
+                    <h2 className="font-display text-headline-md text-on-surface">
                       {title}
                     </h2>
                     <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
@@ -56,7 +56,7 @@ export default function RequestDemoPage() {
                 Prefer a self-serve preview first?{" "}
                 <Link
                   href="/sample-analysis"
-                  className="font-semibold text-gold hover:text-white"
+                  className="font-semibold text-gold hover:text-on-surface"
                 >
                   Try the sample analysis
                 </Link>

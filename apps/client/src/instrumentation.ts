@@ -1,5 +1,5 @@
 /**
- * Next.js instrumentation hook — runs once when the server bootstraps
+ * Next.js instrumentation hook - runs once when the server bootstraps
  * (dev server or `next start`), never during `next build`.
  * Hard-fails production startup on missing or unsafe configuration.
  */

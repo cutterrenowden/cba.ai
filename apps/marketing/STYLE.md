@@ -4,7 +4,7 @@ Canonical visual, UX, and design-methodology reference for all pages in `@cba/ma
 
 ## Philosophy
 
-The marketing site should feel **minimal, professional, and functional** — not decorative or AI-generated.
+The marketing site should feel **minimal, professional, and functional** - not decorative or AI-generated.
 
 - Prefer clarity over flair.
 - Prefer structure over ornament.
@@ -56,17 +56,22 @@ The site is static and confident. Content is visible on load. Prefer no motion o
 
 ## Color palette
 
-| Token | Hex | Usage |
-|---|---|---|
-| `black` | `#000000` | Page background, primary surfaces |
-| `background` / `surface` | `#131313` | Elevated surfaces, table headers |
-| `white` | `#ffffff` | Primary headlines, emphasis |
-| `on-surface` | `#e5e2e1` | Body text |
-| `on-surface-variant` | `#cfc4c5` | Secondary text, table data |
-| `outline-variant` | `#4c4546` | Borders, dividers |
-| `gold` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges |
+The site supports light and dark mode through semantic CSS variables mapped in `tailwind.config.ts`. The first visit follows `prefers-color-scheme`; the top-right `SiteHeader` horizontal switch saves a manual preference in `localStorage`. Theme toggles fade colors over ~250ms (`theme-transitioning`); the fade is skipped when `prefers-reduced-motion: reduce`.
 
-Use **black and white** as the base. Use **gold sparingly** — eyebrows, primary buttons, key metrics, and one accent per section at most.
+| Token | Dark value | Light value | Usage |
+|---|---|---|---|
+| `background` | black | white | Page background |
+| `surface` | charcoal | white | Header, elevated surfaces, table headers |
+| `on-surface` | white | black | Headlines and body text |
+| `on-surface-variant` | muted light gray | muted dark gray | Secondary text, table data |
+| `outline-variant` | `#4c4546` | light warm gray | Borders, dividers |
+| `surface-container-high` | `#2a2a2a` | soft warm gray | Table/header fills, progress tracks |
+| `surface-container-low` | `#1c1b1b` | very light warm surface | Subtle cards/banners |
+| `grid-stroke` | muted light gray | muted dark gray | Animated homepage grid lines |
+| `efficiency-from` | white | black | Homepage "Efficiency" gradient text stop |
+| `gold` | `#D4AF37` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges, grid flashes |
+
+Use **semantic tokens** (`bg-background`, `bg-surface`, `text-on-surface`) rather than hardcoded `bg-black` / `text-white`. Use **gold sparingly** - eyebrows, primary buttons, key metrics, and one accent per section at most.
 
 Do not introduce blue brand colors, amber warning boxes, gradients, or colored shadows on marketing pages.
 
@@ -81,13 +86,13 @@ Do not introduce blue brand colors, amber warning boxes, gradients, or colored s
 
 Headline sizes:
 
-- `headline-xl` — 48px hero titles
-- `headline-lg` — 32px section titles
-- `headline-md` — 24px card titles
-- `body-lg` — 18px lead paragraphs
-- `body-md` — 16px body copy
-- `body-sm` — 14px captions and table cells
-- `label-caps` — 12px uppercase labels
+- `headline-xl` - 48px hero titles
+- `headline-lg` - 32px section titles
+- `headline-md` - 24px card titles
+- `body-lg` - 18px lead paragraphs
+- `body-md` - 16px body copy
+- `body-sm` - 14px captions and table cells
+- `label-caps` - 12px uppercase labels
 
 ## Layout
 
@@ -109,30 +114,33 @@ Reuse primitives from `src/components/marketing/`:
 
 | Component | When to use |
 |---|---|
-| `PageHeader` | Top of every inner page — eyebrow, title, description |
+| `PageHeader` | Top of every inner page - eyebrow, title, description |
 | `Section` | Vertical section wrapper with consistent padding |
-| `Card` | Bordered content blocks when grouping helps comprehension — no drop shadow |
+| `Card` | Bordered content blocks when grouping helps comprehension - no drop shadow |
 | `ButtonLink` | Primary (gold) and secondary (white border) calls to action |
 | `DataTable` | True tabular benchmark or comparison data |
 | `CtaSection` | Bottom-of-page centered call to action |
 
 Global shell:
 
-- `SiteHeader` — fixed black header, ARCHITECT wordmark, caps nav, Request Demo CTA
-- `SiteFooter` — brand, legal links, copyright
+- `SiteHeader` - fixed semantic-surface header, ARCHITECT wordmark, caps nav, horizontal sun/moon theme switch, Request Demo CTA
+- `SiteFooter` - brand, legal links, copyright
 
 ## Copy tone
 
-The site exists to make one thing obvious: **ARCHITECT is a cost-benefit engine for deciding how work gets done.** It connects to Jira and Slack to see what a team is actually working on, checks that against current AI model pricing and capability, and recommends the most cost-effective path forward — AI, a person, or a hybrid of both. Every headline, subhead, and CTA should trace back to that sentence.
+The site exists to make one thing obvious: **ARCHITECT is a cost-benefit engine for deciding how work gets done.** It connects to Jira and Slack to see what a team is actually working on, checks that against current AI model pricing and capability, and recommends the most cost-effective path forward - AI, a person, or a hybrid of both. Every headline, subhead, and CTA should trace back to that sentence.
 
 Voice:
 
-- **Pithy** — one idea per sentence where possible.
-- **Direct** — state what the product does and does not do.
-- **Professional** — no slang, emoji, or exclamation marks.
-- **Clean** — no filler adjectives ("bespoke," "elite," "enterprise-grade") that don't add information.
-- **Driven** — active verbs and concrete outcomes ("connects," "compares," "recommends") over abstract nouns ("framework," "architecture," "ecosystem").
-- **Motivating** — invite the reader toward a clear next step; don't pressure or threaten them into one.
+- **Pithy** - one idea per sentence. Short beats comprehensive.
+- **Tactile** - name concrete objects: backlog, route, cost, timeline, confidence, report.
+- **Direct** - state what the product does.
+- **Persuasive** - show the gain: faster routing, cleaner tradeoffs, defensible reports.
+- **Confident** - avoid apology copy, page-level disclaimers, and timid qualifiers.
+- **Professional** - no slang, emoji, or exclamation marks.
+- **Clean** - no filler adjectives ("bespoke," "elite," "enterprise-grade") that don't add information.
+- **Driven** - active verbs and concrete outcomes ("connects," "compares," "recommends") over abstract nouns ("framework," "architecture," "ecosystem").
+- **Motivating** - invite the reader toward a clear next step; don't pressure or threaten them into one.
 
 The product's premise is that AI, interns, employees, and contractors are all legitimate options with real tradeoffs. Copy compares tradeoffs; it never declares humans obsolete or ranks people as "legacy."
 
@@ -140,7 +148,7 @@ The product's premise is that AI, interns, employees, and contractors are all le
 
 Do not use on marketing pages:
 
-- Light/white page backgrounds with blue accents
+- Blue-accented light themes or ad-hoc theme colors outside the semantic token set
 - Gradient hero sections
 - Large drop shadows (`shadow-soft`, `shadow-lg`)
 - Amber or emerald alert boxes
@@ -151,7 +159,8 @@ Do not use on marketing pages:
 - Overly dense icon grids without purpose
 - Fake social proof or unlabeled performance metrics
 - "New economy" / "elite access" framing, gatekeeping language ("access only," "secure your spot"), or urgency/fear tactics
-- Copy that implies human workers are obsolete, inefficient, or "legacy" by default — the product compares tradeoffs, it does not declare a winner
+- Copy that implies human workers are obsolete, inefficient, or "legacy" by default - the product compares tradeoffs, it does not declare a winner
+- Page-level disclaimer copy. Keep legal language in the footer footnote and `/legal`.
 
 ## Implementation
 
@@ -176,7 +185,7 @@ Tokens live in:
 When adding a new marketing page:
 
 1. Use `PageHeader` + `Section` + `Card` primitives.
-2. Stick to the palette above — no ad-hoc colors.
+2. Stick to the palette above - no ad-hoc colors.
 3. Apply the composition, rhythm, motion, and copy principles before inventing route-specific patterns.
 4. Wire CTAs to real routes (`/request-demo`, `/sample-analysis`, `/product`, etc.).
 5. Run `npx pnpm --filter @cba/marketing build` before merging.

@@ -9,7 +9,7 @@ import type { NextRequest } from "next/server";
 import { ok, requireSession, toErrorResponse, withApi } from "../_lib/handler";
 
 /**
- * POST /api/v1/analyses — create a planning analysis. Uses the LLM only for
+ * POST /api/v1/analyses - create a planning analysis. Uses the LLM only for
  * pasted-backlog normalization; structured workItems are fully
  * deterministic. Auth: runAnalysis.
  */
@@ -28,7 +28,7 @@ export const POST = withApi(async (request: NextRequest) => {
   }
 });
 
-/** GET /api/v1/analyses — recent analyses. Auth: viewRecommendations. */
+/** GET /api/v1/analyses - recent analyses. Auth: viewRecommendations. */
 export const GET = withApi(async () => {
   const session = await requireSession();
   if ("response" in session) return session.response;

@@ -1,5 +1,4 @@
 import { prisma } from "@cba/db";
-import { DecisionSupportBanner } from "@cba/ui";
 import { updatePoliciesAction } from "@/app/actions";
 import { AppShell } from "@/components/app-shell";
 import { requireUser } from "@/lib/auth";
@@ -12,7 +11,6 @@ export default async function PoliciesPage() {
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
       <h1 className="mb-4 text-2xl font-semibold">Policies</h1>
       <form action={updatePoliciesAction} className="card grid gap-3 md:grid-cols-2">
         <div>
@@ -58,8 +56,8 @@ export default async function PoliciesPage() {
           />
         </div>
         <div className="md:col-span-2 text-sm text-slate-600">
-          Protected traits and automated hiring remain hard-blocked regardless of
-          policy settings. Legal review is required before production deployment.
+          These settings tune confidence thresholds, retention, and strategic
+          offsets for the workspace.
         </div>
         <div>
           <button className="btn" type="submit">

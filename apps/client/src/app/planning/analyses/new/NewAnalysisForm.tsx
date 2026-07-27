@@ -23,11 +23,60 @@ import {
 } from "./payload";
 import { WorkItemPicker } from "./WorkItemPicker";
 
-const INPUT_MODE_TABS: { value: InputMode; label: string }[] = [
-  { value: "backlog", label: "Paste backlog text" },
-  { value: "structured", label: "Structured work items" },
-  { value: "jira", label: "Synced Jira work items" },
+const INPUT_MODE_TABS: { value: InputMode; label: string; hint: string }[] = [
+  {
+    value: "backlog",
+    label: "Paste backlog",
+    hint: "Fastest start. Paste tickets or notes from anywhere.",
+  },
+  {
+    value: "structured",
+    label: "Structured items",
+    hint: "Enter work items with hours and labels directly.",
+  },
+  {
+    value: "jira",
+    label: "From Jira (optional)",
+    hint: "Use synced Jira work when the backlog is already connected.",
+  },
 ];
+
+/**
+ * One-click realistic sample (an agency-style client-portal rebuild) so a
+ * first-time user or a live demo never starts from a blank form. Fills the
+ * deterministic structured-items mode: no Jira, no LLM, no setup.
+ */
+const SAMPLE_PROJECT: {
+  goal: string;
+  budgetUsd: string;
+  deadlineWeeks: string;
+  items: { title: string; estimatedHours: string; labels: string }[];
+} = {
+  goal: "Deliver the client portal rebuild in 12 weeks",
+  budgetUsd: "250000",
+  deadlineWeeks: "12",
+  items: [
+    { title: "Auth and session management on the new identity service", estimatedHours: "64", labels: "backend, security" },
+    { title: "Tenant onboarding, roles, and permissions", estimatedHours: "48", labels: "backend" },
+    { title: "Dashboard widget grid with saved layouts", estimatedHours: "72", labels: "frontend" },
+    { title: "Usage-report exports (CSV/PDF)", estimatedHours: "28", labels: "backend, reports" },
+    { title: "Billing integration with the legacy SOAP service", estimatedHours: "60", labels: "backend" },
+    { title: "Notification center (email and in-app)", estimatedHours: "36", labels: "frontend, backend" },
+    { title: "Test-suite hardening and end-to-end coverage", estimatedHours: "40", labels: "testing" },
+    { title: "Docs and onboarding guides", estimatedHours: "20", labels: "docs" },
+  ],
+};
+
+function StepLabel({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <p className="mb-stack-sm font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+      <span className="mr-2 inline-flex h-5 w-5 items-center justify-center rounded-full border border-outline-variant text-xs text-on-surface">
+        {n}
+      </span>
+      {children}
+    </p>
+  );
+}
 
 export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResponse[] }) {
   const [state, formAction, isPending] = useActionState(
@@ -64,6 +113,18 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
     }));
   }
 
+  function fillSampleProject() {
+    setClientErrors({});
+    setValues((prev) => ({
+      ...prev,
+      goal: prev.goal.trim() === "" ? SAMPLE_PROJECT.goal : prev.goal,
+      inputMode: "structured",
+      structuredItems: SAMPLE_PROJECT.items.map((item) => ({ ...item })),
+      budgetUsd: SAMPLE_PROJECT.budgetUsd,
+      deadlineWeeks: SAMPLE_PROJECT.deadlineWeeks,
+    }));
+  }
+
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     const errors = validateComposerFormValues(values);
     if (Object.keys(errors).length > 0) {
@@ -74,24 +135,35 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
     }
   }
 
+  const activeTab = INPUT_MODE_TABS.find((tab) => tab.value === values.inputMode);
+
   return (
     <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-stack-lg">
       <input type="hidden" name="values" value={JSON.stringify(values)} readOnly />
 
       {state.formError ? <ErrorBanner error={state.formError} /> : null}
 
-      <FormField label="Goal" htmlFor="goal" error={fieldErrors.goal}>
-        <Input
-          id="goal"
-          name="goal"
-          value={values.goal}
-          onChange={(event) => update("goal", event.target.value)}
-          placeholder="e.g. Ship portal v2 before the fall conference"
-        />
-      </FormField>
+      <div>
+        <StepLabel n={1}>Name the goal</StepLabel>
+        <FormField
+          label="Goal"
+          htmlFor="goal"
+          hint="One sentence: what does success look like?"
+          error={fieldErrors.goal}
+        >
+          <Input
+            id="goal"
+            name="goal"
+            value={values.goal}
+            onChange={(event) => update("goal", event.target.value)}
+            placeholder="e.g. Ship portal v2 before the fall conference"
+          />
+        </FormField>
+      </div>
 
       <div>
-        <div className="mb-stack-sm flex flex-wrap gap-2">
+        <StepLabel n={2}>Add the work</StepLabel>
+        <div className="mb-stack-sm flex flex-wrap items-center gap-2">
           {INPUT_MODE_TABS.map((tab) => (
             <button
               key={tab.value}
@@ -107,13 +179,25 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
               {tab.label}
             </button>
           ))}
+          <button
+            type="button"
+            onClick={fillSampleProject}
+            className="ml-auto font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline"
+          >
+            Fill with a sample project
+          </button>
         </div>
+        {activeTab ? (
+          <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+            {activeTab.hint}
+          </p>
+        ) : null}
 
         {values.inputMode === "backlog" ? (
           <FormField
             label="Backlog text"
             htmlFor="backlogText"
-            hint="Paste raw backlog notes; the LLM backlog normalizer will structure them."
+            hint="Paste raw ticket titles, notes, or a rough backlog. ARCHITECT structures the work for comparison."
             error={fieldErrors.backlogText}
           >
             <Textarea
@@ -129,8 +213,8 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
         {values.inputMode === "structured" ? (
           <div>
             <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-              Enter work items directly. Estimated hours are optional; a wider
-              optimistic/pessimistic range is derived automatically.
+              Estimated hours are optional; a wider optimistic/pessimistic range
+              is derived automatically.
             </p>
             <div className="flex flex-col gap-stack-sm">
               {values.structuredItems.map((item, index) => (
@@ -197,58 +281,64 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
         ) : null}
       </div>
 
-      <div className="grid grid-cols-1 gap-stack-sm md:grid-cols-3">
-        <FormField
-          label="Budget (USD, optional)"
-          htmlFor="budgetUsd"
-          error={fieldErrors["constraints.budgetUsd"]}
-        >
-          <Input
-            id="budgetUsd"
-            type="number"
-            min={0}
-            value={values.budgetUsd}
-            onChange={(event) => update("budgetUsd", event.target.value)}
-            placeholder="e.g. 25000"
-          />
-        </FormField>
-        <FormField
-          label="Deadline (weeks, optional)"
-          htmlFor="deadlineWeeks"
-          error={fieldErrors["constraints.deadlineWeeks"]}
-        >
-          <Input
-            id="deadlineWeeks"
-            type="number"
-            min={0}
-            step="0.1"
-            value={values.deadlineWeeks}
-            onChange={(event) => update("deadlineWeeks", event.target.value)}
-            placeholder="e.g. 6"
-          />
-        </FormField>
-        <FormField
-          label="Risk tolerance (optional)"
-          htmlFor="riskTolerance"
-          error={fieldErrors["constraints.riskTolerance"]}
-        >
-          <Select
-            id="riskTolerance"
-            value={values.riskTolerance}
-            onChange={(event) => update("riskTolerance", event.target.value as ComposerFormValues["riskTolerance"])}
+      <div>
+        <StepLabel n={3}>Set constraints (optional)</StepLabel>
+        <div className="grid grid-cols-1 gap-stack-sm md:grid-cols-3">
+          <FormField
+            label="Budget (USD, optional)"
+            htmlFor="budgetUsd"
+            error={fieldErrors["constraints.budgetUsd"]}
           >
-            <option value="">Unspecified</option>
-            <option value="low">Low</option>
-            <option value="medium">Medium</option>
-            <option value="high">High</option>
-          </Select>
-        </FormField>
+            <Input
+              id="budgetUsd"
+              type="number"
+              min={0}
+              value={values.budgetUsd}
+              onChange={(event) => update("budgetUsd", event.target.value)}
+              placeholder="e.g. 25000"
+            />
+          </FormField>
+          <FormField
+            label="Deadline (weeks, optional)"
+            htmlFor="deadlineWeeks"
+            error={fieldErrors["constraints.deadlineWeeks"]}
+          >
+            <Input
+              id="deadlineWeeks"
+              type="number"
+              min={0}
+              step="0.1"
+              value={values.deadlineWeeks}
+              onChange={(event) => update("deadlineWeeks", event.target.value)}
+              placeholder="e.g. 6"
+            />
+          </FormField>
+          <FormField
+            label="Risk tolerance (optional)"
+            htmlFor="riskTolerance"
+            error={fieldErrors["constraints.riskTolerance"]}
+          >
+            <Select
+              id="riskTolerance"
+              value={values.riskTolerance}
+              onChange={(event) => update("riskTolerance", event.target.value as ComposerFormValues["riskTolerance"])}
+            >
+              <option value="">Unspecified</option>
+              <option value="low">Low</option>
+              <option value="medium">Medium</option>
+              <option value="high">High</option>
+            </Select>
+          </FormField>
+        </div>
       </div>
 
-      <div>
+      <div className="flex flex-wrap items-center gap-stack-sm">
         <Button type="submit" variant="primary" pending={isPending}>
-          Run analysis
+          Generate scenarios
         </Button>
+        <p className="font-plan-sans text-body-sm text-on-surface-variant">
+          Runs in seconds. You&apos;ll land on the ranked scenario comparison next.
+        </p>
       </div>
     </form>
   );

@@ -123,6 +123,8 @@ model User {
   name         String
   passwordHash String
   role         Role
+  /** Bumped to revoke all outstanding sessions (e.g. on password change). */
+  sessionVersion Int    @default(0)
   createdAt    DateTime @default(now())
   company      Company  @relation(fields: [companyId], references: [id])
   department   Department? @relation(fields: [departmentId], references: [id])

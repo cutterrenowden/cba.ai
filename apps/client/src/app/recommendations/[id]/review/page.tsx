@@ -1,5 +1,4 @@
 import { prisma } from "@cba/db";
-import { DecisionSupportBanner } from "@cba/ui";
 import { notFound } from "next/navigation";
 import { reviewAction } from "@/app/actions";
 import { AppShell } from "@/components/app-shell";
@@ -21,8 +20,7 @@ export default async function ReviewPage({
 
   return (
     <AppShell user={user}>
-      <DecisionSupportBanner />
-      <h1 className="mb-4 text-2xl font-semibold">Human review</h1>
+      <h1 className="mb-4 text-2xl font-semibold">Record decision</h1>
       <p className="mb-4 text-sm text-slate-600">
         Reviewers must provide a reason code and explanation. Approvals certify
         that no final hiring decision is automated by this system.

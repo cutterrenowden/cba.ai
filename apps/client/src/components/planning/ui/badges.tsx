@@ -5,7 +5,7 @@ import { AlertIcon, CheckCircleIcon, DotIcon } from "./icons";
 /**
  * Same confidence thresholds as @cba/ui's original ConfidenceBadge, styled
  * black/gold/rose. Rose is used only for the lowest ("Insufficient") band,
- * always paired with the text label — never color alone.
+ * always paired with the text label - never color alone.
  */
 export function ConfidenceBadge({ value }: { value: number }) {
   const label =

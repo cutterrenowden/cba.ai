@@ -34,8 +34,8 @@ export function ExportPanel({ analysisId }: { analysisId: string }) {
   return (
     <div>
       <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-        Export a decision-support report for this analysis&apos;s current
-        recommendation.
+        Export the current recommendation with its assumptions, costs, and
+        timeline.
       </p>
 
       {reviewRequired && state.formError ? (
@@ -79,7 +79,7 @@ export function ExportPanel({ analysisId }: { analysisId: string }) {
             </a>
             .
           </Banner>
-          <pre className="mt-stack-sm max-h-96 overflow-auto whitespace-pre-wrap rounded-plan-lg border border-outline-variant bg-black p-stack-sm font-plan-sans text-body-sm text-on-surface">
+          <pre className="mt-stack-sm max-h-96 overflow-auto whitespace-pre-wrap rounded-plan-lg border border-outline-variant bg-background p-stack-sm font-plan-sans text-body-sm text-on-surface">
             {state.content}
           </pre>
         </div>

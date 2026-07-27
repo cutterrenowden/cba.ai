@@ -3,11 +3,48 @@
 @tailwind utilities;
 
 :root {
+  color-scheme: light;
+  --color-gold: 212 175 55;
+  --color-background: 255 255 255;
+  --color-surface: 255 255 255;
+  --color-on-surface: 0 0 0;
+  --color-on-surface-variant: 64 64 64;
+  --color-outline-variant: 210 210 210;
+  --color-surface-container-high: 238 238 238;
+  --color-surface-container-low: 246 246 246;
+  --color-grid-stroke: 40 40 40;
+  --color-efficiency-from: 0 0 0;
+  /* Semi-transparent gold washes out on white; boost to match dark-mode look */
+  --grid-flash-opacity-scale: 2.4;
+}
+
+html.dark {
   color-scheme: dark;
+  --color-gold: 212 175 55;
+  --color-background: 0 0 0;
+  --color-surface: 19 19 19;
+  --color-on-surface: 255 255 255;
+  --color-on-surface-variant: 207 207 207;
+  --color-outline-variant: 76 69 70;
+  --color-surface-container-high: 42 42 42;
+  --color-surface-container-low: 28 27 27;
+  --color-grid-stroke: 172 166 166;
+  --color-efficiency-from: 255 255 255;
+  --grid-flash-opacity-scale: 1;
+}
+
+html.theme-transitioning,
+html.theme-transitioning *,
+html.theme-transitioning *::before,
+html.theme-transitioning *::after {
+  transition-property: background-color, color, border-color, fill, stroke,
+    box-shadow, transform !important;
+  transition-duration: 250ms !important;
+  transition-timing-function: ease !important;
 }
 
 body {
-  @apply bg-black text-on-surface antialiased;
+  @apply bg-background text-on-surface antialiased;
   overflow-x: hidden;
 }
 
@@ -16,15 +53,15 @@ body {
 }
 
 ::-webkit-scrollbar-track {
-  background: #131313;
+  @apply bg-surface;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #4c4546;
+  @apply bg-outline-variant;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: #d4af37;
+  @apply bg-gold;
 }
 
 .container-page {
@@ -44,7 +81,7 @@ body {
 }
 
 .input-field {
-  @apply w-full rounded border border-outline-variant bg-black px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none;
+  @apply w-full rounded border border-outline-variant bg-surface px-3 py-2 text-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none;
 }
 
 @keyframes gradient {

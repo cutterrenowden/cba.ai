@@ -36,8 +36,8 @@ Each folder maps to a URL segment. Dynamic segments use `[id]`.
 | `admin/integrations/` | `/admin/integrations` |
 | `admin/policies/` | `/admin/policies` |
 | `admin/prompts/` | `/admin/prompts` |
-| `planning/` | `/planning/**` — new Planning Copilot section, see [`planning/README.md`](./planning/README.md) |
-| `account/` | `/account` — password change |
+| `planning/` | `/planning/**` - new Planning Copilot section, see [`planning/README.md`](./planning/README.md) |
+| `account/` | `/account` - password change |
 
 ## Conventions
 

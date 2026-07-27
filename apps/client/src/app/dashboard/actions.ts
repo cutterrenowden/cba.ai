@@ -1,0 +1,51 @@
+"use server";
+
+import { can } from "@cba/api";
+import { ContextImportSchema, loadFixture } from "@cba/contracts";
+import { redirect } from "next/navigation";
+
+import { requireUser } from "@/lib/auth";
+import { dataSource } from "@/lib/planning-data-source";
+
+import { DEMO_ANALYSIS_REQUEST } from "./demo-data";
+
+/**
+ * "Load demo project": runs the sample client-portal analysis through the
+ * exact same `/api/v1` contracts as a real one (no special backend path),
+ * so everything downstream - scenario cards, review gate, export block,
+ * audit log - behaves exactly as it would with real data.
+ *
+ * Best-effort context import first: when the role may manage assumptions
+ * and no context exists yet, the worked-example context template is
+ * imported so completeness/capacity screens have something to show. Roles
+ * without that permission still get the analysis (structured items are
+ * fully deterministic and do not require context).
+ */
+export async function loadDemoProjectAction(): Promise<void> {
+  const user = await requireUser();
+
+  if (!can(user, "runAnalysis")) {
+    redirect(
+      `/dashboard?demoError=${encodeURIComponent("Your role cannot run analyses. Ask a manager, finance analyst, or admin to load the demo.")}`,
+    );
+  }
+
+  if (can(user, "manageAssumptions")) {
+    const existing = await dataSource.getContext();
+    if (!existing.ok && existing.error.code === "NOT_FOUND") {
+      const template = ContextImportSchema.safeParse(
+        loadFixture("context-import-template"),
+      );
+      if (template.success) {
+        // Best-effort: a failed import must not block the demo analysis.
+        await dataSource.importContext(template.data);
+      }
+    }
+  }
+
+  const result = await dataSource.createAnalysis(DEMO_ANALYSIS_REQUEST);
+  if (!result.ok) {
+    redirect(`/dashboard?demoError=${encodeURIComponent(result.error.message)}`);
+  }
+  redirect(`/planning/analyses/${encodeURIComponent(result.data.id)}`);
+}
