@@ -11,7 +11,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // never actually invoked (no submit is triggered).
 vi.mock("./actions", () => ({
   reviewAction: vi.fn(async (state: unknown) => state),
-  initialReviewActionState: { status: "idle" },
 }));
 
 import { ReviewPanel } from "./ReviewPanel";

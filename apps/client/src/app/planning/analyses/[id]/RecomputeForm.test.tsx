@@ -11,7 +11,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 // never actually invoked (no submit is triggered).
 vi.mock("./actions", () => ({
   recomputeAction: vi.fn(async (state: unknown) => state),
-  initialRecomputeActionState: { status: "idle" },
 }));
 
 import { RecomputeForm } from "./RecomputeForm";

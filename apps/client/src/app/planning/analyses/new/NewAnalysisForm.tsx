@@ -12,7 +12,7 @@ import {
   Textarea,
 } from "@/components/planning/ui";
 
-import { createAnalysisAction, initialCreateAnalysisActionState } from "./actions";
+import { createAnalysisAction, type CreateAnalysisActionState } from "./actions";
 import {
   EMPTY_STRUCTURED_ITEM,
   emptyComposerFormValues,
@@ -22,6 +22,10 @@ import {
   type InputMode,
 } from "./payload";
 import { WorkItemPicker } from "./WorkItemPicker";
+
+// Idle form state lives here, not in `./actions`: a module-level `"use server"`
+// file may only export async functions. Types are erased and remain importable.
+const IDLE_STATE: CreateAnalysisActionState = { status: "idle" };
 
 const INPUT_MODE_TABS: { value: InputMode; label: string; hint: string }[] = [
   {
@@ -79,10 +83,7 @@ function StepLabel({ n, children }: { n: number; children: React.ReactNode }) {
 }
 
 export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResponse[] }) {
-  const [state, formAction, isPending] = useActionState(
-    createAnalysisAction,
-    initialCreateAnalysisActionState,
-  );
+  const [state, formAction, isPending] = useActionState(createAnalysisAction, IDLE_STATE);
   const [values, setValues] = useState<ComposerFormValues>(emptyComposerFormValues());
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
 

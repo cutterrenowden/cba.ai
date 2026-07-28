@@ -17,10 +17,6 @@ export type CreateAnalysisActionState = {
   formError?: ApiError;
 };
 
-export const initialCreateAnalysisActionState: CreateAnalysisActionState = {
-  status: "idle",
-};
-
 /** Narrow guard for the `{ issues }` shape `planning-api.ts` puts on VALIDATION_ERROR's `details`. */
 function issuesFromDetails(details: unknown): { path: (string | number)[]; message: string }[] | null {
   if (

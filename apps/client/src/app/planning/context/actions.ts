@@ -18,8 +18,6 @@ export type ImportContextActionState = {
   apiError?: ImportContextApiError;
 };
 
-export const initialImportContextState: ImportContextActionState = { status: "idle" };
-
 /**
  * `useActionState`-shaped server action backing `ContextImportForm`. Always
  * re-checks `manageAssumptions` server-side (the client hides/disables the
