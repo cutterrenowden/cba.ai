@@ -6,14 +6,25 @@
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "build": "tsc -p tsconfig.json --noEmit"
+    "build": "tsc -p tsconfig.json --noEmit",
+    "jira:run": "tsx scripts/jira-workflow-run.ts",
+    "jira:evaluate": "tsx scripts/jira-workflow-evaluate.ts",
+    "jira:report": "tsx scripts/jira-workflow-report.ts"
   },
   "dependencies": {
     "@cba/contracts": "workspace:*",
     "@cba/core": "workspace:*"
   },
   "devDependencies": {
+    "@cba/ai": "workspace:*",
+    "@cba/api": "workspace:*",
+    "@cba/db": "workspace:*",
+    "@cba/integrations": "workspace:*",
+    "@cba/pricing": "workspace:*",
+    "@types/node": "^20.17.0",
+    "tsx": "^4.19.2",
     "typescript": "^5.7.2",
-    "vitest": "^2.1.8"
+    "vitest": "^2.1.8",
+    "zod": "^3.24.1"
   }
 }

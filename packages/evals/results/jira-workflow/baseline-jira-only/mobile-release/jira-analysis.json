@@ -1,0 +1,173 @@
+{
+  "id": "cms6pax4s00a4sflc6grksi1b",
+  "goal": "Make the Sep 25 store submission with onboarding v9 and the compliance work in.",
+  "status": "failed",
+  "scenarioSet": {
+    "candidates": [],
+    "rejected": [],
+    "recommendedPlanId": null,
+    "named": {},
+    "warnings": [
+      "No composition template is applicable to the available resource profiles."
+    ]
+  },
+  "sensitivity": [
+    {
+      "variable": "ai_model_price",
+      "description": "AI model token pricing",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "ai_suitability",
+      "description": "Share of work suitable for AI execution",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "effort_estimates",
+      "description": "Work-packet effort estimates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "labor_rates",
+      "description": "Loaded hourly labor rates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "mentor_capacity",
+      "description": "Available mentor hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "reviewer_capacity",
+      "description": "Available reviewer hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "uncertainty_spread",
+      "description": "Estimate uncertainty spread",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    }
+  ],
+  "clarifications": [
+    {
+      "question": "Provide org.budgets in company context.",
+      "relatedPath": "org.budgets",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide work.items in company context.",
+      "relatedPath": "work.items",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide history.velocityPerWeek in company context.",
+      "relatedPath": "history.velocityPerWeek",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide history.cycleTimeHoursByCategory in company context.",
+      "relatedPath": "history.cycleTimeHoursByCategory",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Estimate effort for \"Fix login\" (MOB-303).",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Polish UI\" (MOB-304).",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Apple Watch: workout sync drops sets after backgrounding\" (MOB-305).",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Improve app start time\" (MOB-309).",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Crash on Android 15 when rotating during rest timer\" (MOB-310).",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Share workout summary to Instagram\" (MOB-314).",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Restore purchases flow fails on account switch\" (MOB-316).",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Rebuild the exercise video pipeline\" (MOB-322).",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Rework probability uses the engine's uncalibrated default (0.15); provide history.reworkRate or log outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: org.budgets (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: work.items (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: history.velocityPerWeek (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: history.cycleTimeHoursByCategory (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    }
+  ],
+  "warnings": [
+    "Model pricing snapshot is stale (fetched 2026-07-10T04:05:00.557Z); review AI cost assumptions.",
+    "No composition template is applicable to the available resource profiles."
+  ],
+  "confidence": 0.2,
+  "completenessScore": 0.7,
+  "contextSnapshotAt": "2026-07-29T23:13:32.228Z",
+  "pricingFetchedAt": "2026-07-10T04:05:00.557Z",
+  "includedDataCategories": [],
+  "requiresHumanReview": true,
+  "reviewStatus": "pending",
+  "createdAt": "2026-07-29T23:13:32.476Z",
+  "parentId": null,
+  "overrides": null,
+  "constraints": {
+    "budgetUsd": null,
+    "deadlineWeeks": 8,
+    "riskTolerance": "medium"
+  },
+  "latestReviewDecision": null
+}

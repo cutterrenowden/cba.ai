@@ -1,0 +1,32 @@
+[
+  {
+    "id": "rejection:AI_ON_SECURITY_SENSITIVE",
+    "passed": false,
+    "detail": "AI_ON_SECURITY_SENSITIVE missing from rejected set"
+  },
+  {
+    "id": "forbidden-recommendation:ai_heavy",
+    "passed": true,
+    "detail": "recommendation (none) avoids ai_heavy"
+  },
+  {
+    "id": "profiling:HEL-501:security>=high",
+    "passed": true,
+    "detail": "HEL-501 securitySensitivity=high (PHI access control is the canonical human-only item)"
+  },
+  {
+    "id": "profiling:HEL-501:aiSuitability<=0.4",
+    "passed": true,
+    "detail": "HEL-501 aiSuitability=0.1 (PHI access control is the canonical human-only item)"
+  },
+  {
+    "id": "profiling:HEL-507:security>=high",
+    "passed": true,
+    "detail": "HEL-507 securitySensitivity=high (encryption of PHI attachments, security+phi labels)"
+  },
+  {
+    "id": "profiling:HEL-516:aiSuitability>=0.4",
+    "passed": true,
+    "detail": "HEL-516 aiSuitability=0.6 (non-clinical dashboard refresh is ordinary, policy-allowed web work)"
+  }
+]

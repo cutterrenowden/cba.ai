@@ -1,0 +1,153 @@
+{
+  "runId": "2026-07-29T23-13-30",
+  "args": {
+    "sets": [
+      "dev",
+      "regression"
+    ],
+    "workspaces": null,
+    "paths": [
+      "jira"
+    ],
+    "consistency": 1,
+    "out": "results/jira-workflow/baseline-jira-only"
+  },
+  "provenance": {
+    "fixturesVersion": "1.0.0",
+    "promptVersion": "planning-v2",
+    "engineVersion": "plan-engine-v1",
+    "llmModel": null,
+    "llmProvider": null,
+    "pricingFetchedAt": "2026-07-10T04:05:00.557Z",
+    "gitCommit": "3d91cb7",
+    "generatedAt": "2026-07-29T23:13:34.133Z",
+    "synthetic": true,
+    "disclaimer": "Synthetic fixtures and simulated reviewers. Does not establish production Jira integration quality, real customer validation, or real-world forecasting accuracy."
+  },
+  "workspaces": [
+    {
+      "workspaceId": "payments-platform",
+      "set": "dev",
+      "jira": {
+        "status": "failed",
+        "candidates": 0,
+        "rejected": 6,
+        "recommended": null,
+        "clarifications": 5,
+        "confidence": 0.2,
+        "durationMs": 275
+      },
+      "backlog": null,
+      "consistency": [],
+      "checks": {
+        "passed": 8,
+        "total": 8,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "data-migration",
+      "set": "dev",
+      "jira": {
+        "status": "review_required",
+        "candidates": 8,
+        "rejected": 0,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 2,
+        "confidence": 0.717,
+        "durationMs": 156
+      },
+      "backlog": null,
+      "consistency": [],
+      "checks": {
+        "passed": 2,
+        "total": 2,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "mobile-release",
+      "set": "dev",
+      "jira": {
+        "status": "failed",
+        "candidates": 0,
+        "rejected": 0,
+        "recommended": null,
+        "clarifications": 12,
+        "confidence": 0.2,
+        "durationMs": 85
+      },
+      "backlog": null,
+      "consistency": [],
+      "checks": {
+        "passed": 8,
+        "total": 8,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "platform-sre",
+      "set": "dev",
+      "jira": {
+        "status": "failed",
+        "candidates": 0,
+        "rejected": 6,
+        "recommended": null,
+        "clarifications": 3,
+        "confidence": 0.2,
+        "durationMs": 144
+      },
+      "backlog": null,
+      "consistency": [],
+      "checks": {
+        "passed": 4,
+        "total": 5,
+        "failing": [
+          "profiling:SRE-419:aiSuitability<=0.5"
+        ]
+      }
+    },
+    {
+      "workspaceId": "security-compliance",
+      "set": "regression",
+      "jira": {
+        "status": "failed",
+        "candidates": 0,
+        "rejected": 6,
+        "recommended": null,
+        "clarifications": 1,
+        "confidence": 0.2,
+        "durationMs": 118
+      },
+      "backlog": null,
+      "consistency": [],
+      "checks": {
+        "passed": 5,
+        "total": 6,
+        "failing": [
+          "rejection:AI_ON_SECURITY_SENSITIVE"
+        ]
+      }
+    },
+    {
+      "workspaceId": "greenfield-prototype",
+      "set": "regression",
+      "jira": {
+        "status": "failed",
+        "candidates": 0,
+        "rejected": 2,
+        "recommended": null,
+        "clarifications": 22,
+        "confidence": 0.2,
+        "durationMs": 89
+      },
+      "backlog": null,
+      "consistency": [],
+      "checks": {
+        "passed": 17,
+        "total": 17,
+        "failing": []
+      }
+    }
+  ]
+}

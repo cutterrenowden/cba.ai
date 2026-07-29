@@ -1,0 +1,163 @@
+/**
+ * SYNTHETIC workspace (HOLDOUT — do not tune against this file): mid-market
+ * e-commerce replatform where deadline and budget are BOTH near-binding and
+ * the org has every labor pool (engineers, contractors, interns, agents).
+ * The interesting behavior is which constraint the engine names as binding
+ * and how close the flip points sit.
+ *
+ * Holdout discipline: this workspace is only run after a change is
+ * finalized on the dev set; failures here are reported, not iterated on.
+ */
+import type { AuthoredWorkspace } from "../authoring";
+
+export const ecommerceReplatform: AuthoredWorkspace = {
+  id: "ecommerce-replatform",
+  set: "holdout",
+  name: "Marlowe & Finch — storefront replatform",
+  projectKey: "SHOP",
+  challenge:
+    "deadline and budget both near-binding; full labor-pool mix; flip-point sensitivity is the decision surface",
+  issues: [
+    {
+      key: 701,
+      summary: "Headless storefront: product listing and detail pages",
+      body: ["Server-rendered listing/detail on the new stack with parity to the legacy theme, including structured data and canonical URLs."],
+      points: 13,
+      priority: "Highest",
+      epic: "Storefront",
+    },
+    { key: 702, summary: "Cart and checkout flow on the new stack", body: ["Multi-step checkout with address validation, tax calculation via the existing vendor, and the 3 supported payment methods."], points: 13, priority: "Highest", blockedBy: [701], epic: "Storefront" },
+    { key: 703, summary: "Customer accounts: orders, returns, saved addresses", points: 8, blockedBy: [702], epic: "Storefront" },
+    { key: 704, summary: "Search: migrate to the hosted engine with synonyms", points: 8, epic: "Storefront" },
+    { key: 705, summary: "Catalog sync service (ERP → storefront)", body: ["Incremental sync with tombstones; nightly full reconcile; alert on divergence above 0.1%."], points: 13, priority: "High", epic: "Catalog" },
+    { key: 706, summary: "Media pipeline: image renditions and CDN rules", points: 5, epic: "Catalog" },
+    { key: 707, summary: "Pricing and promotions engine parity", body: ["Port 62 active promotion rules; golden tests against last quarter's orders. Finance signs off on the sampled diff."], points: 13, priority: "Highest", epic: "Catalog" },
+    { key: 708, summary: "Gift cards and store credit", points: 8, blockedBy: [702], epic: "Storefront" },
+    { key: 709, summary: "SEO migration: redirects for 12k legacy URLs", body: ["Mechanical mapping generation plus spot-check; regressions here directly hit revenue."], points: 8, epic: "Storefront" },
+    { key: 710, summary: "Email templates on the new renderer (14 transactional)", points: 5 },
+    { key: 711, summary: "Analytics parity: events and attribution", points: 8, blockedBy: [702] },
+    { key: 712, summary: "A/B framework hookup on the new stack", points: 5, blockedBy: [711] },
+    { key: 713, summary: "Inventory display rules (backorder, preorder, low stock)", points: 5, epic: "Catalog" },
+    { key: 714, summary: "Wishlist migration", points: 3, priority: "Low" },
+    { key: 715, summary: "Loyalty-points integration", points: 8, blockedBy: [703] },
+    { key: 716, summary: "Ratings and reviews migration with moderation queue", points: 5 },
+    { key: 717, summary: "Checkout: express wallets (Apple Pay / Google Pay)", points: 5, blockedBy: [702] },
+    { key: 718, summary: "Performance: LCP under 2.0s on listing pages", points: 5, blockedBy: [701] },
+    { key: 719, summary: "Accessibility pass on the storefront (WCAG AA)", points: 8, blockedBy: [701] },
+    { key: 720, summary: "Fraud screening rules port", labels: ["security"], points: 5, blockedBy: [702] },
+    { key: 721, summary: "Admin: content editor for landing pages", points: 8, priority: "Medium" },
+    { key: 722, summary: "Legacy theme freeze and change-control process", points: 2 },
+    { key: 723, summary: "Data migration: customers and order history", body: ["4.2M customers, 19M orders. Staged migration with checksum verification and a dry-run report."], points: 13, priority: "High", epic: "Catalog" },
+    { key: 724, summary: "Cutover plan: DNS, cache warmup, rollback windows", points: 5, blockedBy: [702, 723] },
+    { key: 725, summary: "Holiday content calendar templates", points: 3, priority: "Low" },
+    { key: 726, summary: "Returns portal v2", points: 8, blockedBy: [703], priority: "Medium" },
+    { key: 727, summary: "Tax vendor upgrade forced by EOL", points: 5, priority: "High" },
+    { key: 728, summary: "Subscription products (monthly boxes)", points: 13, priority: "Medium", blockedBy: [702] },
+    { key: 729, summary: "Ops dashboards for storefront SLOs", points: 3 },
+    { key: 730, summary: "Bug: legacy cart abandonment emails double-send during sync", issueType: "Bug", points: 3, priority: "High" },
+  ],
+  context: {
+    schemaVersion: "1.0",
+    org: {
+      goals: [
+        "Replatform the storefront before the holiday code freeze",
+        "Do it inside the board-approved program budget",
+      ],
+      priorities: ["Storefront", "Catalog", "Cutover"],
+      okrs: [],
+      budgets: [{ label: "Replatform program budget", amountUsd: 430_000 }],
+      deadlines: [{ label: "Holiday code freeze", date: "2026-11-13" }],
+      riskTolerance: "medium",
+      securityPolicies: [],
+      privacyPolicies: [],
+      complianceRequirements: ["PCI DSS (checkout scope)"],
+      aiUsagePolicy: {
+        allowedUseCases: ["code generation with human review", "test generation", "mechanical porting"],
+        forbiddenDataClasses: ["customer PII exports", "payment data"],
+        allowRatesInPrompts: false,
+      },
+      techStack: ["TypeScript", "Next.js", "Node.js", "Postgres", "Elasticsearch"],
+      domainNotes: ["Freeze is absolute: nothing ships between Nov 13 and Jan 5."],
+    },
+    team: {
+      resourceProfiles: [
+        {
+          label: "Senior engineers",
+          type: "engineer",
+          level: "senior",
+          headcount: 3,
+          availabilityPct: 0.85,
+          allocationPct: 0.2,
+          maxConcurrency: 2,
+          hourlyCostUsd: { optimistic: 100, expected: 115, pessimistic: 132 },
+          skills: ["typescript", "nextjs", "postgres"],
+          reviewHoursPerWeek: 6,
+          mentorHoursPerWeek: 3,
+        },
+        {
+          label: "Product engineers",
+          type: "engineer",
+          level: "mid",
+          headcount: 6,
+          availabilityPct: 0.9,
+          allocationPct: 0.1,
+          maxConcurrency: 2,
+          hourlyCostUsd: { optimistic: 72, expected: 84, pessimistic: 98 },
+          skills: ["typescript", "react"],
+        },
+        {
+          label: "Contract storefront specialists",
+          type: "contractor",
+          level: "senior",
+          headcount: 2,
+          availabilityPct: 1,
+          allocationPct: 0,
+          maxConcurrency: 2,
+          hourlyCostUsd: { optimistic: 140, expected: 155, pessimistic: 175 },
+          skills: ["nextjs", "ecommerce"],
+          reviewHoursPerWeek: 4,
+        },
+        {
+          label: "Interns",
+          type: "intern",
+          level: "junior",
+          headcount: 2,
+          availabilityPct: 1,
+          allocationPct: 0,
+          maxConcurrency: 1,
+          hourlyCostUsd: { optimistic: 24, expected: 28, pessimistic: 34 },
+          skills: ["typescript"],
+        },
+        {
+          label: "AI coding agents",
+          type: "ai_agent",
+          level: "na",
+          headcount: 8,
+          availabilityPct: 1,
+          allocationPct: 0,
+          maxConcurrency: 4,
+          skills: [],
+          aiModel: { id: "anthropic/claude-sonnet-5", capabilityTags: ["code"], reliability: 0.87 },
+        },
+      ],
+      hiringConstraints: ["Contractor budget is inside the program budget, not additive"],
+      reviewCapacityHoursPerWeek: 26,
+      mentorCapacityHoursPerWeek: 6,
+      internProgram: { startDate: "2026-08-24", endDate: "2026-12-11", hoursPerWeek: 40, plannedCount: 2 },
+    },
+    work: { initiatives: [{ name: "Storefront replatform", description: "Full storefront and catalog migration before holiday freeze." }], items: [] },
+    history: {
+      velocityPerWeek: 41,
+      cycleTimeHoursByCategory: {
+        feature: { optimistic: 26, expected: 46, pessimistic: 84 },
+        bug: { optimistic: 6, expected: 14, pessimistic: 32 },
+      },
+      reworkRate: 0.13,
+      previousOutcomes: [],
+    },
+  },
+  request: {
+    goal: "Cut over the storefront before the Nov 13 freeze without blowing the $430k program budget.",
+    constraints: { budgetUsd: 430_000, deadlineWeeks: 15, riskTolerance: "medium" },
+  },
+};
