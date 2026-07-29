@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can, describeOverrides } from "@cba/api";
+import { can, describeOverrides, groupAssumptions } from "@cba/api";
 import { scenarioDisplayName } from "@cba/contracts";
 
 import {
@@ -296,14 +296,52 @@ export default async function AnalysisDetailPage({
 
         {analysis.assumptions.length > 0 ? (
           <Panel title="Assumptions">
+            {/* Grouped presentation (audit BL-18): per-work-item families
+                collapse into one counted row with expandable detail, and
+                each row carries its honest provenance tag (BLR-08). */}
             <ul className="flex flex-col gap-stack-sm">
-              {analysis.assumptions.map((assumption, index) => (
-                <li key={index} className="flex items-start justify-between gap-stack-sm">
-                  <span className="font-plan-sans text-body-sm text-on-surface">{assumption.text}</span>
-                  <ProvenanceChip source={assumption.provenance} />
+              {groupAssumptions(analysis.assumptions).map((group, index) => (
+                <li key={index}>
+                  {group.items && group.count > 1 ? (
+                    <details>
+                      <summary className="flex cursor-pointer items-start justify-between gap-stack-sm rounded-plan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                        <span className="font-plan-sans text-body-sm text-on-surface">
+                          {group.text}{" "}
+                          <span className="text-on-surface-variant">(expand for per-item detail)</span>
+                        </span>
+                        <ProvenanceChip source={group.provenance} />
+                      </summary>
+                      <ul className="mt-2 flex flex-col gap-1 border-l border-outline-variant/60 pl-3">
+                        {group.items.map((item) => (
+                          <li key={item} className="font-plan-sans text-body-sm text-on-surface-variant">
+                            {item}
+                          </li>
+                        ))}
+                      </ul>
+                    </details>
+                  ) : (
+                    <div className="flex items-start justify-between gap-stack-sm">
+                      <span className="font-plan-sans text-body-sm text-on-surface">
+                        {group.text}
+                        {group.count > 1 ? ` (applies to ${group.count} items)` : ""}
+                      </span>
+                      <ProvenanceChip source={group.provenance} />
+                    </div>
+                  )}
                 </li>
               ))}
             </ul>
+            {analysis.assumptions.some((assumption) =>
+              /retry factor|model reliability|k=/.test(assumption.text),
+            ) ? (
+              <p className="mt-stack-sm border-t border-outline-variant/60 pt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+                Terms: retry factor — extra generation attempts priced in (1 ÷
+                model reliability). Model reliability — the assumed share of
+                agent output usable without a retry. k — the coordination-cost
+                constant applied per pair of collaborators. 30k / 15k — thousands
+                of tokens.
+              </p>
+            ) : null}
           </Panel>
         ) : null}
 

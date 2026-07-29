@@ -49,6 +49,7 @@ import {
 } from "@cba/ai";
 import { loadPricingTable, type PricingResult } from "@cba/pricing";
 
+import { costAssumptionProvenance } from "./assumption-presentation";
 import { writeAuditLog } from "./audit";
 import { IntegrationNotConnectedError } from "./jira";
 import { assertCan, type SessionUser } from "./rbac";
@@ -610,7 +611,14 @@ async function runEnginesAndPersist(args: {
 
   const assumptions: AnalysisResponse["assumptions"] = [
     ...(args.normalizedInputs.calibrationAssumptions ?? []),
-    ...(recommended?.cost.assumptions ?? []).map((text) => ({ text, provenance: "calculated" as const })),
+    // Honest provenance per assumption (audit BL-18 / register BLR-08):
+    // configured heuristics (token throughput, ramp factors, fallback
+    // rates) are tagged configured_assumption; genuinely derived figures
+    // keep "calculated". Metadata only — values are untouched.
+    ...(recommended?.cost.assumptions ?? []).map((text) => ({
+      text,
+      provenance: costAssumptionProvenance(text),
+    })),
     ...args.context.missingFacts.map((path) => ({
       text: `Missing context fact: ${path} (defaults applied, confidence lowered).`,
       provenance: "configured_assumption" as const,

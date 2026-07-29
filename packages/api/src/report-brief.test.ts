@@ -7,10 +7,10 @@
 import { loadFixture, type AnalysisResponse } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
+import { groupAssumptions } from "./assumption-presentation";
 import {
   allocateWholeDollars,
   describeOverrides,
-  groupAssumptions,
   renderDecisionBrief,
   type DecisionBriefInput,
 } from "./report-brief";
