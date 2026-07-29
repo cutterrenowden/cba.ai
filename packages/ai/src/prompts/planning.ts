@@ -6,7 +6,7 @@
  * llm/redact.ts). They must never be given rates, salaries, budgets
  * (without opt-in), credentials, or personal data.
  */
-export const PROMPT_VERSION = "planning-v1";
+export const PROMPT_VERSION = "planning-v2";
 
 export const PLANNING_SYSTEM_PROMPT = [
   "You are a planning analysis agent inside a decision-support system.",
@@ -54,7 +54,13 @@ export function buildTaskProfilePrompt(item: { title: string; description: strin
     "Profile this work item for planning purposes.",
     "Assess: category (e.g. backend, frontend, infra, data, docs), requiredSkills,",
     "aiSuitability 0-1 (how much of the work an AI coding agent could do with human review),",
-    "aiSuitabilityRationale, complexity 0-1, ambiguity 0-1, and a securitySensitivity guess.",
+    "aiSuitabilityRationale, reviewIntensity 0-1 (how much human review the finished work",
+    "needs relative to its size: 0 = trivial skim, 1 = line-by-line expert scrutiny),",
+    "complexity 0-1, ambiguity 0-1, and a securitySensitivity guess.",
+    "Also return: evidence (verbatim quotes from the item that support your assessment),",
+    "missingInformation (specific facts you needed but the item does not state - never invent them),",
+    "and dependencyHints (identifiers or titles of other work this item appears to depend on,",
+    "quoted from the text; these are hints for humans, they do not change the plan).",
     "",
     `Title: ${item.title}`,
     `Description: ${item.description}`,

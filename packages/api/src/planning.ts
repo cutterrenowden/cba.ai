@@ -172,8 +172,29 @@ export async function createPlanningAnalysis(
         aiSuitability: profile.result.aiSuitability,
         category: profile.result.category,
         complexity: profile.result.complexity,
+        reviewIntensity: profile.result.reviewIntensity,
+        requiredSkills: profile.result.requiredSkills,
+        evidence: profile.result.evidence,
+        confidence: profile.meta.confidence,
       };
       warnings.push(...profile.meta.warnings);
+      // Profiler-reported gaps become clarification questions, never
+      // invented values (missing info lowers confidence downstream).
+      for (const gap of profile.result.missingInformation) {
+        clarifications.push({
+          question: `${gap} ("${item.title}", ${item.externalKey})`,
+          relatedPath: `work.items.${item.externalKey}`,
+          reason: "The task profiler needed this fact and the item does not state it.",
+        });
+      }
+      // Dependency hints are surfaced for humans; they never mutate the DAG.
+      for (const hint of profile.result.dependencyHints) {
+        clarifications.push({
+          question: `Confirm whether "${item.title}" (${item.externalKey}) depends on "${hint}".`,
+          relatedPath: `work.items.${item.externalKey}`,
+          reason: "The task profiler saw a possible dependency that is not declared on the item.",
+        });
+      }
     }
   }
 
@@ -225,7 +246,15 @@ export async function createPlanningAnalysis(
 }
 
 interface WorkItemWithProfile extends WorkItemInput {
-  profiled?: { aiSuitability: number; category: string; complexity: number };
+  profiled?: {
+    aiSuitability: number;
+    category: string;
+    complexity: number;
+    reviewIntensity: number;
+    requiredSkills: string[];
+    evidence: string[];
+    confidence: number;
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -483,7 +512,12 @@ function toWorkPacket(
     category: item.profiled?.category ?? item.labels[0] ?? "general",
     effortHours,
     aiSuitability,
-    requiredSkills: item.labels,
+    reviewIntensity: item.profiled?.reviewIntensity,
+    profileProvenance: item.profiled ? "llm_inferred" : "default",
+    requiredSkills:
+      item.profiled && item.profiled.requiredSkills.length > 0
+        ? item.profiled.requiredSkills
+        : item.labels,
     securitySensitivity: item.securitySensitivity,
     blastRadius: item.blastRadius,
     dependencies: item.dependencies,

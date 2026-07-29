@@ -194,9 +194,13 @@ describe("createPlanningAnalysis (pasted backlog via mock LLM)", () => {
       requiredSkills: ["typescript"],
       aiSuitability: 0.7,
       aiSuitabilityRationale: "CRUD work with clear acceptance criteria",
+      reviewIntensity: 0.6,
       complexity: 0.4,
       ambiguity: 0.3,
       securitySensitivityGuess: "low",
+      evidence: ["User settings CRUD"],
+      missingInformation: ["Which database stores user settings?"],
+      dependencyHints: [],
       confidence: 0.8,
     };
     const client = createLlmClient(
@@ -223,6 +227,10 @@ describe("createPlanningAnalysis (pasted backlog via mock LLM)", () => {
     expect(response.includedDataCategories).toContain("work_items");
     expect(response.includedDataCategories).not.toContain("financial_rates_optin");
     expect(response.clarifications.some((c) => c.question.includes("export audit logs"))).toBe(true);
+    // Profiler-reported gaps surface as clarifications, never invented values.
+    expect(
+      response.clarifications.some((c) => c.question.includes("Which database stores user settings?")),
+    ).toBe(true);
 
     // Usage was metered: 1 normalizer call + 2 profiler calls.
     const events = await prisma.llmUsageEvent.findMany({

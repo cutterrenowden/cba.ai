@@ -30,6 +30,14 @@ export interface WorkPacket {
   effortHours: Triplet;
   /** 0-1: share of the work an AI agent could do with human review. */
   aiSuitability: number;
+  /**
+   * 0-1: how much human review the finished work needs relative to its
+   * size. Absent means the engine's historical default (1/3, i.e. a 10%
+   * review-effort fraction - see reviewFraction() in scenario.ts).
+   */
+  reviewIntensity?: number;
+  /** Where aiSuitability/category/reviewIntensity came from. */
+  profileProvenance?: "declared" | "llm_inferred" | "default";
   requiredSkills: string[];
   securitySensitivity: SensitivityLevel;
   blastRadius?: "low" | "medium" | "high";
