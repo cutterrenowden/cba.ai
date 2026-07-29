@@ -34,5 +34,14 @@ Videos:
 | `after/videos/01-marketing-ux--v2-sample-analysis-run.webm` | The overlapping staged sample-analysis load on /sample-analysis |
 | `after/videos/08-performance-motion--marketing-hero-with-pause-toggle.webm` | Home hero absorption motion + its pause toggle |
 
-Screenshots dated after this curation (post-cycle-3 surfaces) may be added
-alongside; anything superseded should be deleted, not accumulated.
+## Cycle-3 additions (5)
+
+| File | Shows |
+|---|---|
+| `after/c3--recomputed-banner-whatif.png` | Lineage banner with its ordinal + the what-if ceiling clause |
+| `after/c3--demo-detail-glossary-markers.png` | Per-term glossary and compact capacity-wait markers on the demo detail |
+| `after/c3--dashboard-history-chips.png` | Dashboard history rows with version/override chips |
+| `after/c3--home-answer-table.png` | Marketing home THE ANSWER section with the labeled scenario table |
+| `after/c3--sample-running-counter.png` | Sample run with stage counter, overall bar, and per-row percent |
+
+Anything superseded should be deleted, not accumulated.
