@@ -58,7 +58,7 @@ async function main() {
 
   const passwordHash = await bcrypt.hash("password123", 10);
 
-  const [admin, manager, finance, reviewer] = await Promise.all([
+  const [admin] = await Promise.all([
     prisma.user.create({
       data: {
         companyId: company.id,
@@ -119,58 +119,6 @@ async function main() {
       strategicOffsetCap: 50_000,
     },
   });
-
-  const assumptions = [
-    { key: "intern_hourly_wage", baseValue: 25, unit: "USD/hour", lowValue: 20, highValue: 35 },
-    { key: "payroll_burden_rate", baseValue: 0.12, unit: "ratio", lowValue: 0.1, highValue: 0.2 },
-    { key: "supervisor_hourly_cost", baseValue: 90, unit: "USD/hour", lowValue: 80, highValue: 120 },
-    { key: "employee_hourly_cost", baseValue: 110, unit: "USD/hour", lowValue: 90, highValue: 140 },
-    { key: "contractor_hourly_rate", baseValue: 125, unit: "USD/hour", lowValue: 100, highValue: 160 },
-    { key: "ai_blended_usage_cost", baseValue: 40, unit: "USD/task-hour", lowValue: 8, highValue: 60 },
-    { key: "reviewer_hourly_cost", baseValue: 90, unit: "USD/hour", lowValue: 80, highValue: 120 },
-  ];
-
-  for (const a of assumptions) {
-    await prisma.costAssumption.create({
-      data: {
-        companyId: company.id,
-        scope: "global",
-        key: a.key,
-        baseValue: a.baseValue,
-        lowValue: a.lowValue,
-        highValue: a.highValue,
-        unit: a.unit,
-        source: "Finance FY2026 placeholder",
-        owner: finance.email,
-        staleAfterDays: 90,
-        version: 1,
-      },
-    });
-  }
-
-  const agents = [
-    "TaskIntakeAgent",
-    "TaskDecompositionAgent",
-    "HumanLaborEstimatorAgent",
-    "AICapabilityEstimatorAgent",
-    "CostModelAgent",
-    "DeadlineRiskAgent",
-    "ComplianceAgent",
-    "RecommendationExplanationAgent",
-    "CriticVerifierAgent",
-  ];
-
-  for (const agentName of agents) {
-    await prisma.promptVersion.create({
-      data: {
-        companyId: company.id,
-        agentName,
-        version: "v1",
-        template: `You are ${agentName}. Return structured JSON only. Never use protected characteristics. Never make hiring decisions.`,
-        active: true,
-      },
-    });
-  }
 
   const providers = [
     "slack",
@@ -264,118 +212,22 @@ async function main() {
     });
   }
 
-  const task = await prisma.task.create({
+  const seededEvent = {
+    eventType: "company.seeded",
+    targetId: company.id,
+    actorId: admin.id,
+    companyId: company.id,
+  };
+  await prisma.auditLog.create({
     data: {
       companyId: company.id,
-      createdById: manager.id,
-      title: "Build internal KPI dashboard",
-      description:
-        "Create an internal KPI dashboard from SQL data with simple charts.",
-      taskType: "software_engineering",
-      businessValue: 12_000,
-      deadlineAt: new Date("2026-08-01T17:00:00Z"),
-      qualityThreshold: 0.8,
-      regulatorySensitivity: "low",
-      securitySensitivity: "medium",
-      expectedUsers: "Internal ops and finance",
-      dependencies: "SQL warehouse access",
-      reviewRequirements: "Security and code review required",
-      complexity: 0.65,
-      ambiguity: 0.45,
-      requiresHumanReview: true,
-      profileJson: {
-        task_type: "software_engineering",
-        complexity: 0.65,
-        ambiguity: 0.45,
-        required_skills: ["Python", "SQL", "dashboarding"],
-      },
+      actorId: admin.id,
+      eventType: seededEvent.eventType,
+      targetId: seededEvent.targetId,
+      payloadHash: hashPayload(seededEvent),
+      eventPayload: seededEvent,
     },
   });
-
-  const run = await prisma.analysisRun.create({
-    data: {
-      companyId: company.id,
-      initiatedById: manager.id,
-      taskId: task.id,
-      mode: "task_level",
-      status: "review_required",
-      modelVersions: { agents: "mock-v1", core: "0.1.0" },
-      completedAt: new Date(),
-    },
-  });
-
-  const recommendation = await prisma.recommendation.create({
-    data: {
-      analysisRunId: run.id,
-      recommendedOption: "hybrid_intern_ai",
-      rankedOptionsJson: [
-        {
-          optionType: "hybrid_intern_ai",
-          expectedTotalCost: 3390,
-          expectedQuality: 0.84,
-          confidence: 0.72,
-        },
-        {
-          optionType: "employee_only",
-          expectedTotalCost: 3850,
-          expectedQuality: 0.9,
-          confidence: 0.8,
-        },
-      ],
-      sensitivityJson: [
-        {
-          assumption: "supervision_hours",
-          base: 8,
-          flipThreshold: 14,
-          impactOnScore: 0.18,
-        },
-      ],
-      assumptionsJson: assumptions,
-      warningsJson: [
-        "Decision support only. Human review required for staffing allocation.",
-      ],
-      confidence: 0.72,
-      requiresHumanReview: true,
-      reviewStatus: "pending",
-      explanation:
-        "Hybrid intern + AI balances cost, learning value, and quality for an internal dashboard. AI-only falls below the quality threshold.",
-      jsonSummary: {
-        recommended_option: "hybrid_intern_ai",
-        expected_cost: 3390,
-        expected_roi: 2.54,
-        confidence: 0.72,
-        requires_human_review: true,
-      },
-    },
-  });
-
-  const auditEvents = [
-    { eventType: "task.created", targetId: task.id, actorId: manager.id },
-    {
-      eventType: "analysis_run.created",
-      targetId: run.id,
-      actorId: manager.id,
-    },
-    {
-      eventType: "recommendation.generated",
-      targetId: recommendation.id,
-      actorId: manager.id,
-    },
-  ];
-
-  for (const event of auditEvents) {
-    const payload = { ...event, companyId: company.id };
-    await prisma.auditLog.create({
-      data: {
-        companyId: company.id,
-        actorId: event.actorId,
-        eventType: event.eventType,
-        targetId: event.targetId,
-        payloadHash: hashPayload(payload),
-        eventPayload: payload,
-      },
-    });
-  }
 
   console.log("Seeded company:", company.name);
   console.log("Users (password: password123):");
@@ -383,7 +235,9 @@ async function main() {
   console.log("- manager@acme.test (manager)");
   console.log("- finance@acme.test (finance_analyst)");
   console.log("- reviewer@acme.test (reviewer)");
-  console.log("Example recommendation:", recommendation.id);
+  console.log(
+    "Next: sign in as manager@acme.test and use 'Load demo project' on the dashboard.",
+  );
 }
 
 main()

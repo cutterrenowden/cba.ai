@@ -4,8 +4,6 @@ export * from "./rbac";
 export * from "./tokens";
 export * from "./password-reset";
 export * from "./invitations";
-export * from "./assumptions";
-export * from "./analysis";
 export * from "./reports";
 export * from "./reports-api";
 export * from "./review";

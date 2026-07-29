@@ -38,9 +38,6 @@ importers:
       '@cba/pricing':
         specifier: workspace:*
         version: link:../../packages/pricing
-      '@cba/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       bcryptjs:
         specifier: ^2.4.3
         version: 2.4.3
@@ -302,22 +299,6 @@ importers:
       vitest:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@20.19.43)(jsdom@29.1.1)
-
-  packages/ui:
-    dependencies:
-      react:
-        specifier: ^19.0.0
-        version: 19.2.7
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.2.7(react@19.2.7)
-    devDependencies:
-      '@types/react':
-        specifier: ^19.0.2
-        version: 19.2.17
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
 
   tools/docs-agents:
     dependencies:

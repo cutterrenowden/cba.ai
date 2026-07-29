@@ -10,12 +10,10 @@ import type { SessionUser } from "@/lib/auth";
  * The primary nav is deliberately small and workflow-ordered: Dashboard →
  * Analyses → Reviews (only for roles that can act on them) → Reports →
  * Settings. Every other destination (context, capacity, integrations,
- * usage, audit log, admin, and the legacy intake tools) is reachable from
- * the Settings hub (`/settings`) - reorganized, never removed.
+ * usage, audit log) is reachable from the Settings hub (`/settings`).
  *
  * The shell only paints the header; page background stays with the page
- * (legacy routes keep their light theme, planning routes and the dashboard
- * paint bg-background themselves), so both design systems remain readable.
+ * (planning routes and the dashboard paint bg-background themselves).
  */
 export function AppShell({
   user,
@@ -56,14 +54,6 @@ export function AppShell({
         "/planning/integrations",
         "/planning/usage",
         "/audit-log",
-        "/admin",
-        "/tasks",
-        "/projects",
-        "/programs",
-        "/assumptions",
-        "/outcomes",
-        "/reviews",
-        "/reports",
       ],
     },
   ];

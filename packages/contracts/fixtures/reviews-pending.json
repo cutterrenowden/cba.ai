@@ -13,13 +13,13 @@
         "createdAt": "2026-07-10T00:00:00.000Z"
       },
       {
-        "analysisId": null,
-        "recommendationId": "fx-recommendation-legacy",
-        "goal": null,
+        "analysisId": "fx-analysis-info-requested",
+        "recommendationId": "fx-recommendation-2",
+        "goal": "Rebuild the billing pipeline this quarter",
         "requiresHumanReview": true,
         "reviewStatus": "info_requested",
         "confidence": 0.41,
-        "recommendedOption": "intern_only",
+        "recommendedOption": "engineer_heavy",
         "createdAt": "2026-07-09T15:30:00.000Z"
       }
     ]

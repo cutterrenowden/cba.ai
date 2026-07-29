@@ -6,9 +6,7 @@ import { Panel, PlanningPageHeader } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 
 import {
-  CLASSIC_LINKS,
   HUB_SECTIONS,
-  resolveHubLinks,
   resolveHubSections,
   type Permission,
   type ResolvedHubLink,
@@ -54,55 +52,18 @@ function HubLinkList({ links }: { links: ResolvedHubLink[] }) {
   );
 }
 
-/**
- * The classic tools predate the planning workflow and still use the original
- * light theme. They remain fully available, but they are collapsed so they do
- * not compete with the primary workflow for a customer's attention, and each
- * link is gated on the permission its page actually needs so nobody is shown
- * a tool whose actions would be refused.
- */
-function ClassicSection({ links }: { links: ResolvedHubLink[] }) {
-  if (links.length === 0) return null;
-  return (
-    <div className="mt-stack-md">
-      <Panel>
-        <details className="group">
-          <summary className="cursor-pointer list-none rounded-plan font-display text-headline-md text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
-            Classic tools
-            <span className="ml-2 font-plan-sans text-body-sm text-on-surface-variant group-open:hidden">
-              (show)
-            </span>
-            <span className="ml-2 hidden font-plan-sans text-body-sm text-on-surface-variant group-open:inline">
-              (hide)
-            </span>
-          </summary>
-          <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-            The original intake and review workflow, superseded by the planning
-            analyses above. Still supported, and kept here for the data already
-            recorded through it.
-          </p>
-          <div className="mt-stack-sm">
-            <HubLinkList links={links} />
-          </div>
-        </details>
-      </Panel>
-    </div>
-  );
-}
-
 export default async function SettingsPage() {
   const user = await requireUser();
   const allows = (permission: Permission) => can(user, permission);
 
   const sections = resolveHubSections(HUB_SECTIONS, allows);
-  const classic = resolveHubLinks(CLASSIC_LINKS, allows);
 
   return (
     <AppShell user={user}>
       <PlanningPageHeader
         eyebrow="Settings"
         title="Settings & advanced"
-        description="Workspace setup, governance, and the classic tools. The main navigation stays focused on the planning workflow; everything else lives here."
+        description="Workspace setup and governance. The main navigation stays focused on the planning workflow; everything else lives here."
       />
       {sections.map((section) => (
         <div key={section.title} className="mt-stack-md">
@@ -111,7 +72,6 @@ export default async function SettingsPage() {
           </Panel>
         </div>
       ))}
-      <ClassicSection links={classic} />
     </AppShell>
   );
 }
