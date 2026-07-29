@@ -11,4 +11,4 @@
  * Every API response envelope and every fixture embeds this value so the
  * frontend can detect drift at runtime.
  */
-export const SCHEMA_VERSION = "1.3.0";
+export const SCHEMA_VERSION = "1.4.0";

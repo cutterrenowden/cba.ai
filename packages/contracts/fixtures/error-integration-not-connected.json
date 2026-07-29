@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "error": {
     "code": "INTEGRATION_NOT_CONNECTED",
     "message": "Jira is not connected for this organization. Connect it under Admin > Integrations first.",

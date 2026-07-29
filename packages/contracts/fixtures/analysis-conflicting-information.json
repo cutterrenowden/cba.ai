@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "data": {
     "id": "fx-conflicting-information",
     "goal": "Plan the portal work with conflicting mentor capacity data",

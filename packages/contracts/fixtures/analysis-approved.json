@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "data": {
     "id": "fx-analysis-approved",
     "goal": "Ship portal v2 before the fall conference",
@@ -2152,6 +2152,18 @@
     "includedDataCategories": [],
     "requiresHumanReview": true,
     "reviewStatus": "approved",
-    "createdAt": "2026-07-10T00:00:00.000Z"
+    "createdAt": "2026-07-10T00:00:00.000Z",
+    "parentId": null,
+    "overrides": null,
+    "latestReviewDecision": {
+      "decisionId": "fx-review-decision-1",
+      "decision": "approve",
+      "reasonCode": "capacity_confirmed",
+      "reason": "Reviewer rotation confirmed for the fall window; plan is within capacity.",
+      "selectedOption": null,
+      "decidedByName": "Riley Reviewer",
+      "decidedByEmail": "reviewer@acme.test",
+      "decidedAt": "2026-07-10T00:05:00.000Z"
+    }
   }
 }

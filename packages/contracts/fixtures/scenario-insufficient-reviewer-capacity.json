@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "plan": {
     "id": "engineer_only@1",
     "templateId": "engineer_only",

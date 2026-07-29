@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { RiskToleranceSchema } from "./common";
+import { RecomputeOverridesSchema, RiskToleranceSchema } from "./common";
 import { ContextImportSchema, WorkItemInputSchema } from "./context";
 import { WorkItemSourceSchema } from "./integrations";
 import {
@@ -10,6 +10,13 @@ import {
   SensitivityResultSchema,
 } from "./plan";
 import { ResourceTypeSchema, RoleLevelSchema } from "./resources";
+import { ReviewDecisionSummarySchema } from "./reviews";
+
+// NOTE: RecomputeOverridesSchema historically lived in this module; it now
+// sits in common.ts so reviews.ts can reference it without an import cycle.
+// The package barrel re-exports common.ts, so consumers importing it from
+// "@cba/contracts" are unaffected. Do not re-export it here as well - two
+// `export *` sources for one name would make the barrel binding ambiguous.
 
 // ---------------------------------------------------------------------------
 // POST /api/v1/analyses
@@ -67,29 +74,27 @@ export const AnalysisResponseSchema = z.object({
   requiresHumanReview: z.boolean(),
   reviewStatus: z.enum(["not_required", "pending", "approved", "rejected", "overridden", "info_requested"]),
   createdAt: z.string(),
+  /**
+   * Version lineage (added in 1.4.0). Non-null when this analysis is a
+   * deterministic recompute of another: `parentId` names the source
+   * analysis, `overrides` records exactly the what-if overrides applied
+   * (an empty object = a blank-override replay). Optional so pre-1.4.0
+   * payloads remain valid.
+   */
+  parentId: z.string().nullable().optional(),
+  overrides: RecomputeOverridesSchema.nullable().optional(),
+  /**
+   * The most recent recorded review decision (added in 1.4.0), so decision
+   * surfaces can show who decided, when, and why without a separate query.
+   * Null when no decision has been recorded yet.
+   */
+  latestReviewDecision: ReviewDecisionSummarySchema.nullable().optional(),
 });
 export type AnalysisResponse = z.infer<typeof AnalysisResponseSchema>;
 
 // ---------------------------------------------------------------------------
 // POST /api/v1/analyses/:id/recompute — deterministic, never calls the LLM
 // ---------------------------------------------------------------------------
-
-export const RecomputeOverridesSchema = z.object({
-  laborRateMultiplier: z.number().gt(0).optional(),
-  effortMultiplier: z.number().gt(0).optional(),
-  aiSuitabilityMultiplier: z.number().min(0).optional(),
-  aiPriceMultiplier: z.number().gt(0).optional(),
-  reviewerCapacityMultiplier: z.number().min(0).optional(),
-  mentorCapacityMultiplier: z.number().min(0).optional(),
-  uncertaintyMultiplier: z.number().gt(0).optional(),
-  scopePct: z.number().gt(0).max(1).optional(),
-  budgetUsd: z.number().min(0).nullable().optional(),
-  deadlineWeeks: z.number().gt(0).nullable().optional(),
-  riskTolerance: RiskToleranceSchema.optional(),
-  /** false removes ai_agent profiles from candidate generation. */
-  aiToolingAvailable: z.boolean().optional(),
-});
-export type RecomputeOverrides = z.infer<typeof RecomputeOverridesSchema>;
 
 export const RecomputeRequestSchema = z.object({
   overrides: RecomputeOverridesSchema,

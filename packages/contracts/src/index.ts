@@ -6,6 +6,7 @@ export * from "./resources";
 export * from "./context";
 export * from "./plan";
 export * from "./api";
+export * from "./scenario-names";
 export * from "./integrations";
 export * from "./reviews";
 export * from "./reports";

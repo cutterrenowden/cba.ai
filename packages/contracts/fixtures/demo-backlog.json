@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "data": {
     "goal": "Demo: deliver the client portal program with the current team and coding agents",
     "constraints": {

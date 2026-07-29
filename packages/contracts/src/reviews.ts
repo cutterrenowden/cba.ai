@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { RecomputeOverridesSchema } from "./common";
+
 // ---------------------------------------------------------------------------
 // Review endpoints (added in 1.2.0)
 //   GET  /api/v1/reviews                — pending review queue
@@ -61,6 +63,25 @@ export const ReviewDecisionResponseSchema = z.object({
 });
 export type ReviewDecisionResponse = z.infer<typeof ReviewDecisionResponseSchema>;
 
+/**
+ * A recorded review decision with its human attribution (added in 1.4.0).
+ * Surfaced as `latestReviewDecision` on AnalysisResponse so decision pages
+ * can state who decided, when, and why.
+ */
+export const ReviewDecisionSummarySchema = z.object({
+  decisionId: z.string(),
+  decision: ReviewDecisionTypeSchema,
+  reasonCode: z.string(),
+  /** Free-text rationale recorded with the decision. */
+  reason: z.string(),
+  /** Plan/template adopted instead; present for override decisions. */
+  selectedOption: z.string().nullable(),
+  decidedByName: z.string(),
+  decidedByEmail: z.string(),
+  decidedAt: z.string(),
+});
+export type ReviewDecisionSummary = z.infer<typeof ReviewDecisionSummarySchema>;
+
 /** One entry in the review queue. */
 export const PendingReviewSchema = z.object({
   /** Planning analysis id (null for legacy task-intake runs). */
@@ -72,6 +93,13 @@ export const PendingReviewSchema = z.object({
   confidence: z.number().min(0).max(1).nullable(),
   recommendedOption: z.string().nullable(),
   createdAt: z.string(),
+  /**
+   * Version lineage (added in 1.4.0): non-null when the underlying analysis
+   * is a recompute, so two versions of the same goal are distinguishable in
+   * the queue. Optional for pre-1.4.0 payload compatibility.
+   */
+  parentAnalysisId: z.string().nullable().optional(),
+  overrides: RecomputeOverridesSchema.nullable().optional(),
 });
 export type PendingReview = z.infer<typeof PendingReviewSchema>;
 

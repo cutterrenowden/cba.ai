@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.3.0",
+  "schemaVersion": "1.4.0",
   "data": {
     "reviews": [
       {
@@ -10,7 +10,9 @@
         "reviewStatus": "pending",
         "confidence": 0.62,
         "recommendedOption": "balanced",
-        "createdAt": "2026-07-10T00:00:00.000Z"
+        "createdAt": "2026-07-10T00:00:00.000Z",
+        "parentAnalysisId": null,
+        "overrides": null
       },
       {
         "analysisId": "fx-analysis-info-requested",
@@ -20,7 +22,11 @@
         "reviewStatus": "info_requested",
         "confidence": 0.41,
         "recommendedOption": "engineer_heavy",
-        "createdAt": "2026-07-09T15:30:00.000Z"
+        "createdAt": "2026-07-09T15:30:00.000Z",
+        "parentAnalysisId": "fx-analysis-success",
+        "overrides": {
+          "reviewerCapacityMultiplier": 1.5
+        }
       }
     ]
   }

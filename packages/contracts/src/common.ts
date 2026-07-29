@@ -61,3 +61,26 @@ export type SensitivityLevel = z.infer<typeof SensitivityLevelSchema>;
 
 export const RiskToleranceSchema = z.enum(["low", "medium", "high"]);
 export type RiskTolerance = z.infer<typeof RiskToleranceSchema>;
+
+/**
+ * Deterministic what-if overrides applied by
+ * POST /api/v1/analyses/:id/recompute (which never calls the LLM). Defined
+ * here (not in api.ts) because both the recompute request and read-side
+ * surfaces (AnalysisResponse lineage, the review queue) reference it.
+ */
+export const RecomputeOverridesSchema = z.object({
+  laborRateMultiplier: z.number().gt(0).optional(),
+  effortMultiplier: z.number().gt(0).optional(),
+  aiSuitabilityMultiplier: z.number().min(0).optional(),
+  aiPriceMultiplier: z.number().gt(0).optional(),
+  reviewerCapacityMultiplier: z.number().min(0).optional(),
+  mentorCapacityMultiplier: z.number().min(0).optional(),
+  uncertaintyMultiplier: z.number().gt(0).optional(),
+  scopePct: z.number().gt(0).max(1).optional(),
+  budgetUsd: z.number().min(0).nullable().optional(),
+  deadlineWeeks: z.number().gt(0).nullable().optional(),
+  riskTolerance: RiskToleranceSchema.optional(),
+  /** false removes ai_agent profiles from candidate generation. */
+  aiToolingAvailable: z.boolean().optional(),
+});
+export type RecomputeOverrides = z.infer<typeof RecomputeOverridesSchema>;
