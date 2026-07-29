@@ -210,9 +210,11 @@ story with live numbers:
 - `/planning/capacity` shows the **absorption ceiling at 0.77x** — the
   review rotation cannot absorb full agent execution of the synced backlog
   (`reviewer_capacity` is the binding constraint).
-- The demo analysis shows the AI-heavy scenario costing ~7x less than
-  engineer-only yet delivering in virtually the same number of weeks, with
-  the engine's own *"timeline is reviewer-bound, not effort-bound"* warning.
+- The demo analysis shows the AI-heavy scenario costing ~5x less than
+  engineer-only (~$21k vs ~$111k, with symmetric cost accounting — see
+  [docs/cost-model.md](./docs/cost-model.md)) yet delivering in virtually
+  the same number of weeks, with the engine's own *"timeline is
+  reviewer-bound, not effort-bound"* warning.
 - Recompute with `reviewerCapacityMultiplier: 2` ("staff the rotation") to
   watch agent plans pay off in schedule, not just cost.
 
@@ -278,6 +280,7 @@ staffing-affecting outputs, report export gated until review resolves.
 |---|---|
 | [docs/frontend-integration/README.md](./docs/frontend-integration/README.md) | API contracts, endpoints, fixtures, field mapping, Jira flow, error codes |
 | [TESTING.md](./TESTING.md) | Step-by-step local testing for marketing, client, database, and packages |
+| [docs/cost-model.md](./docs/cost-model.md) | Cost accounting basis, bucket formulas, audited demo numbers, known simplifications |
 | [docs/deployment/README.md](./docs/deployment/README.md) | Railway staging/production runbook |
 | [packages/db/README.md](./packages/db/README.md) | PostgreSQL setup, migrations, models, seed behavior |
 | [docs/](./docs/) | Agent-maintained reference docs (model pricing, provider notes) |

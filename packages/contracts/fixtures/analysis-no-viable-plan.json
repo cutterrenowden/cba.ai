@@ -446,18 +446,19 @@
               "pessimistic": 80.19
             },
             "rework": {
-              "optimistic": 137.93,
-              "expected": 239.3,
-              "pessimistic": 423.75
+              "optimistic": 525.6,
+              "expected": 918,
+              "pessimistic": 1624.05
             },
             "total": {
-              "optimistic": 4486.76,
-              "expected": 7794.54,
-              "pessimistic": 13781.64
+              "optimistic": 4874.43,
+              "expected": 8473.24,
+              "pessimistic": 14981.94
             },
             "assumptions": [
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
               "Coordination overhead: k=0.05 across 2 people at avg $125/h."
             ],
             "warnings": []
@@ -510,7 +511,7 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $7794.54 exceeds the $1 budget.",
+              "message": "Expected cost $8473.24 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
@@ -720,18 +721,19 @@
               "pessimistic": 217.31
             },
             "rework": {
-              "optimistic": 260.6,
-              "expected": 452.46,
-              "pessimistic": 801.81
+              "optimistic": 493.2,
+              "expected": 859.68,
+              "pessimistic": 1521.99
             },
             "total": {
-              "optimistic": 7396.28,
-              "expected": 12836.08,
-              "pessimistic": 22698.14
+              "optimistic": 7628.88,
+              "expected": 13243.3,
+              "pessimistic": 23418.32
             },
             "assumptions": [
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
               "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": []
@@ -784,7 +786,7 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $12836.08 exceeds the $1 budget.",
+              "message": "Expected cost $13243.3 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
@@ -1502,18 +1504,19 @@
               "pessimistic": 69.81
             },
             "rework": {
-              "optimistic": 96.55,
-              "expected": 167.51,
-              "pessimistic": 296.63
+              "optimistic": 367.92,
+              "expected": 642.6,
+              "pessimistic": 1136.83
             },
             "total": {
-              "optimistic": 3521.25,
-              "expected": 6120.53,
-              "pessimistic": 10819.13
+              "optimistic": 3792.62,
+              "expected": 6595.62,
+              "pessimistic": 11659.33
             },
             "assumptions": [
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
               "Coordination overhead: k=0.05 across 2 people at avg $125/h."
             ],
             "warnings": []
@@ -1566,7 +1569,7 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $6120.53 exceeds the $1 budget.",
+              "message": "Expected cost $6595.62 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
@@ -1776,18 +1779,19 @@
               "pessimistic": 193.31
             },
             "rework": {
-              "optimistic": 182.42,
-              "expected": 316.72,
-              "pessimistic": 561.27
+              "optimistic": 345.24,
+              "expected": 601.78,
+              "pessimistic": 1065.39
             },
             "total": {
-              "optimistic": 5570.08,
-              "expected": 9667.81,
-              "pessimistic": 17088.19
+              "optimistic": 5732.9,
+              "expected": 9952.87,
+              "pessimistic": 17592.31
             },
             "assumptions": [
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
               "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": []
@@ -1840,7 +1844,7 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $9667.81 exceeds the $1 budget.",
+              "message": "Expected cost $9952.87 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {

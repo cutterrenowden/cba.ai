@@ -81,9 +81,11 @@ export function computePlanCost(
   let securityReview = T.zero();
   let rework = T.zero();
 
+  let plansHasAiWork = false;
   for (const packet of plan.packets) {
     let packetLabor = T.zero();
     let packetAi = T.zero();
+    let packetAiHours = T.zero();
     let hasAiWork = false;
 
     for (const assignment of plan.assignments.filter((a) => a.packetId === packet.id)) {
@@ -93,6 +95,8 @@ export function computePlanCost(
 
       if (assignment.executionMode === "ai_generation") {
         hasAiWork = true;
+        plansHasAiWork = true;
+        packetAiHours = T.add(packetAiHours, shareHours);
         const reliability = resource.profile.aiModel?.reliability ?? 0.9;
         const retryFactor = 1 / reliability;
         if (aiPricing) {
@@ -158,15 +162,29 @@ export function computePlanCost(
       );
     }
 
+    // Rework is performed by HUMANS regardless of who produced the work, so
+    // the AI-generated share is repriced at the human fix rate (the packet's
+    // reviewer, else the fallback) - never at token rates. Without this,
+    // AI-heavy plans would show near-zero rework cost, which understates
+    // them relative to human plans (the cost accounting must be symmetric).
     const reworkProbability =
       config.reworkProbabilityByCategory[packet.category] ?? config.defaultReworkProbability;
-    rework = T.add(
-      rework,
-      T.scale(T.add(packetLabor, packetAi), reworkProbability * config.reworkFraction),
-    );
+    const humanFixRate: Triplet =
+      chain
+        .map((step) => resourceByRef.get(step.resourceRef)?.profile.hourlyCostUsd)
+        .find((rate): rate is Triplet => rate !== undefined) ??
+      T.fromNumber(config.fallbackReviewerHourlyUsd, 1);
+    const reworkBase = T.add(packetLabor, T.mul(packetAiHours, humanFixRate));
+    rework = T.add(rework, T.scale(reworkBase, reworkProbability * config.reworkFraction));
 
     labor = T.add(labor, packetLabor);
     ai = T.add(ai, packetAi);
+  }
+
+  if (plansHasAiWork) {
+    assumptions.push(
+      "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+    );
   }
 
   // Mentorship: hours/week over the plan duration at the mentor's rate.

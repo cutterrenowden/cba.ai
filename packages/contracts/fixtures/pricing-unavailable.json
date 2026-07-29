@@ -439,16 +439,17 @@
               "pessimistic": 80.19
             },
             "rework": {
-              "optimistic": 151.2,
-              "expected": 259.2,
-              "pessimistic": 453.6
+              "optimistic": 525.6,
+              "expected": 918,
+              "pessimistic": 1624.05
             },
             "total": {
-              "optimistic": 4794.83,
-              "expected": 8256.64,
-              "pessimistic": 14474.79
+              "optimistic": 5169.23,
+              "expected": 8915.44,
+              "pessimistic": 15645.24
             },
             "assumptions": [
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
               "Coordination overhead: k=0.05 across 2 people at avg $125/h."
             ],
             "warnings": [
@@ -493,7 +494,7 @@
             "PORT-103"
           ],
           "risk": 0.283,
-          "confidence": 0.666,
+          "confidence": 0.665,
           "paretoOptimal": false,
           "dominatedBy": [
             "ai_heavy@0.7"
@@ -710,16 +711,17 @@
               "pessimistic": 217.31
             },
             "rework": {
-              "optimistic": 268.56,
-              "expected": 464.4,
-              "pessimistic": 819.72
+              "optimistic": 493.2,
+              "expected": 859.68,
+              "pessimistic": 1521.99
             },
             "total": {
-              "optimistic": 7581.12,
-              "expected": 13113.34,
-              "pessimistic": 23114.03
+              "optimistic": 7805.76,
+              "expected": 13508.62,
+              "pessimistic": 23816.3
             },
             "assumptions": [
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
               "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": [
@@ -1472,16 +1474,17 @@
               "pessimistic": 69.81
             },
             "rework": {
-              "optimistic": 105.84,
-              "expected": 181.44,
-              "pessimistic": 317.52
+              "optimistic": 367.92,
+              "expected": 642.6,
+              "pessimistic": 1136.83
             },
             "total": {
-              "optimistic": 3736.9,
-              "expected": 6444,
-              "pessimistic": 11304.33
+              "optimistic": 3998.98,
+              "expected": 6905.16,
+              "pessimistic": 12123.64
             },
             "assumptions": [
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
               "Coordination overhead: k=0.05 across 2 people at avg $125/h."
             ],
             "warnings": [
@@ -1526,7 +1529,7 @@
             "PORT-103"
           ],
           "risk": 0.283,
-          "confidence": 0.666,
+          "confidence": 0.665,
           "paretoOptimal": true,
           "dominatedBy": [],
           "tags": [
@@ -1741,16 +1744,17 @@
               "pessimistic": 193.31
             },
             "rework": {
-              "optimistic": 187.99,
-              "expected": 325.08,
-              "pessimistic": 573.8
+              "optimistic": 345.24,
+              "expected": 601.78,
+              "pessimistic": 1065.39
             },
             "total": {
-              "optimistic": 5699.47,
-              "expected": 9861.89,
-              "pessimistic": 17379.31
+              "optimistic": 5856.72,
+              "expected": 10138.59,
+              "pessimistic": 17870.9
             },
             "assumptions": [
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
               "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": [
@@ -1795,7 +1799,7 @@
             "PORT-103"
           ],
           "risk": 0.2,
-          "confidence": 0.664,
+          "confidence": 0.663,
           "paretoOptimal": true,
           "dominatedBy": [],
           "tags": [
@@ -2060,7 +2064,6 @@
           "confidence": 0.649,
           "paretoOptimal": false,
           "dominatedBy": [
-            "balanced_hybrid@1",
             "balanced_hybrid@0.7"
           ],
           "tags": [],
@@ -2098,7 +2101,7 @@
         "variable": "labor_rates",
         "description": "Loaded hourly labor rates",
         "flipMultiplier": null,
-        "maxCostImpactPct": 0.979,
+        "maxCostImpactPct": 0.98,
         "maxDurationImpactPct": 0
       },
       {
@@ -2112,7 +2115,7 @@
         "variable": "ai_suitability",
         "description": "Share of work suitable for AI execution",
         "flipMultiplier": 2,
-        "maxCostImpactPct": 0.347,
+        "maxCostImpactPct": 0.319,
         "maxDurationImpactPct": 0.103
       },
       {
@@ -2139,6 +2142,10 @@
     ],
     "clarifications": [],
     "assumptions": [
+      {
+        "text": "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+        "provenance": "calculated"
+      },
       {
         "text": "Coordination overhead: k=0.05 across 3 people at avg $125/h.",
         "provenance": "calculated"

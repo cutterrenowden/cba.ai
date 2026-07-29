@@ -110,8 +110,11 @@ describe("computePlanCost golden values", () => {
     expect(cost.ai).toEqual({ optimistic: 3.5, expected: 5.25, pessimistic: 8.75 });
     // Review: {2,3,5}h at senior {95,110,130}/h.
     expect(cost.reviewer).toEqual({ optimistic: 190, expected: 330, pessimistic: 650 });
-    // Rework: 0.15 * 0.3 * (labor + ai).
-    expect(cost.rework).toEqual({ optimistic: 31.66, expected: 55.59, pessimistic: 107.27 });
+    // Rework: 0.15 * 0.3 * (labor + AI-share hours repriced at the human fix
+    // rate). Humans fix agent output, so the AI share {10,15,25}h is priced
+    // at the reviewing senior's {95,110,130}/h - not token rates:
+    // base = {700,1230,2375} + {950,1650,3250} = {1650,2880,5625}; * 0.045.
+    expect(cost.rework).toEqual({ optimistic: 74.25, expected: 129.6, pessimistic: 253.13 });
     // Coordination: 2 human heads -> 1 pair; k=0.05 * avg((82+110)/2=96) * weeks.
     expect(cost.coordination).toEqual({ optimistic: 9.6, expected: 14.4, pessimistic: 24 });
     expect(cost.mentor).toEqual(T.zero());
@@ -119,9 +122,9 @@ describe("computePlanCost golden values", () => {
     expect(cost.securityReview).toEqual(T.zero());
 
     expect(cost.total).toEqual({
-      optimistic: 700 + 3.5 + 190 + 31.66 + 9.6,
-      expected: 1230 + 5.25 + 330 + 55.59 + 14.4,
-      pessimistic: 2375 + 8.75 + 650 + 107.27 + 24,
+      optimistic: 700 + 3.5 + 190 + 74.25 + 9.6,
+      expected: 1230 + 5.25 + 330 + 129.6 + 14.4,
+      pessimistic: 2375 + 8.75 + 650 + 253.13 + 24,
     });
     expect(cost.warnings).toEqual([]);
   });

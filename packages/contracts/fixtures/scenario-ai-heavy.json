@@ -187,18 +187,19 @@
         "pessimistic": 80.19
       },
       "rework": {
-        "optimistic": 137.93,
-        "expected": 239.3,
-        "pessimistic": 423.75
+        "optimistic": 525.6,
+        "expected": 918,
+        "pessimistic": 1624.05
       },
       "total": {
-        "optimistic": 4486.76,
-        "expected": 7794.54,
-        "pessimistic": 13781.64
+        "optimistic": 4874.43,
+        "expected": 8473.24,
+        "pessimistic": 14981.94
       },
       "assumptions": [
         "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
         "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+        "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
         "Coordination overhead: k=0.05 across 2 people at avg $125/h."
       ],
       "warnings": []
