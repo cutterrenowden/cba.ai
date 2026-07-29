@@ -41,3 +41,21 @@ export const DEMO_ANALYSIS_REQUEST: CreateAnalysisRequest = {
   workItems: fixture.data.items,
   constraints: fixture.data.constraints,
 };
+
+/**
+ * Second demo analysis (audit BL-37): the portal-rebuild program under a
+ * 16-week deadline, sliced into 24 sprint-sized tickets. Here the
+ * constraint bites: the full-scope AI-heavy plan stretches past the
+ * deadline on the 3.2 review-h/wk rotation and is REJECTED, hybrid and
+ * engineer-led mixes fit, and expected durations differ by >25% across
+ * mixes — decision-relevant timeline drama, engine-computed live from
+ * demo content. Loaded after the flagship so it is the analysis a manager
+ * lands on first.
+ */
+const deadlineFixture = loadFixture("demo-deadline-backlog") as DemoBacklogFixture;
+
+export const DEMO_DEADLINE_ANALYSIS_REQUEST: CreateAnalysisRequest = {
+  goal: deadlineFixture.data.goal,
+  workItems: deadlineFixture.data.items,
+  constraints: deadlineFixture.data.constraints,
+};

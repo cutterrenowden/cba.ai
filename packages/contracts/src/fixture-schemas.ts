@@ -61,6 +61,14 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
   // Context
   "context-import-template": ContextImportSchema,
   "demo-backlog": DemoBacklogFixtureSchema,
+  // Deadline-bound companion demo (audit BL-37, added in 1.4.0): the same
+  // portal program sliced into 24 sprint-sized tickets under a 16-week
+  // deadline, so the constraint bites — agent-heavy plans stretch past the
+  // deadline on the 3.2 review-h/wk rotation (full-scope AI-heavy is
+  // rejected) while engineer-led and hybrid mixes fit, with expected
+  // durations differing by >25% across mixes. Demo CONTENT only: the
+  // engine computes everything live from these items.
+  "demo-deadline-backlog": DemoBacklogFixtureSchema,
   "context-complete": CompanyContextSchema,
   "context-missing-fields": CompanyContextSchema,
   "context-contradictory": CompanyContextSchema,
