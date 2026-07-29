@@ -1,0 +1,154 @@
+{
+  "recommendedPlanId": "engineer_only@0.7",
+  "named": {
+    "cheapest": "engineer_only@0.7",
+    "fastest": "engineer_only@0.7",
+    "lowest_risk": "engineer_only@1",
+    "balanced": "engineer_only@0.7",
+    "engineer_heavy": "engineer_only@1"
+  },
+  "warnings": [],
+  "candidates": [
+    {
+      "id": "engineer_only@1",
+      "costTotal": {
+        "optimistic": 27783.96,
+        "expected": 46662.44,
+        "pessimistic": 78375.83
+      },
+      "durationWeeks": {
+        "optimistic": 7.91,
+        "expected": 11.08,
+        "pessimistic": 15.51
+      },
+      "risk": 0.06,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [
+        "engineer_only@0.7"
+      ],
+      "rejectionCodes": [],
+      "tags": [
+        "engineer_heavy",
+        "lowest_risk"
+      ]
+    },
+    {
+      "id": "engineer_only@0.7",
+      "costTotal": {
+        "optimistic": 20180.19,
+        "expected": 33891.06,
+        "pessimistic": 56923.28
+      },
+      "durationWeeks": {
+        "optimistic": 6.37,
+        "expected": 8.91,
+        "pessimistic": 12.48
+      },
+      "risk": 0.06,
+      "confidence": 0.705,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": [
+        "balanced",
+        "cheapest",
+        "fastest"
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "id": "ai_heavy@1",
+      "costTotal": {
+        "optimistic": 3605.49,
+        "expected": 6031,
+        "pessimistic": 10095.82
+      },
+      "durationWeeks": {
+        "optimistic": 5.95,
+        "expected": 8.33,
+        "pessimistic": 11.67
+      },
+      "risk": 0.66,
+      "confidence": 0.706,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "AI_ON_SECURITY_SENSITIVE",
+        "AI_ON_SECURITY_SENSITIVE",
+        "AI_ON_SECURITY_SENSITIVE"
+      ],
+      "tags": []
+    },
+    {
+      "id": "balanced_hybrid@1",
+      "costTotal": {
+        "optimistic": 11591.84,
+        "expected": 19447.85,
+        "pessimistic": 32637.03
+      },
+      "durationWeeks": {
+        "optimistic": 5.14,
+        "expected": 7.19,
+        "pessimistic": 10.07
+      },
+      "risk": 0.472,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "AI_ON_SECURITY_SENSITIVE",
+        "AI_ON_SECURITY_SENSITIVE",
+        "AI_ON_SECURITY_SENSITIVE"
+      ],
+      "tags": []
+    },
+    {
+      "id": "ai_heavy@0.7",
+      "costTotal": {
+        "optimistic": 3250.67,
+        "expected": 5442.7,
+        "pessimistic": 9118.35
+      },
+      "durationWeeks": {
+        "optimistic": 5.82,
+        "expected": 8.15,
+        "pessimistic": 11.4
+      },
+      "risk": 0.66,
+      "confidence": 0.706,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "AI_ON_SECURITY_SENSITIVE",
+        "AI_ON_SECURITY_SENSITIVE",
+        "AI_ON_SECURITY_SENSITIVE"
+      ],
+      "tags": []
+    },
+    {
+      "id": "balanced_hybrid@0.7",
+      "costTotal": {
+        "optimistic": 8845.64,
+        "expected": 14840.86,
+        "pessimistic": 24906.11
+      },
+      "durationWeeks": {
+        "optimistic": 4.42,
+        "expected": 6.19,
+        "pessimistic": 8.67
+      },
+      "risk": 0.472,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "AI_ON_SECURITY_SENSITIVE",
+        "AI_ON_SECURITY_SENSITIVE",
+        "AI_ON_SECURITY_SENSITIVE"
+      ],
+      "tags": []
+    }
+  ]
+}

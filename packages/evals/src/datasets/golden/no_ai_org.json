@@ -1,0 +1,149 @@
+{
+  "recommendedPlanId": "engineer_only@0.7",
+  "named": {
+    "cheapest": "intern_friendly@0.7",
+    "fastest": "engineer_only@0.7",
+    "lowest_risk": "engineer_only@1",
+    "balanced": "engineer_only@0.7",
+    "engineer_heavy": "engineer_only@1",
+    "intern_friendly": "intern_friendly@1"
+  },
+  "warnings": [],
+  "candidates": [
+    {
+      "id": "engineer_only@1",
+      "costTotal": {
+        "optimistic": 71560.49,
+        "expected": 120122.09,
+        "pessimistic": 201673.56
+      },
+      "durationWeeks": {
+        "optimistic": 10.16,
+        "expected": 14.23,
+        "pessimistic": 19.92
+      },
+      "risk": 0.06,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [
+        "engineer_only@0.7"
+      ],
+      "rejectionCodes": [],
+      "tags": [
+        "engineer_heavy",
+        "lowest_risk"
+      ]
+    },
+    {
+      "id": "intern_friendly@1",
+      "costTotal": {
+        "optimistic": 44518.01,
+        "expected": 74744.04,
+        "pessimistic": 125498.26
+      },
+      "durationWeeks": {
+        "optimistic": 18.07,
+        "expected": 25.3,
+        "pessimistic": 35.42
+      },
+      "risk": 0.294,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [
+        "intern_friendly@0.7"
+      ],
+      "rejectionCodes": [],
+      "tags": [
+        "intern_friendly"
+      ]
+    },
+    {
+      "id": "contractor_boost@1",
+      "costTotal": {
+        "optimistic": 80479.49,
+        "expected": 132582.5,
+        "pessimistic": 218591.3
+      },
+      "durationWeeks": {
+        "optimistic": 31.31,
+        "expected": 43.84,
+        "pessimistic": 61.37
+      },
+      "risk": 0.06,
+      "confidence": 0.712,
+      "paretoOptimal": false,
+      "dominatedBy": [
+        "contractor_boost@0.7",
+        "engineer_only@0.7",
+        "engineer_only@1"
+      ],
+      "rejectionCodes": [],
+      "tags": []
+    },
+    {
+      "id": "engineer_only@0.7",
+      "costTotal": {
+        "optimistic": 51993.42,
+        "expected": 87269.27,
+        "pessimistic": 146506.8
+      },
+      "durationWeeks": {
+        "optimistic": 8.17,
+        "expected": 11.44,
+        "pessimistic": 16.02
+      },
+      "risk": 0.06,
+      "confidence": 0.705,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": [
+        "balanced",
+        "fastest"
+      ]
+    },
+    {
+      "id": "intern_friendly@0.7",
+      "costTotal": {
+        "optimistic": 35854.75,
+        "expected": 60182.39,
+        "pessimistic": 101043.29
+      },
+      "durationWeeks": {
+        "optimistic": 16.45,
+        "expected": 23.02,
+        "pessimistic": 32.23
+      },
+      "risk": 0.294,
+      "confidence": 0.705,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": [
+        "cheapest"
+      ]
+    },
+    {
+      "id": "contractor_boost@0.7",
+      "costTotal": {
+        "optimistic": 58360.92,
+        "expected": 96165.2,
+        "pessimistic": 158592.37
+      },
+      "durationWeeks": {
+        "optimistic": 26.16,
+        "expected": 36.62,
+        "pessimistic": 51.27
+      },
+      "risk": 0.06,
+      "confidence": 0.712,
+      "paretoOptimal": false,
+      "dominatedBy": [
+        "engineer_only@0.7"
+      ],
+      "rejectionCodes": [],
+      "tags": []
+    }
+  ],
+  "rejected": []
+}

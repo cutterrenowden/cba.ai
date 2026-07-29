@@ -1,0 +1,52 @@
+{
+  "recommendedPlanId": null,
+  "named": {},
+  "warnings": [
+    "No policy-valid plan exists for this input; see rejected candidates for the binding constraints."
+  ],
+  "candidates": [],
+  "rejected": [
+    {
+      "id": "engineer_only@1",
+      "costTotal": {
+        "optimistic": 2239314071444,
+        "expected": 3135000119958.74,
+        "pessimistic": 4389000201444.87
+      },
+      "durationWeeks": {
+        "optimistic": 67858000006.63,
+        "expected": 95000000009.28,
+        "pessimistic": 133000000012.99
+      },
+      "risk": 0.06,
+      "confidence": 0.771,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "REVIEWER_CAPACITY_EXCEEDED"
+      ],
+      "tags": []
+    },
+    {
+      "id": "engineer_only@0.7",
+      "costTotal": {
+        "optimistic": 2239314051876.93,
+        "expected": 3135000087105.92,
+        "pessimistic": 4389000146278.11
+      },
+      "durationWeeks": {
+        "optimistic": 67858000004.64,
+        "expected": 95000000006.49,
+        "pessimistic": 133000000009.09
+      },
+      "risk": 0.06,
+      "confidence": 0.771,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "REVIEWER_CAPACITY_EXCEEDED"
+      ],
+      "tags": []
+    }
+  ]
+}
