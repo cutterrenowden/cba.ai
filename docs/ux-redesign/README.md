@@ -1,5 +1,10 @@
 # ARCHITECT client UX redesign — audit and results
 
+> **Historical (July 19, 2026, pre-pivot).** The organizing question below
+> reflects the pre-pivot agency framing; the current strategy is
+> [`docs/strategy/hybrid-capacity-planning.md`](../strategy/hybrid-capacity-planning.md).
+> The audit's structural findings and before/after screenshots remain valid.
+
 July 19, 2026. Product-usability/onboarding redesign of `apps/client`: same backend, same
 API contracts, same RBAC/review/audit behavior, same black/white/gold identity — reorganized
 around the one question every page must serve: **"Can we profitably deliver this project,

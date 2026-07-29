@@ -46,9 +46,9 @@ const INPUT_MODE_TABS: { value: InputMode; label: string; hint: string }[] = [
 ];
 
 /**
- * One-click realistic sample (an agency-style client-portal rebuild) so a
- * first-time user or a live demo never starts from a blank form. Fills the
- * deterministic structured-items mode: no Jira, no LLM, no setup.
+ * One-click realistic sample (a client-portal rebuild) so a first-time user
+ * or a live demo never starts from a blank form. Fills the deterministic
+ * structured-items mode: no Jira, no LLM, no setup.
  */
 const SAMPLE_PROJECT: {
   goal: string;

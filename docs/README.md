@@ -17,5 +17,8 @@ owning agent's prompt in `tools/docs-agents/src/prompts/`.
 | [`deployment/`](./deployment/) | (human-owned) | Railway staging/production deployment runbook |
 | [`pilot-onboarding.md`](./pilot-onboarding.md) | (human-owned) | Operator checklist for onboarding a pilot company |
 | [`frontend-integration/`](./frontend-integration/) | (human-owned) | API contracts and fixtures for the frontend |
+| [`strategy/`](./strategy/) | (human-owned) | **Current strategy source of truth** — hybrid capacity planning |
+| [`cost-model.md`](./cost-model.md) | (human-owned) | Cost accounting basis and audited demo numbers |
+| [`go-to-market/`](./go-to-market/) | (human-owned) | **Historical, pre-pivot** agency GTM playbooks (banner-marked; superseded by `strategy/`) |
 
 To list agents: `npx pnpm docs:agents:list`
