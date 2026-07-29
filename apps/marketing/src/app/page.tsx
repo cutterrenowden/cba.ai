@@ -7,14 +7,18 @@ import {
 } from "@/components/icons";
 import { AnimatedGradientText } from "@/components/ui/animated-gradient-text";
 import { ButtonLink, CtaSection, Section } from "@/components/marketing";
-import { SAMPLE_HEADLINE } from "@/lib/sample-analysis";
+import {
+  ABSORPTION_CEILING_DEFINITION,
+  SAMPLE_ABSORPTION,
+  SAMPLE_HEADLINE,
+} from "@/lib/sample-analysis";
 
 const scenarioRows = [
   {
     scenario: "AI-heavy",
-    cost: "$3.4M",
+    cost: "$3.4M budgeted ($4.3M realistic)",
     lands: "Feb (stretched)",
-    note: "Rejected: misses deadline, review-bound",
+    note: "Rejected: misses deadline, reviewer-bound",
     recommended: false,
   },
   {
@@ -99,13 +103,23 @@ export default function LandingPage() {
             </p>
           </div>
 
-          <p className="mb-stack-md font-display text-headline-md text-gold">
-            Review capacity caps agent output at 1.4x — plan for the ceiling
+          <p className="font-display text-headline-md text-gold">
+            Review capacity supports{" "}
+            {SAMPLE_ABSORPTION.supportsPercentOfProposedAiOutput}% of proposed
+            AI output — {SAMPLE_ABSORPTION.reviewHoursPerWeekAvailable} review
+            h/wk sustained vs{" "}
+            {SAMPLE_ABSORPTION.reviewHoursPerWeekRequiredByAiHeavy} needed.
+          </p>
+          <p className="mb-stack-md mt-1 font-sans text-body-sm text-on-surface-variant">
+            {ABSORPTION_CEILING_DEFINITION}
           </p>
 
           <div className="mb-stack-md grid grid-cols-1 gap-stack-sm border-y border-outline-variant py-stack-md sm:grid-cols-3">
             {[
-              ["Absorption ceiling", "1.4x"],
+              [
+                "Vs. current merged output",
+                SAMPLE_ABSORPTION.ceilingVsCurrentOutput,
+              ],
               ["Expected delivery", "Dec 12"],
               ["Vs. naive plan", "-$412k"],
             ].map(([label, value]) => (
@@ -119,6 +133,12 @@ export default function LandingPage() {
               </div>
             ))}
           </div>
+
+          <p className="mb-stack-md font-sans text-body-sm text-on-surface-variant">
+            &ldquo;Naive plan&rdquo; — the AI-heavy plan as budgeted. With
+            rework and review overtime counted it realistically costs $4.3M,
+            about $412k more than the recommended hybrid&apos;s $3.9M.
+          </p>
 
           <ul className="divide-y divide-outline-variant border border-outline-variant">
             {scenarioRows.map((row) => (
@@ -144,7 +164,7 @@ export default function LandingPage() {
           <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
             Illustrative figures. In the product, every number is computed
             deterministically from your context and backlog — and recomputes
-            instantly when an assumption changes.
+            in seconds when an assumption changes.
           </p>
         </div>
 

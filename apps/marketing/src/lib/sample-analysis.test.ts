@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ABSORPTION_CEILING_DEFINITION,
   SAMPLE_ABSORPTION,
   SAMPLE_INSIGHT,
   SAMPLE_SCENARIOS,
@@ -60,6 +61,20 @@ describe("sample scenarios", () => {
       expect(scenario.delivery).toBeTruthy();
       expect(scenario.costShort).toBeTruthy();
     }
+  });
+
+  it("keeps the canonical percent consistent with the hours ledger", () => {
+    const pct = Math.round(
+      (SAMPLE_ABSORPTION.reviewHoursPerWeekAvailable /
+        SAMPLE_ABSORPTION.reviewHoursPerWeekRequiredByAiHeavy) *
+        100,
+    );
+    expect(SAMPLE_ABSORPTION.supportsPercentOfProposedAiOutput).toBe(pct);
+  });
+
+  it("keeps the canonical ceiling vocabulary in the definition sentence", () => {
+    expect(ABSORPTION_CEILING_DEFINITION).toContain("absorption ceiling");
+    expect(ABSORPTION_CEILING_DEFINITION).toContain("proposed AI output");
   });
 
   it("keeps the insight percentage consistent with the absorption numbers", () => {

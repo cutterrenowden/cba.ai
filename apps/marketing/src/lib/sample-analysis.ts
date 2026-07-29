@@ -29,7 +29,7 @@ export type SampleScenario = {
   rejectionReason?: string;
   /** One scannable line: why this plan lands where it does. */
   oneLiner: string;
-  /** Delivery result, short ("Dec 12 (+/- 9 days)", "Feb - stretched"). */
+  /** Delivery result, short ("Dec 12 (±9 days)", "Feb — stretched"). */
   delivery: string;
   /** Expected cost, short ("$3.9M expected"). */
   costShort: string;
@@ -68,9 +68,20 @@ export const SAMPLE_ORG = {
 export const SAMPLE_ABSORPTION = {
   reviewHoursPerWeekAvailable: 320,
   reviewHoursPerWeekRequiredByAiHeavy: 560,
+  /** 320 sustained / 560 needed, rounded: the canonical % framing (BL-08). */
+  supportsPercentOfProposedAiOutput: 57,
   ceilingVsCurrentOutput: "1.4x",
   utilizationAtRecommendedPlan: 0.96,
 };
+
+/**
+ * Canonical absorption-ceiling definition sentence (audit BL-08). This
+ * exact sentence appears word-for-word on the marketing home page and on
+ * /sample-analysis, and must match the client capacity board so the
+ * flagship concept reads identically on every surface.
+ */
+export const ABSORPTION_CEILING_DEFINITION =
+  "The absorption ceiling is the share of proposed AI output your review capacity can sustain.";
 
 /** Opening copy for the sample page (illustrative label stays secondary). */
 export const SAMPLE_INTRO = {
@@ -78,10 +89,11 @@ export const SAMPLE_INTRO = {
   subtitle: "120 engineers. Flat headcount. AI budget doubled. Deadline: Dec 19.",
 };
 
-/** The single insight the result leads with. */
+/** The single insight the result leads with (canonical form per BL-08). */
 export const SAMPLE_INSIGHT = {
-  headline: "Review capacity supports 57% of the proposed AI-heavy plan.",
-  subline: "Senior review — not agent speed — is the bottleneck.",
+  headline: "Review capacity supports 57% of proposed AI output.",
+  subline:
+    "320 review h/wk sustained vs 560 needed — senior review, not agent speed, is the bottleneck.",
 };
 
 /** Stage labels for the sample walkthrough's staged loading animation. */
@@ -109,7 +121,7 @@ export const SAMPLE_STAGES = [
   {
     id: "constraints",
     label: "Testing deadline, budget and policy constraints",
-    detail: "Every plan is kept - infeasible ones carry their exact reason.",
+    detail: "Every plan is kept — infeasible ones carry their exact reason.",
   },
   {
     id: "ranking",
@@ -125,7 +137,7 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
     status: "rejected",
     rejectionCode: "REVIEWER_CAPACITY_EXCEEDED",
     rejectionReason:
-      "Review capacity supports 57% of this plan's agent output (~560 senior review h/wk needed, 320 sustained). Stretched to fit review capacity, expected delivery lands in February - past the Dec 19 deadline - so the plan is rejected. Without the deadline it would stay schedulable, just slower.",
+      "Review capacity supports 57% of this plan's agent output (~560 senior review h/wk needed, 320 sustained). Stretched to fit review capacity, expected delivery lands in February — past the Dec 19 deadline — so the plan is rejected. Without the deadline it would stay schedulable, just slower.",
     oneLiner: "Reviewer-bound: stretches past the Dec 19 deadline.",
     delivery: "Feb — stretched",
     costShort: "$3.4M expected",
@@ -137,7 +149,7 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
     ],
     bindingConstraint: "Senior review capacity",
     notes: [
-      "Timeline is reviewer-bound, not effort-bound: the queue in front of senior reviewers - not agent speed - sets the delivery date.",
+      "Timeline is reviewer-bound, not effort-bound: the queue in front of senior reviewers — not agent speed — sets the delivery date.",
     ],
   },
   {
@@ -162,7 +174,7 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
     status: "recommended",
     oneLiner:
       "Staffs the review rotation, caps agents at the ceiling, keeps security work human, ships one initiative at 70% scope.",
-    delivery: "Dec 12 (+/- 9 days)",
+    delivery: "Dec 12 (±9 days)",
     costShort: "$3.9M expected",
     costUsd: { optimistic: 3_400_000, expected: 3_900_000, pessimistic: 4_600_000 },
     durationWeeks: { optimistic: 12, expected: 13, pessimistic: 15 },
@@ -174,7 +186,7 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
     ],
     bindingConstraint: "Review capacity at 96% utilization",
     notes: [
-      "Expected delivery Dec 12 (+/- 9 days) — $412k under the AI-heavy plan's realistic cost once rework and review overtime are counted.",
+      "Expected delivery Dec 12 (±9 days) — $412k under the AI-heavy plan's realistic cost once rework and review overtime are counted.",
     ],
   },
   {
@@ -220,5 +232,5 @@ export const SAMPLE_HEADLINE = {
   question:
     "We froze hiring and doubled the AI budget. Does the roadmap still land?",
   answer:
-    "Not as budgeted: review capacity caps agent output at 1.4x. This plan lands Dec 12 and costs $412k less.",
+    "Not as budgeted: review capacity supports 57% of proposed AI output. The recommended plan lands Dec 12 and costs $412k less than the naive plan's realistic cost.",
 };
