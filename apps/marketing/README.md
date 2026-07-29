@@ -34,6 +34,15 @@ This app explains the product to prospective buyers. It does **not** expose auth
 
 No database. No auth. No LLM calls.
 
+## Deploy (Vercel)
+
+Public hosting is on Vercel (not Railway). Full runbook:
+[docs/deployment/marketing-vercel.md](../../docs/deployment/marketing-vercel.md).
+
+Dashboard: Root Directory = `apps/marketing`. Install/build/ignore commands live
+in [`vercel.json`](./vercel.json). Production requires the env vars in
+[`.env.example`](./.env.example).
+
 ## Run
 
 From repo root:
