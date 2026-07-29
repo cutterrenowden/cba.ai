@@ -257,7 +257,7 @@ export function computeCapacityReport(
   ) {
     bottlenecks.push({
       kind: "reviewer_capacity",
-      message: `Review capacity absorbs only ${Math.round(absorptionCeiling.maxAiThroughputMultiplier * 100)}% of the review load full agent execution of this backlog would create; agent output beyond that queues instead of shipping.`,
+      message: `Review capacity supports ${Math.round(absorptionCeiling.maxAiThroughputMultiplier * 100)}% of the review load full agent execution of this backlog would create; agent output beyond that queues at review, extending timelines rather than blocking them.`,
       bindingConstraint: "reviewer hours per week",
     });
   }
@@ -326,6 +326,7 @@ export function computeAbsorptionCeiling(args: {
 
   const multiplier = reviewerHoursAvailable / requiredPerWeek;
   const reviewerBound = multiplier < 1;
+  const shortfall = round2(Math.max(0, requiredPerWeek - reviewerHoursAvailable));
   return {
     reviewHoursPerWeekAvailable: round2(reviewerHoursAvailable),
     reviewHoursPerWeekRequiredAtFullAi: round2(requiredPerWeek),
@@ -333,10 +334,10 @@ export function computeAbsorptionCeiling(args: {
     bindingConstraint: reviewerBound ? "reviewer_capacity" : "ai_suitable_work_volume",
     notes: reviewerBound
       ? [
-          `Full agent execution of this backlog needs ${round2(requiredPerWeek)} review h/wk; the org sustains ${round2(reviewerHoursAvailable)}. Timeline becomes reviewer-bound beyond ${Math.round(multiplier * 100)}% of that load.`,
+          `Review capacity supports ${Math.round(multiplier * 100)}% of the proposed AI output: full agent execution of this backlog needs ${round2(requiredPerWeek)} review h/wk and the org sustains ${round2(reviewerHoursAvailable)} (demand exceeds capacity by ${shortfall} h/wk). Agent-heavy plans remain schedulable - their timelines stretch to fit review capacity - and are only rejected when a deadline, budget, or policy makes that stretch infeasible.`,
         ]
       : [
-          `Review capacity (${round2(reviewerHoursAvailable)} h/wk) absorbs ${round2(multiplier)}x the review load of full agent execution; AI-suitable work volume is the binding constraint.`,
+          `Review capacity (${round2(reviewerHoursAvailable)} h/wk) supports the full proposed AI output with ${round2(multiplier)}x headroom; AI-suitable work volume is the binding constraint.`,
         ],
   };
 }

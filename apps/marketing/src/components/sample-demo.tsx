@@ -253,6 +253,8 @@ export function SampleDemo() {
                 hours/week; the AI-heavy plan needs{" "}
                 {SAMPLE_ABSORPTION.reviewHoursPerWeekRequiredByAiHeavy}. Review
                 capacity — not agent speed — sets the delivery date.
+                Reviewer-bound plans still schedule; they stretch until a
+                deadline or budget makes them infeasible.
               </p>
             </div>
 

@@ -10,8 +10,9 @@ import {
  * so the dashboard demo, the capacity board's absorption ceiling, and the
  * work-items list all tell one story:
  *
- * - the org's review rotation absorbs only ~0.77x of the review load full
- *   agent execution would create (reviewer-bound ceiling on /planning/capacity)
+ * - the org's review rotation supports only ~77% of the review load full
+ *   agent execution would create (reviewer-bound ceiling on /planning/capacity;
+ *   reviewer-bound plans stretch rather than reject)
  * - the AI-heavy scenario costs ~5x less than engineer-only (~$21k vs ~$111k;
  *   symmetric accounting incl. human-rate rework of agent output - see
  *   docs/cost-model.md) but delivers in almost exactly the same number of

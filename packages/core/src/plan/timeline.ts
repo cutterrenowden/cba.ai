@@ -75,7 +75,7 @@ export function computeTimeline(
     .filter((w) => w.kind === "review")
     .reduce((sum, w) => sum + w.waitWeeks, 0);
   if (totalWait > 0 && reviewerWait >= totalWait / 2) {
-    warnings.push("Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does.");
+    warnings.push("Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible - the schedule stretches to fit review capacity.");
   } else if (totalWait > 0) {
     warnings.push("Timeline includes resource waits: some packets are delayed by resource contention, not dependencies.");
   }

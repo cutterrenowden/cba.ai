@@ -13,8 +13,8 @@ const scenarioRows = [
   {
     scenario: "AI-heavy",
     cost: "$3.4M",
-    lands: "Queue-bound",
-    note: "Rejected: review capacity",
+    lands: "Feb (stretched)",
+    note: "Rejected: misses deadline, review-bound",
     recommended: false,
   },
   {

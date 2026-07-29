@@ -150,7 +150,7 @@ export function evaluatePlanPolicy(
         : 0;
     rejections.push({
       code: "REVIEWER_CAPACITY_EXCEEDED",
-      message: `Plan needs ${round2(facts.reviewHoursPerWeekRequired)} review h/wk but the org sustains ${round2(context.reviewerHoursPerWeekAvailable)} (${sustainablePct}% of the required load). Timeline is reviewer-bound: output beyond that ceiling queues at review instead of shipping.`,
+      message: `Plan needs ${round2(facts.reviewHoursPerWeekRequired)} review h/wk but the org sustains ${round2(context.reviewerHoursPerWeekAvailable)} (review capacity supports ${sustainablePct}% of the plan's demand). This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity. (Reviewer-bound plans that CAN stretch their timeline are not rejected - they carry a timeline warning instead.)`,
       bindingConstraint: "reviewer hours per week",
     });
   }

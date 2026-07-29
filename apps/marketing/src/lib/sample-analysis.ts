@@ -94,7 +94,7 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
     status: "rejected",
     rejectionCode: "REVIEWER_CAPACITY_EXCEEDED",
     rejectionReason:
-      "Requires ~560 senior review hours/week; the org sustains 320. Beyond ~1.4x current agent output, additional AI work adds queue time, not throughput.",
+      "Review capacity supports 57% of this plan's agent output (~560 senior review h/wk needed, 320 sustained). Stretched to fit review capacity, expected delivery lands in February - past the Dec 19 deadline - so the plan is rejected. Without the deadline it would stay schedulable, just slower.",
     costUsd: { optimistic: 2_950_000, expected: 3_400_000, pessimistic: 4_300_000 },
     durationWeeks: { optimistic: 11, expected: 14, pessimistic: 19 },
     composition: [
@@ -103,7 +103,7 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
     ],
     bindingConstraint: "Senior review capacity",
     notes: [
-      "Timeline is reviewer-bound, not effort-bound: the queue in front of senior reviewers sets the delivery date.",
+      "Timeline is reviewer-bound, not effort-bound: the queue in front of senior reviewers - not agent speed - sets the delivery date.",
     ],
   },
   {

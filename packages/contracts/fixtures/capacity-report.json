@@ -80,7 +80,7 @@
       "maxAiThroughputMultiplier": 5.52,
       "bindingConstraint": "ai_suitable_work_volume",
       "notes": [
-        "Review capacity (3.2 h/wk) absorbs 5.52x the review load of full agent execution; AI-suitable work volume is the binding constraint."
+        "Review capacity (3.2 h/wk) supports the full proposed AI output with 5.52x headroom; AI-suitable work volume is the binding constraint."
       ]
     },
     "requiresHumanReview": true

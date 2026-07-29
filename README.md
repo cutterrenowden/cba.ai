@@ -207,9 +207,11 @@ Sign in as `manager@acme.test` and press **"Load demo project"** on the
 dashboard. The seeded tenant is tuned so the engine tells the absorption
 story with live numbers:
 
-- `/planning/capacity` shows the **absorption ceiling at 0.77x** — the
-  review rotation cannot absorb full agent execution of the synced backlog
-  (`reviewer_capacity` is the binding constraint).
+- `/planning/capacity` shows the **absorption ceiling**: review capacity
+  supports **77% of full agent execution** of the synced backlog
+  (`reviewer capacity` is the binding constraint). Reviewer-bound plans
+  still schedule — they stretch — and are rejected only when a deadline,
+  budget, or policy makes the stretch infeasible.
 - The demo analysis shows the AI-heavy scenario costing ~5x less than
   engineer-only (~$21k vs ~$111k, with symmetric cost accounting — see
   [docs/cost-model.md](./docs/cost-model.md)) yet delivering in virtually

@@ -168,34 +168,54 @@ export function ReviewerCapacityCard({
 }
 
 /**
- * The absorption ceiling: the one number that says how much AI-agent output
- * this org's review capacity can actually merge. A multiplier below 1 means
- * the timeline is reviewer-bound, not effort-bound.
+ * The absorption ceiling: how much of the proposed AI output this org's
+ * review capacity can actually merge. The contract carries the raw ratio
+ * (`maxAiThroughputMultiplier`); this card presents it in buyer terms -
+ * "review capacity supports NN% of proposed AI output" - plus the exact
+ * shortfall. Being reviewer-bound does NOT reject plans by itself: their
+ * timelines stretch, and rejection only happens when a deadline, budget,
+ * or policy makes that stretch infeasible.
  */
 export function AbsorptionCeilingCard({
   ceiling,
 }: {
   ceiling: CapacityReportResponse["absorptionCeiling"];
 }) {
+  const ratio = ceiling.maxAiThroughputMultiplier;
   const reviewerBound = ceiling.bindingConstraint === "reviewer_capacity";
+  const shortfall = Math.max(
+    0,
+    ceiling.reviewHoursPerWeekRequiredAtFullAi - ceiling.reviewHoursPerWeekAvailable,
+  );
+
+  const supportLabel =
+    ratio === null
+      ? "No AI-suitable work in the backlog"
+      : ratio >= 1
+        ? `Supports the full proposed AI output (${ratio.toFixed(1)}x headroom)`
+        : `Supports ${Math.round(ratio * 100)}% of proposed AI output`;
+
   return (
     <Panel title="AI absorption ceiling">
-      <div className="grid gap-stack-sm md:grid-cols-3">
-        <StatCard
-          label="Ceiling vs full-AI load"
-          value={
-            ceiling.maxAiThroughputMultiplier === null
-              ? "n/a"
-              : `${ceiling.maxAiThroughputMultiplier.toFixed(2)}x`
-          }
-        />
+      <p
+        className={`font-display text-headline-md ${
+          reviewerBound ? "text-gold" : "text-on-surface"
+        }`}
+      >
+        {supportLabel}
+      </p>
+      <div className="mt-stack-sm grid gap-stack-sm md:grid-cols-3">
         <StatCard
           label="Review hrs/wk available"
           value={ceiling.reviewHoursPerWeekAvailable.toFixed(1)}
         />
         <StatCard
-          label="Required at full AI"
+          label="Review hrs/wk demanded (full AI)"
           value={ceiling.reviewHoursPerWeekRequiredAtFullAi.toFixed(1)}
+        />
+        <StatCard
+          label="Demand over capacity"
+          value={shortfall > 0 ? `+${shortfall.toFixed(1)} hrs/wk` : "None"}
         />
       </div>
       <p
@@ -204,6 +224,11 @@ export function AbsorptionCeilingCard({
         }`}
       >
         Binding constraint: {humanize(ceiling.bindingConstraint)}
+      </p>
+      <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+        Reviewer-bound plans stay schedulable — their timelines stretch to fit
+        review capacity. Plans are rejected only when a deadline, budget, or
+        policy makes that stretch infeasible.
       </p>
       {ceiling.notes.length > 0 ? (
         <ul className="mt-stack-sm space-y-1 font-plan-sans text-body-sm text-on-surface-variant">

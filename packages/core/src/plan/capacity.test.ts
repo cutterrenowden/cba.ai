@@ -192,10 +192,16 @@ describe("absorption ceiling", () => {
     expect(ceiling.reviewHoursPerWeekRequiredAtFullAi).toBeCloseTo(30, 2);
     expect(ceiling.maxAiThroughputMultiplier).toBeCloseTo(0.32, 2);
     expect(ceiling.bindingConstraint).toBe("reviewer_capacity");
-    expect(ceiling.notes.join(" ")).toContain("reviewer-bound");
+    expect(ceiling.notes.join(" ")).toContain(
+      "Review capacity supports 32% of the proposed AI output",
+    );
+    expect(ceiling.notes.join(" ")).toContain("demand exceeds capacity by 20.4 h/wk");
+    expect(ceiling.notes.join(" ")).toContain("remain schedulable");
     expect(
       report.bottlenecks.some(
-        (b) => b.kind === "reviewer_capacity" && b.message.includes("queues instead of shipping"),
+        (b) =>
+          b.kind === "reviewer_capacity" &&
+          b.message.includes("extending timelines rather than blocking them"),
       ),
     ).toBe(true);
   });
