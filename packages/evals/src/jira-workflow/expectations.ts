@@ -110,7 +110,14 @@ export const WORKSPACE_EXPECTATIONS: WorkspaceExpectation[] = [
     workspaceId: "security-compliance",
     plausibleBindingConstraints: ["policy", "review", "deadline", "effort"],
     forbiddenRecommendations: ["ai_heavy"],
-    expectedRejectionCodes: ["AI_ON_SECURITY_SENSITIVE"],
+    // No AI_ON_SECURITY_SENSITIVE rejection is expected on the
+    // deterministic path: composition templates route security-sensitive
+    // items to humans BY CONSTRUCTION (aiSuitability defaults to 0.1 for
+    // high sensitivity), so the policy gate is defense-in-depth that can
+    // only fire when an LLM profile claims high suitability on a sensitive
+    // item. The original expectation mislabeled compliant-by-construction
+    // behavior as a required rejection.
+    expectedRejectionCodes: [],
     unestimatedIssueKeys: [],
     profiling: [
       {

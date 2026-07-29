@@ -1,0 +1,415 @@
+[
+  {
+    "id": "HEL-501",
+    "category": "security",
+    "taskRefs": [
+      "HEL-501"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "phi",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-502",
+    "category": "security",
+    "taskRefs": [
+      "HEL-502"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "HEL-501"
+    ],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "phi",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-503",
+    "category": "security",
+    "taskRefs": [
+      "HEL-503"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "compliance",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-504",
+    "category": "security",
+    "taskRefs": [
+      "HEL-504"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "HEL-503"
+    ],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-505",
+    "category": "security",
+    "taskRefs": [
+      "HEL-505"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "phi",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-506",
+    "category": "security",
+    "taskRefs": [
+      "HEL-506"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "HEL-505"
+    ],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "phi",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-507",
+    "category": "security",
+    "taskRefs": [
+      "HEL-507"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "phi",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-508",
+    "category": "security",
+    "taskRefs": [
+      "HEL-508"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [
+      "HEL-507"
+    ],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-509",
+    "category": "compliance",
+    "taskRefs": [
+      "HEL-509"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "compliance",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "HEL-510",
+    "category": "compliance",
+    "taskRefs": [
+      "HEL-510"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "compliance",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "HEL-511",
+    "category": "security",
+    "taskRefs": [
+      "HEL-511"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "phi",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-512",
+    "category": "compliance",
+    "taskRefs": [
+      "HEL-512"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "compliance",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "HEL-513",
+    "category": "security",
+    "taskRefs": [
+      "HEL-513"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-514",
+    "category": "security",
+    "taskRefs": [
+      "HEL-514"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-515",
+    "category": "security",
+    "taskRefs": [
+      "HEL-515"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-516",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "HEL-516"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "HEL-517",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "HEL-517"
+    ],
+    "effortHours": {
+      "expected": 12,
+      "optimistic": 8,
+      "pessimistic": 18
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "HEL-518",
+    "category": "security",
+    "taskRefs": [
+      "HEL-518"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-519",
+    "category": "security",
+    "taskRefs": [
+      "HEL-519"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-520",
+    "category": "compliance",
+    "taskRefs": [
+      "HEL-520"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "compliance",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  }
+]

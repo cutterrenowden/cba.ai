@@ -128,6 +128,15 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
   }
 
   const resourceFreeAt = new Map<string, number>(plan.resources.map((r) => [r.ref, 0]));
+  // Review lane: a profile with a DEDICATED review budget reviews out of
+  // hours already carved from its week (reviewHoursPerWeek), so its review
+  // queue must not block its execution queue. Before this split, every
+  // review step marked the whole resource busy and a dual-role senior pool
+  // stalled all execution while any review ran — reviewer-bound schedules
+  // inflated ~2x (eval cycle: 32.3wk for a ~15wk backlog). Profiles WITHOUT
+  // a dedicated budget review within execution capacity and keep sharing
+  // the execution lane.
+  const reviewFreeAt = new Map<string, number>(plan.resources.map((r) => [r.ref, 0]));
   const packets = new Map<string, PassPacket>();
   const waits: PassResult["waits"] = [];
 
@@ -162,14 +171,20 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
 
     // Review chain runs serially after execution, consuming reviewer capacity.
     for (const step of plan.reviewChains[packet.id] ?? []) {
-      const reviewerReady = resourceFreeAt.get(step.resourceRef) ?? 0;
+      const reviewerProfile = resourceByRef.get(step.resourceRef)?.profile;
+      const dedicatedBudget =
+        reviewerProfile !== undefined &&
+        reviewerProfile.reviewHoursPerWeek !== undefined &&
+        reviewerProfile.reviewHoursPerWeek > 0;
+      const lane = dedicatedBudget ? reviewFreeAt : resourceFreeAt;
+      const reviewerReady = lane.get(step.resourceRef) ?? 0;
       const reviewStart = Math.max(finish, reviewerReady);
       if (reviewStart > finish) {
         waits.push({ packetId: packet.id, waitWeeks: reviewStart - finish, kind: "review" });
       }
       const rate = weeklyReviewCapacity.get(step.resourceRef) ?? 1e-9;
       finish = reviewStart + step.hours[pass] / rate;
-      resourceFreeAt.set(step.resourceRef, finish);
+      lane.set(step.resourceRef, finish);
     }
 
     packets.set(packet.id, {

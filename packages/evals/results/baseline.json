@@ -7,8 +7,8 @@
       "recommended": "balanced_hybrid@0.7"
     },
     "deadline_bound": {
-      "candidates": 4,
-      "rejected": 6,
+      "candidates": 5,
+      "rejected": 5,
       "recommended": "balanced_hybrid@0.7"
     },
     "budget_bound": {

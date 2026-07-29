@@ -20,7 +20,7 @@ import { computeTimeline, DEFAULT_TIMELINE_CONFIG, type TimelineResult } from ".
 import { evaluatePlanPolicy, type PolicyContext, type PolicyEvaluation } from "./policy";
 import { isInternSuitable } from "./capacity";
 import { T } from "./triplet";
-import { reviewFraction, validateExecutionPlan, type Assignment, type ExecutionPlanInput, type MentorshipAllocation, type ReviewStep, type WorkPacket } from "./types";
+import { findPacketCycles, reviewFraction, validateExecutionPlan, type Assignment, type ExecutionPlanInput, type MentorshipAllocation, type ReviewStep, type WorkPacket } from "./types";
 
 export interface ScenarioInputs {
   packets: WorkPacket[];
@@ -66,6 +66,21 @@ export function generateScenarios(inputs: ScenarioInputs): ScenarioSet {
   const warnings: string[] = [];
   if (inputs.packets.length === 0) {
     return { candidates: [], rejected: [], recommendedPlanId: null, named: {}, warnings: ["No work packets to plan."] };
+  }
+
+  // Name dependency cycles up front. Every template's draft fails
+  // structural validation on a cyclic backlog, which used to surface as the
+  // unrelated "no template applicable" message (eval finding: a Jira
+  // blocked-by cycle left the user with no pointer to the actual problem).
+  const cycles = findPacketCycles(inputs.packets);
+  if (cycles.length > 0) {
+    const cycleWarnings = cycles.map(
+      // findPacketCycles already closes the loop (a -> b -> a).
+      (cycle) =>
+        `Dependency cycle in the backlog: ${cycle.join(" -> ")}. ` +
+        "Break the cycle (edit the dependency links on these items) to plan this backlog.",
+    );
+    return { candidates: [], rejected: [], recommendedPlanId: null, named: {}, warnings: cycleWarnings };
   }
 
   const drafts = buildCandidateDrafts(inputs).slice(0, inputs.maxCandidates ?? DEFAULT_MAX_CANDIDATES);
@@ -161,11 +176,33 @@ function quantityFor(profile: ResourceProfile, packetCount: number): number {
   return Math.max(1, Math.min(profile.headcount, Math.ceil(packetCount / 2)));
 }
 
-function reviewStep(reviewer: ResourceProfile, packet: WorkPacket, minHours: Triplet, kind: ReviewStep["kind"] = "code_review"): ReviewStep {
-  // Review effort: reviewFraction() of packet effort, floored at the policy minimum.
+/**
+ * Review rotations are staffed by the whole pool that carries the review
+ * budget, not one head of it. Before this, templates added the reviewer
+ * resource with quantity 1, so a 4-senior rotation (4 x 5 review h/wk)
+ * scheduled at a quarter of its real capacity — the plan-local half of the
+ * documented policy-gate/timeline reviewer mismatch (eval cycle 1).
+ */
+function reviewerQuantity(profile: ResourceProfile): number {
+  return Math.max(1, profile.headcount);
+}
+
+function reviewStep(
+  reviewer: ResourceProfile,
+  packet: WorkPacket,
+  minHours: Triplet,
+  scope: number,
+  kind: ReviewStep["kind"] = "code_review",
+): ReviewStep {
+  // Review effort: reviewFraction() of the packet's IN-SCOPE effort, floored
+  // at the policy minimum. Scope must scale review exactly like execution —
+  // a 70%-scope plan reviews 70% of the work (eval cycle: before this,
+  // reduced-scope plans carried full review load in both schedule and cost,
+  // so a 30% scope cut moved reviewer-bound durations by ~1%). The AI-review
+  // floor stays unscaled: it is a per-packet policy minimum.
   return {
     resourceRef: ref(reviewer),
-    hours: T.max(T.scale(packet.effortHours, reviewFraction(packet)), minHours),
+    hours: T.max(T.scale(packet.effortHours, reviewFraction(packet) * scope), minHours),
     kind,
   };
 }
@@ -189,11 +226,11 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       const resources = [{ ref: ref(executor), profile: executor, quantity: quantityFor(executor, ctx.packets.length) }];
       const reviewChains: Record<string, ReviewStep[]> = {};
       if (ctx.pool.reviewer && ctx.pool.reviewer.label !== executor.label) {
-        resources.push({ ref: ref(ctx.pool.reviewer), profile: ctx.pool.reviewer, quantity: 1 });
+        resources.push({ ref: ref(ctx.pool.reviewer), profile: ctx.pool.reviewer, quantity: reviewerQuantity(ctx.pool.reviewer) });
       }
       for (const packet of ctx.packets) {
         const reviewer = ctx.pool.reviewer ?? executor;
-        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
+        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero(), scope)];
       }
       return {
         id: `engineer_only@${scope}`,
@@ -219,10 +256,10 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       for (const packet of ctx.packets) {
         if (packet.aiSuitability >= 0.5) {
           assignments.push({ packetId: packet.id, resourceRef: ref(ai), share: 1, executionMode: "ai_generation" });
-          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours)];
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours, scope)];
         } else {
           assignments.push({ packetId: packet.id, resourceRef: ref(executor), share: 1, executionMode: "human" });
-          reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero(), scope)];
         }
       }
       if (!assignments.some((a) => a.executionMode === "ai_generation")) return null;
@@ -231,7 +268,7 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
         { ref: ref(executor), profile: executor, quantity: 1 },
       ];
       if (reviewer.label !== executor.label) {
-        resources.push({ ref: ref(reviewer), profile: reviewer, quantity: 1 });
+        resources.push({ ref: ref(reviewer), profile: reviewer, quantity: reviewerQuantity(reviewer) });
       }
       return {
         id: `ai_heavy@${scope}`,
@@ -263,11 +300,11 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
         if (aiShare > 0 && aiShare < 1) hasSplit = true;
         if (aiShare > 0) {
           assignments.push({ packetId: packet.id, resourceRef: ref(ai), share: aiShare, executionMode: "ai_generation" });
-          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours)];
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours, scope)];
         }
         if (aiShare < 1) {
           assignments.push({ packetId: packet.id, resourceRef: ref(executor), share: Math.round((1 - aiShare) * 10) / 10, executionMode: "human" });
-          reviewChains[packet.id] = reviewChains[packet.id] ?? [reviewStep(reviewer, packet, T.zero())];
+          reviewChains[packet.id] = reviewChains[packet.id] ?? [reviewStep(reviewer, packet, T.zero(), scope)];
         }
       }
       if (!hasSplit) return null;
@@ -276,7 +313,7 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
         { ref: ref(executor), profile: executor, quantity: quantityFor(executor, ctx.packets.length) },
       ];
       if (reviewer.label !== executor.label) {
-        resources.push({ ref: ref(reviewer), profile: reviewer, quantity: 1 });
+        resources.push({ ref: ref(reviewer), profile: reviewer, quantity: reviewerQuantity(reviewer) });
       }
       return {
         id: `balanced_hybrid@${scope}`,
@@ -312,7 +349,7 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       for (const packet of ctx.packets) {
         // Structured engineering review on all intern work.
         reviewChains[packet.id] = [
-          reviewStep(effectiveReviewer, packet, suitableIds.has(packet.id) ? { optimistic: 1, expected: 2, pessimistic: 4 } : T.zero()),
+          reviewStep(effectiveReviewer, packet, suitableIds.has(packet.id) ? { optimistic: 1, expected: 2, pessimistic: 4 } : T.zero(), scope),
         ];
       }
       const internCount = Math.min(interns.headcount, Math.max(1, Math.floor(suitable.length / 2)));
@@ -325,7 +362,7 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
         { ref: ref(mentorCapable), profile: mentorCapable, quantity: 1 },
       ];
       if (effectiveReviewer.label !== executor.label && effectiveReviewer.label !== mentorCapable.label) {
-        resources.push({ ref: ref(effectiveReviewer), profile: effectiveReviewer, quantity: 1 });
+        resources.push({ ref: ref(effectiveReviewer), profile: effectiveReviewer, quantity: reviewerQuantity(effectiveReviewer) });
       }
       return {
         id: `intern_friendly@${scope}`,
@@ -363,7 +400,7 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       );
       const reviewChains: Record<string, ReviewStep[]> = {};
       for (const packet of ctx.packets) {
-        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
+        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero(), scope)];
       }
       return {
         id: `contractor_boost@${scope}`,
@@ -372,7 +409,7 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
         resources: dedupeResources([
           { ref: ref(contractors), profile: contractors, quantity: quantityFor(contractors, ctx.packets.length) },
           { ref: ref(executor), profile: executor, quantity: 1 },
-          { ref: ref(reviewer), profile: reviewer, quantity: 1 },
+          { ref: ref(reviewer), profile: reviewer, quantity: reviewerQuantity(reviewer) },
         ]),
         packets: ctx.packets,
         assignments,

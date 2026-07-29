@@ -12,14 +12,14 @@
     {
       "id": "engineer_only@1",
       "costTotal": {
-        "optimistic": 27783.96,
-        "expected": 46662.44,
-        "pessimistic": 78375.83
+        "optimistic": 27771.31,
+        "expected": 46644.68,
+        "pessimistic": 78350.97
       },
       "durationWeeks": {
-        "optimistic": 7.91,
-        "expected": 11.08,
-        "pessimistic": 15.51
+        "optimistic": 5.61,
+        "expected": 7.85,
+        "pessimistic": 10.99
       },
       "risk": 0.06,
       "confidence": 0.705,
@@ -36,14 +36,14 @@
     {
       "id": "engineer_only@0.7",
       "costTotal": {
-        "optimistic": 20180.19,
-        "expected": 33891.06,
-        "pessimistic": 56923.28
+        "optimistic": 19439.94,
+        "expected": 32651.3,
+        "pessimistic": 54845.66
       },
       "durationWeeks": {
-        "optimistic": 6.37,
-        "expected": 8.91,
-        "pessimistic": 12.48
+        "optimistic": 3.93,
+        "expected": 5.5,
+        "pessimistic": 7.69
       },
       "risk": 0.06,
       "confidence": 0.705,
@@ -84,14 +84,14 @@
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 11591.84,
-        "expected": 19447.85,
-        "pessimistic": 32637.03
+        "optimistic": 11582.66,
+        "expected": 19435.03,
+        "pessimistic": 32619.1
       },
       "durationWeeks": {
-        "optimistic": 5.14,
-        "expected": 7.19,
-        "pessimistic": 10.07
+        "optimistic": 3.47,
+        "expected": 4.86,
+        "pessimistic": 6.81
       },
       "risk": 0.472,
       "confidence": 0.705,
@@ -107,14 +107,14 @@
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 3250.67,
-        "expected": 5442.7,
-        "pessimistic": 9118.35
+        "optimistic": 2523.84,
+        "expected": 4221.7,
+        "pessimistic": 7067.07
       },
       "durationWeeks": {
-        "optimistic": 5.82,
-        "expected": 8.15,
-        "pessimistic": 11.4
+        "optimistic": 4.17,
+        "expected": 5.83,
+        "pessimistic": 8.17
       },
       "risk": 0.66,
       "confidence": 0.706,
@@ -130,14 +130,14 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 8845.64,
-        "expected": 14840.86,
-        "pessimistic": 24906.11
+        "optimistic": 8107.87,
+        "expected": 13604.51,
+        "pessimistic": 22833.38
       },
       "durationWeeks": {
-        "optimistic": 4.42,
-        "expected": 6.19,
-        "pessimistic": 8.67
+        "optimistic": 2.43,
+        "expected": 3.4,
+        "pessimistic": 4.77
       },
       "risk": 0.472,
       "confidence": 0.705,

@@ -81,14 +81,14 @@
     {
       "id": "engineer_only@0.7",
       "costTotal": {
-        "optimistic": 27361.35,
-        "expected": 45931.16,
-        "pessimistic": 77108.79
+        "optimistic": 26360.8,
+        "expected": 44255.42,
+        "pessimistic": 74300.82
       },
       "durationWeeks": {
-        "optimistic": 4.3,
-        "expected": 6.02,
-        "pessimistic": 8.43
+        "optimistic": 3.74,
+        "expected": 5.24,
+        "pessimistic": 7.34
       },
       "risk": 0.06,
       "confidence": 0.705,
@@ -100,14 +100,14 @@
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 4392.19,
-        "expected": 7355,
-        "pessimistic": 12322.1
+        "optimistic": 3410.12,
+        "expected": 5705,
+        "pessimistic": 9550.1
       },
       "durationWeeks": {
-        "optimistic": 9,
-        "expected": 12.6,
-        "pessimistic": 17.65
+        "optimistic": 6.77,
+        "expected": 9.48,
+        "pessimistic": 13.27
       },
       "risk": 0.36,
       "confidence": 0.706,
@@ -121,14 +121,14 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 15918.67,
-        "expected": 26701.82,
-        "pessimistic": 44797.78
+        "optimistic": 14918.12,
+        "expected": 25026.08,
+        "pessimistic": 41989.48
       },
       "durationWeeks": {
-        "optimistic": 3.42,
-        "expected": 4.79,
-        "pessimistic": 6.71
+        "optimistic": 2.86,
+        "expected": 4.01,
+        "pessimistic": 5.61
       },
       "risk": 0.21,
       "confidence": 0.705,

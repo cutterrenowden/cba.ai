@@ -13,14 +13,14 @@
     {
       "id": "engineer_only@1",
       "costTotal": {
-        "optimistic": 26281.74,
-        "expected": 44140.14,
-        "pessimistic": 74139.29
+        "optimistic": 26272.33,
+        "expected": 44127,
+        "pessimistic": 74120.86
       },
       "durationWeeks": {
-        "optimistic": 7.49,
-        "expected": 10.48,
-        "pessimistic": 14.67
+        "optimistic": 5.78,
+        "expected": 8.09,
+        "pessimistic": 11.32
       },
       "risk": 0.06,
       "confidence": 0.705,
@@ -37,14 +37,14 @@
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 19555.32,
-        "expected": 32835.14,
-        "pessimistic": 55139.9
+        "optimistic": 19545.91,
+        "expected": 32821.94,
+        "pessimistic": 55121.42
       },
       "durationWeeks": {
-        "optimistic": 6.05,
-        "expected": 8.47,
-        "pessimistic": 11.86
+        "optimistic": 4.34,
+        "expected": 6.07,
+        "pessimistic": 8.5
       },
       "risk": 0.148,
       "confidence": 0.705,
@@ -83,14 +83,14 @@
     {
       "id": "engineer_only@0.7",
       "costTotal": {
-        "optimistic": 19089.01,
-        "expected": 32059.11,
-        "pessimistic": 53846.32
+        "optimistic": 18390.6,
+        "expected": 30888.88,
+        "pessimistic": 51884.58
       },
       "durationWeeks": {
-        "optimistic": 6.02,
-        "expected": 8.43,
-        "pessimistic": 11.8
+        "optimistic": 4.04,
+        "expected": 5.66,
+        "pessimistic": 7.92
       },
       "risk": 0.06,
       "confidence": 0.705,
@@ -102,14 +102,14 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 14380.55,
-        "expected": 24145.59,
-        "pessimistic": 40546.74
+        "optimistic": 13682.14,
+        "expected": 22975.36,
+        "pessimistic": 38585
       },
       "durationWeeks": {
-        "optimistic": 5.02,
-        "expected": 7.02,
-        "pessimistic": 9.83
+        "optimistic": 3.04,
+        "expected": 4.25,
+        "pessimistic": 5.95
       },
       "risk": 0.148,
       "confidence": 0.705,
@@ -124,14 +124,14 @@
     {
       "id": "intern_friendly@0.7",
       "costTotal": {
-        "optimistic": 12295.58,
-        "expected": 20643.15,
-        "pessimistic": 34655.45
+        "optimistic": 10686.14,
+        "expected": 17939.33,
+        "pessimistic": 30124.37
       },
       "durationWeeks": {
-        "optimistic": 5.77,
-        "expected": 8.08,
-        "pessimistic": 11.31
+        "optimistic": 4.53,
+        "expected": 6.34,
+        "pessimistic": 8.88
       },
       "risk": 0.31,
       "confidence": 0.705,
