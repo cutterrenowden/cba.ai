@@ -9,13 +9,14 @@ import {
   SAMPLE_ABSORPTION,
   SAMPLE_HEADLINE,
 } from "@/lib/sample-analysis";
+import { USE_CASES } from "@/lib/use-cases";
 
 const scenarioRows = [
   {
     scenario: "AI-heavy",
     cost: "$3.4M budgeted ($4.3M realistic)",
     lands: "Feb (stretched)",
-    note: "Rejected: misses deadline, reviewer-bound",
+    note: "Rejected — misses deadline, reviewer-bound",
     recommended: false,
   },
   {
@@ -29,7 +30,7 @@ const scenarioRows = [
     scenario: "Engineer-led",
     cost: "$5.6M",
     lands: "Jan 30",
-    note: "Rejected: misses deadline",
+    note: "Rejected — misses deadline",
     recommended: false,
   },
 ];
@@ -84,13 +85,16 @@ export default function LandingPage() {
       </section>
 
       <Section borderTop>
+        {/* This section shows the ANSWER the product returns; the actual
+            how-it-works walkthrough lives on /product — one eyebrow per
+            meaning, so the two pages stop claiming the same section name. */}
         <div className="mx-auto max-w-3xl text-center">
-          <span className="eyebrow mb-2 block">HOW IT WORKS</span>
+          <span className="eyebrow mb-2 block">THE ANSWER</span>
           <h2 className="font-display text-headline-lg text-on-surface">
             One roadmap. Every viable plan.
           </h2>
           <p className="mt-2 font-sans text-body-md text-on-surface-variant">
-            An illustrative example of the answer ARCHITECT returns.
+            An illustrative example of what ARCHITECT returns.
           </p>
         </div>
 
@@ -141,31 +145,69 @@ export default function LandingPage() {
             about $412k more than the recommended hybrid&apos;s $3.9M.
           </p>
 
-          <ul className="divide-y divide-outline-variant border border-outline-variant">
-            {scenarioRows.map((row) => (
-              <li
-                key={row.scenario}
-                className={`flex items-center justify-between gap-stack-md px-4 py-3 ${
-                  row.recommended ? "bg-surface-container-low" : ""
-                }`}
-              >
+          {/* Labeled columns instead of a single "·"-separated span: cost,
+              landing date, and verdict each get a place the eye can return
+              to when comparing rows. Stacks with inline labels on mobile. */}
+          <div className="border border-outline-variant">
+            <div className="hidden grid-cols-[7.5rem_1fr_7rem_13rem] gap-x-4 border-b border-outline-variant px-4 py-2 sm:grid">
+              {["Scenario", "Cost", "Lands", "Verdict"].map((heading) => (
                 <span
-                  className={`whitespace-nowrap font-sans text-body-sm font-medium ${
-                    row.recommended ? "text-gold" : "text-on-surface"
+                  key={heading}
+                  className="font-sans text-[10px] uppercase tracking-widest text-on-surface-variant"
+                >
+                  {heading}
+                </span>
+              ))}
+            </div>
+            <ul className="divide-y divide-outline-variant">
+              {scenarioRows.map((row) => (
+                <li
+                  key={row.scenario}
+                  className={`grid grid-cols-1 gap-x-4 gap-y-0.5 px-4 py-3 sm:grid-cols-[7.5rem_1fr_7rem_13rem] sm:items-baseline ${
+                    row.recommended ? "bg-surface-container-low" : ""
                   }`}
                 >
-                  {row.scenario}
-                </span>
-                <span className="font-sans text-body-sm text-on-surface-variant">
-                  {row.cost} · {row.lands} · {row.note}
-                </span>
-              </li>
-            ))}
-          </ul>
+                  <span
+                    className={`font-sans text-body-sm font-medium ${
+                      row.recommended ? "text-gold" : "text-on-surface"
+                    }`}
+                  >
+                    {row.scenario}
+                  </span>
+                  <span className="font-sans text-body-sm text-on-surface-variant">
+                    <span className="mr-1 text-[10px] uppercase tracking-widest sm:hidden">
+                      Cost{" "}
+                    </span>
+                    {row.cost}
+                  </span>
+                  <span className="font-sans text-body-sm text-on-surface-variant">
+                    <span className="mr-1 text-[10px] uppercase tracking-widest sm:hidden">
+                      Lands{" "}
+                    </span>
+                    {row.lands}
+                  </span>
+                  <span
+                    className={`font-sans text-body-sm ${
+                      row.recommended ? "font-medium text-gold" : "text-on-surface-variant"
+                    }`}
+                  >
+                    {row.note}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
           <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
             Illustrative figures. In the product, every number is computed
             deterministically from your context and backlog — and recomputes
-            in seconds when an assumption changes.
+            in seconds when an assumption changes.{" "}
+            <Link
+              href="/methodology"
+              className="text-gold underline underline-offset-4 hover:text-on-surface"
+            >
+              How every number is priced
+            </Link>
+            .
           </p>
         </div>
 
@@ -173,6 +215,36 @@ export default function LandingPage() {
           <ButtonLink href="/sample-analysis" variant="secondary">
             Walk through the full sample
           </ButtonLink>
+        </div>
+      </Section>
+
+      {/* Who it serves, on the landing page (the four personas /product
+          details) — one line each, no cards, so the answer above stays the
+          loudest thing on the page. */}
+      <Section borderTop>
+        <div className="mb-stack-md max-w-2xl">
+          <span className="eyebrow">Who it&apos;s for</span>
+          {/* Persona copy is the canonical USE_CASES set /product also
+              renders; only the heading differs so the two pages don't
+              claim the same H2. */}
+          <h2 className="mt-2 font-display text-headline-lg text-on-surface">
+            Built for the people who sign the plan.
+          </h2>
+        </div>
+        <div className="grid gap-gutter md:grid-cols-2 lg:grid-cols-4">
+          {USE_CASES.map((useCase) => (
+            <div
+              key={useCase.id}
+              className="border-t border-outline-variant pt-stack-md"
+            >
+              <h3 className="font-sans text-label-caps uppercase tracking-widest text-on-surface">
+                {useCase.persona}
+              </h3>
+              <p className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface-variant">
+                {useCase.value}
+              </p>
+            </div>
+          ))}
         </div>
       </Section>
 

@@ -18,9 +18,9 @@ export function CtaSection({
   return (
     <section className="section border-t border-outline-variant">
       <div className="container-page text-center">
-        <div className="mb-stack-md inline-block border border-gold/30 px-6 py-2">
-          <span className="eyebrow">{eyebrow}</span>
-        </div>
+        {/* Plain eyebrow — the previous bordered box read as a button that
+            did nothing. */}
+        <span className="eyebrow mb-stack-md block">{eyebrow}</span>
         <h2 className="mx-auto mb-stack-lg max-w-3xl font-display text-headline-xl text-on-surface">
           {title}
         </h2>

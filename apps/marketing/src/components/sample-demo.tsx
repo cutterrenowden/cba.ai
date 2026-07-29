@@ -108,10 +108,22 @@ function StageRow({
           {label}
         </span>
         {state === "running" ? (
-          <div
-            aria-hidden="true"
-            className="h-4 w-4 shrink-0 animate-spin rounded-full border border-outline-variant border-t-gold"
-          />
+          <span className="flex shrink-0 items-center gap-2">
+            {/* aria-hidden: the card is a polite live region, and this
+                numeral changes every clock tick — it must never reach AT.
+                The "N of 6 complete" counter above carries the audible
+                progress instead. */}
+            <span
+              aria-hidden="true"
+              className="w-9 text-right font-mono text-[11px] tabular-nums text-on-surface-variant"
+            >
+              {Math.round(progress)}%
+            </span>
+            <span
+              aria-hidden="true"
+              className="h-4 w-4 animate-spin rounded-full border border-outline-variant border-t-gold"
+            />
+          </span>
         ) : null}
       </div>
       {/* Always rendered (invisible when not running) so the row height is
@@ -125,7 +137,7 @@ function StageRow({
         {detail}
       </p>
       <div
-        className={`mt-2 h-1.5 border border-outline-variant bg-neutral-950/90 transition-opacity duration-500 ${
+        className={`mt-2 h-2 border border-outline-variant bg-outline-variant/25 transition-opacity duration-500 ${
           state === "pending" ? "opacity-40" : "opacity-100"
         }`}
       >
@@ -255,40 +267,73 @@ export function SampleDemo() {
               Watch ARCHITECT work the question above — from backlog to a
               ranked, feasible plan.
             </p>
+            {/* What pressing the button buys: the six stages and the shape
+                of the ending, so the run is motivated rather than a
+                mystery-meat animation. Under reduced motion the run is
+                instant, so the fifteen-second promise would be false. */}
+            <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
+              {prefersReducedMotion
+                ? "Reduced motion is on — the ranked plan and its binding constraint appear immediately."
+                : "Six computation stages, about fifteen seconds. It ends in a ranked plan with the binding constraint named — skip anytime."}
+            </p>
             <div className="mt-stack-md">
               <Button onClick={run}>Plan the quarter</Button>
             </div>
           </div>
         ) : null}
 
-        {stage === "running" ? (
-          <>
-            <div className="flex items-start justify-between gap-stack-md">
-              <p className="eyebrow">Planning the quarter</p>
-              <button
-                type="button"
-                onClick={() => setStage("result")}
-                className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant hover:text-gold"
-              >
-                Skip
-              </button>
-            </div>
-            <div className="grid gap-2">
-              {SAMPLE_STAGES.map((step, index) => {
-                const { state, pct } = rowProgress(index);
-                return (
-                  <StageRow
-                    key={step.id}
-                    label={step.label}
-                    detail={step.detail}
-                    state={state}
-                    progress={pct}
-                  />
-                );
-              })}
-            </div>
-          </>
-        ) : null}
+        {stage === "running"
+          ? (() => {
+              const doneCount = SAMPLE_STAGES.filter(
+                (_, index) => rowProgress(index).state === "done",
+              ).length;
+              const overallPct = Math.min(100, (elapsedMs / totalMs) * 100);
+              return (
+                <>
+                  <div className="flex items-center justify-between gap-stack-md">
+                    <p className="eyebrow">Planning the quarter</p>
+                    <div className="flex items-center gap-stack-md">
+                      {/* Announced politely as it steps 0→6 — the audible
+                          counterpart of the aria-hidden per-row numerals. */}
+                      <span className="font-sans text-body-sm tabular-nums text-on-surface-variant">
+                        {doneCount} of {SAMPLE_STAGES.length} complete
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => setStage("result")}
+                        className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant hover:text-gold"
+                      >
+                        Skip
+                      </button>
+                    </div>
+                  </div>
+                  <div
+                    aria-hidden="true"
+                    className="h-1 w-full bg-outline-variant/25"
+                  >
+                    <div
+                      className="h-full bg-gradient-to-r from-[#8a6d1c] via-[#d4af37] to-[#e8cf6a]"
+                      style={{ width: `${overallPct}%` }}
+                    />
+                  </div>
+                  <div className="grid gap-2">
+                    {SAMPLE_STAGES.map((step, index) => {
+                      const { state, pct } = rowProgress(index);
+                      return (
+                        <StageRow
+                          key={step.id}
+                          label={step.label}
+                          detail={step.detail}
+                          state={state}
+                          progress={pct}
+                        />
+                      );
+                    })}
+                  </div>
+                </>
+              );
+            })()
+          : null}
 
         {stage === "result" ? (
           <div className="space-y-stack-md">
@@ -467,9 +512,14 @@ export function SampleDemo() {
           </div>
         ) : null}
 
-        <p className="font-sans text-[11px] uppercase tracking-widest text-on-surface-variant">
-          Illustrative sample — fixed data
-        </p>
+        {/* The page header's eyebrow already carries this label; repeat it
+            only once the run/result content has pushed that header out of
+            view. */}
+        {stage !== "idle" ? (
+          <p className="font-sans text-[11px] uppercase tracking-widest text-on-surface-variant">
+            Illustrative sample — fixed data
+          </p>
+        ) : null}
       </div>
     </Card>
   );
