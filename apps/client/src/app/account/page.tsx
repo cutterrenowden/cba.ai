@@ -6,7 +6,7 @@ import { Panel, PlanningPageHeader } from "@/components/planning/ui";
 import { PasswordChangeForm } from "./password-change-form";
 
 // Route title (audit BL-32): suffixed by the root layout template.
-export const metadata = { title: "Your account" };
+export const metadata = { title: "Account settings" };
 
 export default async function AccountPage() {
   const user = await requireUser();

@@ -1,4 +1,4 @@
-import { can } from "@cba/api";
+import { can, describeOverrides } from "@cba/api";
 import type { AnalysisResponse, CapacityReportResponse } from "@cba/contracts";
 import Link from "next/link";
 
@@ -21,6 +21,7 @@ import { contextViewState } from "@/app/planning/context/context-sections";
 import { loadDemoProjectAction } from "./actions";
 import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime } from "@/app/planning/analyses/format";
+import { recomputeVersionLabels } from "@/app/planning/analyses/version-labels";
 import {
   currentWorkflowStep,
   exportStepDone,
@@ -180,6 +181,10 @@ export default async function DashboardPage({
     ? [...analysesResult.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     : [];
   const featured = selectFeaturedAnalysis(analyses);
+  // Same family ordinals the analyses list shows (audit ux-c2-03): a
+  // what-if version's "No viable plan" must not read as the baseline of
+  // the same title failing.
+  const versionLabels = recomputeVersionLabels(analyses);
   const hasAnalyses = analyses.length > 0;
   const latestDetails = featured ? projectDetails(featured.goal) : null;
   const analysisHistory = featured
@@ -509,28 +514,47 @@ export default async function DashboardPage({
               </p>
             ) : (
               <ul className="flex flex-col">
-                {analysisHistory.map((analysis) => (
-                  <li
-                    key={analysis.id}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-outline-variant/50 py-2 last:border-b-0"
-                  >
-                    <Link
-                      href={`/planning/analyses/${encodeURIComponent(analysis.id)}`}
-                      className="inline-flex min-h-6 items-center rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                {analysisHistory.map((analysis) => {
+                  const overrideParts = analysis.parentId
+                    ? describeOverrides(analysis.overrides ?? null)
+                    : [];
+                  return (
+                    <li
+                      key={analysis.id}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-outline-variant/50 py-2 last:border-b-0"
                     >
-                      {analysis.goal}
-                    </Link>
-                    <span className="ml-auto flex items-center gap-3">
-                      <AnalysisLifecycleChip
-                        status={analysis.status}
-                        reviewStatus={analysis.reviewStatus}
-                      />
-                      <span className="font-plan-sans text-body-sm text-on-surface-variant">
-                        {formatDateTime(analysis.createdAt)}
+                      <Link
+                        href={`/planning/analyses/${encodeURIComponent(analysis.id)}`}
+                        className="inline-flex min-h-6 items-center rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                      >
+                        {analysis.goal}
+                      </Link>
+                      {analysis.parentId ? (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center rounded-plan-xl border border-outline-variant px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                            {versionLabels[analysis.id]
+                              ? `Recomputed ${versionLabels[analysis.id]}`
+                              : "Recomputed"}
+                          </span>
+                          {overrideParts.length > 0 ? (
+                            <span className="font-plan-sans text-body-sm text-on-surface-variant">
+                              {overrideParts.join("; ")}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
+                      <span className="ml-auto flex items-center gap-3">
+                        <AnalysisLifecycleChip
+                          status={analysis.status}
+                          reviewStatus={analysis.reviewStatus}
+                        />
+                        <span className="font-plan-sans text-body-sm text-on-surface-variant">
+                          {formatDateTime(analysis.createdAt)}
+                        </span>
                       </span>
-                    </span>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Panel>

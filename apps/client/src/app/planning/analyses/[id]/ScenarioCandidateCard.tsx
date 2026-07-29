@@ -1,7 +1,6 @@
 import { allocateWholeDollars, deadlineRiskSentence } from "@cba/api";
 import type { PublicExecutionPlan, PublicScenarioSet } from "@cba/contracts";
 import { scenarioDisplayName } from "@cba/contracts";
-import Link from "next/link";
 
 import { ConfidenceBadge, Panel, TripletBar } from "@/components/planning/ui";
 import { AlertIcon } from "@/components/planning/ui/icons";
@@ -14,11 +13,26 @@ function riskLabel(risk: number): string {
   return "Low";
 }
 
-/** Named tags (cheapest/fastest/etc.) whose value matches this plan's id. */
+/**
+ * Human labels for the decision-relevant named picks (audit qa-c2-N3).
+ * The engine also emits family-echo tags ("engineer_heavy", "ai_heavy",
+ * "intern_friendly") and "balanced"; those are deliberately NOT badges —
+ * the card's own title already names the family, and the balanced pick is
+ * exactly the Recommended chip. Rendering the raw engine key here is what
+ * put a third "ENGINEER HEAVY" family name on the card titled
+ * "Engineer-led".
+ */
+const NAMED_TAG_LABELS: Record<string, string> = {
+  cheapest: "Cheapest",
+  fastest: "Fastest",
+  lowest_risk: "Lowest risk",
+};
+
+/** Badge labels for named picks (cheapest/fastest/…) matching this plan. */
 function namedTagsFor(planId: string, named: PublicScenarioSet["named"]): string[] {
   return Object.entries(named)
-    .filter(([, id]) => id === planId)
-    .map(([tag]) => tag);
+    .filter(([tag, id]) => id === planId && tag in NAMED_TAG_LABELS)
+    .map(([tag]) => NAMED_TAG_LABELS[tag]);
 }
 
 /**
@@ -145,7 +159,7 @@ export function ScenarioCandidateCard({
         <div className="flex flex-wrap gap-1.5">
           {recommended ? <Tag label="Recommended" /> : null}
           {tags.map((tag) => (
-            <Tag key={tag} label={tag.replace(/_/g, " ")} />
+            <Tag key={tag} label={tag} />
           ))}
           {plan.paretoOptimal ? (
             <Tag
@@ -194,18 +208,13 @@ export function ScenarioCandidateCard({
           {capacityNotice ? (
             // Static informational note — deliberately NOT a live region
             // (audit BL-13): reserving aria-live for real async updates
-            // keeps recompute/generate announcements audible.
+            // keeps recompute/generate announcements audible. Compact
+            // marker only (audit ux-c2-05): the full caveat and the
+            // capacity-board link live once in the section intro and the
+            // Planning-constraints panel instead of on every card.
             <div className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
               <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-              <div>
-                <p>{capacityNotice}</p>
-                <Link
-                  href="/planning/capacity"
-                  className="mt-1 inline-block rounded-plan text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  Open capacity board
-                </Link>
-              </div>
+              <p>{capacityNotice}</p>
             </div>
           ) : null}
           {deadlineNotice ? (

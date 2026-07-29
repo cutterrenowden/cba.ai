@@ -27,7 +27,9 @@ import type { z } from "zod";
 
 import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime, formatPct } from "../format";
+import { recomputeVersionLabels } from "../version-labels";
 import { ActualsPanel } from "./ActualsPanel";
+import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
 import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
 import { RecomputeArrival } from "./RecomputeArrival";
@@ -35,6 +37,7 @@ import { RecomputeForm } from "./RecomputeForm";
 import { ReviewPanel } from "./ReviewPanel";
 import { ScenarioCandidateCard } from "./ScenarioCandidateCard";
 import {
+  assumptionGlossaryTerms,
   capacityWaitNotice,
   isCapacityWaitWarning,
   isPricingStalenessWarning,
@@ -166,18 +169,33 @@ export default async function AnalysisDetailPage({
   const canExport = can(user, "exportReports");
   const canLogOutcomes = can(user, "logOutcomes");
 
-  // Version lineage (BL-04): a recompute names its parent and overrides.
+  // Version lineage (BL-04): a recompute names its parent and overrides,
+  // and states its family ordinal (ux-c2-01) — derived via the same
+  // fetched-list labels the analyses list and review queue use, so the
+  // three surfaces can never disagree. No label (window-truncated chain)
+  // degrades to the unnumbered banner, never a guessed ordinal.
   const parentId = analysis.parentId ?? null;
-  const parentResult = parentId ? await dataSource.getAnalysis(parentId) : null;
+  const [parentResult, siblingsResult] = parentId
+    ? await Promise.all([dataSource.getAnalysis(parentId), dataSource.getAnalyses()])
+    : [null, null];
   const parentGoal = parentResult?.ok ? parentResult.data.goal : null;
+  const versionLabel = siblingsResult?.ok
+    ? recomputeVersionLabels(siblingsResult.data)[analysis.id]
+    : undefined;
   const overrideParts = describeOverrides(analysis.overrides ?? null);
 
   const recommendedPlan =
     scenarioSet.candidates.find((plan) => plan.id === scenarioSet.recommendedPlanId) ?? null;
   const ceiling = capacityResult.ok ? capacityResult.data.absorptionCeiling : null;
   const ceilingLine = ceiling ? ceilingSummary(ceiling) : null;
+  const ceilingWhatIf = ceiling
+    ? ceilingWhatIfClause(analysis.overrides ?? null, ceiling)
+    : null;
 
   const latestDecision = analysis.latestReviewDecision ?? null;
+  const glossaryTerms = assumptionGlossaryTerms(
+    analysis.assumptions.map((assumption) => assumption.text),
+  );
   const scenarioOptions = scenarioSet.candidates.map((plan) => ({
     value: plan.id,
     label: scenarioDisplayName(plan.id),
@@ -226,7 +244,7 @@ export default async function AnalysisDetailPage({
         {parentId ? (
           <div id="recomputed" tabIndex={-1} className="scroll-mt-4 focus:outline-none">
             <Banner>
-              Recomputed version — derived from{" "}
+              Recomputed version{versionLabel ? ` (${versionLabel})` : ""} — derived from{" "}
               <Link
                 href={`/planning/analyses/${encodeURIComponent(parentId)}`}
                 className="text-gold underline underline-offset-4"
@@ -294,6 +312,11 @@ export default async function AnalysisDetailPage({
                   {overrideParts.length > 0
                     ? `Computed from current workspace capacity — this version's overrides (${overrideParts.join("; ")}) are not applied to this figure. `
                     : null}
+                  {/* The what-if answer (audit ux-c2-02): display
+                      arithmetic on the two figures already shown, only
+                      when the reviewer-capacity premise is the version's
+                      sole override. */}
+                  {ceilingWhatIf ? `${ceilingWhatIf} ` : null}
                   <Link
                     href="/planning/capacity"
                     className="text-gold underline underline-offset-4"
@@ -381,15 +404,12 @@ export default async function AnalysisDetailPage({
                 </li>
               ))}
             </ul>
-            {analysis.assumptions.some((assumption) =>
-              /retry factor|model reliability|k=/.test(assumption.text),
-            ) ? (
+            {/* Per-term glossary (audit ux-c2-04 / MB-13): defines only
+                the terms the visible rows actually use — an analysis with
+                no AI-cost assumption gets no AI-cost definitions. */}
+            {glossaryTerms.length > 0 ? (
               <p className="mt-stack-sm border-t border-outline-variant/60 pt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-                Terms: retry factor — extra generation attempts priced in (1 ÷
-                model reliability). Model reliability — the assumed share of
-                agent output usable without a retry. k — the coordination-cost
-                constant applied per pair of collaborators. 30k / 15k — thousands
-                of tokens.
+                Terms: {glossaryTerms.join(" · ")}.
               </p>
             ) : null}
           </Panel>
@@ -407,6 +427,11 @@ export default async function AnalysisDetailPage({
             comparisons cover cost, time, and risk — not delivered scope: a
             reduced-scope plan can better a full-scope one by delivering
             less. Each card states its scope.
+            {/* Stated once here instead of two sentences + a link on every
+                affected card (audit ux-c2-05). */}
+            {hasCapacityWait
+              ? " Marked cards include capacity wait — time queued for limited review capacity in addition to task dependencies; the Planning constraints panel above links the capacity board."
+              : null}
           </p>
           {scenarioSet.candidates.length === 0 ? (
             <EmptyState
