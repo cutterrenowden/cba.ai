@@ -289,7 +289,7 @@ export default async function AnalysisDetailPage({
                   {ceilingLine}{" "}
                   <Link
                     href="/planning/capacity"
-                    className="text-gold underline-offset-4 hover:underline"
+                    className="text-gold underline underline-offset-4"
                   >
                     Open capacity board
                   </Link>
@@ -485,7 +485,7 @@ export default async function AnalysisDetailPage({
                 analysis. Your role cannot record the decision.{" "}
                 <Link
                   href="/planning/reviews"
-                  className="text-gold underline-offset-4 hover:underline"
+                  className="text-gold underline underline-offset-4"
                 >
                   Open review queue
                 </Link>
