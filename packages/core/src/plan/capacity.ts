@@ -224,7 +224,7 @@ export function computeCapacityReport(
     internNotes.push("Mentor capacity is the binding constraint on intern count.");
     bottlenecks.push({
       kind: "mentor_capacity",
-      message: `Mentor capacity supports at most ${supportedByMentorCapacity} intern(s).`,
+      message: `Mentor capacity supports at most ${supportedByMentorCapacity} ${supportedByMentorCapacity === 1 ? "intern" : "interns"}.`,
       bindingConstraint: "mentor hours per week",
     });
   } else if (supportedByWorkVolume < supportedByMentorCapacity) {

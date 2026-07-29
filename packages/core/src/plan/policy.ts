@@ -128,7 +128,7 @@ export function evaluatePlanPolicy(
   if (internHeads > context.maxSupportedInterns) {
     rejections.push({
       code: "TOO_MANY_INTERNS",
-      message: `Plan staffs ${internHeads} intern(s) but capacity supports at most ${context.maxSupportedInterns}.`,
+      message: `Plan staffs ${internHeads} ${internHeads === 1 ? "intern" : "interns"} but capacity supports at most ${context.maxSupportedInterns}.`,
       bindingConstraint: "mentor capacity",
     });
   }
