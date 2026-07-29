@@ -1,7 +1,8 @@
 import Link from "next/link";
-import { can } from "@cba/api";
+import { can, describeOverrides } from "@cba/api";
 
 import {
+  AnalysisLifecycleChip,
   ButtonLink,
   ConfidenceBadge,
   DataTable,
@@ -9,14 +10,13 @@ import {
   ErrorBanner,
   PermissionDenied,
   PlanningPageHeader,
-  ReviewStatusChip,
   type DataTableColumn,
 } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 import type { AnalysisResponse } from "@cba/contracts";
 
-import { formatAnalysisStatus, formatDateTime } from "./format";
+import { formatDateTime } from "./format";
 
 export default async function AnalysesListPage() {
   const user = await requireUser();
@@ -68,30 +68,51 @@ export default async function AnalysesListPage() {
   );
 }
 
+/**
+ * Goal cell: recomputed what-if versions carry a "Recomputed" chip plus
+ * their override summary so a derived row is never textually identical to
+ * its baseline (audit BL-04).
+ */
+function GoalCell({ analysis }: { analysis: AnalysisResponse }) {
+  const isRecompute = Boolean(analysis.parentId);
+  const overrideParts = isRecompute ? describeOverrides(analysis.overrides ?? null) : [];
+  return (
+    <div className="flex flex-col items-end gap-1 md:items-start">
+      <Link
+        href={`/planning/analyses/${encodeURIComponent(analysis.id)}`}
+        className="font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline"
+      >
+        {analysis.goal}
+      </Link>
+      {isRecompute ? (
+        <span className="flex flex-wrap items-center justify-end gap-1.5 md:justify-start">
+          <span className="inline-flex items-center rounded-plan-xl border border-outline-variant px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+            Recomputed
+          </span>
+          <span className="font-plan-sans text-body-sm text-on-surface-variant">
+            {overrideParts.length > 0 ? overrideParts.join("; ") : "No overrides"}
+          </span>
+        </span>
+      ) : null}
+    </div>
+  );
+}
+
 function AnalysesTable({ analyses }: { analyses: AnalysisResponse[] }) {
   const columns: DataTableColumn<AnalysisResponse>[] = [
     {
       header: "Goal",
-      cell: (row) => (
-        <Link
-          href={`/planning/analyses/${encodeURIComponent(row.id)}`}
-          className="font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline"
-        >
-          {row.goal}
-        </Link>
-      ),
+      cell: (row) => <GoalCell analysis={row} />,
     },
     {
+      // One derived lifecycle status per row (audit BL-07): run state and
+      // review decision can no longer contradict each other on screen.
       header: "Status",
-      cell: (row) => formatAnalysisStatus(row.status),
+      cell: (row) => <AnalysisLifecycleChip status={row.status} reviewStatus={row.reviewStatus} />,
     },
     {
-      header: "Confidence",
-      cell: (row) => <ConfidenceBadge value={row.confidence} />,
-    },
-    {
-      header: "Review",
-      cell: (row) => <ReviewStatusChip status={row.reviewStatus} />,
+      header: "Overall confidence",
+      cell: (row) => <ConfidenceBadge value={row.confidence} label="Overall confidence" />,
     },
     {
       header: "Created",

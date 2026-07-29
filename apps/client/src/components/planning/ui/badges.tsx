@@ -1,6 +1,10 @@
 import type { Provenance } from "@cba/api";
 import type { ReviewStatus } from "@cba/api";
 import type { PricingStatus } from "@cba/pricing";
+import {
+  analysisLifecycleStatus,
+  type LifecycleTone,
+} from "@/lib/analysis-lifecycle";
 import { PRICING_STATUS_COPY } from "@/lib/pricing-status-copy";
 import { AlertIcon, CheckCircleIcon, DotIcon } from "./icons";
 
@@ -8,9 +12,20 @@ import { AlertIcon, CheckCircleIcon, DotIcon } from "./icons";
  * Same confidence thresholds as @cba/ui's original ConfidenceBadge, styled
  * black/gold/rose. Rose is used only for the lowest ("Insufficient") band,
  * always paired with the text label - never color alone.
+ *
+ * `label` disambiguates the two confidence measures the product carries
+ * (audit BL-11): analysis-level "Overall confidence" (0.4 x inputs
+ * completeness + 0.6 x plan confidence) vs per-scenario "Plan confidence".
+ * Callers must pass the measure they are showing.
  */
-export function ConfidenceBadge({ value }: { value: number }) {
-  const label =
+export function ConfidenceBadge({
+  value,
+  label = "Confidence",
+}: {
+  value: number;
+  label?: string;
+}) {
+  const band =
     value >= 0.85
       ? "Strong"
       : value >= 0.7
@@ -29,7 +44,43 @@ export function ConfidenceBadge({ value }: { value: number }) {
       }`}
     >
       {isLow ? <AlertIcon className="h-3.5 w-3.5" /> : <DotIcon className="h-2 w-2 text-gold" />}
-      Confidence {value.toFixed(2)} ({label})
+      {label} {value.toFixed(2)} ({band})
+    </span>
+  );
+}
+
+const LIFECYCLE_TONE_CLASS: Record<LifecycleTone, string> = {
+  pending: "border-gold/60 text-gold",
+  positive: "border-outline-variant text-on-surface",
+  rejected: "border-rose/60 text-rose",
+  neutral: "border-outline-variant text-on-surface-variant",
+};
+
+/**
+ * The single derived lifecycle status for an analysis (audit BL-07):
+ * Draft-through-decision state in one chip, so "Review required" and
+ * "Approved" can never render side by side for the same row.
+ */
+export function AnalysisLifecycleChip({
+  status,
+  reviewStatus,
+}: {
+  status: string;
+  reviewStatus: string;
+}) {
+  const derived = analysisLifecycleStatus(status, reviewStatus);
+  return (
+    <span
+      className={`inline-flex items-center gap-1.5 rounded-plan-xl border px-2.5 py-1 font-plan-sans text-body-sm ${LIFECYCLE_TONE_CLASS[derived.tone]}`}
+    >
+      {derived.tone === "rejected" ? (
+        <AlertIcon className="h-3.5 w-3.5" />
+      ) : derived.tone === "positive" ? (
+        <CheckCircleIcon className="h-3.5 w-3.5 text-gold" />
+      ) : (
+        <DotIcon className="h-2 w-2" />
+      )}
+      {derived.label}
     </span>
   );
 }

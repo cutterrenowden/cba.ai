@@ -7,6 +7,7 @@ export { Banner, WarningList, ErrorBanner } from "./banner";
 export type { PlanningApiError } from "./banner";
 
 export {
+  AnalysisLifecycleChip,
   ConfidenceBadge,
   ReviewStatusChip,
   ProvenanceChip,

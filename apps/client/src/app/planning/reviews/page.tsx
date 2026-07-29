@@ -1,6 +1,7 @@
 import { can } from "@cba/api";
 import { AppShell } from "@/components/app-shell";
 import {
+  Banner,
   EmptyState,
   ErrorBanner,
   PermissionDenied,
@@ -35,6 +36,13 @@ export default async function ReviewsPage() {
       />
 
       <div className="mt-stack-md">
+        {!can(user, "reviewRecommendations") ? (
+          <Banner>
+            Decisions here are recorded by reviewers and admins. Your role can
+            browse the queue and open each analysis, but cannot approve,
+            reject, or override.
+          </Banner>
+        ) : null}
         {!result.ok ? (
           <ErrorBanner error={result.error} />
         ) : result.data.reviews.length === 0 ? (
