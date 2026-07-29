@@ -150,7 +150,7 @@ export default function LandingPage() {
                 }`}
               >
                 <span
-                  className={`font-sans text-body-sm font-medium ${
+                  className={`whitespace-nowrap font-sans text-body-sm font-medium ${
                     row.recommended ? "text-gold" : "text-on-surface"
                   }`}
                 >
