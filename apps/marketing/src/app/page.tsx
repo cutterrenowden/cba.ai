@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AbsorptionFlow } from "@/components/absorption-flow";
+import { HeroMotionToggle } from "@/components/hero-motion-toggle";
 import {
   ApiIcon,
   ArrowOutwardIcon,
@@ -80,6 +81,7 @@ export default function LandingPage() {
                   View Methodology
                 </ButtonLink>
               </div>
+              <HeroMotionToggle />
             </div>
           </div>
         </div>

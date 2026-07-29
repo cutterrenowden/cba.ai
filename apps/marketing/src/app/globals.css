@@ -95,3 +95,17 @@ body {
     background-position: 200% 0;
   }
 }
+
+/* Hero motion gating (BL-34): the hero pause control sets
+   data-hero-motion="paused" on <html>; reduced motion disables the
+   gradient-text animation entirely. !important wins over the element's
+   inline animation styles. */
+[data-hero-motion="paused"] .animated-gradient-text {
+  animation-play-state: paused !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animated-gradient-text {
+    animation: none !important;
+  }
+}

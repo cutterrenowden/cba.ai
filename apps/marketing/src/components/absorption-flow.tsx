@@ -342,6 +342,8 @@ export function AbsorptionFlow() {
 
     const start = () => {
       if (running || reducedMotion || document.hidden || !visible) return;
+      // The hero pause control (HeroMotionToggle) halts the loop too.
+      if (document.documentElement.dataset.heroMotion === "paused") return;
       running = true;
       last = performance.now();
       raf = requestAnimationFrame(step);
@@ -358,10 +360,12 @@ export function AbsorptionFlow() {
     const themeObserver = new MutationObserver(() => {
       palette = readPalette();
       if (reducedMotion) draw(ctx, width, height, packets, palette, 0.5);
+      if (document.documentElement.dataset.heroMotion === "paused") stop();
+      else start();
     });
     themeObserver.observe(document.documentElement, {
       attributes: true,
-      attributeFilter: ["data-theme"],
+      attributeFilter: ["data-theme", "data-hero-motion"],
     });
 
     const intersection = new IntersectionObserver(([entry]) => {
@@ -390,7 +394,7 @@ export function AbsorptionFlow() {
     <div
       ref={containerRef}
       role="img"
-      aria-label="Animated diagram: structured work packets flow left to right, queue in front of a review gateway that admits them at a fixed rate, and merge on the far side - review capacity is the bottleneck."
+      aria-label="Animated diagram: structured work packets flow left to right, queue in front of a review gateway that admits them at a fixed rate, and merge on the far side — review capacity is the bottleneck."
       className="relative h-full w-full overflow-hidden"
     >
       <canvas ref={canvasRef} className="absolute inset-0" />
