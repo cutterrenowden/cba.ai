@@ -85,8 +85,7 @@
           "postgres",
           "architecture"
         ],
-        "mentorHoursPerWeek": 4,
-        "reviewHoursPerWeek": 6
+        "mentorHoursPerWeek": 4
       },
       {
         "label": "Mid-level engineers",
@@ -105,8 +104,7 @@
           "typescript",
           "react",
           "api"
-        ],
-        "reviewHoursPerWeek": 3
+        ]
       },
       {
         "label": "QA engineers",
@@ -168,6 +166,26 @@
           ],
           "reliability": 0.9
         }
+      },
+      {
+        "label": "Staff engineer (review rotation)",
+        "type": "reviewer",
+        "level": "staff",
+        "headcount": 1,
+        "availabilityPct": 0.8,
+        "allocationPct": 0,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 120,
+          "expected": 140,
+          "pessimistic": 165
+        },
+        "skills": [
+          "code review",
+          "architecture",
+          "security"
+        ],
+        "reviewHoursPerWeek": 4
       }
     ],
     "hiringConstraints": [
@@ -180,7 +198,7 @@
       "plannedCount": 2
     },
     "mentorCapacityHoursPerWeek": 8,
-    "reviewCapacityHoursPerWeek": 15
+    "reviewCapacityHoursPerWeek": 4
   },
   "work": {
     "initiatives": [

@@ -19,6 +19,13 @@
         "type": "engineer",
         "level": "senior",
         "quantity": 1
+      },
+      {
+        "ref": "staff-engineer-review-rotation-",
+        "label": "Staff engineer (review rotation)",
+        "type": "reviewer",
+        "level": "staff",
+        "quantity": 1
       }
     ],
     "packets": [
@@ -109,7 +116,7 @@
     "reviewChains": {
       "PORT-101": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 3.2,
             "expected": 4.800000000000001,
@@ -120,7 +127,7 @@
       ],
       "PORT-102": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 5.2,
             "expected": 7.800000000000001,
@@ -131,7 +138,7 @@
       ],
       "PORT-103": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 2,
             "expected": 3,
@@ -160,14 +167,14 @@
         "pessimistic": 0
       },
       "mentor": {
-        "optimistic": 2610.6,
-        "expected": 4532,
-        "pessimistic": 8034
+        "optimistic": 3021,
+        "expected": 5249.2,
+        "pessimistic": 9302.8
       },
       "reviewer": {
-        "optimistic": 988,
-        "expected": 1716,
-        "pessimistic": 3042
+        "optimistic": 1248,
+        "expected": 2184,
+        "pessimistic": 3861
       },
       "qa": {
         "optimistic": 0,
@@ -180,9 +187,9 @@
         "pessimistic": 0
       },
       "coordination": {
-        "optimistic": 23.19,
-        "expected": 34.76,
-        "pessimistic": 52.14
+        "optimistic": 109.31,
+        "expected": 164.04,
+        "pessimistic": 245.99
       },
       "rework": {
         "optimistic": 234,
@@ -190,43 +197,43 @@
         "pessimistic": 803.93
       },
       "total": {
-        "optimistic": 9055.79,
-        "expected": 16032.61,
-        "pessimistic": 29797.07
+        "optimistic": 9812.31,
+        "expected": 17347.09,
+        "pessimistic": 32078.72
       },
       "assumptions": [
         "Intern effort on PORT-102 multiplied by ramp factor 1.5.",
         "Intern effort on PORT-103 multiplied by ramp factor 1.5.",
-        "Coordination overhead: k=0.05 across 2 people at avg $68/h."
+        "Coordination overhead: k=0.05 across 3 people at avg $92/h."
       ],
       "warnings": []
     },
     "durationWeeks": {
-      "optimistic": 6.87,
-      "expected": 10.3,
-      "pessimistic": 15.45
+      "optimistic": 7.95,
+      "expected": 11.93,
+      "pessimistic": 17.89
     },
     "schedule": [
       {
         "packetId": "PORT-101",
         "startWeek": 0,
-        "finishWeek": 4,
+        "finishWeek": 4.5,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false
       },
       {
         "packetId": "PORT-102",
-        "startWeek": 4,
-        "finishWeek": 8.55,
+        "startWeek": 4.5,
+        "finishWeek": 9.86,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false
       },
       {
         "packetId": "PORT-103",
-        "startWeek": 8.55,
-        "finishWeek": 10.3,
+        "startWeek": 9.86,
+        "finishWeek": 11.93,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false
@@ -238,7 +245,7 @@
       "PORT-103"
     ],
     "risk": 0.248,
-    "confidence": 0.646,
+    "confidence": 0.647,
     "paretoOptimal": false,
     "dominatedBy": [],
     "tags": [],

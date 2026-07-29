@@ -177,6 +177,39 @@ async function main() {
     });
   }
 
+  // Demo backlog as synced work items (shared `demo-backlog` fixture, also
+  // used by the dashboard's "Load demo project"), so the capacity board's
+  // absorption ceiling and the work-items list are populated out of the box.
+  // The anchoring Jira connection stays "disconnected": no credentials exist.
+  const demoBacklog = loadFixture("demo-backlog") as {
+    data: { items: Array<{ externalKey: string; title: string } & Record<string, unknown>> };
+  };
+  const demoConnection = await prisma.integrationConnection.create({
+    data: {
+      companyId: company.id,
+      provider: "jira",
+      status: "disconnected",
+      scopes: [] as string[],
+      dataCategories: ["seeded demo backlog"],
+      notificationConfig: {},
+    },
+  });
+  for (const workItem of demoBacklog.data.items) {
+    await prisma.externalWorkItem.create({
+      data: {
+        companyId: company.id,
+        connectionId: demoConnection.id,
+        provider: "jira",
+        externalKey: workItem.externalKey,
+        title: workItem.title,
+        status: "todo",
+        contentHash: hashPayload(workItem),
+        normalizedJson: workItem as object,
+        rawJson: { seeded: true } as object,
+      },
+    });
+  }
+
   const seededEvent = {
     eventType: "company.seeded",
     targetId: company.id,

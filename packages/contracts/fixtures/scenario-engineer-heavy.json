@@ -12,6 +12,13 @@
         "type": "engineer",
         "level": "senior",
         "quantity": 2
+      },
+      {
+        "ref": "staff-engineer-review-rotation-",
+        "label": "Staff engineer (review rotation)",
+        "type": "reviewer",
+        "level": "staff",
+        "quantity": 1
       }
     ],
     "packets": [
@@ -102,7 +109,7 @@
     "reviewChains": {
       "PORT-101": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 3.2,
             "expected": 4.800000000000001,
@@ -113,7 +120,7 @@
       ],
       "PORT-102": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 5.2,
             "expected": 7.800000000000001,
@@ -124,7 +131,7 @@
       ],
       "PORT-103": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 2,
             "expected": 3,
@@ -152,9 +159,9 @@
         "pessimistic": 0
       },
       "reviewer": {
-        "optimistic": 988,
-        "expected": 1716,
-        "pessimistic": 3042
+        "optimistic": 1248,
+        "expected": 2184,
+        "pessimistic": 3861
       },
       "qa": {
         "optimistic": 0,
@@ -167,9 +174,9 @@
         "pessimistic": 0
       },
       "coordination": {
-        "optimistic": 23.82,
-        "expected": 35.75,
-        "pessimistic": 53.63
+        "optimistic": 121.88,
+        "expected": 182.81,
+        "pessimistic": 274.31
       },
       "rework": {
         "optimistic": 444.6,
@@ -177,41 +184,41 @@
         "pessimistic": 1368.9
       },
       "total": {
-        "optimistic": 11336.42,
-        "expected": 19683.95,
-        "pessimistic": 34884.53
+        "optimistic": 11694.48,
+        "expected": 20299.01,
+        "pessimistic": 35924.21
       },
       "assumptions": [
-        "Coordination overhead: k=0.05 across 2 people at avg $110/h."
+        "Coordination overhead: k=0.05 across 3 people at avg $125/h."
       ],
       "warnings": []
     },
     "durationWeeks": {
-      "optimistic": 4.33,
-      "expected": 6.5,
-      "pessimistic": 9.75
+      "optimistic": 6.5,
+      "expected": 9.75,
+      "pessimistic": 14.63
     },
     "schedule": [
       {
         "packetId": "PORT-101",
         "startWeek": 0,
-        "finishWeek": 2,
+        "finishWeek": 3,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false
       },
       {
         "packetId": "PORT-102",
-        "startWeek": 2,
-        "finishWeek": 5.25,
+        "startWeek": 3,
+        "finishWeek": 7.88,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false
       },
       {
         "packetId": "PORT-103",
-        "startWeek": 5.25,
-        "finishWeek": 6.5,
+        "startWeek": 7.88,
+        "finishWeek": 9.75,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false

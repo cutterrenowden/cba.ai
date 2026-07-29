@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 import {
+  AnalysisConstraintsSchema,
   AnalysisResponseSchema,
   CapacityReportResponseSchema,
   PricingModelsResponseSchema,
   UsageSummaryResponseSchema,
 } from "./api";
 import { ChangePasswordResponseSchema } from "./auth";
-import { CompanyContextSchema, ContextImportSchema } from "./context";
+import { CompanyContextSchema, ContextImportSchema, WorkItemInputSchema } from "./context";
 import { apiResponseSchema, ApiErrorResponseSchema } from "./errors";
 import {
   IntegrationsResponseSchema,
@@ -22,6 +23,21 @@ import { ReviewDecisionResponseSchema, ReviewsResponseSchema } from "./reviews";
 const PlanFixtureSchema = z.object({
   schemaVersion: z.string(),
   plan: ExecutionPlanSchema,
+});
+
+/**
+ * The seeded demo backlog (added in 1.3.0): sized so the capacity board's
+ * absorption ceiling reads reviewer-bound and the AI-heavy scenario's cost
+ * advantage buys no schedule - the reviewer-bound story, computed live.
+ * Shared by the dashboard's "Load demo project" and the local seed.
+ */
+const DemoBacklogFixtureSchema = z.object({
+  schemaVersion: z.string(),
+  data: z.object({
+    goal: z.string(),
+    constraints: AnalysisConstraintsSchema,
+    items: z.array(WorkItemInputSchema.extend({ externalKey: z.string() })),
+  }),
 });
 
 export const CAPACITY_FIXTURE_SCHEMA = apiResponseSchema(CapacityReportResponseSchema);
@@ -44,6 +60,7 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
 
   // Context
   "context-import-template": ContextImportSchema,
+  "demo-backlog": DemoBacklogFixtureSchema,
   "context-complete": CompanyContextSchema,
   "context-missing-fields": CompanyContextSchema,
   "context-contradictory": CompanyContextSchema,

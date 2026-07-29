@@ -19,6 +19,13 @@
               "type": "engineer",
               "level": "senior",
               "quantity": 2
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
             }
           ],
           "packets": [
@@ -109,7 +116,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -120,7 +127,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -131,7 +138,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -159,9 +166,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -174,9 +181,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 23.82,
-              "expected": 35.75,
-              "pessimistic": 53.63
+              "optimistic": 121.88,
+              "expected": 182.81,
+              "pessimistic": 274.31
             },
             "rework": {
               "optimistic": 444.6,
@@ -184,41 +191,41 @@
               "pessimistic": 1368.9
             },
             "total": {
-              "optimistic": 11336.42,
-              "expected": 19683.95,
-              "pessimistic": 34884.53
+              "optimistic": 11694.48,
+              "expected": 20299.01,
+              "pessimistic": 35924.21
             },
             "assumptions": [
-              "Coordination overhead: k=0.05 across 2 people at avg $110/h."
+              "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 4.33,
-            "expected": 6.5,
-            "pessimistic": 9.75
+            "optimistic": 6.5,
+            "expected": 9.75,
+            "pessimistic": 14.63
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 2,
+              "finishWeek": 3,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 2,
-              "finishWeek": 5.25,
+              "startWeek": 3,
+              "finishWeek": 7.88,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 5.25,
-              "finishWeek": 6.5,
+              "startWeek": 7.88,
+              "finishWeek": 9.75,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -241,12 +248,12 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $19683.95 exceeds the $1 budget.",
+              "message": "Expected cost $20299.01 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
               "code": "DEADLINE_EXCEEDED",
-              "message": "Expected duration 6.5 weeks exceeds the 0.05-week deadline.",
+              "message": "Expected duration 9.75 weeks exceeds the 0.05-week deadline.",
               "bindingConstraint": "deadline"
             }
           ],
@@ -271,6 +278,13 @@
               "label": "Senior engineers",
               "type": "engineer",
               "level": "senior",
+              "quantity": 1
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
               "quantity": 1
             }
           ],
@@ -362,7 +376,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -373,7 +387,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -384,7 +398,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -412,9 +426,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -427,9 +441,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
+              "optimistic": 35.63,
+              "expected": 53.44,
+              "pessimistic": 80.19
             },
             "rework": {
               "optimistic": 137.93,
@@ -437,42 +451,43 @@
               "pessimistic": 423.75
             },
             "total": {
-              "optimistic": 4191.13,
-              "expected": 7273.1,
-              "pessimistic": 12882.45
+              "optimistic": 4486.76,
+              "expected": 7794.54,
+              "pessimistic": 13781.64
             },
             "assumptions": [
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9."
+              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Coordination overhead: k=0.05 across 2 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 4.62,
-            "expected": 6.93,
-            "pessimistic": 10.39
+            "optimistic": 5.7,
+            "expected": 8.55,
+            "pessimistic": 12.83
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 4,
+              "finishWeek": 4.5,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 4,
-              "finishWeek": 6.11,
+              "startWeek": 4.5,
+              "finishWeek": 7.43,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 6.11,
-              "finishWeek": 6.93,
+              "startWeek": 7.43,
+              "finishWeek": 8.55,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -495,12 +510,12 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $7273.1 exceeds the $1 budget.",
+              "message": "Expected cost $7794.54 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
               "code": "DEADLINE_EXCEEDED",
-              "message": "Expected duration 6.93 weeks exceeds the 0.05-week deadline.",
+              "message": "Expected duration 8.55 weeks exceeds the 0.05-week deadline.",
               "bindingConstraint": "deadline"
             }
           ],
@@ -526,6 +541,13 @@
               "type": "engineer",
               "level": "senior",
               "quantity": 2
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
             }
           ],
           "packets": [
@@ -628,7 +650,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -639,7 +661,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -650,7 +672,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -678,9 +700,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -693,9 +715,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 16.39,
-              "expected": 24.58,
-              "pessimistic": 36.91
+              "optimistic": 96.56,
+              "expected": 144.94,
+              "pessimistic": 217.31
             },
             "rework": {
               "optimistic": 260.6,
@@ -703,43 +725,43 @@
               "pessimistic": 801.81
             },
             "total": {
-              "optimistic": 7056.11,
-              "expected": 12247.72,
-              "pessimistic": 21698.74
+              "optimistic": 7396.28,
+              "expected": 12836.08,
+              "pessimistic": 22698.14
             },
             "assumptions": [
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "Coordination overhead: k=0.05 across 2 people at avg $110/h."
+              "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 2.98,
-            "expected": 4.47,
-            "pessimistic": 6.71
+            "optimistic": 5.15,
+            "expected": 7.73,
+            "pessimistic": 11.59
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 2,
+              "finishWeek": 3,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 2,
-              "finishWeek": 3.79,
+              "startWeek": 3,
+              "finishWeek": 6.41,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 3.79,
-              "finishWeek": 4.47,
+              "startWeek": 6.41,
+              "finishWeek": 7.73,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -762,12 +784,12 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $12247.72 exceeds the $1 budget.",
+              "message": "Expected cost $12836.08 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
               "code": "DEADLINE_EXCEEDED",
-              "message": "Expected duration 4.47 weeks exceeds the 0.05-week deadline.",
+              "message": "Expected duration 7.73 weeks exceeds the 0.05-week deadline.",
               "bindingConstraint": "deadline"
             }
           ],
@@ -791,6 +813,13 @@
               "label": "Senior engineers",
               "type": "engineer",
               "level": "senior",
+              "quantity": 1
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
               "quantity": 1
             }
           ],
@@ -882,7 +911,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -893,7 +922,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -904,7 +933,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -933,14 +962,14 @@
               "pessimistic": 0
             },
             "mentor": {
-              "optimistic": 2610.6,
-              "expected": 4532,
-              "pessimistic": 8034
+              "optimistic": 3021,
+              "expected": 5249.2,
+              "pessimistic": 9302.8
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -953,9 +982,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 23.19,
-              "expected": 34.76,
-              "pessimistic": 52.14
+              "optimistic": 109.31,
+              "expected": 164.04,
+              "pessimistic": 245.99
             },
             "rework": {
               "optimistic": 234,
@@ -963,43 +992,43 @@
               "pessimistic": 803.93
             },
             "total": {
-              "optimistic": 9055.79,
-              "expected": 16032.61,
-              "pessimistic": 29797.07
+              "optimistic": 9812.31,
+              "expected": 17347.09,
+              "pessimistic": 32078.72
             },
             "assumptions": [
               "Intern effort on PORT-102 multiplied by ramp factor 1.5.",
               "Intern effort on PORT-103 multiplied by ramp factor 1.5.",
-              "Coordination overhead: k=0.05 across 2 people at avg $68/h."
+              "Coordination overhead: k=0.05 across 3 people at avg $92/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 6.87,
-            "expected": 10.3,
-            "pessimistic": 15.45
+            "optimistic": 7.95,
+            "expected": 11.93,
+            "pessimistic": 17.89
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 4,
+              "finishWeek": 4.5,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 4,
-              "finishWeek": 8.55,
+              "startWeek": 4.5,
+              "finishWeek": 9.86,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 8.55,
-              "finishWeek": 10.3,
+              "startWeek": 9.86,
+              "finishWeek": 11.93,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -1011,7 +1040,7 @@
             "PORT-103"
           ],
           "risk": 0.248,
-          "confidence": 0.646,
+          "confidence": 0.647,
           "paretoOptimal": false,
           "dominatedBy": [],
           "tags": [],
@@ -1023,12 +1052,12 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $16032.61 exceeds the $1 budget.",
+              "message": "Expected cost $17347.09 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
               "code": "DEADLINE_EXCEEDED",
-              "message": "Expected duration 10.3 weeks exceeds the 0.05-week deadline.",
+              "message": "Expected duration 11.93 weeks exceeds the 0.05-week deadline.",
               "bindingConstraint": "deadline"
             }
           ],
@@ -1046,6 +1075,13 @@
               "type": "engineer",
               "level": "senior",
               "quantity": 2
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
             }
           ],
           "packets": [
@@ -1136,7 +1172,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -1147,7 +1183,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -1158,7 +1194,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -1186,9 +1222,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -1201,9 +1237,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 18.48,
-              "expected": 27.72,
-              "pessimistic": 41.58
+              "optimistic": 103.69,
+              "expected": 155.44,
+              "pessimistic": 233.06
             },
             "rework": {
               "optimistic": 311.22,
@@ -1211,41 +1247,41 @@
               "pessimistic": 958.23
             },
             "total": {
-              "optimistic": 8233.7,
-              "expected": 14296.26,
-              "pessimistic": 25335.81
+              "optimistic": 8578.91,
+              "expected": 14891.98,
+              "pessimistic": 26346.29
             },
             "assumptions": [
-              "Coordination overhead: k=0.05 across 2 people at avg $110/h."
+              "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 3.36,
-            "expected": 5.04,
-            "pessimistic": 7.56
+            "optimistic": 5.53,
+            "expected": 8.29,
+            "pessimistic": 12.43
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 1.55,
+              "finishWeek": 2.55,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 1.55,
-              "finishWeek": 4.07,
+              "startWeek": 2.55,
+              "finishWeek": 6.69,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 4.07,
-              "finishWeek": 5.04,
+              "startWeek": 6.69,
+              "finishWeek": 8.29,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -1268,12 +1304,12 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $14296.26 exceeds the $1 budget.",
+              "message": "Expected cost $14891.98 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
               "code": "DEADLINE_EXCEEDED",
-              "message": "Expected duration 5.04 weeks exceeds the 0.05-week deadline.",
+              "message": "Expected duration 8.29 weeks exceeds the 0.05-week deadline.",
               "bindingConstraint": "deadline"
             }
           ],
@@ -1298,6 +1334,13 @@
               "label": "Senior engineers",
               "type": "engineer",
               "level": "senior",
+              "quantity": 1
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
               "quantity": 1
             }
           ],
@@ -1389,7 +1432,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -1400,7 +1443,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -1411,7 +1454,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -1439,9 +1482,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -1454,9 +1497,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
+              "optimistic": 31.06,
+              "expected": 46.56,
+              "pessimistic": 69.81
             },
             "rework": {
               "optimistic": 96.55,
@@ -1464,42 +1507,43 @@
               "pessimistic": 296.63
             },
             "total": {
-              "optimistic": 3230.19,
-              "expected": 5605.97,
-              "pessimistic": 9930.32
+              "optimistic": 3521.25,
+              "expected": 6120.53,
+              "pessimistic": 10819.13
             },
             "assumptions": [
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9."
+              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Coordination overhead: k=0.05 across 2 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 3.88,
-            "expected": 5.82,
-            "pessimistic": 8.73
+            "optimistic": 4.97,
+            "expected": 7.45,
+            "pessimistic": 11.17
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 3.1,
+              "finishWeek": 3.6,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 3.1,
-              "finishWeek": 5.07,
+              "startWeek": 3.6,
+              "finishWeek": 6.38,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 5.07,
-              "finishWeek": 5.82,
+              "startWeek": 6.38,
+              "finishWeek": 7.45,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -1511,7 +1555,7 @@
             "PORT-103"
           ],
           "risk": 0.283,
-          "confidence": 0.662,
+          "confidence": 0.663,
           "paretoOptimal": false,
           "dominatedBy": [],
           "tags": [],
@@ -1522,12 +1566,12 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $5605.97 exceeds the $1 budget.",
+              "message": "Expected cost $6120.53 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
               "code": "DEADLINE_EXCEEDED",
-              "message": "Expected duration 5.82 weeks exceeds the 0.05-week deadline.",
+              "message": "Expected duration 7.45 weeks exceeds the 0.05-week deadline.",
               "bindingConstraint": "deadline"
             }
           ],
@@ -1553,6 +1597,13 @@
               "type": "engineer",
               "level": "senior",
               "quantity": 2
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
             }
           ],
           "packets": [
@@ -1655,7 +1706,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -1666,7 +1717,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -1677,7 +1728,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -1705,9 +1756,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -1720,9 +1771,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 13.26,
-              "expected": 19.91,
-              "pessimistic": 29.87
+              "optimistic": 85.88,
+              "expected": 128.81,
+              "pessimistic": 193.31
             },
             "rework": {
               "optimistic": 182.42,
@@ -1730,43 +1781,43 @@
               "pessimistic": 561.27
             },
             "total": {
-              "optimistic": 5237.46,
-              "expected": 9090.91,
-              "pessimistic": 16105.75
+              "optimistic": 5570.08,
+              "expected": 9667.81,
+              "pessimistic": 17088.19
             },
             "assumptions": [
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "Coordination overhead: k=0.05 across 2 people at avg $110/h."
+              "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 2.41,
-            "expected": 3.62,
-            "pessimistic": 5.43
+            "optimistic": 4.58,
+            "expected": 6.87,
+            "pessimistic": 10.31
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 1.55,
+              "finishWeek": 2.55,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 1.55,
-              "finishWeek": 3.05,
+              "startWeek": 2.55,
+              "finishWeek": 5.67,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 3.05,
-              "finishWeek": 3.62,
+              "startWeek": 5.67,
+              "finishWeek": 6.87,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -1789,12 +1840,12 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $9090.91 exceeds the $1 budget.",
+              "message": "Expected cost $9667.81 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
               "code": "DEADLINE_EXCEEDED",
-              "message": "Expected duration 3.62 weeks exceeds the 0.05-week deadline.",
+              "message": "Expected duration 6.87 weeks exceeds the 0.05-week deadline.",
               "bindingConstraint": "deadline"
             }
           ],
@@ -1818,6 +1869,13 @@
               "label": "Senior engineers",
               "type": "engineer",
               "level": "senior",
+              "quantity": 1
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
               "quantity": 1
             }
           ],
@@ -1909,7 +1967,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -1920,7 +1978,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -1931,7 +1989,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -1960,14 +2018,14 @@
               "pessimistic": 0
             },
             "mentor": {
-              "optimistic": 2074.8,
-              "expected": 3599.2,
-              "pessimistic": 6385.6
+              "optimistic": 2485.2,
+              "expected": 4316.4,
+              "pessimistic": 7654.4
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -1980,9 +2038,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 18.43,
-              "expected": 27.61,
-              "pessimistic": 41.45
+              "optimistic": 89.93,
+              "expected": 134.89,
+              "pessimistic": 202.4
             },
             "rework": {
               "optimistic": 163.8,
@@ -1990,43 +2048,43 @@
               "pessimistic": 562.75
             },
             "total": {
-              "optimistic": 6885.03,
-              "expected": 12167.71,
-              "pessimistic": 22537.3
+              "optimistic": 7626.93,
+              "expected": 13460.19,
+              "pessimistic": 24786.05
             },
             "assumptions": [
               "Intern effort on PORT-102 multiplied by ramp factor 1.5.",
               "Intern effort on PORT-103 multiplied by ramp factor 1.5.",
-              "Coordination overhead: k=0.05 across 2 people at avg $68/h."
+              "Coordination overhead: k=0.05 across 3 people at avg $92/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 5.46,
-            "expected": 8.18,
-            "pessimistic": 12.28
+            "optimistic": 6.54,
+            "expected": 9.81,
+            "pessimistic": 14.72
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 3.1,
+              "finishWeek": 3.6,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 3.1,
-              "finishWeek": 6.77,
+              "startWeek": 3.6,
+              "finishWeek": 8.08,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 6.77,
-              "finishWeek": 8.18,
+              "startWeek": 8.08,
+              "finishWeek": 9.81,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -2038,7 +2096,7 @@
             "PORT-103"
           ],
           "risk": 0.248,
-          "confidence": 0.647,
+          "confidence": 0.649,
           "paretoOptimal": false,
           "dominatedBy": [],
           "tags": [],
@@ -2050,12 +2108,12 @@
           "rejectionReasons": [
             {
               "code": "BUDGET_EXCEEDED",
-              "message": "Expected cost $12167.71 exceeds the $1 budget.",
+              "message": "Expected cost $13460.19 exceeds the $1 budget.",
               "bindingConstraint": "budget"
             },
             {
               "code": "DEADLINE_EXCEEDED",
-              "message": "Expected duration 8.18 weeks exceeds the 0.05-week deadline.",
+              "message": "Expected duration 9.81 weeks exceeds the 0.05-week deadline.",
               "bindingConstraint": "deadline"
             }
           ],

@@ -46,6 +46,15 @@
         "assignedHoursPerWeek": 0,
         "utilization": 0,
         "flag": "under_utilized"
+      },
+      {
+        "label": "Staff engineer (review rotation)",
+        "resourceType": "reviewer",
+        "roleLevel": "staff",
+        "availableHoursPerWeek": 32,
+        "assignedHoursPerWeek": 0,
+        "utilization": 0,
+        "flag": "under_utilized"
       }
     ],
     "bottlenecks": [],
@@ -61,17 +70,17 @@
       "notes": []
     },
     "reviewer": {
-      "availableHoursPerWeek": 17.25,
+      "availableHoursPerWeek": 3.2,
       "requiredHoursPerWeek": 0,
-      "maxAiPacketsPerWeek": 5
+      "maxAiPacketsPerWeek": 1
     },
     "absorptionCeiling": {
-      "reviewHoursPerWeekAvailable": 17.25,
+      "reviewHoursPerWeekAvailable": 3.2,
       "reviewHoursPerWeekRequiredAtFullAi": 0.58,
-      "maxAiThroughputMultiplier": 29.74,
+      "maxAiThroughputMultiplier": 5.52,
       "bindingConstraint": "ai_suitable_work_volume",
       "notes": [
-        "Review capacity (17.25 h/wk) absorbs 29.74x the review load of full agent execution; AI-suitable work volume is the binding constraint."
+        "Review capacity (3.2 h/wk) absorbs 5.52x the review load of full agent execution; AI-suitable work volume is the binding constraint."
       ]
     },
     "requiresHumanReview": true

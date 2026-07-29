@@ -20,6 +20,13 @@
         "type": "engineer",
         "level": "senior",
         "quantity": 1
+      },
+      {
+        "ref": "staff-engineer-review-rotation-",
+        "label": "Staff engineer (review rotation)",
+        "type": "reviewer",
+        "level": "staff",
+        "quantity": 1
       }
     ],
     "packets": [
@@ -110,7 +117,7 @@
     "reviewChains": {
       "PORT-101": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 3.2,
             "expected": 4.800000000000001,
@@ -121,7 +128,7 @@
       ],
       "PORT-102": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 5.2,
             "expected": 7.800000000000001,
@@ -132,7 +139,7 @@
       ],
       "PORT-103": [
         {
-          "resourceRef": "senior-engineers",
+          "resourceRef": "staff-engineer-review-rotation-",
           "hours": {
             "optimistic": 2,
             "expected": 3,
@@ -160,9 +167,9 @@
         "pessimistic": 0
       },
       "reviewer": {
-        "optimistic": 988,
-        "expected": 1716,
-        "pessimistic": 3042
+        "optimistic": 1248,
+        "expected": 2184,
+        "pessimistic": 3861
       },
       "qa": {
         "optimistic": 0,
@@ -175,9 +182,9 @@
         "pessimistic": 0
       },
       "coordination": {
-        "optimistic": 0,
-        "expected": 0,
-        "pessimistic": 0
+        "optimistic": 31.06,
+        "expected": 46.56,
+        "pessimistic": 69.81
       },
       "rework": {
         "optimistic": 96.55,
@@ -185,42 +192,43 @@
         "pessimistic": 296.63
       },
       "total": {
-        "optimistic": 3230.19,
-        "expected": 5605.97,
-        "pessimistic": 9930.32
+        "optimistic": 3521.25,
+        "expected": 6120.53,
+        "pessimistic": 10819.13
       },
       "assumptions": [
         "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-        "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9."
+        "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+        "Coordination overhead: k=0.05 across 2 people at avg $125/h."
       ],
       "warnings": []
     },
     "durationWeeks": {
-      "optimistic": 3.88,
-      "expected": 5.82,
-      "pessimistic": 8.73
+      "optimistic": 4.97,
+      "expected": 7.45,
+      "pessimistic": 11.17
     },
     "schedule": [
       {
         "packetId": "PORT-101",
         "startWeek": 0,
-        "finishWeek": 3.1,
+        "finishWeek": 3.6,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false
       },
       {
         "packetId": "PORT-102",
-        "startWeek": 3.1,
-        "finishWeek": 5.07,
+        "startWeek": 3.6,
+        "finishWeek": 6.38,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false
       },
       {
         "packetId": "PORT-103",
-        "startWeek": 5.07,
-        "finishWeek": 5.82,
+        "startWeek": 6.38,
+        "finishWeek": 7.45,
         "slackWeeks": 0,
         "onCriticalPath": true,
         "waitedForResources": false
@@ -232,7 +240,7 @@
       "PORT-103"
     ],
     "risk": 0.283,
-    "confidence": 0.662,
+    "confidence": 0.663,
     "paretoOptimal": true,
     "dominatedBy": [],
     "tags": [
