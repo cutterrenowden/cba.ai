@@ -23,6 +23,7 @@ import type { SensitivityResultSchema } from "@cba/contracts";
 import type { z } from "zod";
 
 import { formatAnalysisStatus, formatDateTime, formatPct } from "../format";
+import { ActualsPanel } from "./ActualsPanel";
 import { ExportPanel } from "./ExportPanel";
 import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
 import { RecomputeForm } from "./RecomputeForm";
@@ -96,6 +97,7 @@ export default async function AnalysisDetailPage({
   const canRecompute = can(user, "runAnalysis");
   const canReview = can(user, "reviewRecommendations");
   const canExport = can(user, "exportReports");
+  const canLogOutcomes = can(user, "logOutcomes");
 
   const sensitivityColumns: DataTableColumn<SensitivityResult>[] = [
     { header: "Variable", cell: (row) => row.variable },
@@ -266,6 +268,12 @@ export default async function AnalysisDetailPage({
         {canExport ? (
           <Panel title="Export">
             <ExportPanel analysisId={analysis.id} />
+          </Panel>
+        ) : null}
+
+        {canLogOutcomes ? (
+          <Panel title="Log actuals (calibration)">
+            <ActualsPanel analysisId={analysis.id} />
           </Panel>
         ) : null}
       </div>

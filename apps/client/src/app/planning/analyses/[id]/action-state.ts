@@ -32,8 +32,15 @@ export type ExportActionState = {
   format?: ReportFormat;
 };
 
+export type OutcomeActionState = {
+  status: "idle" | "success" | "error";
+  formError?: ApiError;
+};
+
 export const initialRecomputeActionState: RecomputeActionState = { status: "idle" };
 
 export const initialReviewActionState: ReviewActionState = { status: "idle" };
 
 export const initialExportActionState: ExportActionState = { status: "idle" };
+
+export const initialOutcomeActionState: OutcomeActionState = { status: "idle" };

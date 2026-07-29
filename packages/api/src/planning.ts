@@ -27,11 +27,13 @@ import {
 } from "@cba/contracts";
 import {
   applyMultiplier,
+  DEFAULT_PLAN_COST_CONFIG,
   detectMisuse,
   detectProhibitedData,
   generateScenarios,
   runPlanSensitivity,
   T,
+  type PlanCostConfig,
   type PolicyContext,
   type ScenarioInputs,
   type WorkPacket,
@@ -54,6 +56,7 @@ import { meteredComplete } from "./usage";
 import { toPublicScenarioSet } from "./planning-map";
 
 import { toWorkPacket, type WorkItemWithProfile } from "./packets";
+import { calibrationAssumptions, loadCalibration } from "./calibration";
 
 export interface PlanningOptions {
   /** Injected LLM client (tests use a scripted mock). */
@@ -69,6 +72,10 @@ interface NormalizedInputs {
   policy: PolicyContext;
   goal: string;
   constraints: { budgetUsd: number | null; deadlineWeeks: number | null };
+  /** Calibrated cost config (rework probability etc.); absent = defaults. */
+  costConfig?: PlanCostConfig;
+  /** Calibration provenance labels, replayed verbatim on recompute. */
+  calibrationAssumptions?: AnalysisResponse["assumptions"];
 }
 
 // ---------------------------------------------------------------------------
@@ -198,12 +205,28 @@ export async function createPlanningAnalysis(
   }
 
   // --- Deterministic packet construction ---
-  const packets = items.map((item) => toWorkPacket(item, clarifications));
+  const rawPackets = items.map((item) => toWorkPacket(item, clarifications));
+
+  // --- Calibration: predicted-vs-actual corrections, labeled either way ---
+  const calibration = await loadCalibration(user.companyId, context);
+  const packets =
+    calibration.effortCorrectionFactor !== null && calibration.effortCorrectionFactor !== 1
+      ? rawPackets.map((p) => ({
+          ...p,
+          effortHours: T.scale(p.effortHours, calibration.effortCorrectionFactor as number),
+        }))
+      : rawPackets;
+  const costConfig: PlanCostConfig | undefined =
+    calibration.reworkProbabilityDefault !== null
+      ? { ...DEFAULT_PLAN_COST_CONFIG, defaultReworkProbability: calibration.reworkProbabilityDefault }
+      : undefined;
+  const calibrationLabels = calibrationAssumptions(calibration);
 
   // --- Scenario inputs ---
   const pricing = options.pricing ?? loadPricingTable();
   const scenarioInputs = buildScenarioInputs({
     packets,
+    costConfig,
     profiles,
     context,
     pricing,
@@ -232,6 +255,8 @@ export async function createPlanningAnalysis(
     policy: scenarioInputs.policy,
     goal: request.goal,
     constraints: { budgetUsd: request.constraints.budgetUsd, deadlineWeeks: request.constraints.deadlineWeeks },
+    costConfig,
+    calibrationAssumptions: calibrationLabels,
   };
 
   return runEnginesAndPersist({
@@ -278,6 +303,7 @@ export async function recomputePlanningAnalysis(
     profiles: stored.profiles,
     aiPricing: aiPricingFrom(pricing, stored.profiles),
     policy: { ...stored.policy },
+    costConfig: stored.costConfig,
   };
   scenarioInputs = applyOverrides(scenarioInputs, overrides);
 
@@ -501,6 +527,7 @@ function buildScenarioInputs(args: {
   pricing: PricingResult;
   constraints: { budgetUsd: number | null; deadlineWeeks: number | null; riskTolerance?: "low" | "medium" | "high" };
   prohibitedDataDetected: boolean;
+  costConfig?: PlanCostConfig;
 }): ScenarioInputs & { absorptionCeiling: AbsorptionCeiling } {
   const { packets, profiles, context, pricing, constraints } = args;
 
@@ -525,6 +552,7 @@ function buildScenarioInputs(args: {
     profiles,
     aiPricing: aiPricingFrom(pricing, profiles),
     policy,
+    costConfig: args.costConfig,
     absorptionCeiling: capacity.absorptionCeiling,
   };
 }
@@ -560,6 +588,7 @@ async function runEnginesAndPersist(args: {
     : 0.2;
 
   const assumptions: AnalysisResponse["assumptions"] = [
+    ...(args.normalizedInputs.calibrationAssumptions ?? []),
     ...(recommended?.cost.assumptions ?? []).map((text) => ({ text, provenance: "calculated" as const })),
     ...args.context.missingFacts.map((path) => ({
       text: `Missing context fact: ${path} (defaults applied, confidence lowered).`,

@@ -9,6 +9,7 @@ import { prisma } from "@cba/db";
 import type { PricingResult } from "@cba/pricing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { logAnalysisOutcome } from "./calibration";
 import { getCompanyContext, importCompanyContext } from "./context";
 import {
   createPlanningAnalysis,
@@ -58,6 +59,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   // Clean up in dependency order; scoped to this test company only.
+  await prisma.outcomeRecord.deleteMany({ where: { analysisRun: { companyId } } });
   await prisma.planningAnalysis.deleteMany({ where: { companyId } });
   await prisma.reviewDecision.deleteMany({ where: { recommendation: { analysisRun: { companyId } } } });
   await prisma.recommendation.deleteMany({ where: { analysisRun: { companyId } } });
@@ -253,6 +255,60 @@ describe("createPlanningAnalysis (pasted backlog via mock LLM)", () => {
     );
     const after = await prisma.llmUsageEvent.count({ where: { companyId, success: true } });
     expect(after).toBe(before);
+  });
+});
+
+describe("calibration (predicted vs actual)", () => {
+  it("labels defaults before samples exist, then calibrates after three logged outcomes", async () => {
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      { goal: "Calibration base", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+    expect(
+      base.assumptions.some((a) => a.text.includes("uncalibrated defaults")),
+    ).toBe(true);
+
+    // Predicted effort captured at analysis time (sum of expected packet hours).
+    const row = await prisma.planningAnalysis.findUniqueOrThrow({ where: { id: base.id } });
+    const stored = row.normalizedInputsJson as { packets: Array<{ effortHours: { expected: number } }> };
+    const predicted = stored.packets.reduce((sum, p) => sum + p.effortHours.expected, 0);
+    expect(predicted).toBeGreaterThan(0);
+
+    // The work actually took 1.5x longer than predicted, three times over.
+    for (let i = 0; i < 3; i += 1) {
+      await logAnalysisOutcome(user, base.id, {
+        actualCostUsd: 10_000,
+        actualTimeHours: predicted * 1.5,
+        deadlineMet: false,
+      });
+    }
+
+    const next = await createPlanningAnalysis(
+      user,
+      { goal: "Calibration next", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+    const label = next.assumptions.find((a) => a.text.includes("calibrated from 3 logged outcome"));
+    expect(label).toBeDefined();
+    expect(label?.provenance).toBe("historical_measurement");
+    expect(label?.text).toContain("1.5x");
+    // Calibrated effort raises the recommended plan's expected cost.
+    expect(recommendedCost(next)).toBeGreaterThan(recommendedCost(base));
+
+    // Recompute of the calibrated analysis replays the stored calibration
+    // deterministically (labels and numbers survive the round trip).
+    const replay = await recomputePlanningAnalysis(user, next.id, {}, { pricing });
+    expect(
+      replay.assumptions.some((a) => a.text.includes("calibrated from 3 logged outcome")),
+    ).toBe(true);
+    expect(recommendedCost(replay)).toBe(recommendedCost(next));
+
+    const audit = await prisma.auditLog.findFirst({
+      where: { companyId, eventType: "outcome.logged" },
+    });
+    expect(audit).not.toBeNull();
   });
 });
 

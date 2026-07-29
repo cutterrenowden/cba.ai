@@ -1,6 +1,6 @@
 "use server";
 
-import { can } from "@cba/api";
+import { can, logAnalysisOutcome } from "@cba/api";
 import {
   ExportReportRequestSchema,
   RecomputeOverridesSchema,
@@ -17,6 +17,7 @@ import { dataSource } from "@/lib/planning-data-source";
 // types and their idle values therefore live in ./action-state.
 import type {
   ExportActionState,
+  OutcomeActionState,
   RecomputeActionState,
   ReviewActionState,
 } from "./action-state";
@@ -169,4 +170,67 @@ export async function exportAction(
 
   revalidatePath("/planning/reports");
   return { status: "success", content: result.data.content, format: result.data.format };
+}
+
+// ---------------------------------------------------------------------------
+// Log actuals (calibration feed)
+// ---------------------------------------------------------------------------
+
+/**
+ * Logged actuals feed the predicted-vs-actual calibration window; the next
+ * analysis reflects the new sample. Calls the service directly (no public
+ * /api/v1 endpoint yet - the contract surface for outcomes comes with the
+ * accuracy reporting work).
+ */
+export async function logOutcomeAction(
+  _prevState: OutcomeActionState,
+  formData: FormData,
+): Promise<OutcomeActionState> {
+  const user = await requireUser();
+  if (!can(user, "logOutcomes")) {
+    return {
+      status: "error",
+      formError: { code: "FORBIDDEN", message: "Your role cannot log outcomes.", retryable: false },
+    };
+  }
+
+  const id = String(formData.get("analysisId") ?? "");
+  const actualCostUsd = Number(formData.get("actualCostUsd"));
+  const actualTimeHours = Number(formData.get("actualTimeHours"));
+  if (!Number.isFinite(actualCostUsd) || actualCostUsd < 0 || !Number.isFinite(actualTimeHours) || actualTimeHours <= 0) {
+    return {
+      status: "error",
+      formError: {
+        code: "VALIDATION_ERROR",
+        message: "Actual cost (>= 0) and actual hours (> 0) are required.",
+        retryable: false,
+      },
+    };
+  }
+  const reworkRaw = String(formData.get("actualReworkHours") ?? "").trim();
+  const reviewRaw = String(formData.get("actualReviewHours") ?? "").trim();
+
+  try {
+    await logAnalysisOutcome(user, id, {
+      actualCostUsd,
+      actualTimeHours,
+      actualReworkHours: reworkRaw === "" ? undefined : Number(reworkRaw),
+      actualReviewHours: reviewRaw === "" ? undefined : Number(reviewRaw),
+      deadlineMet: formData.get("deadlineMet") === "on",
+      notes: String(formData.get("notes") ?? ""),
+    });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : "Failed to log the outcome.";
+    return {
+      status: "error",
+      formError: {
+        code: message.startsWith("NotFound") ? "NOT_FOUND" : "INTERNAL_ERROR",
+        message: message.startsWith("NotFound") ? "Analysis not found." : message,
+        retryable: false,
+      },
+    };
+  }
+
+  revalidatePath(`/planning/analyses/${encodeURIComponent(id)}`);
+  return { status: "success" };
 }
