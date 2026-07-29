@@ -1,6 +1,7 @@
 # @cba/evals — planning-engine evaluation system
 
-Versioned evaluation of the deterministic planning engine (`@cba/core`).
+Versioned evaluation of the deterministic planning engine (`@cba/core`)
+plus the end-to-end synthetic-Jira workflow harness (see below).
 Runs with the workspace test suite: `pnpm --filter @cba/evals test`.
 
 ## What is evaluated, and how
@@ -53,3 +54,45 @@ real historical delivery outcomes, so:
 `DEV_CASES_VERSION` (datasets) and `evalVersion` (benchmark output) gate
 comparability: bump them whenever a case is added or changed, and
 regenerate goldens + baseline in the same commit.
+`JIRA_FIXTURES_VERSION` (src/jira-workflow/authoring.ts) does the same
+for the synthetic workspaces and is stamped into every run's provenance.
+
+## Synthetic-Jira workflow harness
+
+`src/jira-workflow/` holds 8 hand-authored, clearly-labeled synthetic
+Jira workspaces (dev 4 / regression 2 / holdout 2 — holdout is only run
+after a change is finalized, never tuned against). `scripts/` drives the
+ACTUAL product pipeline (`@cba/api` against Postgres) from those
+fixtures; nothing is mocked except Jira's HTTP transport (the production
+client, pagination, and ADF mapping code still run) — which is also why
+these runs prove nothing about live Jira Cloud authentication.
+
+```bash
+docker compose up -d postgres
+export DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
+
+# Deterministic tracker path only (no model needed):
+pnpm --filter @cba/evals run jira:run -- --sets=dev,regression --paths=jira
+
+# Full run incl. the real-LLM backlogText path (normalizer + profiler)
+# and N-times rerun consistency; REFUSES to run with the mock provider:
+export ANTHROPIC_API_KEY=...   # never commit this
+pnpm --filter @cba/evals run jira:run -- --sets=dev,regression --consistency=2
+
+# Blind simulated reviews (VP Eng + EM + synthesis; real model required):
+pnpm --filter @cba/evals run jira:evaluate -- --run=results/jira-workflow/<runId> --tag=cycleN
+
+# Human-readable rollup:
+pnpm --filter @cba/evals run jira:report -- --run=results/jira-workflow/<runId>
+```
+
+Each run directory carries per-workspace analyses, packets, exported
+briefs, objective checks (`checks.json` vs `expectations.ts` — labels
+the evaluator agents never see), service-level determinism diffs,
+evaluator packets, LLM usage, and provenance (fixture/prompt/engine
+versions, model id, git commit).
+
+**Honest labeling, extended:** the simulated VP/EM reviewers are
+directional product feedback, not customers or research participants;
+objective expectations are stated only where fixtures make the answer
+clear-cut, to avoid overfitting the fixtures to the implementation.
