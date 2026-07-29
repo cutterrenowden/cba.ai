@@ -19,7 +19,7 @@ export function ActualsPanel({ analysisId }: { analysisId: string }) {
     <div>
       <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
         When the work is done, log the actuals. The engine compares them with
-        what it predicted and calibrates future effort and rework estimates -
+        what it predicted and calibrates future effort and rework estimates —
         each analysis labels which of its assumptions are calibrated versus
         defaults.
       </p>

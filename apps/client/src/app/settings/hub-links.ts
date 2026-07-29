@@ -78,8 +78,10 @@ export const WORKSPACE_LINKS: HubLink[] = [
   {
     href: "/planning/capacity",
     label: "Capacity",
+    // Hybrid human+AI vocabulary leads (audit 06-vc-category-02 copy
+    // half): the ceiling is the headline; intern headroom is one fact.
     description:
-      "Utilization, mentor and review bottlenecks, and supported intern range.",
+      "How much proposed AI output review capacity can absorb — utilization, bottlenecks, and mentor and intern headroom.",
   },
   {
     href: "/planning/integrations",

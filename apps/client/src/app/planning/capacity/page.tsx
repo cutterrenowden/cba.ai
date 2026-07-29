@@ -9,6 +9,7 @@ import {
   CapacityUtilizationTable,
   InternPlanningCard,
   ReviewerCapacityCard,
+  type MentorDerivationEntry,
   type ReviewerDerivationEntry,
 } from "./capacity-sections";
 
@@ -34,10 +35,10 @@ export default async function CapacityBoardPage() {
     dataSource.getContext(),
   ]);
 
-  // Visible derivation for the review rotation (audit BL-17): the same
-  // profile inputs the engine multiplies (reviewHoursPerWeek × headcount ×
-  // availability, packages/core capacity.ts). Best-effort — when context is
-  // unavailable the card simply omits the derivation.
+  // Visible derivations for the review rotation and mentor pool (audit
+  // BL-17 / 04-cto-v2-N3): the same profile inputs the engine multiplies
+  // (hoursPerWeek × headcount × availability, packages/core capacity.ts).
+  // Best-effort — when context is unavailable the cards simply omit them.
   const reviewerDerivation: ReviewerDerivationEntry[] = contextResult.ok
     ? contextResult.data.team.resourceProfiles.map((profile) => ({
         label: profile.label,
@@ -46,13 +47,24 @@ export default async function CapacityBoardPage() {
         availabilityPct: profile.availabilityPct,
       }))
     : [];
+  const mentorDerivation: MentorDerivationEntry[] = contextResult.ok
+    ? contextResult.data.team.resourceProfiles.map((profile) => ({
+        label: profile.label,
+        headcount: profile.headcount,
+        mentorHoursPerWeek: profile.mentorHoursPerWeek ?? 0,
+        availabilityPct: profile.availabilityPct,
+      }))
+    : [];
 
   return (
     <AppShell user={user}>
+      {/* Hybrid human+AI vocabulary leads (audit 06-vc-category-02 copy
+          half): the board's headline job is the absorption ceiling; intern
+          headroom is one panel among the capacity facts, not the framing. */}
       <PlanningPageHeader
         eyebrow="Planning"
         title="Capacity board"
-        description="See utilization, bottlenecks, intern support, and reviewer load by role level."
+        description="How much proposed AI output your review capacity can absorb — with utilization, bottlenecks, and reviewer load by role level, plus mentor and intern headroom."
       />
 
       {!capacityResult.ok ? (
@@ -66,10 +78,15 @@ export default async function CapacityBoardPage() {
             <CapacityUtilizationTable utilization={capacityResult.data.utilization} />
             <BottleneckList bottlenecks={capacityResult.data.bottlenecks} />
             <div className="grid gap-stack-md md:grid-cols-2">
-              <InternPlanningCard internPlanning={capacityResult.data.internPlanning} />
+              {/* Reviewer capacity first (06-vc-category-02): it drives the
+                  ceiling above; intern planning is supporting detail. */}
               <ReviewerCapacityCard
                 reviewer={capacityResult.data.reviewer}
                 derivation={reviewerDerivation}
+              />
+              <InternPlanningCard
+                internPlanning={capacityResult.data.internPlanning}
+                derivation={mentorDerivation}
               />
             </div>
           </div>

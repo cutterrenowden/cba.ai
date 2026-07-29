@@ -16,6 +16,7 @@ import {
   InternPlanningCard,
   ReviewerCapacityCard,
   formatCapacityHours,
+  mentorDerivationLine,
   reviewerDerivationLine,
 } from "./capacity-sections";
 
@@ -43,6 +44,21 @@ describe("reviewerDerivationLine (BLR-05)", () => {
       }),
     ).toBe(
       "Staff engineer (review rotation): 1 × 4 dedicated review h/wk × 80% availability = 3.2 h/wk",
+    );
+  });
+});
+
+describe("mentorDerivationLine (04-cto-v2-N3: the last un-derived capacity number)", () => {
+  it("shows the engine's mentor-hours multiplication", () => {
+    expect(
+      mentorDerivationLine({
+        label: "Staff engineer (review rotation)",
+        headcount: 1,
+        mentorHoursPerWeek: 8,
+        availabilityPct: 0.8,
+      }),
+    ).toBe(
+      "Staff engineer (review rotation): 1 × 8 mentor h/wk × 80% availability = 6.4 h/wk",
     );
   });
 });
@@ -129,7 +145,7 @@ describe("AbsorptionCeilingCard (BL-17: no twice-printed ceiling prose)", () => 
           maxAiThroughputMultiplier: 0.77,
           bindingConstraint: "reviewer_capacity",
           notes: [
-            "Review capacity supports 77% of the proposed AI output: full agent execution of this backlog needs 4.15 review h/wk and the org sustains 3.2 (demand exceeds capacity by 0.95 h/wk). Agent-heavy plans remain schedulable - their timelines stretch to fit review capacity - and are only rejected when a deadline, budget, or policy makes that stretch infeasible.",
+            "Review capacity supports 77% of the proposed AI output: full agent execution of this backlog needs 4.15 review h/wk and the org sustains 3.2 (demand exceeds capacity by 0.95 h/wk). Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity — and are only rejected when a deadline, budget, or policy makes that stretch infeasible.",
           ],
         }}
       />,

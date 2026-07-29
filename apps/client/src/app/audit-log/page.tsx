@@ -25,6 +25,7 @@ const EVENT_LABELS: Record<string, string> = {
   "review.override": "Review override",
   "report.exported": "Report exported",
   "context.imported": "Context imported",
+  "company.seeded": "Company seeded",
   "misuse.automated_hiring_attempt": "Misuse blocked: automated hiring attempt",
 };
 
@@ -48,10 +49,17 @@ export default async function AuditLogPage() {
   const user = await requireUser();
 
   if (!can(user, "viewAudit")) {
+    // Restricted state matches every other restricted page (audit BL-46 /
+    // C2-06): a real h1 via PlanningPageHeader (clears axe
+    // page-has-heading-one) on the themed page surface — no unthemed slab
+    // behind the card in dark mode.
     return (
       <AppShell user={user}>
-        <div className="mt-stack-md">
-          <PermissionDenied description="Only reviewers and administrators can read the audit trail. Contact an administrator if you need access." />
+        <div className="bg-background text-on-surface">
+          <PlanningPageHeader eyebrow="Governance" title="Audit log" />
+          <div className="mt-stack-md">
+            <PermissionDenied description="Only reviewers and administrators can read the audit trail. Contact an administrator if you need access." />
+          </div>
         </div>
       </AppShell>
     );
@@ -108,6 +116,42 @@ export default async function AuditLogPage() {
     : [];
   const analysisById = new Map(analyses.map((analysis) => [analysis.id, analysis]));
 
+  // Export targets resolve to the analysis they exported (audit
+  // 06-vc-verify-V1 / 10-adversarial-qa-v1-04): an auditor tracing an
+  // export should not have to correlate by timestamp.
+  const reportIds = logs
+    .filter((log) => log.eventType === "report.exported" && log.targetId)
+    .map((log) => log.targetId as string);
+  const reports = reportIds.length
+    ? await prisma.reportExport.findMany({
+        where: {
+          id: { in: reportIds },
+          recommendation: { analysisRun: { companyId: user.companyId } },
+        },
+        select: {
+          id: true,
+          recommendation: {
+            select: {
+              analysisRun: {
+                select: { planningAnalysis: { select: { goal: true } } },
+              },
+            },
+          },
+        },
+      })
+    : [];
+  const reportById = new Map(reports.map((report) => [report.id, report]));
+
+  // Events targeting the company itself (e.g. the seed event) show its
+  // name, not a CUID.
+  const companyIsTarget = logs.some((log) => log.targetId === user.companyId);
+  const company = companyIsTarget
+    ? await prisma.company.findUnique({
+        where: { id: user.companyId },
+        select: { id: true, name: true },
+      })
+    : null;
+
   function targetInfo(log: (typeof logs)[number]): TargetInfo | null {
     if (!log.targetId) return null;
     const decision = decisionById.get(log.targetId);
@@ -122,7 +166,14 @@ export default async function AuditLogPage() {
       return { label: `Analysis: ${analysis.goal}`, href: `/planning/analyses/${analysis.id}` };
     }
     if (log.eventType === "report.exported") {
-      return { label: "Exported report", href: "/planning/reports" };
+      const goal = reportById.get(log.targetId)?.recommendation.analysisRun.planningAnalysis?.goal;
+      return {
+        label: goal ? `Exported report — ${goal}` : "Exported report",
+        href: "/planning/reports",
+      };
+    }
+    if (company && log.targetId === company.id) {
+      return { label: `Company: ${company.name}` };
     }
     return { label: log.targetId };
   }

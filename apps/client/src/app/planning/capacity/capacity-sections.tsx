@@ -159,12 +159,37 @@ export function BottleneckList({
   );
 }
 
+/**
+ * A profile's contribution to the mentor pool, for the visible derivation
+ * line (audit 04-cto-v2-N3 — the last un-derived capacity number on the
+ * board): mentor hours = mentorHoursPerWeek × headcount × availability,
+ * per packages/core capacity.ts. Derived from the company context's
+ * resource profiles; when context is unavailable the card omits it.
+ */
+export type MentorDerivationEntry = {
+  label: string;
+  headcount: number;
+  mentorHoursPerWeek: number;
+  availabilityPct: number;
+};
+
+export function mentorDerivationLine(entry: MentorDerivationEntry): string {
+  const contributed =
+    Math.round(
+      entry.mentorHoursPerWeek * entry.headcount * entry.availabilityPct * 100,
+    ) / 100;
+  return `${entry.label}: ${entry.headcount} × ${formatCapacityHours(entry.mentorHoursPerWeek)} mentor h/wk × ${Math.round(entry.availabilityPct * 100)}% availability = ${formatCapacityHours(contributed)} h/wk`;
+}
+
 export function InternPlanningCard({
   internPlanning,
+  derivation = [],
 }: {
   internPlanning: CapacityReportResponse["internPlanning"];
+  derivation?: MentorDerivationEntry[];
 }) {
   const [min, max] = internPlanning.recommendedInternRange;
+  const withMentorHours = derivation.filter((entry) => entry.mentorHoursPerWeek > 0);
   return (
     <Panel title="Intern planning">
       <div className="grid gap-stack-sm md:grid-cols-2">
@@ -193,6 +218,16 @@ export function InternPlanningCard({
         {formatCapacityHours(internPlanning.internSuitableHours)} hrs (total
         across backlog)
       </p>
+      {withMentorHours.length > 0 ? (
+        <div className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          <p className="text-on-surface">How the mentor hours are derived:</p>
+          <ul className="mt-1 space-y-1">
+            {withMentorHours.map((entry) => (
+              <li key={entry.label}>{mentorDerivationLine(entry)}</li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
       {internPlanning.notes.length > 0 ? (
         <ul className="mt-stack-sm space-y-1 font-plan-sans text-body-sm text-on-surface-variant">
           {internPlanning.notes.map((note) => (
