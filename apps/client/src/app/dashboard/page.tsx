@@ -23,7 +23,9 @@ import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime } from "@/app/planning/analyses/format";
 import {
   currentWorkflowStep,
+  exportStepDone,
   isFirstTimeUser,
+  reviewStepDone,
   selectFeaturedAnalysis,
   type WorkflowState,
 } from "./dashboard-state";
@@ -192,10 +194,15 @@ export default async function DashboardPage({
     contextResult !== null && contextViewState(contextResult) === "ready";
   const teamProfiled =
     (contextResult?.ok && contextResult.data.team.resourceProfiles.length > 0) ?? false;
-  const reviewedOnce = analyses.some((a) =>
-    ["approved", "overridden"].includes(a.reviewStatus),
+  // Steps 5-6 track the FEATURED analysis, not workspace lifetime (audit
+  // 02-product-ux-V1-02 / 09v-n6): "any analysis was ever decided" made the
+  // strip read "Completed" while the hero card above said the latest
+  // analysis was still awaiting that decision.
+  const featuredReviewed = reviewStepDone(featured);
+  const featuredExported = exportStepDone(
+    featured,
+    reportsResult?.ok ? reportsResult.data.reports : [],
   );
-  const exportedOnce = (reportsResult?.ok && reportsResult.data.reports.length > 0) ?? false;
   const pendingReviews = reviewsResult?.ok ? reviewsResult.data.reviews.length : 0;
 
   const steps: WorkflowStep[] = [
@@ -231,19 +238,19 @@ export default async function DashboardPage({
           label: "Choose a route",
           hint: "Pick the plan your team can defend.",
           href: "/planning/reviews",
-          done: reviewedOnce,
+          done: featuredReviewed,
         }
       : {
           label: "Reviewer decision",
           hint: "A reviewer or admin approves the plan; the queue shows what is waiting.",
           href: "/planning/reviews",
-          done: reviewedOnce,
+          done: featuredReviewed,
         },
     {
       label: "Export report",
       hint: "The document you show a client.",
       href: "/planning/reports",
-      done: exportedOnce,
+      done: featuredExported,
     },
   ];
 
@@ -397,6 +404,11 @@ export default async function DashboardPage({
               <h2 className="mt-1 font-plan-sans text-body-md font-semibold text-on-surface">
                 Your planning progress
               </h2>
+              {featured ? (
+                <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
+                  Decision and export steps track the analysis shown above.
+                </p>
+              ) : null}
             </div>
             {checklistDone ? (
               <span className="font-plan-sans text-body-sm text-on-surface-variant">

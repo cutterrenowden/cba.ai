@@ -65,7 +65,7 @@ export default async function SettingsPage() {
     <AppShell user={user}>
       <PlanningPageHeader
         eyebrow="Settings"
-        title="Settings & advanced"
+        title="Settings"
         description="Workspace setup and governance. The main navigation stays focused on the planning workflow; everything else lives here."
       />
       {sections.map((section) => (

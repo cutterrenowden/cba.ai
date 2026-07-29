@@ -8,10 +8,16 @@ import { Panel, PlanningPageHeader, Spinner } from "@/components/planning/ui";
  * header. The `Spinner` primitive carries `role="status"` so the loading
  * state is announced to assistive tech. The pulse animation is decorative
  * and marked aria-hidden.
+ *
+ * `min-h-screen` reserves at least a viewport of height (audit
+ * 08-performance-motion-10): the streamed page is always taller than the
+ * skeleton was, so the footer rendered inside the first viewport was
+ * pushed out when content arrived — the client's largest layout shift
+ * (CLS 0.0544). Layout reservation only; nothing about timing changes.
  */
 export default function AnalysisDetailLoading() {
   return (
-    <div className="bg-background text-on-surface">
+    <div className="min-h-screen bg-background text-on-surface">
       <PlanningPageHeader eyebrow="Planning" title="Analysis" />
       <div className="flex flex-col gap-stack-lg py-stack-lg">
         <div className="flex items-center gap-3 font-plan-sans text-body-sm text-on-surface-variant">

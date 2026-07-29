@@ -19,7 +19,7 @@ export default async function ReportsPage() {
   if (!can(user, "exportReports")) {
     return (
       <AppShell user={user}>
-        <PlanningPageHeader eyebrow="Planning" title="Export history" />
+        <PlanningPageHeader eyebrow="Planning" title="Reports" />
         <div className="mt-stack-md">
           <PermissionDenied />
         </div>
@@ -33,8 +33,8 @@ export default async function ReportsPage() {
     <AppShell user={user}>
       <PlanningPageHeader
         eyebrow="Planning"
-        title="Export history"
-        description="Previously exported decision-support reports, newest first, each linking back to its source analysis when one is available."
+        title="Reports"
+        description="Export history: previously exported decision-support reports, newest first, each linking back to its source analysis when one is available."
       />
 
       <div className="mt-stack-md">

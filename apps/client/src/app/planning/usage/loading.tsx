@@ -5,7 +5,7 @@ export default function UsageLoading() {
     <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
-        title="Usage"
+        title="AI usage & limits"
         description="Month-to-date AI usage against the company's policy limits."
       />
       <div className="py-stack-lg">

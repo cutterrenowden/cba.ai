@@ -17,7 +17,7 @@ export default async function IntegrationsPage() {
       <div className="bg-background text-on-surface">
         <PlanningPageHeader
           eyebrow="Planning"
-          title="Integrations"
+          title="Jira integration"
           description="Connect external systems to the planning engine."
         />
         <div className="py-stack-lg">
@@ -33,7 +33,7 @@ export default async function IntegrationsPage() {
     <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
-        title="Integrations"
+        title="Jira integration"
         description="Connect Jira to pull backlog issues into planning analyses as normalized work items."
       />
       <div className="py-stack-lg">

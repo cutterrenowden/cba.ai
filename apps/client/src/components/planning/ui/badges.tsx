@@ -85,9 +85,12 @@ export function AnalysisLifecycleChip({
   );
 }
 
+// One name for the undecided state everywhere (audit 10-adversarial-qa-
+// v1-02 / 09v-n3): the analyses list, detail header, and dashboard say
+// "Awaiting review" (analysis-lifecycle.ts), so this chip does too.
 const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = {
   not_required: "Not required",
-  pending: "Pending review",
+  pending: "Awaiting review",
   approved: "Approved",
   rejected: "Rejected",
   overridden: "Overridden",
