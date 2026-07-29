@@ -168,13 +168,24 @@ export function ReviewerCapacityCard({
 }
 
 /**
+ * Canonical absorption-ceiling definition sentence (audit BL-08). Must
+ * stay word-for-word identical to ABSORPTION_CEILING_DEFINITION in
+ * apps/marketing/src/lib/sample-analysis.ts — the same sentence renders on
+ * the marketing home page and /sample-analysis so the flagship concept
+ * reads identically on every surface.
+ */
+const ABSORPTION_CEILING_DEFINITION =
+  "The absorption ceiling is the share of proposed AI output your review capacity can sustain.";
+
+/**
  * The absorption ceiling: how much of the proposed AI output this org's
  * review capacity can actually merge. The contract carries the raw ratio
- * (`maxAiThroughputMultiplier`); this card presents it in buyer terms -
- * "review capacity supports NN% of proposed AI output" - plus the exact
- * shortfall. Being reviewer-bound does NOT reject plans by itself: their
- * timelines stretch, and rejection only happens when a deadline, budget,
- * or policy makes that stretch infeasible.
+ * (`maxAiThroughputMultiplier`); this card presents it in the canonical
+ * cross-app form (audit BL-08) - "review capacity supports NN% of proposed
+ * AI output" plus the hours ledger - so every surface says the same thing
+ * in the same units. Being reviewer-bound does NOT reject plans by itself:
+ * their timelines stretch, and rejection only happens when a deadline,
+ * budget, or policy makes that stretch infeasible.
  */
 export function AbsorptionCeilingCard({
   ceiling,
@@ -203,6 +214,15 @@ export function AbsorptionCeilingCard({
         }`}
       >
         {supportLabel}
+      </p>
+      {ratio !== null ? (
+        <p className="mt-1 font-plan-sans text-body-sm text-on-surface">
+          {ceiling.reviewHoursPerWeekAvailable.toFixed(1)} review h/wk sustained vs{" "}
+          {ceiling.reviewHoursPerWeekRequiredAtFullAi.toFixed(1)} needed.
+        </p>
+      ) : null}
+      <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+        {ABSORPTION_CEILING_DEFINITION}
       </p>
       <div className="mt-stack-sm grid gap-stack-sm md:grid-cols-3">
         <StatCard

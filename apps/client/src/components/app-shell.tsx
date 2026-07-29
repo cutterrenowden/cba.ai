@@ -46,11 +46,15 @@ export function AppShell({
     {
       href: "/settings",
       label: "Settings",
+      // NOTE: /planning/capacity is deliberately NOT matched here (audit
+      // BL-26): the capacity board is a planning surface reached from the
+      // Settings hub, but highlighting "Settings" while reading capacity
+      // data misplaces the user. It renders with no active primary-nav
+      // item instead.
       match: [
         "/settings",
         "/account",
         "/planning/context",
-        "/planning/capacity",
         "/planning/integrations",
         "/planning/usage",
         "/audit-log",
