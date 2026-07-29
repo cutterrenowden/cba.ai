@@ -92,6 +92,25 @@ describe("ReviewPanel", () => {
     expect(screen.getByLabelText("Reason")).toBeRequired();
   });
 
+  it("names the Decision radio group programmatically (07-accessibility-17)", () => {
+    renderPending();
+
+    // fieldset+legend: AT reads "Decision" as the group name for the radios.
+    const group = screen.getByRole("group", { name: "Decision" });
+    expect(group.tagName).toBe("FIELDSET");
+    expect(group.querySelectorAll('input[type="radio"]')).toHaveLength(4);
+  });
+
+  it("carries a polite live region for submit/completion announcements (07-accessibility-16)", () => {
+    const { container } = renderPending();
+
+    // The region exists from first render (so its later text mutation is
+    // observed and announced); it is empty until a submission runs.
+    const region = container.querySelector('p[aria-live="polite"]');
+    expect(region).toBeInTheDocument();
+    expect(region).toHaveTextContent("");
+  });
+
   it("shows the latest decision with attribution and gates re-decisions behind an explicit supersede (BL-25)", async () => {
     const user = userEvent.setup();
     render(

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { ReviewDecisionSummary, ReviewStatus } from "@cba/contracts";
 
 import {
@@ -81,14 +81,24 @@ export function ReviewPanel({
   const [decision, setDecision] = useState("approve");
   const [reasonCode, setReasonCode] = useState(REASON_CODE_OPTIONS[0].value);
   const [supersedeOpen, setSupersedeOpen] = useState(false);
+  const [announcement, setAnnouncement] = useState("");
+  const confirmationRef = useRef<HTMLDivElement>(null);
 
   const currentStatus = state.status === "success" && state.reviewStatus ? state.reviewStatus : reviewStatus;
   const decided = ["approved", "rejected", "overridden"].includes(currentStatus);
   const formVisible = !decided || supersedeOpen;
 
+  // Completion feedback (audit 07-accessibility-16, mirroring the BL-13
+  // recompute pattern): the submit button disables itself while pending,
+  // which drops browser focus to <body> when the form is replaced — so on
+  // success, focus moves to the confirmation banner and a polite live
+  // region announces the outcome that role="note" banners never voice.
   useEffect(() => {
-    if (state.status === "success") setSupersedeOpen(false);
-  }, [state.status]);
+    if (state.status !== "success") return;
+    setSupersedeOpen(false);
+    confirmationRef.current?.focus();
+    setAnnouncement("Review decision recorded — the analysis's review status has been updated.");
+  }, [state]);
 
   return (
     <div id="review-panel" className="scroll-mt-4">
@@ -120,9 +130,16 @@ export function ReviewPanel({
         ) : null}
 
         {state.status === "success" ? (
-          <Banner>Review decision recorded. The analysis&apos;s review status has been updated.</Banner>
+          <div ref={confirmationRef} tabIndex={-1} className="scroll-mt-4 focus:outline-none">
+            <Banner>Review decision recorded. The analysis&apos;s review status has been updated.</Banner>
+          </div>
         ) : null}
         {state.formError ? <ErrorBanner error={state.formError} /> : null}
+        {/* Polite announcer for submit/completion (07-accessibility-16); the
+            visible Banner above is role="note" and stays silent in AT. */}
+        <p aria-live="polite" className="sr-only">
+          {isPending ? "Recording decision — updating review status…" : announcement}
+        </p>
 
         {!formVisible ? (
           <div className="flex flex-col items-start gap-stack-sm">
@@ -145,9 +162,12 @@ export function ReviewPanel({
               </p>
             ) : null}
 
-            <FormField label="Decision">
+            {/* fieldset/legend names the radio group programmatically
+                (07-accessibility-17): AT reads "Decision" with the radios. */}
+            <FormField>
               <RadioGroup
                 name="decision"
+                legend="Decision"
                 options={DECISION_OPTIONS}
                 value={decision}
                 onChange={setDecision}

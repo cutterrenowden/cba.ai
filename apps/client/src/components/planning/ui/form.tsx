@@ -131,6 +131,7 @@ export function Checkbox({
 
 export function RadioGroup({
   name,
+  legend,
   options,
   value,
   defaultValue,
@@ -139,6 +140,13 @@ export function RadioGroup({
   className = "",
 }: {
   name: string;
+  /**
+   * Programmatic group name (WCAG 1.3.1 — audit 07-accessibility-17):
+   * renders as a fieldset legend styled like `Label`, so assistive tech
+   * announces which question the radios answer. Prefer this over a
+   * detached visual label that is associated with nothing.
+   */
+  legend?: string;
   options: { value: string; label: string }[];
   value?: string;
   defaultValue?: string;
@@ -147,7 +155,12 @@ export function RadioGroup({
   className?: string;
 }) {
   return (
-    <div className={`flex flex-col gap-2 ${className}`}>
+    <fieldset className={`flex flex-col gap-2 border-0 p-0 ${className}`}>
+      {legend ? (
+        <legend className="mb-1 block font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+          {legend}
+        </legend>
+      ) : null}
       {options.map((option) => (
         <label
           key={option.value}
@@ -170,7 +183,7 @@ export function RadioGroup({
           {option.label}
         </label>
       ))}
-    </div>
+    </fieldset>
   );
 }
 

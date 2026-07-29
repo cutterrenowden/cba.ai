@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { ReportFormat } from "@cba/contracts";
 
 import { Banner, Button, ErrorBanner, FormField, Select } from "@/components/planning/ui";
@@ -45,9 +45,21 @@ export function ExportPanel({
 }) {
   const [state, formAction, isPending] = useActionState(exportAction, initialExportActionState);
   const [format, setFormat] = useState<ReportFormat>("markdown");
+  const [announcement, setAnnouncement] = useState("");
+  const downloadRef = useRef<HTMLAnchorElement>(null);
 
   const reviewRequired = isReviewRequiredConflict(state.formError);
   const exportDate = new Date().toISOString().slice(0, 10);
+
+  // Completion feedback (audit 07-accessibility-16, mirroring the BL-13
+  // recompute pattern): the submit button disables while pending, dropping
+  // focus to <body> — so on success, focus moves to the download link (the
+  // actionable outcome) and a polite live region announces it.
+  useEffect(() => {
+    if (state.status !== "success" || !state.content) return;
+    downloadRef.current?.focus();
+    setAnnouncement("Report exported — download link available. The report is also kept in Reports.");
+  }, [state]);
 
   return (
     <div>
@@ -87,12 +99,20 @@ export function ExportPanel({
           </Select>
         </FormField>
 
-        <div>
+        <div className="flex flex-wrap items-center gap-stack-sm">
           <Button type="submit" variant="secondary" pending={isPending}>
             Export report
           </Button>
+          {/* Polite announcer for submit/completion (07-accessibility-16);
+              the success Banner below is role="note" and silent in AT. */}
+          <p aria-live="polite" className="font-plan-sans text-body-sm text-on-surface-variant">
+            {isPending ? "Exporting — assembling the decision brief…" : null}
+          </p>
         </div>
       </form>
+      <p aria-live="polite" className="sr-only">
+        {announcement}
+      </p>
 
       {state.status === "success" && state.content ? (
         <div className="mt-stack-md">
@@ -104,6 +124,7 @@ export function ExportPanel({
             for later retrieval.
           </Banner>
           <a
+            ref={downloadRef}
             href={downloadHref(state.content, state.format ?? "markdown")}
             download={`decision-brief-${exportDate}.${state.format === "json" ? "json" : "md"}`}
             className="inline-flex items-center rounded-plan border border-gold px-4 py-2 font-plan-sans text-label-caps uppercase tracking-widest text-gold transition-colors hover:bg-surface-container-low focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-background"
