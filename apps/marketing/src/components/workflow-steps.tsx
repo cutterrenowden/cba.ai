@@ -9,7 +9,7 @@ const steps = [
   },
   {
     title: "Compare staffing scenarios",
-    body: "Engineer-heavy, AI-heavy, and hybrid mixes are ranked with optimistic / expected / pessimistic cost and duration. Plans that violate budget, deadline, or policy are shown with the exact reason.",
+    body: "Engineer-led, AI-heavy, and hybrid mixes are ranked with optimistic / expected / pessimistic cost and duration. Plans that violate budget, deadline, or policy are shown with the exact reason.",
   },
   {
     title: "Defend the plan",

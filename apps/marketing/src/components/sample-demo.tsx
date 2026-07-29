@@ -449,7 +449,18 @@ export function SampleDemo() {
                 <p className="border-t border-outline-variant pt-3 font-sans text-body-sm text-on-surface-variant">
                   Fixed illustrative numbers, shaped like the product&apos;s real
                   output. In the product, every figure is computed
-                  deterministically from your imported context and backlog.
+                  deterministically from your imported context and backlog.{" "}
+                  {/* BL-22 cycle-2: the formula reference behind these
+                      numbers lives on its own page. */}
+                  For the cost-model formulas, accounting principles, and
+                  known simplifications behind these numbers, read the{" "}
+                  <a
+                    href="/methodology"
+                    className="font-semibold text-gold underline underline-offset-4 hover:text-on-surface"
+                  >
+                    full methodology
+                  </a>
+                  .
                 </p>
               </div>
             </details>

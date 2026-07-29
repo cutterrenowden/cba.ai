@@ -26,7 +26,7 @@ const scenarioRows = [
     recommended: true,
   },
   {
-    scenario: "Engineer-only",
+    scenario: "Engineer-led",
     cost: "$5.6M",
     lands: "Jan 30",
     note: "Rejected: misses deadline",

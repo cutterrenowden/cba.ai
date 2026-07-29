@@ -3,6 +3,7 @@ import Link from "next/link";
 const footerNav = [
   { href: "/product", label: "Product" },
   { href: "/sample-analysis", label: "Sample analysis" },
+  { href: "/methodology", label: "Methodology" },
   { href: "/safety", label: "Trust controls" },
 ];
 

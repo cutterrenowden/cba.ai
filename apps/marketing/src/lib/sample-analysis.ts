@@ -154,7 +154,10 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
   },
   {
     id: "engineer_only",
-    label: "Engineer-only",
+    // Canonical family name (audit 09v-n4): matches
+    // packages/contracts/src/scenario-names.ts ("engineer_only" →
+    // "Engineer-led") so marketing and product name the family identically.
+    label: "Engineer-led",
     status: "rejected",
     rejectionCode: "DEADLINE_EXCEEDED",
     rejectionReason:
@@ -216,7 +219,9 @@ export const SAMPLE_SENSITIVITY: SensitivityFlip[] = [
     assumption: "Agent reliability (merged without major rework)",
     currentValue: "0.79 measured on recent work",
     flipsAt: "below 0.71",
-    flipsTo: "Engineer-heavy plan becomes the recommendation",
+    // Names the on-page "Engineer-led" card (audit 09v-n4): the old
+    // "Engineer-heavy plan" existed nowhere on the page.
+    flipsTo: "Engineer-led plan becomes the recommendation",
   },
   {
     id: "reviewer_attrition",
