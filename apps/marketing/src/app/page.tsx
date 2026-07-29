@@ -73,7 +73,10 @@ export default function LandingPage() {
                 <ButtonLink href="/sample-analysis">
                   See your absorption ceiling
                 </ButtonLink>
-                <ButtonLink href="/product" variant="secondary">
+                <ButtonLink
+                  href="/sample-analysis#methodology"
+                  variant="secondary"
+                >
                   View Methodology
                 </ButtonLink>
               </div>

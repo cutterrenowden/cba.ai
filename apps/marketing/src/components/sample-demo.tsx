@@ -166,15 +166,31 @@ export function SampleDemo() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [stage, setStage] = useState<DemoStage>("idle");
   const [elapsedMs, setElapsedMs] = useState(0);
+  const [methodologyOpen, setMethodologyOpen] = useState(false);
 
   const recommended = useMemo(
     () => SAMPLE_SCENARIOS.find((s) => s.status === "recommended"),
     [],
   );
+  // Every non-recommended scenario stays visible in the result — including
+  // the feasible Contractor boost the flip points reference (BL-38).
   const alternatives = useMemo(
-    () => SAMPLE_SCENARIOS.filter((s) => s.status === "rejected"),
+    () => SAMPLE_SCENARIOS.filter((s) => s.status !== "recommended"),
     [],
   );
+
+  // Deep link: /sample-analysis#methodology (the hero's VIEW METHODOLOGY
+  // CTA) jumps straight to the result with the methodology open — no need
+  // to run the staged animation first.
+  useEffect(() => {
+    if (window.location.hash !== "#methodology") return;
+    setStage("result");
+    setMethodologyOpen(true);
+    const timeout = window.setTimeout(() => {
+      document.getElementById("methodology")?.scrollIntoView();
+    }, 50);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
   const totalMs = STAGGER_MS * (SAMPLE_STAGES.length - 1) + STAGE_MS;
 
@@ -227,6 +243,7 @@ export function SampleDemo() {
   function reset() {
     setStage("idle");
     setElapsedMs(0);
+    setMethodologyOpen(false);
   }
 
   return (
@@ -342,9 +359,35 @@ export function SampleDemo() {
               </div>
             ) : null}
 
-            <details className="border border-outline-variant bg-background">
+            <div className="border border-outline-variant bg-background px-4 py-3">
+              <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface">
+                When does the recommendation flip?
+              </p>
+              <ul className="mt-2 space-y-1.5">
+                {SAMPLE_SENSITIVITY.map((flip) => (
+                  <li
+                    key={flip.id}
+                    className="font-sans text-body-sm leading-relaxed text-on-surface-variant"
+                  >
+                    <span className="text-on-surface">{flip.assumption}</span> —
+                    currently {flip.currentValue}; {flip.flipsAt}: {flip.flipsTo}.
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <details
+              id="methodology"
+              className="scroll-mt-24 border border-outline-variant bg-background"
+              open={methodologyOpen}
+              onToggle={(event) =>
+                setMethodologyOpen(event.currentTarget.open)
+              }
+            >
               <summary className="cursor-pointer px-4 py-3 font-sans text-body-sm text-on-surface-variant hover:text-gold">
-                Methodology, assumptions, and full scenario detail
+                <h2 className="inline font-sans text-body-sm font-normal">
+                  Methodology, assumptions, and full scenario detail
+                </h2>
               </summary>
               <div className="space-y-stack-md border-t border-outline-variant p-4">
                 <div>
@@ -360,6 +403,10 @@ export function SampleDemo() {
                     deadline or budget makes them infeasible.
                   </p>
                 </div>
+                <p className="font-sans text-body-sm text-on-surface-variant">
+                  Cost and duration ranges below are O–E–P: optimistic –
+                  expected – pessimistic.
+                </p>
                 {SAMPLE_SCENARIOS.map((scenario) => (
                   <div key={scenario.id} className="border-t border-outline-variant pt-3">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
@@ -399,23 +446,7 @@ export function SampleDemo() {
                     ))}
                   </div>
                 ))}
-                <div className="border-t border-outline-variant pt-3">
-                  <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface">
-                    When does the recommendation flip?
-                  </p>
-                  <ul className="mt-2 space-y-1.5">
-                    {SAMPLE_SENSITIVITY.map((flip) => (
-                      <li
-                        key={flip.id}
-                        className="font-sans text-body-sm leading-relaxed text-on-surface-variant"
-                      >
-                        <span className="text-on-surface">{flip.assumption}</span> —
-                        currently {flip.currentValue}; {flip.flipsAt}: {flip.flipsTo}.
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <p className="font-sans text-body-sm text-on-surface-variant">
+                <p className="border-t border-outline-variant pt-3 font-sans text-body-sm text-on-surface-variant">
                   Fixed illustrative numbers, shaped like the product&apos;s real
                   output. In the product, every figure is computed
                   deterministically from your imported context and backlog.
