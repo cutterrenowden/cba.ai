@@ -2,19 +2,27 @@
  * Simple determinate progress bar. Gold fill on a surface-container-high
  * track by default; `rose` variant for error/at-risk progress (e.g. usage
  * approaching a hard limit).
+ *
+ * `label` is the progressbar's accessible name (audit BL-30 / WCAG 4.1.2):
+ * every caller should say what the bar measures ("Coding agents
+ * utilization", "Context completeness", …).
  */
 export function ProgressBar({
   value,
   variant = "gold",
+  label,
 }: {
   /** 0-1. */
   value: number;
   variant?: "gold" | "rose";
+  /** Accessible name for the progressbar. */
+  label?: string;
 }) {
   const pct = Math.min(1, Math.max(0, value)) * 100;
   return (
     <div
       role="progressbar"
+      aria-label={label}
       aria-valuenow={Math.round(pct)}
       aria-valuemin={0}
       aria-valuemax={100}

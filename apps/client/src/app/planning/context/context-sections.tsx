@@ -71,6 +71,7 @@ export function ContextCompletenessCard({ context }: { context: CompanyContext }
           <ProgressBar
             value={context.completenessScore}
             variant={context.completenessScore < 0.5 ? "rose" : "gold"}
+            label="Context completeness"
           />
         </div>
       </div>

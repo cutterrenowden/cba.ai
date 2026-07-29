@@ -77,7 +77,11 @@ export default async function UsagePage() {
                 </div>
 
                 <Panel title="Spend vs. hard cap">
-                  <ProgressBar value={capRatio} variant={nearLimit ? "rose" : "gold"} />
+                  <ProgressBar
+                    value={capRatio}
+                    variant={nearLimit ? "rose" : "gold"}
+                    label="AI spend vs hard cap"
+                  />
                   <p
                     className={`mt-stack-sm font-plan-sans text-body-sm ${
                       nearLimit ? "text-rose" : "text-on-surface-variant"

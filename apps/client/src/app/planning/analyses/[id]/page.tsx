@@ -27,6 +27,7 @@ import { pricingCurrentDescription } from "@/lib/pricing-status-copy";
 import type { CapacityReportResponse, SensitivityResultSchema } from "@cba/contracts";
 import type { z } from "zod";
 
+import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime, formatPct } from "../format";
 import { ActualsPanel } from "./ActualsPanel";
 import { ExportPanel } from "./ExportPanel";
@@ -42,15 +43,18 @@ type SensitivityResult = z.infer<typeof SensitivityResultSchema>;
 /**
  * One-line absorption-ceiling statement in the canonical cross-app form
  * (audit BL-08/BL-26): percentage of proposed AI output plus the visible
- * hours ledger. Reflects the org's current capacity report.
+ * hours ledger. Reflects the org's current capacity report. Hours use the
+ * board-wide precision rule (`formatCapacityHours`, audit BL-17) so the
+ * same quantity never renders at two precisions on different surfaces.
  */
 function ceilingSummary(ceiling: CapacityReportResponse["absorptionCeiling"]): string | null {
   const ratio = ceiling.maxAiThroughputMultiplier;
   if (ratio === null) return null;
+  const ledger = `${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained vs ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} needed.`;
   if (ratio >= 1) {
-    return `Absorption ceiling: review capacity supports the full proposed AI output (${ratio.toFixed(1)}x headroom) — ${ceiling.reviewHoursPerWeekAvailable.toFixed(1)} review h/wk sustained vs ${ceiling.reviewHoursPerWeekRequiredAtFullAi.toFixed(1)} needed.`;
+    return `Absorption ceiling: review capacity supports the full proposed AI output (${formatCapacityHours(ratio)}x headroom) — ${ledger}`;
   }
-  return `Absorption ceiling: review capacity supports ${Math.round(ratio * 100)}% of proposed AI output — ${ceiling.reviewHoursPerWeekAvailable.toFixed(1)} review h/wk sustained vs ${ceiling.reviewHoursPerWeekRequiredAtFullAi.toFixed(1)} needed.`;
+  return `Absorption ceiling: review capacity supports ${Math.round(ratio * 100)}% of proposed AI output — ${ledger}`;
 }
 
 export default async function AnalysisDetailPage({
@@ -216,7 +220,7 @@ export default async function AnalysisDetailPage({
                 {formatPct(analysis.completenessScore)}
               </p>
               <div className="mt-2">
-                <ProgressBar value={analysis.completenessScore} />
+                <ProgressBar value={analysis.completenessScore} label="Analysis completeness" />
               </div>
               <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
                 Required inputs and sections present when this analysis ran.

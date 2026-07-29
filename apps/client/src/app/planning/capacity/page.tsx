@@ -9,6 +9,7 @@ import {
   CapacityUtilizationTable,
   InternPlanningCard,
   ReviewerCapacityCard,
+  type ReviewerDerivationEntry,
 } from "./capacity-sections";
 
 export default async function CapacityBoardPage() {
@@ -25,7 +26,23 @@ export default async function CapacityBoardPage() {
     );
   }
 
-  const capacityResult = await dataSource.getCapacity();
+  const [capacityResult, contextResult] = await Promise.all([
+    dataSource.getCapacity(),
+    dataSource.getContext(),
+  ]);
+
+  // Visible derivation for the review rotation (audit BL-17): the same
+  // profile inputs the engine multiplies (reviewHoursPerWeek × headcount ×
+  // availability, packages/core capacity.ts). Best-effort — when context is
+  // unavailable the card simply omits the derivation.
+  const reviewerDerivation: ReviewerDerivationEntry[] = contextResult.ok
+    ? contextResult.data.team.resourceProfiles.map((profile) => ({
+        label: profile.label,
+        headcount: profile.headcount,
+        reviewHoursPerWeek: profile.reviewHoursPerWeek ?? 0,
+        availabilityPct: profile.availabilityPct,
+      }))
+    : [];
 
   return (
     <AppShell user={user}>
@@ -47,7 +64,10 @@ export default async function CapacityBoardPage() {
             <BottleneckList bottlenecks={capacityResult.data.bottlenecks} />
             <div className="grid gap-stack-md md:grid-cols-2">
               <InternPlanningCard internPlanning={capacityResult.data.internPlanning} />
-              <ReviewerCapacityCard reviewer={capacityResult.data.reviewer} />
+              <ReviewerCapacityCard
+                reviewer={capacityResult.data.reviewer}
+                derivation={reviewerDerivation}
+              />
             </div>
           </div>
         </>

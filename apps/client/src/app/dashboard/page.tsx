@@ -19,6 +19,7 @@ import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
 import { contextViewState } from "@/app/planning/context/context-sections";
 
 import { loadDemoProjectAction } from "./actions";
+import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime } from "@/app/planning/analyses/format";
 import {
   currentWorkflowStep,
@@ -456,12 +457,12 @@ export default async function DashboardPage({
                 </p>
                 <p className="mt-1 font-plan-sans text-body-md font-semibold text-on-surface">
                   {ceilingRatio >= 1
-                    ? `Review capacity supports the full proposed AI output (${ceilingRatio.toFixed(1)}x headroom)`
+                    ? `Review capacity supports the full proposed AI output (${formatCapacityHours(ceilingRatio)}x headroom)`
                     : `Review capacity supports ${Math.round(ceilingRatio * 100)}% of proposed AI output`}
                 </p>
                 <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-                  {ceiling.reviewHoursPerWeekAvailable.toFixed(1)} review h/wk sustained vs{" "}
-                  {ceiling.reviewHoursPerWeekRequiredAtFullAi.toFixed(1)} needed.
+                  {formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained vs{" "}
+                  {formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} needed.
                 </p>
                 <Link
                   href="/planning/capacity"
