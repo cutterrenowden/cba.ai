@@ -69,7 +69,7 @@ describe("buildDemoRequestEmail", () => {
     expect(email.text).toContain("Name: Jane Doe");
     expect(email.text).toContain("Email: jane.doe@corp.com");
     expect(email.text).toContain("Company: Corp Inc");
-    expect(email.text).toContain("Role: Finance analyst");
+    expect(email.text).toContain("Role: CFO / finance partner");
     expect(email.text).toContain("Submitted: 2026-07-23T12:00:00.000Z");
     expect(email.text).toContain("Compare AI vs engineer routes.");
     expect(email.text).toContain("Reply directly to this email to reach jane.doe@corp.com.");
@@ -94,7 +94,9 @@ describe("buildDemoRequestEmail", () => {
 
 describe("roleLabel", () => {
   it("maps known roles and handles absence", () => {
-    expect(roleLabel("hr_legal")).toBe("HR / legal reviewer");
+    expect(roleLabel("vp_engineering")).toBe(
+      "VP Engineering / engineering leader",
+    );
     expect(roleLabel(undefined)).toBe("Not specified");
   });
 });

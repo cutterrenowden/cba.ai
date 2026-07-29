@@ -1,142 +1,153 @@
 import { describe, expect, it } from "vitest";
+
 import {
-  SAMPLE_SCENARIOS,
-  analyzeTask,
+  ABSORPTION_CEILING_DEFINITION,
+  SAMPLE_ABSORPTION,
+  SAMPLE_HEADLINE,
+  SAMPLE_ORG,
+  SAMPLE_WORKSPACES,
   runSampleAnalysis,
 } from "./sample-analysis";
 
+/**
+ * Canonical family display names (mirrors
+ * packages/contracts/src/scenario-names.ts, which marketing intentionally
+ * does not import). If a name changes there, this list — and the sample
+ * copy — must change with it.
+ */
+const CANONICAL_FAMILY_NAMES: Record<string, string> = {
+  engineer_only: "Engineer-led",
+  ai_heavy: "AI-heavy",
+  balanced_hybrid: "Balanced hybrid",
+  intern_friendly: "Intern pod",
+  contractor_boost: "Contractor boost",
+};
+
+describe("sample workspaces", () => {
+  it("exposes at least three distinct planning situations", () => {
+    expect(SAMPLE_WORKSPACES.length).toBeGreaterThanOrEqual(3);
+    const ids = new Set(SAMPLE_WORKSPACES.map((workspace) => workspace.id));
+    expect(ids.size).toBe(SAMPLE_WORKSPACES.length);
+  });
+
+  it("labels every workspace as fictional or synthetic", () => {
+    for (const workspace of SAMPLE_WORKSPACES) {
+      const marker = `${workspace.ticket.title} ${workspace.ticket.source}`.toLowerCase();
+      expect(
+        marker.includes("fictional") || marker.includes("synthetic"),
+        `${workspace.id} must be labeled fictional/synthetic`,
+      ).toBe(true);
+    }
+  });
+
+  it("keeps the scan highlight index inside the backlog preview", () => {
+    for (const workspace of SAMPLE_WORKSPACES) {
+      expect(workspace.backlogPreview.length).toBeGreaterThanOrEqual(4);
+      expect(workspace.constraintIndex).toBeGreaterThanOrEqual(0);
+      expect(workspace.constraintIndex).toBeLessThan(
+        workspace.backlogPreview.length,
+      );
+    }
+  });
+
+  it("uses canonical scenario-family names on every row", () => {
+    for (const workspace of SAMPLE_WORKSPACES) {
+      for (const row of workspace.result.rows) {
+        expect(CANONICAL_FAMILY_NAMES[row.id], `${workspace.id}/${row.id}`).toBe(
+          row.label,
+        );
+      }
+    }
+  });
+
+  it("has exactly one recommended row matching recommendedId", () => {
+    for (const workspace of SAMPLE_WORKSPACES) {
+      const recommended = workspace.result.rows.filter(
+        (row) => row.status === "recommended",
+      );
+      expect(recommended, workspace.id).toHaveLength(1);
+      expect(recommended[0].id).toBe(workspace.result.recommendedId);
+    }
+  });
+
+  it("carries a structured rejection code on every rejected row and none elsewhere", () => {
+    for (const workspace of SAMPLE_WORKSPACES) {
+      for (const row of workspace.result.rows) {
+        if (row.status === "rejected") {
+          expect(row.rejectionCode, `${workspace.id}/${row.id}`).toBeTruthy();
+        } else {
+          expect(row.rejectionCode, `${workspace.id}/${row.id}`).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it("keeps triplets ordered optimistic <= expected <= pessimistic", () => {
+    for (const workspace of SAMPLE_WORKSPACES) {
+      for (const row of workspace.result.rows) {
+        expect(row.costUsd.optimistic).toBeLessThanOrEqual(row.costUsd.expected);
+        expect(row.costUsd.expected).toBeLessThanOrEqual(row.costUsd.pessimistic);
+        expect(row.durationWeeks.optimistic).toBeLessThanOrEqual(
+          row.durationWeeks.expected,
+        );
+        expect(row.durationWeeks.expected).toBeLessThanOrEqual(
+          row.durationWeeks.pessimistic,
+        );
+      }
+    }
+  });
+
+  it("keeps the ceiling percent displayable (0-100)", () => {
+    for (const workspace of SAMPLE_WORKSPACES) {
+      const percent = workspace.result.ceiling.supportsPercent;
+      expect(percent).toBeGreaterThanOrEqual(0);
+      expect(percent).toBeLessThanOrEqual(100);
+      expect(workspace.result.stats).toHaveLength(3);
+      expect(workspace.result.signals.length).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe("runSampleAnalysis", () => {
-  it("returns ranked public options with human-review flag", () => {
-    const result = runSampleAnalysis({
-      taskSignalIds: ["system-dependencies", "incident-risk"],
-      taskCategory: "software_data",
-      deadlineUrgency: "medium",
-      complexityBand: "involved",
-    });
-
-    expect(result.requiresHumanReview).toBe(true);
-    expect(result.rows.length).toBe(5);
-    expect(result.rows.map((r) => r.optionType)).toEqual(
-      expect.arrayContaining([
-        "intern_only",
-        "employee_only",
-        "contractor_only",
-        "ai_only",
-        "hybrid_intern_ai",
-      ]),
-    );
-    expect(result.rows[0]).toHaveProperty("expectedTotalCost");
-    expect(result.rows[0]).toHaveProperty("expectedTimeHours");
-    expect(result.rows[0]).toHaveProperty("riskScore");
-    expect(result.rows[0]).not.toHaveProperty("roi");
-    expect(result.rows[0]).not.toHaveProperty("expectedNetValue");
-    expect(result.taskInsight.categoryLabel).toBe("Software & data");
-    expect(result.taskInsight.complexityLabel).toBe("Involved");
-    expect(result.taskInsight.signals.map((signal) => signal.id)).toEqual(
-      expect.arrayContaining(["system-dependencies", "incident-risk"]),
-    );
-    expect(result.taskInsight.rationale).toContain(
-      result.recommendedLabel ?? "",
-    );
-  });
-
-  it("excludes low-quality AI when complexity is high", () => {
-    const result = runSampleAnalysis({
-      taskSignalIds: ["sensitive-judgment"],
-      taskCategory: "software_data",
-      deadlineUrgency: "high",
-      complexityBand: "high_stakes",
-    });
-
-    const ai = result.rows.find((r) => r.optionType === "ai_only");
-    expect(ai?.excluded).toBe(true);
-  });
-
-  it("falls back to category and complexity when no signals are selected", () => {
-    const insight = analyzeTask({
-      taskSignalIds: [],
-      taskCategory: "marketing_content",
-      deadlineUrgency: "low",
-      complexityBand: "routine",
-    });
-
-    expect(insight.signals).toEqual([]);
-    expect(insight.categoryLabel).toBe("Marketing & content");
-    expect(insight.complexityLabel).toBe("Routine");
-    expect(insight.primaryChallenge).toContain("positioning");
-  });
-
-  it("raises effective complexity from selected task signals", () => {
-    const lowSignal = analyzeTask({
-      taskSignalIds: [],
-      taskCategory: "operations",
-      deadlineUrgency: "low",
-      complexityBand: "routine",
-    });
-    const highSignal = analyzeTask({
-      taskSignalIds: [
-        "system-dependencies",
-        "incident-risk",
-        "sensitive-judgment",
-      ],
-      taskCategory: "software_data",
-      deadlineUrgency: "high",
-      complexityBand: "routine",
-    });
-
-    expect(highSignal.effectiveComplexity).toBeGreaterThan(
-      lowSignal.effectiveComplexity,
-    );
-    expect(highSignal.signals.length).toBeGreaterThan(1);
-  });
-
-  it("does not invent hiring language", () => {
-    const result = runSampleAnalysis({
-      taskSignalIds: [],
-      taskCategory: "marketing_content",
-      deadlineUrgency: "low",
-      complexityBand: "routine",
-    });
-    const blob = JSON.stringify(result).toLowerCase();
-    expect(blob).not.toContain("hire this candidate");
-    expect(blob).not.toContain("rank applicants");
-  });
-
-  it("runs each preset scenario through the deterministic engine", () => {
-    const results = SAMPLE_SCENARIOS.map((scenario) =>
-      runSampleAnalysis(scenario.input),
-    );
-    const recommendedRoutes = new Set(
-      results.map((result) => result.recommendedOption),
-    );
-
-    expect(results).toHaveLength(3);
-    for (const result of results) {
-      expect(result.recommendedOption).not.toBeNull();
-      expect(result.recommendedLabel).not.toBeNull();
-      expect(result.rows.length).toBe(5);
+  it("returns the workspace's precomputed result", () => {
+    for (const workspace of SAMPLE_WORKSPACES) {
+      expect(runSampleAnalysis(workspace.id)).toBe(workspace.result);
     }
-    expect(recommendedRoutes.size).toBeGreaterThanOrEqual(2);
   });
 
-  it("does not recommend a route that is slower and costlier than another eligible option", () => {
-    for (const scenario of SAMPLE_SCENARIOS) {
-      const result = runSampleAnalysis(scenario.input);
-      const recommended = result.rows.find(
-        (row) => row.optionType === result.recommendedOption,
-      );
-      expect(recommended).toBeDefined();
-      expect(recommended?.excluded).toBe(false);
+  it("falls back to the flagship workspace for unknown ids", () => {
+    expect(runSampleAnalysis("nope")).toBe(SAMPLE_WORKSPACES[0].result);
+  });
+});
 
-      const dominatedBy = result.rows.filter(
-        (row) =>
-          !row.excluded &&
-          row.optionType !== recommended!.optionType &&
-          row.expectedTotalCost < recommended!.expectedTotalCost &&
-          row.expectedTimeHours < recommended!.expectedTimeHours,
-      );
+describe("flagship sample consistency", () => {
+  it("keeps the home-page absorption numbers consistent", () => {
+    const percent = Math.round(
+      (SAMPLE_ABSORPTION.reviewHoursPerWeekAvailable /
+        SAMPLE_ABSORPTION.reviewHoursPerWeekRequiredByAiHeavy) *
+        100,
+    );
+    expect(percent).toBe(SAMPLE_ABSORPTION.supportsPercentOfProposedAiOutput);
+    expect(SAMPLE_HEADLINE.answer).toContain(
+      `${SAMPLE_ABSORPTION.supportsPercentOfProposedAiOutput}%`,
+    );
+  });
 
-      expect(dominatedBy.map((row) => row.label)).toEqual([]);
-    }
+  it("labels the flagship organization fictional", () => {
+    expect(SAMPLE_ORG.name.toLowerCase()).toContain("fictional");
+  });
+
+  it("pins the canonical absorption-ceiling sentence", () => {
+    expect(ABSORPTION_CEILING_DEFINITION).toBe(
+      "The absorption ceiling is the share of proposed AI output your review capacity can sustain.",
+    );
+  });
+
+  it("keeps the flagship workspace aligned with the proof card", () => {
+    const meridian = SAMPLE_WORKSPACES[0];
+    expect(meridian.ticket.title).toContain("Meridian");
+    expect(meridian.result.ceiling.supportsPercent).toBe(
+      SAMPLE_ABSORPTION.supportsPercentOfProposedAiOutput,
+    );
   });
 });
