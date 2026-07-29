@@ -19,11 +19,11 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "ARCHITECT | Capacity planning for hybrid human + AI teams",
+    default: "ARCHITECT | The Architecture of Efficiency",
     template: "%s · ARCHITECT",
   },
   description:
-    "ARCHITECT computes how much AI-agent output your engineering org can absorb, then ranks staffing scenarios with auditable cost ranges and policy checks.",
+    "Decision-support software for comparing intern, employee, contractor, AI, hybrid, defer, and do-not-perform options.",
 };
 
 export default function RootLayout({
@@ -33,16 +33,8 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
       <body className="bg-background text-on-surface">
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
-        <a
-          href="#main-content"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:border focus:border-gold focus:bg-surface focus:px-4 focus:py-3 focus:font-sans focus:text-label-caps focus:uppercase focus:tracking-widest focus:text-on-surface"
-        >
-          Skip to content
-        </a>
         <SiteHeader />
-        <main id="main-content" tabIndex={-1}>
-          {children}
-        </main>
+        <main>{children}</main>
         <SiteFooter />
       </body>
     </html>

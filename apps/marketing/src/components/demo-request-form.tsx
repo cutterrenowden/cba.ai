@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import Script from "next/script";
 import { useState } from "react";
 import { Button } from "@/components/marketing/button";
@@ -117,14 +116,7 @@ export function DemoRequestForm() {
           </h2>
           <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
             Thanks — we got your demo request and will follow up shortly.
-            Meanwhile, you can explore the{" "}
-            <Link
-              href="/sample-analysis"
-              className="font-semibold text-gold underline underline-offset-4 hover:text-on-surface"
-            >
-              sample analysis
-            </Link>
-            .
+            Meanwhile, you can explore the sample analysis.
           </p>
         </div>
       </Card>
@@ -147,13 +139,7 @@ export function DemoRequestForm() {
             <label htmlFor="name" className="mb-1 block font-sans text-body-sm">
               Name
             </label>
-            <input
-              id="name"
-              name="name"
-              autoComplete="name"
-              required
-              className="input-field"
-            />
+            <input id="name" name="name" required className="input-field" />
           </div>
           <div>
             <label htmlFor="email" className="mb-1 block font-sans text-body-sm">
@@ -163,7 +149,6 @@ export function DemoRequestForm() {
               id="email"
               name="email"
               type="email"
-              autoComplete="email"
               required
               className="input-field"
             />
@@ -178,7 +163,6 @@ export function DemoRequestForm() {
             <input
               id="company"
               name="company"
-              autoComplete="organization"
               required
               className="input-field"
             />
@@ -191,15 +175,13 @@ export function DemoRequestForm() {
               id="role"
               name="role"
               className="input-field"
-              defaultValue="vp_engineering"
+              defaultValue="manager"
             >
-              <option value="vp_engineering">
-                VP Engineering / engineering leader
-              </option>
-              <option value="cto">CTO</option>
-              <option value="eng_ops">Engineering operations / PMO</option>
-              <option value="finance">CFO / finance partner</option>
-              <option value="founder">Founder / CEO</option>
+              <option value="manager">Engineering / people manager</option>
+              <option value="finance">Finance analyst</option>
+              <option value="hr_legal">HR / legal reviewer</option>
+              <option value="pm">PM / operations</option>
+              <option value="executive">Executive sponsor</option>
               <option value="other">Other</option>
             </select>
           </div>
@@ -212,7 +194,7 @@ export function DemoRequestForm() {
               name="notes"
               rows={4}
               className="input-field"
-              placeholder="Example: we froze hiring and doubled AI-tool spend — we want to know what our review capacity can absorb and what the quarter really costs."
+              placeholder="Example: compare AI, engineer, and hybrid routes for recurring platform tasks."
             />
           </div>
           {/* Honeypot: hidden from people (and screen readers), filled by bots. */}

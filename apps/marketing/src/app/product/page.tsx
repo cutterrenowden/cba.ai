@@ -17,8 +17,8 @@ export default function ProductPage() {
     <>
       <PageHeader
         eyebrow="Product"
-        title="Plan the quarter with humans and AI agents."
-        description="ARCHITECT turns your backlog and team context into ranked staffing scenarios — with the absorption ceiling, cost ranges, and policy checks computed deterministically."
+        title="Decide how work should get done."
+        description="ARCHITECT compares AI, human, and hybrid routes using the work context your team already creates."
       />
 
       <Section>
@@ -26,11 +26,11 @@ export default function ProductPage() {
           <div>
             <span className="eyebrow">How it works</span>
             <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-              From backlog to defensible plan.
+              From signal to recommendation.
             </h2>
             <p className="prose-muted mt-3 max-w-xl">
-              The product turns delivery data into a reviewable staffing plan
-              with its binding constraint named.
+              The product turns real work activity into a reviewable route
+              recommendation.
             </p>
           </div>
           <WorkflowSteps />
@@ -44,7 +44,7 @@ export default function ProductPage() {
             One model, different questions.
           </h2>
         </div>
-        <div className="grid gap-gutter md:grid-cols-2 lg:grid-cols-4">
+        <div className="grid gap-gutter md:grid-cols-2 lg:grid-cols-5">
           {USE_CASES.map((useCase) => (
             <div
               key={useCase.id}
@@ -85,7 +85,7 @@ export default function ProductPage() {
 
       <CtaSection
         eyebrow="NEXT STEP"
-        title="See what your organization can actually absorb."
+        title="See how structured work routing works."
         primaryLabel="Request demo"
         primaryHref="/request-demo"
         secondaryLabel="Try sample analysis"

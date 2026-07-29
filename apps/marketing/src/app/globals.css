@@ -5,10 +5,6 @@
 :root {
   color-scheme: light;
   --color-gold: 212 175 55;
-  /* Gold as TEXT on light surfaces: darkened bronze-gold that measures
-     >= 4.5:1 on white, #f6f6f6, and #eeeeee (WCAG 1.4.3). `text-gold`
-     utilities map to this ink token; fills/borders keep --color-gold. */
-  --color-gold-ink: 131 103 26;
   --color-background: 255 255 255;
   --color-surface: 255 255 255;
   --color-on-surface: 0 0 0;
@@ -25,8 +21,6 @@
 html.dark {
   color-scheme: dark;
   --color-gold: 212 175 55;
-  /* Gold text already measures ~10:1 on black; ink === accent in dark. */
-  --color-gold-ink: 212 175 55;
   --color-background: 0 0 0;
   --color-surface: 19 19 19;
   --color-on-surface: 255 255 255;
@@ -93,19 +87,5 @@ body {
 @keyframes gradient {
   to {
     background-position: 200% 0;
-  }
-}
-
-/* Hero motion gating (BL-34): the hero pause control sets
-   data-hero-motion="paused" on <html>; reduced motion disables the
-   gradient-text animation entirely. !important wins over the element's
-   inline animation styles. */
-[data-hero-motion="paused"] .animated-gradient-text {
-  animation-play-state: paused !important;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animated-gradient-text {
-    animation: none !important;
   }
 }

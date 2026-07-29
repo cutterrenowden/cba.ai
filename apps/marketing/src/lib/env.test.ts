@@ -7,7 +7,6 @@ import {
 } from "./env";
 
 const completeEnv = {
-  NODE_ENV: "production",
   RESEND_API_KEY: "re_key",
   DEMO_REQUEST_FROM_EMAIL: "onboarding@resend.dev",
   DEMO_REQUEST_TO_EMAIL: "architectai.support@gmail.com",

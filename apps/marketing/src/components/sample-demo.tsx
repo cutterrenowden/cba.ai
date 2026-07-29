@@ -4,48 +4,25 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/marketing/button";
 import { Card } from "@/components/marketing/card";
 import {
-  SAMPLE_ABSORPTION,
-  SAMPLE_INSIGHT,
+  SAMPLE_DECOY_TICKETS,
   SAMPLE_SCENARIOS,
-  SAMPLE_SENSITIVITY,
-  SAMPLE_STAGES,
+  runSampleAnalysis,
   type SampleScenario,
-  type Triplet,
+  type SampleTicket,
 } from "@/lib/sample-analysis";
 
-/**
- * The staged loading sequence keeps the original sample-demo's polished
- * feel (per-row progress bars with spinners, rows lighting up with 500ms
- * transitions, a hold before the result, Skip, and a reduced-motion
- * bypass straight to the result) and runs the stages as OVERLAPPING
- * computations: each row starts before the previous one finishes, so
- * several rows are alive at once - but starts are staggered and
- * durations equal, so completion still resolves strictly in order and
- * the sequence stays readable.
- */
-type DemoStage = "idle" | "running" | "result";
+type DemoStage = "idle" | "scanning" | "assessing" | "result";
 
-/** Row i starts at i * STAGGER_MS and runs for STAGE_MS (> STAGGER_MS). */
-const STAGGER_MS = 950;
-const STAGE_MS = 2600;
+const SCAN_DURATION_MS = 5200;
+const ASSESS_DURATION_MS = 4600;
 const STAGE_HOLD_MS = 450;
-const PROGRESS_TICK_MS = 80;
 
 function formatMoney(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
-    maximumFractionDigits: 1,
-    notation: "compact",
-    compactDisplay: "short",
+    maximumFractionDigits: 0,
   }).format(value);
-}
-
-function formatRange(triplet: Triplet, unit: "usd" | "weeks"): string {
-  if (unit === "usd") {
-    return `${formatMoney(triplet.optimistic)} – ${formatMoney(triplet.expected)} – ${formatMoney(triplet.pessimistic)}`;
-  }
-  return `${triplet.optimistic} – ${triplet.expected} – ${triplet.pessimistic} wks`;
 }
 
 function usePrefersReducedMotion() {
@@ -66,85 +43,69 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-type RowState = "pending" | "running" | "done";
+function TicketRow({
+  ticket,
+  active = false,
+}: {
+  ticket: SampleTicket;
+  active?: boolean;
+}) {
+  return (
+    <div
+      className={`border px-4 py-3 transition-all duration-500 ${
+        active
+          ? "border-gold bg-surface-container-low opacity-100"
+          : "border-outline-variant bg-background opacity-70"
+      }`}
+    >
+      <div className="flex items-start justify-between gap-stack-md">
+        <div>
+          <p className={active ? "font-sans text-body-sm text-gold" : "font-sans text-body-sm text-on-surface"}>
+            {ticket.key}
+          </p>
+          <p className="mt-1 font-display text-headline-md text-on-surface">
+            {ticket.title}
+          </p>
+        </div>
+        <span className="shrink-0 font-sans text-[11px] uppercase tracking-widest text-on-surface-variant">
+          Jira
+        </span>
+      </div>
+      <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
+        {ticket.source}
+      </p>
+    </div>
+  );
+}
 
-/**
- * One computation row: label, its own mini progress bar, a spinner while
- * running, and a check when done - the original row styling with the
- * original 500ms transitions.
- */
-function StageRow({
+function StageProgress({
   label,
   detail,
-  state,
   progress,
 }: {
   label: string;
   detail: string;
-  state: RowState;
   progress: number;
 }) {
   return (
-    <div
-      className={`border px-4 py-2.5 transition-all duration-500 ${
-        state === "running"
-          ? "border-gold bg-surface-container-low opacity-100"
-          : state === "done"
-            ? "border-outline-variant bg-background opacity-100"
-            : "border-outline-variant bg-background opacity-45"
-      }`}
-    >
+    <div className="border border-outline-variant bg-background p-4">
       <div className="flex items-center justify-between gap-stack-md">
-        <span
-          className={`font-sans text-body-sm ${
-            state === "running"
-              ? "text-gold"
-              : state === "done"
-                ? "text-on-surface"
-                : "text-on-surface-variant"
-          }`}
-        >
-          {state === "done" ? "✓ " : ""}
-          {label}
-        </span>
-        {state === "running" ? (
-          <span className="flex shrink-0 items-center gap-2">
-            {/* aria-hidden: the card is a polite live region, and this
-                numeral changes every clock tick — it must never reach AT.
-                The "N of 6 complete" counter above carries the audible
-                progress instead. */}
-            <span
-              aria-hidden="true"
-              className="w-9 text-right font-mono text-[11px] tabular-nums text-on-surface-variant"
-            >
-              {Math.round(progress)}%
-            </span>
-            <span
-              aria-hidden="true"
-              className="h-4 w-4 animate-spin rounded-full border border-outline-variant border-t-gold"
-            />
-          </span>
-        ) : null}
-      </div>
-      {/* Always rendered (invisible when not running) so the row height is
-          reserved and stage transitions cause no layout shift. */}
-      <p
-        aria-hidden={state !== "running"}
-        className={`mt-1 font-sans text-body-sm text-on-surface-variant ${
-          state === "running" ? "visible" : "invisible"
-        }`}
-      >
-        {detail}
-      </p>
-      <div
-        className={`mt-2 h-2 border border-outline-variant bg-outline-variant/25 transition-opacity duration-500 ${
-          state === "pending" ? "opacity-40" : "opacity-100"
-        }`}
-      >
+        <div>
+          <p className="font-sans text-label-caps uppercase tracking-widest text-gold">
+            {label}
+          </p>
+          <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
+            {detail}
+          </p>
+        </div>
         <div
-          className={`h-full bg-gradient-to-r from-[#8a6d1c] via-[#d4af37] to-[#e8cf6a] transition-all duration-300 ${
-            state === "done" ? "opacity-60" : "opacity-100"
-          }`}
+          aria-hidden="true"
+          className="h-5 w-5 shrink-0 animate-spin rounded-full border border-outline-variant border-t-gold"
+        />
+      </div>
+      <div className="mt-4 h-2 border border-outline-variant">
+        <div
+          className="h-full bg-gold transition-all duration-300"
           style={{ width: `${progress}%` }}
         />
       </div>
@@ -152,373 +113,355 @@ function StageRow({
   );
 }
 
-/** Compact, muted row for a non-recommended scenario. */
-function MutedScenarioRow({ scenario }: { scenario: SampleScenario }) {
-  return (
-    <div className="border border-outline-variant bg-background px-4 py-3 opacity-80">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p className="font-sans text-body-sm font-medium text-on-surface">
-          {scenario.label}
-        </p>
-        <span className="font-sans text-[11px] uppercase tracking-widest text-on-surface-variant">
-          {scenario.status}
-        </span>
-      </div>
-      <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-        {scenario.oneLiner}
-      </p>
-      <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-        {scenario.delivery} · {scenario.costShort} · {scenario.bindingConstraint}
-      </p>
-    </div>
-  );
-}
-
 export function SampleDemo() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [stage, setStage] = useState<DemoStage>("idle");
-  const [elapsedMs, setElapsedMs] = useState(0);
-  const [methodologyOpen, setMethodologyOpen] = useState(false);
+  const [selectedId, setSelectedId] = useState(SAMPLE_SCENARIOS[0].id);
+  const [scanIndex, setScanIndex] = useState(0);
+  const [assessStep, setAssessStep] = useState(0);
+  const [stageProgress, setStageProgress] = useState(0);
 
-  const recommended = useMemo(
-    () => SAMPLE_SCENARIOS.find((s) => s.status === "recommended"),
-    [],
+  const selectedScenario =
+    SAMPLE_SCENARIOS.find((scenario) => scenario.id === selectedId) ??
+    SAMPLE_SCENARIOS[0];
+  const result = useMemo(
+    () => runSampleAnalysis(selectedScenario.input),
+    [selectedScenario],
   );
-  // Every non-recommended scenario stays visible in the result — including
-  // the feasible Contractor boost the flip points reference (BL-38).
-  const alternatives = useMemo(
-    () => SAMPLE_SCENARIOS.filter((s) => s.status !== "recommended"),
-    [],
+  const recommendedRow = result.rows.find(
+    (row) => row.optionType === result.recommendedOption,
   );
+  const scanTickets = useMemo(
+    () => [
+      SAMPLE_DECOY_TICKETS[0],
+      selectedScenario.ticket,
+      SAMPLE_DECOY_TICKETS[1],
+      SAMPLE_DECOY_TICKETS[2],
+      SAMPLE_DECOY_TICKETS[3],
+    ],
+    [selectedScenario],
+  );
+  const selectedScanIndex = scanTickets.findIndex(
+    (ticket) => ticket.key === selectedScenario.ticket.key,
+  );
+  const assessSignals = result.taskInsight.signals.length
+    ? result.taskInsight.signals
+    : [{ id: "category", label: result.taskInsight.categoryLabel }];
 
-  // Deep link: /sample-analysis#methodology (the hero's VIEW METHODOLOGY
-  // CTA) jumps straight to the result with the methodology open — no need
-  // to run the staged animation first.
   useEffect(() => {
-    if (window.location.hash !== "#methodology") return;
-    setStage("result");
-    setMethodologyOpen(true);
-    const timeout = window.setTimeout(() => {
-      document.getElementById("methodology")?.scrollIntoView();
-    }, 50);
-    return () => window.clearTimeout(timeout);
-  }, []);
+    if (stage !== "scanning") {
+      return;
+    }
 
-  const totalMs = STAGGER_MS * (SAMPLE_STAGES.length - 1) + STAGE_MS;
-
-  // One clock drives every row. Rows start staggered and overlap; when the
-  // last row's window closes, hold a beat (the original stage-hold), then
-  // hand off to the result.
-  useEffect(() => {
-    if (stage !== "running") return;
-    const started = performance.now();
-    setElapsedMs(0);
+    setScanIndex(0);
+    setStageProgress(4);
     const interval = window.setInterval(() => {
-      setElapsedMs(performance.now() - started);
-    }, PROGRESS_TICK_MS);
-    return () => window.clearInterval(interval);
-  }, [stage]);
+      setScanIndex((current) =>
+        current >= scanTickets.length - 1 ? selectedScanIndex : current + 1,
+      );
+    }, 820);
+    const progressInterval = window.setInterval(() => {
+      setStageProgress((current) => Math.min(current + 3, 92));
+    }, 160);
+    let transitionTimeout: number | undefined;
+    const done = window.setTimeout(() => {
+      window.clearInterval(interval);
+      window.clearInterval(progressInterval);
+      setScanIndex(selectedScanIndex);
+      setStageProgress(100);
+      transitionTimeout = window.setTimeout(() => {
+        setStage("assessing");
+      }, STAGE_HOLD_MS);
+    }, SCAN_DURATION_MS);
 
-  // `finished` flips exactly once per run, so this effect sets the hold
-  // timeout once instead of resetting it on every clock tick.
-  const finished = elapsedMs >= totalMs;
+    return () => {
+      window.clearInterval(interval);
+      window.clearInterval(progressInterval);
+      window.clearTimeout(done);
+      if (transitionTimeout) {
+        window.clearTimeout(transitionTimeout);
+      }
+    };
+  }, [scanTickets.length, selectedScanIndex, stage]);
+
   useEffect(() => {
-    if (stage !== "running" || !finished) return;
-    const hold = window.setTimeout(() => setStage("result"), STAGE_HOLD_MS);
-    return () => window.clearTimeout(hold);
-  }, [stage, finished]);
+    if (stage !== "assessing") {
+      return;
+    }
 
-  /**
-   * Per-row progress from the shared clock. While running, the bar eases
-   * out toward a 94% cap with a small per-row wobble (rows feel alive and
-   * asynchronous); it snaps to 100 only when the row's window closes -
-   * and windows close strictly in order.
-   */
-  function rowProgress(index: number): { state: RowState; pct: number } {
-    const raw = (elapsedMs - index * STAGGER_MS) / STAGE_MS;
-    if (raw <= 0) return { state: "pending", pct: 0 };
-    if (raw >= 1) return { state: "done", pct: 100 };
-    const eased = 1 - (1 - raw) * (1 - raw);
-    const wobble = 3 * Math.sin(elapsedMs / 260 + index * 1.7);
-    const pct = Math.min(94, Math.max(3, eased * 92 + wobble));
-    return { state: "running", pct };
-  }
+    setAssessStep(0);
+    setStageProgress(5);
+    const stepDelay = Math.max(
+      700,
+      Math.floor(ASSESS_DURATION_MS / (assessSignals.length + 2)),
+    );
+    const interval = window.setInterval(() => {
+      setAssessStep((current) =>
+        current >= assessSignals.length ? current : current + 1,
+      );
+    }, stepDelay);
+    const progressInterval = window.setInterval(() => {
+      setStageProgress((current) => Math.min(current + 4, 92));
+    }, 180);
+    let transitionTimeout: number | undefined;
+    const done = window.setTimeout(() => {
+      window.clearInterval(interval);
+      window.clearInterval(progressInterval);
+      setAssessStep(assessSignals.length);
+      setStageProgress(100);
+      transitionTimeout = window.setTimeout(() => {
+        setStage("result");
+      }, STAGE_HOLD_MS);
+    }, ASSESS_DURATION_MS);
 
-  function run() {
+    return () => {
+      window.clearInterval(interval);
+      window.clearInterval(progressInterval);
+      window.clearTimeout(done);
+      if (transitionTimeout) {
+        window.clearTimeout(transitionTimeout);
+      }
+    };
+  }, [assessSignals.length, stage]);
+
+  function runAnalysis(scenario: SampleScenario = selectedScenario) {
+    setSelectedId(scenario.id);
     if (prefersReducedMotion) {
       setStage("result");
       return;
     }
-    setStage("running");
+    setStage("scanning");
   }
 
   function reset() {
     setStage("idle");
-    setElapsedMs(0);
-    setMethodologyOpen(false);
+    setScanIndex(0);
+    setAssessStep(0);
+    setStageProgress(0);
   }
+
+  const intensityPercent = Math.round(result.taskInsight.effectiveComplexity * 100);
 
   return (
     <Card>
       <div className="space-y-stack-md" aria-live="polite">
         {stage === "idle" ? (
-          <div>
-            <p className="font-sans text-body-md text-on-surface-variant">
-              Watch ARCHITECT work the question above — from backlog to a
-              ranked, feasible plan.
-            </p>
-            {/* What pressing the button buys: the six stages and the shape
-                of the ending, so the run is motivated rather than a
-                mystery-meat animation. Under reduced motion the run is
-                instant, so the fifteen-second promise would be false. */}
-            <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-              {prefersReducedMotion
-                ? "Reduced motion is on — the ranked plan and its binding constraint appear immediately."
-                : "Six computation stages, about fifteen seconds. It ends in a ranked plan with the binding constraint named — skip anytime."}
-            </p>
-            <div className="mt-stack-md">
-              <Button onClick={run}>Plan the quarter</Button>
+          <>
+            <div>
+              <p className="eyebrow">Live sample</p>
+              <h2 className="mt-2 font-display text-headline-lg text-on-surface">
+                Pick a ticket, then watch the route form.
+              </h2>
+              <p className="prose-muted mt-2 max-w-2xl">
+                ARCHITECT reads work context, sizes what needs care, and compares
+                AI, human, and hybrid paths.
+              </p>
             </div>
-          </div>
+            <div className="grid gap-3">
+              {SAMPLE_SCENARIOS.map((scenario) => (
+                <button
+                  key={scenario.id}
+                  type="button"
+                  onClick={() => setSelectedId(scenario.id)}
+                  className="text-left"
+                >
+                  <TicketRow
+                    ticket={scenario.ticket}
+                    active={scenario.id === selectedId}
+                  />
+                </button>
+              ))}
+            </div>
+            <Button type="button" onClick={() => runAnalysis()}>
+              Run analysis
+            </Button>
+          </>
         ) : null}
 
-        {stage === "running"
-          ? (() => {
-              const doneCount = SAMPLE_STAGES.filter(
-                (_, index) => rowProgress(index).state === "done",
-              ).length;
-              const overallPct = Math.min(100, (elapsedMs / totalMs) * 100);
-              return (
-                <>
-                  <div className="flex items-center justify-between gap-stack-md">
-                    <p className="eyebrow">Planning the quarter</p>
-                    <div className="flex items-center gap-stack-md">
-                      {/* Announced politely as it steps 0→6 — the audible
-                          counterpart of the aria-hidden per-row numerals. */}
-                      <span className="font-sans text-body-sm tabular-nums text-on-surface-variant">
-                        {doneCount} of {SAMPLE_STAGES.length} complete
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => setStage("result")}
-                        className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant hover:text-gold"
-                      >
-                        Skip
-                      </button>
-                    </div>
-                  </div>
-                  <div
-                    aria-hidden="true"
-                    className="h-1 w-full bg-outline-variant/25"
-                  >
-                    <div
-                      className="h-full bg-gradient-to-r from-[#8a6d1c] via-[#d4af37] to-[#e8cf6a]"
-                      style={{ width: `${overallPct}%` }}
-                    />
-                  </div>
-                  <div className="grid gap-2">
-                    {SAMPLE_STAGES.map((step, index) => {
-                      const { state, pct } = rowProgress(index);
-                      return (
-                        <StageRow
-                          key={step.id}
-                          label={step.label}
-                          detail={step.detail}
-                          state={state}
-                          progress={pct}
-                        />
-                      );
-                    })}
-                  </div>
-                </>
-              );
-            })()
-          : null}
-
-        {stage === "result" ? (
-          <div className="space-y-stack-md">
+        {stage === "scanning" ? (
+          <>
             <div className="flex items-start justify-between gap-stack-md">
               <div>
-                <p className="eyebrow">The constraint</p>
-                <h2 className="mt-2 max-w-2xl font-display text-headline-lg text-on-surface">
-                  {SAMPLE_INSIGHT.headline}
+                <p className="eyebrow">Scanning Jira + Slack</p>
+                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
+                  Finding work with routing signal.
                 </h2>
-                <p className="mt-2 font-sans text-body-md text-gold">
-                  {SAMPLE_INSIGHT.subline}
+                <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
+                  Reading recent tickets, Slack channels, ownership, and
+                  incident context before selecting a work item.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStage("result")}
+                className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant hover:text-gold"
+              >
+                Skip
+              </button>
+            </div>
+            <StageProgress
+              label="Combining context"
+              detail="Checking ticket metadata, Slack activity, and routing signals."
+              progress={stageProgress}
+            />
+            <div className="grid gap-2">
+              {scanTickets.map((ticket, index) => (
+                <TicketRow
+                  key={ticket.key}
+                  ticket={ticket}
+                  active={index === scanIndex}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
+
+        {stage === "assessing" ? (
+          <>
+            <div className="flex items-start justify-between gap-stack-md">
+              <div>
+                <p className="eyebrow">Assessing intensity</p>
+                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
+                  {selectedScenario.ticket.title}
+                </h2>
+                <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
+                  Translating the selected ticket into structured signals before
+                  comparing AI, human, and hybrid paths.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setStage("result")}
+                className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant hover:text-gold"
+              >
+                Skip
+              </button>
+            </div>
+            <StageProgress
+              label="Sizing the work"
+              detail="Signals light up as ARCHITECT scores risk, quality, and turnaround."
+              progress={stageProgress}
+            />
+            <TicketRow ticket={selectedScenario.ticket} active />
+            <div className="grid gap-2">
+              {assessSignals.map((signal, index) => (
+                <div
+                  key={signal.id}
+                  className={`border px-4 py-3 transition-all duration-500 ${
+                    index < assessStep
+                      ? "border-gold bg-surface-container-low text-gold opacity-100"
+                      : "border-outline-variant text-on-surface-variant opacity-60"
+                  }`}
+                >
+                  <span className="font-sans text-body-sm">{signal.label}</span>
+                </div>
+              ))}
+            </div>
+            <div>
+              <div className="mb-2 flex justify-between font-sans text-body-sm text-on-surface-variant">
+                <span>{result.taskInsight.complexityLabel}</span>
+                <span>{intensityPercent}% intensity</span>
+              </div>
+              <div className="h-2 border border-outline-variant">
+                <div
+                  className="h-full bg-gold transition-all duration-700"
+                  style={{ width: `${intensityPercent}%` }}
+                />
+              </div>
+            </div>
+          </>
+        ) : null}
+
+        {stage === "result" ? (
+          <>
+            <div className="flex flex-col gap-stack-md md:flex-row md:items-start md:justify-between">
+              <div>
+                <p className="eyebrow">Route recommendation</p>
+                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
+                  {result.recommendedLabel ?? "No viable option"}
+                </h2>
+                <p className="mt-2 max-w-2xl font-sans text-body-sm leading-relaxed text-on-surface-variant">
+                  {result.taskInsight.rationale}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={reset}
-                className="shrink-0 font-sans text-label-caps uppercase tracking-widest text-on-surface-variant hover:text-gold"
+                className="font-sans text-label-caps uppercase tracking-widest text-gold hover:text-on-surface"
               >
-                Replay
+                Run another ticket
               </button>
             </div>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              {alternatives.map((scenario) => (
-                <MutedScenarioRow key={scenario.id} scenario={scenario} />
-              ))}
-            </div>
+            <TicketRow ticket={selectedScenario.ticket} active />
 
-            {recommended ? (
-              <div className="border border-gold bg-surface-container-low p-stack-md">
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
-                  <h3 className="font-display text-headline-md text-on-surface">
-                    {recommended.label}
-                  </h3>
-                  <span className="border border-gold px-2 py-0.5 font-sans text-[11px] uppercase tracking-widest text-gold">
-                    Recommended · Feasible
-                  </span>
-                </div>
-                <div className="mt-stack-sm grid gap-stack-sm sm:grid-cols-3">
-                  <div>
-                    <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                      Expected delivery
-                    </p>
-                    <p className="mt-1 font-display text-headline-md text-gold">
-                      {recommended.delivery}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                      Estimated cost
-                    </p>
-                    <p className="mt-1 font-display text-headline-md text-on-surface">
-                      {recommended.costShort}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                      Binding constraint
-                    </p>
-                    <p className="mt-1 font-sans text-body-md text-on-surface">
-                      {recommended.bindingConstraint}
-                    </p>
-                  </div>
-                </div>
-                <p className="mt-stack-sm font-sans text-body-sm leading-relaxed text-on-surface">
-                  Why it works: {recommended.oneLiner}
+            <div className="grid gap-3 sm:grid-cols-3">
+              <div className="border border-outline-variant p-4">
+                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                  Confidence
+                </p>
+                <p className="mt-1 font-display text-headline-md text-gold">
+                  {result.confidence.toFixed(2)}
                 </p>
               </div>
-            ) : null}
+              <div className="border border-outline-variant p-4">
+                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                  Turnaround
+                </p>
+                <p className="mt-1 font-display text-headline-md text-on-surface">
+                  {recommendedRow ? `${recommendedRow.expectedTimeHours}h` : "n/a"}
+                </p>
+              </div>
+              <div className="border border-outline-variant p-4">
+                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                  Intensity
+                </p>
+                <p className="mt-1 font-display text-headline-md text-on-surface">
+                  {result.taskInsight.complexityLabel}
+                </p>
+              </div>
+            </div>
 
-            <div className="border border-outline-variant bg-background px-4 py-3">
-              <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface">
-                When does the recommendation flip?
-              </p>
-              <ul className="mt-2 space-y-1.5">
-                {SAMPLE_SENSITIVITY.map((flip) => (
+            <ul className="divide-y divide-outline-variant border border-outline-variant">
+              {result.rows.map((row) => {
+                const isRecommended =
+                  row.optionType === result.recommendedOption;
+                const status = row.excluded
+                  ? `Excluded: ${row.exclusionReason ?? "gate"}`
+                  : isRecommended
+                    ? "Recommended"
+                    : "Alternative";
+
+                return (
                   <li
-                    key={flip.id}
-                    className="font-sans text-body-sm leading-relaxed text-on-surface-variant"
+                    key={row.optionType}
+                    className={`grid gap-3 px-4 py-3 sm:grid-cols-[1fr_auto] ${
+                      isRecommended ? "bg-surface-container-low" : ""
+                    }`}
                   >
-                    <span className="text-on-surface">{flip.assumption}</span> —
-                    currently {flip.currentValue}; {flip.flipsAt}: {flip.flipsTo}.
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <details
-              id="methodology"
-              className="scroll-mt-24 border border-outline-variant bg-background"
-              open={methodologyOpen}
-              onToggle={(event) =>
-                setMethodologyOpen(event.currentTarget.open)
-              }
-            >
-              <summary className="cursor-pointer px-4 py-3 font-sans text-body-sm text-on-surface-variant hover:text-gold">
-                <h2 className="inline font-sans text-body-sm font-normal">
-                  Methodology, assumptions, and full scenario detail
-                </h2>
-              </summary>
-              <div className="space-y-stack-md border-t border-outline-variant p-4">
-                <div>
-                  <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface">
-                    The absorption ceiling
-                  </p>
-                  <p className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface-variant">
-                    The org sustains {SAMPLE_ABSORPTION.reviewHoursPerWeekAvailable}{" "}
-                    senior review hours/week; the AI-heavy plan needs{" "}
-                    {SAMPLE_ABSORPTION.reviewHoursPerWeekRequiredByAiHeavy}. Review
-                    capacity — not agent speed — sets the delivery date.
-                    Reviewer-bound plans still schedule; they stretch until a
-                    deadline or budget makes them infeasible.
-                  </p>
-                </div>
-                <p className="font-sans text-body-sm text-on-surface-variant">
-                  Cost and duration ranges below are O–E–P: optimistic –
-                  expected – pessimistic.
-                </p>
-                {SAMPLE_SCENARIOS.map((scenario) => (
-                  <div key={scenario.id} className="border-t border-outline-variant pt-3">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <p className="font-sans text-body-sm font-medium text-on-surface">
-                        {scenario.label}
+                    <div>
+                      <p
+                        className={`font-sans text-body-sm font-medium ${
+                          isRecommended ? "text-gold" : "text-on-surface"
+                        }`}
+                      >
+                        {row.label}
                       </p>
-                      <span className="font-sans text-[11px] uppercase tracking-widest text-on-surface-variant">
-                        {scenario.status}
-                      </span>
-                    </div>
-                    {scenario.rejectionCode ? (
                       <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-                        <span className="font-mono text-[12px] text-gold">
-                          {scenario.rejectionCode}
-                        </span>{" "}
-                        — {scenario.rejectionReason}
+                        {formatMoney(row.expectedTotalCost)} cost ·{" "}
+                        {row.expectedTimeHours}h turnaround · Risk{" "}
+                        {row.riskScore.toFixed(2)}
                       </p>
-                    ) : null}
-                    <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-                      Cost (O–E–P): {formatRange(scenario.costUsd, "usd")} · Duration:{" "}
-                      {formatRange(scenario.durationWeeks, "weeks")}
-                    </p>
-                    <ul className="mt-1 space-y-0.5">
-                      {scenario.composition.map((line) => (
-                        <li
-                          key={line}
-                          className="font-sans text-body-sm text-on-surface-variant"
-                        >
-                          · {line}
-                        </li>
-                      ))}
-                    </ul>
-                    {scenario.notes.map((note) => (
-                      <p key={note} className="mt-1 font-sans text-body-sm text-on-surface-variant">
-                        {note}
-                      </p>
-                    ))}
-                  </div>
-                ))}
-                <p className="border-t border-outline-variant pt-3 font-sans text-body-sm text-on-surface-variant">
-                  Fixed illustrative numbers, shaped like the product&apos;s real
-                  output. In the product, every figure is computed
-                  deterministically from your imported context and backlog.{" "}
-                  {/* BL-22 cycle-2: the formula reference behind these
-                      numbers lives on its own page. */}
-                  For the cost-model formulas, accounting principles, and
-                  known simplifications behind these numbers, read the{" "}
-                  <a
-                    href="/methodology"
-                    className="font-semibold text-gold underline underline-offset-4 hover:text-on-surface"
-                  >
-                    full methodology
-                  </a>
-                  .
-                </p>
-              </div>
-            </details>
-          </div>
-        ) : null}
-
-        {/* The page header's eyebrow already carries this label; repeat it
-            only once the run/result content has pushed that header out of
-            view. */}
-        {stage !== "idle" ? (
-          <p className="font-sans text-[11px] uppercase tracking-widest text-on-surface-variant">
-            Illustrative sample — fixed data
-          </p>
+                    </div>
+                    <div className="font-sans text-body-sm text-on-surface-variant sm:text-right">
+                      <p>{status}</p>
+                      <p>Quality {row.expectedQuality.toFixed(2)}</p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </>
         ) : null}
       </div>
     </Card>

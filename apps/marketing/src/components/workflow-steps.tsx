@@ -1,19 +1,19 @@
 const steps = [
   {
-    title: "Import and confirm context",
-    body: "Sync your backlog from Jira or paste it. Confirm team composition, rate bands, review capacity, and AI-usage policy once — every fact is versioned with provenance.",
+    title: "Read context",
+    body: "Jira activity, Slack signals, and task details ground the comparison.",
   },
   {
-    title: "Compute the ceiling",
-    body: "The engine schedules the work against real capacity and finds the binding constraint — including how much AI-agent output your senior review hours can actually absorb.",
+    title: "Compare routes",
+    body: "AI-only, human-only, hybrid, defer, and no-action paths are evaluated side by side.",
   },
   {
-    title: "Compare staffing scenarios",
-    body: "Engineer-led, AI-heavy, and hybrid mixes are ranked with optimistic / expected / pessimistic cost and duration. Plans that violate budget, deadline, or policy are shown with the exact reason.",
+    title: "Show the tradeoffs",
+    body: "Expected cost, turnaround, quality risk, and confidence stay visible.",
   },
   {
-    title: "Defend the plan",
-    body: "Recompute what-ifs in seconds — no AI in the loop. Export a review-gated, audit-trailed brief with every assumption and its flip point.",
+    title: "Export the answer",
+    body: "Reports carry the recommendation, assumptions, and tradeoffs in one crisp package.",
   },
 ];
 

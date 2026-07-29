@@ -18,11 +18,6 @@ const config: Config = {
         "surface-container-high": "rgb(var(--color-surface-container-high) / <alpha-value>)",
         "surface-container-low": "rgb(var(--color-surface-container-low) / <alpha-value>)",
       },
-      // `text-gold` renders with the theme-aware ink token (darkened for
-      // light mode, WCAG 1.4.3); bg/border/ring `gold` keep the accent.
-      textColor: {
-        gold: "rgb(var(--color-gold-ink) / <alpha-value>)",
-      },
       spacing: {
         "container-max": "1440px",
         "margin-desktop": "64px",

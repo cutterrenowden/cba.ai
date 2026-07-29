@@ -88,7 +88,7 @@ const validBody = {
   name: "Jane Doe",
   email: "jane@corp.com",
   company: "Corp Inc",
-  role: "vp_engineering",
+  role: "manager",
   notes: "Compare routes.",
   website: "",
   recaptchaToken: "tok-123",

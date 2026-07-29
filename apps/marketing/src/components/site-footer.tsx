@@ -1,12 +1,5 @@
 import Link from "next/link";
 
-const footerNav = [
-  { href: "/product", label: "Product" },
-  { href: "/sample-analysis", label: "Sample analysis" },
-  { href: "/methodology", label: "Methodology" },
-  { href: "/safety", label: "Trust controls" },
-];
-
 export function SiteFooter() {
   return (
     <footer className="w-full border-t border-outline-variant bg-background pb-stack-lg pt-24">
@@ -20,20 +13,14 @@ export function SiteFooter() {
               © {new Date().getFullYear()} ARCHITECT. ALL RIGHTS RESERVED.
             </p>
           </div>
-          <nav
-            aria-label="Footer"
-            className="flex flex-wrap justify-center gap-stack-md"
-          >
-            {footerNav.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className="inline-flex items-center py-1.5 font-sans text-label-caps uppercase tracking-widest text-on-surface-variant underline underline-offset-4 transition-colors hover:text-on-surface"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
+          <div className="flex flex-wrap justify-center gap-stack-md">
+            <Link
+              href="/safety"
+              className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant transition-colors hover:text-on-surface"
+            >
+              Trust controls
+            </Link>
+          </div>
         </div>
         <p className="mt-stack-md max-w-3xl font-sans text-xs leading-relaxed text-on-surface-variant">
           ARCHITECT provides product information and planning analysis, not
@@ -41,7 +28,7 @@ export function SiteFooter() {
           decisions with qualified counsel.{" "}
           <Link
             href="/legal"
-            className="text-gold underline underline-offset-4 hover:text-on-surface"
+            className="text-gold underline-offset-4 hover:underline"
           >
             Legal notice
           </Link>
