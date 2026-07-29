@@ -280,6 +280,7 @@ staffing-affecting outputs, report export gated until review resolves.
 
 | Document | Contents |
 |---|---|
+| [docs/strategy/hybrid-capacity-planning.md](./docs/strategy/hybrid-capacity-planning.md) | **Current strategy — source of truth**: market evidence, chosen direction, company definition, demo design, 30/90-day plan |
 | [docs/frontend-integration/README.md](./docs/frontend-integration/README.md) | API contracts, endpoints, fixtures, field mapping, Jira flow, error codes |
 | [TESTING.md](./TESTING.md) | Step-by-step local testing for marketing, client, database, and packages |
 | [docs/cost-model.md](./docs/cost-model.md) | Cost accounting basis, bucket formulas, audited demo numbers, known simplifications |
