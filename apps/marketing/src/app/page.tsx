@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { HeroGrid } from "@/components/hero-grid";
+import { AbsorptionFlow } from "@/components/absorption-flow";
 import {
   ApiIcon,
   ArrowOutwardIcon,
@@ -38,19 +38,18 @@ export default function LandingPage() {
     <>
       <section className="relative flex min-h-[720px] items-center overflow-hidden pt-20">
         <div
-          className="pointer-events-none absolute bottom-0 right-0 top-20 hidden lg:block"
+          className="absolute bottom-0 right-0 top-20 hidden lg:block"
           style={{
-            left: "min(720px, calc(100vw - 304px))",
+            left: "min(640px, calc(100vw - 384px))",
           }}
-          aria-hidden
         >
-          <HeroGrid />
+          <AbsorptionFlow />
         </div>
         <div className="container-page relative z-10 w-full">
           <div className="grid grid-cols-1 items-center gap-stack-lg">
             <div className="max-w-2xl">
               <h1 className="mb-stack-md font-display text-headline-xl text-on-surface">
-                Your AI writes code faster <br /> than your org can{" "}
+                AI ships faster than <br /> you can{" "}
                 <AnimatedGradientText
                   speed={0.6}
                   colorFrom="rgb(var(--color-efficiency-from))"
@@ -62,10 +61,9 @@ export default function LandingPage() {
                 .
               </h1>
               <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
-                ARCHITECT is capacity planning for hybrid human + AI
-                engineering teams. It computes how much agent output your
-                review capacity can actually merge, then ranks staffing
-                scenarios — with cost ranges and policy checks a CFO can sign.
+                Capacity planning for hybrid human + AI engineering teams:
+                see what your review capacity can merge, and the plan that
+                ships — with math a CFO can sign.
               </p>
               <div className="flex flex-wrap gap-stack-md">
                 <ButtonLink href="/sample-analysis">

@@ -27,6 +27,12 @@ export type SampleScenario = {
   /** Structured rejection code, present only when status === "rejected". */
   rejectionCode?: "REVIEWER_CAPACITY_EXCEEDED" | "DEADLINE_EXCEEDED";
   rejectionReason?: string;
+  /** One scannable line: why this plan lands where it does. */
+  oneLiner: string;
+  /** Delivery result, short ("Dec 12 (+/- 9 days)", "Feb - stretched"). */
+  delivery: string;
+  /** Expected cost, short ("$3.9M expected"). */
+  costShort: string;
   costUsd: Triplet;
   durationWeeks: Triplet;
   composition: string[];
@@ -66,7 +72,19 @@ export const SAMPLE_ABSORPTION = {
   utilizationAtRecommendedPlan: 0.96,
 };
 
-/** Stage labels for the sample walkthrough animation. */
+/** Opening copy for the sample page (illustrative label stays secondary). */
+export const SAMPLE_INTRO = {
+  title: "Can the roadmap still land?",
+  subtitle: "120 engineers. Flat headcount. AI budget doubled. Deadline: Dec 19.",
+};
+
+/** The single insight the result leads with. */
+export const SAMPLE_INSIGHT = {
+  headline: "Review capacity supports 57% of the proposed AI-heavy plan.",
+  subline: "Senior review — not agent speed — is the bottleneck.",
+};
+
+/** Stage labels for the sample walkthrough's staged loading animation. */
 export const SAMPLE_STAGES = [
   {
     id: "backlog",
@@ -74,27 +92,43 @@ export const SAMPLE_STAGES = [
     detail: "54 epics across 9 teams, imported from the issue tracker.",
   },
   {
+    id: "profiling",
+    label: "Profiling tasks and dependencies",
+    detail: "AI suitability, review intensity, skills, and the dependency graph.",
+  },
+  {
     id: "capacity",
-    label: "Computing the absorption ceiling",
-    detail:
-      "Senior review hours per week vs. the review load each plan creates.",
+    label: "Computing review capacity",
+    detail: "Senior review hours per week vs. the review load each plan creates.",
   },
   {
     id: "scenarios",
     label: "Generating staffing scenarios",
-    detail:
-      "Human, AI-agent, and contractor mixes checked against budget, deadline, and policy.",
+    detail: "Human, AI-agent, and contractor mixes over the same backlog.",
+  },
+  {
+    id: "constraints",
+    label: "Testing deadline, budget and policy constraints",
+    detail: "Every plan is kept - infeasible ones carry their exact reason.",
+  },
+  {
+    id: "ranking",
+    label: "Ranking feasible plans",
+    detail: "Cost, delivery, and risk on the Pareto front.",
   },
 ] as const;
 
 export const SAMPLE_SCENARIOS: SampleScenario[] = [
   {
     id: "ai_heavy",
-    label: "AI-heavy (the plan the budget assumes)",
+    label: "AI-heavy",
     status: "rejected",
     rejectionCode: "REVIEWER_CAPACITY_EXCEEDED",
     rejectionReason:
       "Review capacity supports 57% of this plan's agent output (~560 senior review h/wk needed, 320 sustained). Stretched to fit review capacity, expected delivery lands in February - past the Dec 19 deadline - so the plan is rejected. Without the deadline it would stay schedulable, just slower.",
+    oneLiner: "Reviewer-bound: stretches past the Dec 19 deadline.",
+    delivery: "Feb — stretched",
+    costShort: "$3.4M expected",
     costUsd: { optimistic: 2_950_000, expected: 3_400_000, pessimistic: 4_300_000 },
     durationWeeks: { optimistic: 11, expected: 14, pessimistic: 19 },
     composition: [
@@ -108,11 +142,14 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
   },
   {
     id: "engineer_only",
-    label: "Engineer-only (the plan last year would have used)",
+    label: "Engineer-only",
     status: "rejected",
     rejectionCode: "DEADLINE_EXCEEDED",
     rejectionReason:
       "Expected completion Jan 30 misses the Dec 19 deadline with headcount flat.",
+    oneLiner: "Misses the deadline under flat headcount.",
+    delivery: "Jan 30",
+    costShort: "$5.6M expected",
     costUsd: { optimistic: 4_900_000, expected: 5_600_000, pessimistic: 6_800_000 },
     durationWeeks: { optimistic: 16, expected: 19, pessimistic: 24 },
     composition: ["No agent labor", "All 54 epics staffed by existing teams"],
@@ -121,8 +158,12 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
   },
   {
     id: "balanced_hybrid",
-    label: "Balanced hybrid (recommended)",
+    label: "Balanced hybrid",
     status: "recommended",
+    oneLiner:
+      "Staffs the review rotation, caps agents at the ceiling, keeps security work human, ships one initiative at 70% scope.",
+    delivery: "Dec 12 (+/- 9 days)",
+    costShort: "$3.9M expected",
     costUsd: { optimistic: 3_400_000, expected: 3_900_000, pessimistic: 4_600_000 },
     durationWeeks: { optimistic: 12, expected: 13, pessimistic: 15 },
     composition: [
@@ -140,6 +181,9 @@ export const SAMPLE_SCENARIOS: SampleScenario[] = [
     id: "contractor_boost",
     label: "Contractor boost",
     status: "feasible",
+    oneLiner: "Buys back the scope cut with 2 contract reviewers for ~$610k more.",
+    delivery: "Dec 5",
+    costShort: "$4.5M expected",
     costUsd: { optimistic: 3_900_000, expected: 4_500_000, pessimistic: 5_300_000 },
     durationWeeks: { optimistic: 11, expected: 12, pessimistic: 14 },
     composition: [

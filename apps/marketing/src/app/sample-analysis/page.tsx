@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader, Section } from "@/components/marketing";
 import { SampleDemo } from "@/components/sample-demo";
+import { SAMPLE_INTRO } from "@/lib/sample-analysis";
 
 export const metadata: Metadata = {
   title: "Sample analysis",
@@ -11,9 +12,9 @@ export default function SampleAnalysisPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Public sample"
-        title="Watch a quarter get planned."
-        description="A fixed, illustrative walkthrough of the product's output: the absorption ceiling, ranked staffing scenarios with cost ranges, and the assumptions that would flip the recommendation."
+        eyebrow="Illustrative sample — fixed data"
+        title={SAMPLE_INTRO.title}
+        description={SAMPLE_INTRO.subtitle}
       />
 
       <Section>

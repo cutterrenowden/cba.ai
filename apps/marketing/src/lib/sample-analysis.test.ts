@@ -1,8 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
   SAMPLE_ABSORPTION,
+  SAMPLE_INSIGHT,
   SAMPLE_SCENARIOS,
   SAMPLE_SENSITIVITY,
+  SAMPLE_STAGES,
 } from "./sample-analysis";
 
 /**
@@ -50,6 +52,31 @@ describe("sample scenarios", () => {
       SAMPLE_ABSORPTION.reviewHoursPerWeekRequiredByAiHeavy,
     ).toBeGreaterThan(SAMPLE_ABSORPTION.reviewHoursPerWeekAvailable);
     expect(SAMPLE_ABSORPTION.utilizationAtRecommendedPlan).toBeLessThanOrEqual(1);
+  });
+
+  it("gives every scenario the scannable one-liner fields", () => {
+    for (const scenario of SAMPLE_SCENARIOS) {
+      expect(scenario.oneLiner).toBeTruthy();
+      expect(scenario.delivery).toBeTruthy();
+      expect(scenario.costShort).toBeTruthy();
+    }
+  });
+
+  it("keeps the insight percentage consistent with the absorption numbers", () => {
+    const pct = Math.round(
+      (SAMPLE_ABSORPTION.reviewHoursPerWeekAvailable /
+        SAMPLE_ABSORPTION.reviewHoursPerWeekRequiredByAiHeavy) *
+        100,
+    );
+    expect(SAMPLE_INSIGHT.headline).toContain(`${pct}%`);
+  });
+
+  it("runs the six-stage loading sequence", () => {
+    expect(SAMPLE_STAGES).toHaveLength(6);
+    for (const stage of SAMPLE_STAGES) {
+      expect(stage.label).toBeTruthy();
+      expect(stage.detail).toBeTruthy();
+    }
   });
 
   it("describes each sensitivity flip completely", () => {
