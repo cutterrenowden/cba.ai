@@ -12,7 +12,6 @@ import {
   PermissionDenied,
   PlanningPageHeader,
   ProgressBar,
-  PricingFreshnessBadge,
   ProvenanceChip,
   ReviewStatusChip,
   WarningList,
@@ -23,7 +22,6 @@ import { requireUser } from "@/lib/auth";
 import { analysisLifecycleDetail } from "@/lib/analysis-lifecycle";
 import { dataSource } from "@/lib/planning-data-source";
 import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
-import { pricingCurrentDescription } from "@/lib/pricing-status-copy";
 import type { CapacityReportResponse, SensitivityResultSchema } from "@cba/contracts";
 import type { z } from "zod";
 
@@ -36,7 +34,11 @@ import { RecomputeArrival } from "./RecomputeArrival";
 import { RecomputeForm } from "./RecomputeForm";
 import { ReviewPanel } from "./ReviewPanel";
 import { ScenarioCandidateCard } from "./ScenarioCandidateCard";
-import { capacityWaitNotice, isCapacityWaitWarning } from "./scenario-notices";
+import {
+  capacityWaitNotice,
+  isCapacityWaitWarning,
+  isPricingStalenessWarning,
+} from "./scenario-notices";
 
 type SensitivityResult = z.infer<typeof SensitivityResultSchema>;
 
@@ -115,9 +117,29 @@ export default async function AnalysisDetailPage({
   const freshness = pricingStatus(pricing);
   const pricingUpdatedAt = pricingFetchedAt(pricing);
   const hasCapacityWait = scenarioSet.candidates.some((plan) => capacityWaitNotice(plan));
-  const overviewWarnings = hasCapacityWait
-    ? analysis.warnings.filter((warning) => !isCapacityWaitWarning(warning))
-    : analysis.warnings;
+  // Pricing staleness renders exactly once, in the pricing banner (audit
+  // BL-19) — the stored engine warning duplicating it (with a raw ISO
+  // timestamp) is filtered from the list, like the capacity-wait notes.
+  const overviewWarnings = analysis.warnings.filter(
+    (warning) =>
+      !isPricingStalenessWarning(warning) &&
+      (!hasCapacityWait || !isCapacityWaitWarning(warning)),
+  );
+
+  // Materiality of stale pricing (audit BL-19), from this analysis's own
+  // sensitivity run: the ai_model_price row's max cost impact bounds what
+  // a pricing refresh could change.
+  const aiPriceSensitivity = analysis.sensitivity.find(
+    (row) => row.variable === "ai_model_price",
+  );
+  const pricingMaterialityNote =
+    freshness !== "current" && aiPriceSensitivity
+      ? `Estimated impact of stale pricing on this analysis's totals: ${
+          aiPriceSensitivity.maxCostImpactPct < 0.01
+            ? "under 1%"
+            : `up to ${Math.round(aiPriceSensitivity.maxCostImpactPct * 100)}%`
+        } (from the ai_model_price sensitivity below).`
+      : undefined;
 
   const canRecompute = can(user, "runAnalysis");
   const canReview = can(user, "reviewRecommendations");
@@ -195,7 +217,7 @@ export default async function AnalysisDetailPage({
           <h2 className="mb-stack-md font-plan-sans text-body-md font-semibold text-on-surface">
             Analysis overview
           </h2>
-          <div className="grid grid-cols-1 gap-stack-md md:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-stack-md md:grid-cols-2 xl:grid-cols-3">
             <div>
               <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                 Overall confidence
@@ -226,19 +248,8 @@ export default async function AnalysisDetailPage({
                 Required inputs and sections present when this analysis ran.
               </p>
             </div>
-            <div>
-              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                Data freshness
-              </p>
-              <div className="mt-2">
-                <PricingFreshnessBadge status={freshness} />
-              </div>
-              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                {freshness === "current"
-                  ? pricingCurrentDescription(pricingUpdatedAt)
-                  : "Cost estimates may not reflect the latest model pricing."}
-              </p>
-            </div>
+            {/* Data freshness moved into the single pricing banner below
+                (audit BL-19): one home for the staleness fact per page. */}
             <div>
               <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                 Planning constraints
@@ -267,7 +278,12 @@ export default async function AnalysisDetailPage({
           </div>
         </Panel>
 
-        <PricingStatusNotice status={freshness} fetchedAt={pricingUpdatedAt} />
+        <PricingStatusNotice
+          status={freshness}
+          fetchedAt={pricingUpdatedAt}
+          showWhenCurrent
+          materialityNote={pricingMaterialityNote}
+        />
 
         <WarningList warnings={overviewWarnings} />
 

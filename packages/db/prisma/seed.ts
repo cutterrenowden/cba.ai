@@ -1,6 +1,9 @@
 import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
 import { createHash } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { buildCompanyContext, ContextImportSchema, loadFixture } from "@cba/contracts";
 
@@ -15,7 +18,56 @@ function hashPayload(payload: unknown): string {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
+/**
+ * Freshen the demo pricing snapshot's `fetchedAt` (audit BL-19): the
+ * snapshot is fixed demo pricing data, but its recorded fetch date decays,
+ * so an untouched checkout eventually opens every demo session with a
+ * "Pricing update overdue" alarm. Re-dating it to the most recent
+ * scheduled weekly run (Mondays 06:00 UTC — the schedule in
+ * packages/pricing/src/freshness.ts) at seed time keeps a freshly seeded
+ * demo workspace reading "Pricing current" (age <= 7 days) without
+ * touching any price. Only the fetchedAt line is rewritten, so the file
+ * stays byte-identical otherwise. Local-dev only (seed-guard above).
+ */
+function freshenPricingSnapshotDate(): void {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const snapshotPath =
+    process.env.PRICING_SNAPSHOT_PATH ??
+    resolve(repoRoot, "tools", "docs-agents", "data", "pricing-snapshot.json");
+
+  // Most recent Monday 06:00 UTC at or before now (mirrors
+  // lastScheduledPricingUpdate in @cba/pricing, which @cba/db cannot
+  // depend on without a workspace cycle).
+  const now = new Date();
+  const scheduled = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 6, 0, 0, 0),
+  );
+  const daysSinceMonday = (scheduled.getUTCDay() - 1 + 7) % 7;
+  scheduled.setUTCDate(scheduled.getUTCDate() - daysSinceMonday);
+  if (scheduled.getTime() > now.getTime()) scheduled.setUTCDate(scheduled.getUTCDate() - 7);
+
+  try {
+    const raw = readFileSync(snapshotPath, "utf8");
+    const updated = raw.replace(
+      /"fetchedAt":\s*"[^"]*"/,
+      `"fetchedAt": "${scheduled.toISOString()}"`,
+    );
+    if (updated === raw) {
+      console.log(`Pricing snapshot date already ${scheduled.toISOString()} (${snapshotPath}).`);
+      return;
+    }
+    writeFileSync(snapshotPath, updated, "utf8");
+    console.log(`Pricing snapshot fetchedAt -> ${scheduled.toISOString()} (${snapshotPath}).`);
+  } catch (err) {
+    // Best-effort: a missing snapshot only means the app reports pricing
+    // unavailable, exactly as before this step existed.
+    console.warn(`Could not freshen pricing snapshot at ${snapshotPath}:`, err);
+  }
+}
+
 async function main() {
+  freshenPricingSnapshotDate();
+
   await prisma.contextFactLog.deleteMany();
   await prisma.companyContext.deleteMany();
   await prisma.resourceProfile.deleteMany();
