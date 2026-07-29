@@ -1,6 +1,5 @@
 import { prisma, type ReviewDecisionType } from "@cba/db";
 import { writeAuditLog } from "./audit";
-import { notifySlack } from "./slack";
 import type { SessionUser } from "./rbac";
 import { assertCan } from "./rbac";
 
@@ -84,13 +83,6 @@ export async function submitReviewDecision(
       decision: input.decision,
       reasonCode: input.reasonCode,
     },
-  });
-
-  await notifySlack(user.companyId, {
-    eventType: "review_decision",
-    title: "Review decision recorded",
-    summary: `${input.decision} by reviewer`,
-    deepLinkPath: `/recommendations/${recommendation.id}`,
   });
 
   return decision;

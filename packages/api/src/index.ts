@@ -8,8 +8,6 @@ export * from "./reports";
 export * from "./reports-api";
 export * from "./review";
 export * from "./review-api";
-export * from "./slack";
-export * from "./integrations";
 export * from "./credentials";
 export * from "./jira";
 export * from "./jira-sync";

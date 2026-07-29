@@ -1,7 +1,6 @@
 import { requiresHumanReviewForExport } from "@cba/core";
 import { prisma } from "@cba/db";
 import { writeAuditLog } from "./audit";
-import { notifySlack } from "./slack";
 import type { SessionUser } from "./rbac";
 import { assertCan } from "./rbac";
 
@@ -112,13 +111,6 @@ export async function exportReport(
     eventType: "report.exported",
     targetId: report.id,
     payload: { format, recommendationId },
-  });
-
-  await notifySlack(user.companyId, {
-    eventType: "report_exported",
-    title: "Report exported",
-    summary: `Report exported as ${format}`,
-    deepLinkPath: `/reports`,
   });
 
   return report;

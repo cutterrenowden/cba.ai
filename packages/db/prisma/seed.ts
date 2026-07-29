@@ -120,41 +120,6 @@ async function main() {
     },
   });
 
-  const providers = [
-    "slack",
-    "hris",
-    "payroll",
-    "project_management",
-    "jira",
-    "time_tracking",
-    "finance",
-    "google_workspace",
-    "microsoft_365",
-    "ai_provider_pricing",
-  ] as const;
-
-  for (const provider of providers) {
-    await prisma.integrationConnection.create({
-      data: {
-        companyId: company.id,
-        provider,
-        status: "disconnected",
-        scopes: [] as string[],
-        dataCategories: [] as string[],
-        notificationConfig:
-          provider === "slack"
-            ? {
-                analysis_completed: true,
-                human_review_requested: true,
-                review_decision: true,
-                report_exported: true,
-                prohibited_data_warning: true,
-              }
-            : {},
-      },
-    });
-  }
-
   // Provenance-tagged planning context from the shared contracts template,
   // so local dev matches the fixture the frontend builds against.
   const contextImport = ContextImportSchema.parse(loadFixture("context-import-template"));
