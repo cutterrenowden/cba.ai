@@ -9,13 +9,13 @@ export const USE_CASES: UseCase[] = [
     id: "vp-engineering",
     persona: "VP Engineering / CTO",
     value:
-      "Commit a quarterly plan mixing engineers, contractors, and AI agents — with the absorption ceiling and cost ranges computed, not guessed.",
+      "Commit a quarterly plan mixing engineers and AI agents — with the absorption ceiling and cost ranges computed, not guessed.",
   },
   {
     id: "eng-ops",
     persona: "Head of Engineering Operations",
     value:
-      "Keep the plan honest week to week: recompute instantly when scope, capacity, or agent spend changes.",
+      "Keep the plan honest week to week: recompute in seconds when scope, capacity, or agent spend changes.",
   },
   {
     id: "finance-partner",

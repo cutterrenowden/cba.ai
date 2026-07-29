@@ -9,11 +9,11 @@ const steps = [
   },
   {
     title: "Compare staffing scenarios",
-    body: "Engineer-heavy, AI-heavy, hybrid, and contractor mixes are ranked with optimistic / expected / pessimistic cost and duration. Plans that violate budget, deadline, or policy are shown with the exact reason.",
+    body: "Engineer-heavy, AI-heavy, and hybrid mixes are ranked with optimistic / expected / pessimistic cost and duration. Plans that violate budget, deadline, or policy are shown with the exact reason.",
   },
   {
     title: "Defend the plan",
-    body: "Recompute what-ifs instantly — no AI in the loop. Export a review-gated, audit-trailed brief with every assumption and its flip point.",
+    body: "Recompute what-ifs in seconds — no AI in the loop. Export a review-gated, audit-trailed brief with every assumption and its flip point.",
   },
 ];
 
