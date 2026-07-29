@@ -15,6 +15,7 @@ import { dataSource } from "@/lib/planning-data-source";
 // Every export below must be an async function: the `"use server"` directive
 // above turns this whole module into a Server Action module. The form-state
 // types and their idle values therefore live in ./action-state.
+import { recomputeFieldErrorsFromIssues } from "./action-state";
 import type {
   ExportActionState,
   OutcomeActionState,
@@ -71,14 +72,10 @@ export async function recomputeAction(
 
   const parsed = RecomputeOverridesSchema.safeParse(candidate);
   if (!parsed.success) {
-    return {
-      status: "error",
-      formError: {
-        code: "VALIDATION_ERROR",
-        message: parsed.error.issues[0]?.message ?? "Invalid recompute overrides.",
-        retryable: false,
-      },
-    };
+    // Field-level errors (audit BL-33): each Zod issue maps back to its
+    // override field so the message renders adjacent to the input it
+    // names, instead of one generic panel-level banner.
+    return { status: "error", fieldErrors: recomputeFieldErrorsFromIssues(parsed.error.issues) };
   }
 
   const result = await dataSource.recomputeAnalysis(id, parsed.data);
@@ -88,7 +85,9 @@ export async function recomputeAction(
 
   revalidatePath(`/planning/analyses/${encodeURIComponent(result.data.id)}`);
   revalidatePath("/planning/analyses");
-  redirect(`/planning/analyses/${encodeURIComponent(result.data.id)}`);
+  // The #recomputed fragment lets the new version's page keep scroll and
+  // focus in the result region and announce completion (audit BL-13).
+  redirect(`/planning/analyses/${encodeURIComponent(result.data.id)}#recomputed`);
 }
 
 // ---------------------------------------------------------------------------

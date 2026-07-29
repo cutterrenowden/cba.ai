@@ -173,11 +173,10 @@ export function ScenarioCandidateCard({
             format={formatWeeks}
           />
           {capacityNotice ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface"
-            >
+            // Static informational note — deliberately NOT a live region
+            // (audit BL-13): reserving aria-live for real async updates
+            // keeps recompute/generate announcements audible.
+            <div className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
               <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
               <div>
                 <p>{capacityNotice}</p>

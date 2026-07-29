@@ -17,6 +17,12 @@ import type { ApiError, ReportFormat, ReviewStatus } from "@cba/contracts";
 export type RecomputeActionState = {
   status: "idle" | "error";
   formError?: ApiError;
+  /**
+   * Per-field validation messages keyed by override field name (audit
+   * BL-33): the offending field shows its own error instead of a
+   * panel-level banner that never names the field.
+   */
+  fieldErrors?: Record<string, string>;
 };
 
 export type ReviewActionState = {
@@ -38,6 +44,22 @@ export type OutcomeActionState = {
 };
 
 export const initialRecomputeActionState: RecomputeActionState = { status: "idle" };
+
+/**
+ * Maps Zod issues from `RecomputeOverridesSchema.safeParse` to one message
+ * per override field (audit BL-33). Pure so it can be unit-tested without
+ * the "use server" action module.
+ */
+export function recomputeFieldErrorsFromIssues(
+  issues: Array<{ path: Array<string | number>; message: string }>,
+): Record<string, string> {
+  const fieldErrors: Record<string, string> = {};
+  for (const issue of issues) {
+    const key = typeof issue.path[0] === "string" ? issue.path[0] : "form";
+    if (!fieldErrors[key]) fieldErrors[key] = issue.message;
+  }
+  return fieldErrors;
+}
 
 export const initialReviewActionState: ReviewActionState = { status: "idle" };
 

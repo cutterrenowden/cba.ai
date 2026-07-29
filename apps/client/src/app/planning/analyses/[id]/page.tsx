@@ -31,6 +31,7 @@ import { formatDateTime, formatPct } from "../format";
 import { ActualsPanel } from "./ActualsPanel";
 import { ExportPanel } from "./ExportPanel";
 import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
+import { RecomputeArrival } from "./RecomputeArrival";
 import { RecomputeForm } from "./RecomputeForm";
 import { ReviewPanel } from "./ReviewPanel";
 import { ScenarioCandidateCard } from "./ScenarioCandidateCard";
@@ -168,19 +169,22 @@ export default async function AnalysisDetailPage({
       />
 
       <div className="flex flex-col gap-stack-lg py-stack-lg">
+        <RecomputeArrival />
         {parentId ? (
-          <Banner>
-            Recomputed version — derived from{" "}
-            <Link
-              href={`/planning/analyses/${encodeURIComponent(parentId)}`}
-              className="text-gold underline-offset-4 hover:underline"
-            >
-              {parentGoal ? `"${parentGoal}"` : "the parent analysis"}
-            </Link>{" "}
-            {overrideParts.length > 0
-              ? `with overrides: ${overrideParts.join("; ")}.`
-              : "with no overrides (identical-input replay)."}
-          </Banner>
+          <div id="recomputed" tabIndex={-1} className="scroll-mt-4 focus:outline-none">
+            <Banner>
+              Recomputed version — derived from{" "}
+              <Link
+                href={`/planning/analyses/${encodeURIComponent(parentId)}`}
+                className="text-gold underline underline-offset-4"
+              >
+                {parentGoal ? `"${parentGoal}"` : "the parent analysis"}
+              </Link>{" "}
+              {overrideParts.length > 0
+                ? `with overrides: ${overrideParts.join("; ")}.`
+                : "with no overrides (identical-input replay)."}
+            </Banner>
+          </div>
         ) : null}
 
         <Panel>
