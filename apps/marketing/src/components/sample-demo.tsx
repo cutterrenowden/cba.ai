@@ -114,19 +114,24 @@ function StageRow({
           />
         ) : null}
       </div>
-      {state === "running" ? (
-        <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-          {detail}
-        </p>
-      ) : null}
+      {/* Always rendered (invisible when not running) so the row height is
+          reserved and stage transitions cause no layout shift. */}
+      <p
+        aria-hidden={state !== "running"}
+        className={`mt-1 font-sans text-body-sm text-on-surface-variant ${
+          state === "running" ? "visible" : "invisible"
+        }`}
+      >
+        {detail}
+      </p>
       <div
-        className={`mt-2 h-1 border border-outline-variant transition-opacity duration-500 ${
+        className={`mt-2 h-1.5 border border-outline-variant bg-neutral-950/90 transition-opacity duration-500 ${
           state === "pending" ? "opacity-40" : "opacity-100"
         }`}
       >
         <div
-          className={`h-full transition-all duration-300 ${
-            state === "done" ? "bg-gold/60" : "bg-gold"
+          className={`h-full bg-gradient-to-r from-[#8a6d1c] via-[#d4af37] to-[#e8cf6a] transition-all duration-300 ${
+            state === "done" ? "opacity-60" : "opacity-100"
           }`}
           style={{ width: `${progress}%` }}
         />
