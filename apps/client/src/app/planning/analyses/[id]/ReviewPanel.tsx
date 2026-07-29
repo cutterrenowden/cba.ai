@@ -15,7 +15,8 @@ import {
   Textarea,
 } from "@/components/planning/ui";
 
-import { initialReviewActionState, reviewAction } from "./actions";
+import { initialReviewActionState } from "./action-state";
+import { reviewAction } from "./actions";
 
 const DECISION_OPTIONS = [
   { value: "approve", label: "Approve" },

@@ -4,22 +4,28 @@ import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
 import {
-  Banner,
   Button,
   ButtonLink,
   ErrorBanner,
   Panel,
-  PricingFreshnessBadge,
   ReviewStatusChip,
   StatCard,
 } from "@/components/planning/ui";
 import { CheckCircleIcon, DotIcon } from "@/components/planning/ui/icons";
+import { PricingStatusNotice } from "@/components/pricing-status-notice";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
+import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
 import { contextViewState } from "@/app/planning/context/context-sections";
 
 import { loadDemoProjectAction } from "./actions";
 import { formatDateTime } from "@/app/planning/analyses/format";
+import {
+  currentWorkflowStep,
+  isFirstTimeUser,
+  selectFeaturedAnalysis,
+  type WorkflowState,
+} from "./dashboard-state";
 
 /**
  * The product homepage after login. Answers, within seconds: what ARCHITECT
@@ -28,50 +34,74 @@ import { formatDateTime } from "@/app/planning/analyses/format";
  * redesigned into the planning design language).
  */
 
-type WorkflowStep = {
-  label: string;
-  hint: string;
-  href: string;
-  done: boolean;
-};
+type WorkflowStep = WorkflowState;
 
-function WorkflowStrip({ steps }: { steps: WorkflowStep[] }) {
+function projectDetails(goal: string) {
+  const target = goal.match(/\b(\d+)\s*weeks?\b/i)?.[1];
+  const project = goal
+    .replace(/^demo:\s*/i, "")
+    .replace(/^deliver\s+(?:the\s+)?/i, "")
+    .replace(/\s+in\s+\d+\s*weeks?\.?$/i, "")
+    .trim();
+
+  return {
+    project: project ? project.charAt(0).toUpperCase() + project.slice(1) : goal,
+    target: target ? `${target}-week target` : "Target not specified",
+  };
+}
+
+function WorkflowStepper({ steps }: { steps: WorkflowStep[] }) {
+  const currentIndex = steps.findIndex((step) => !step.done);
+
   return (
-    <ol className="grid gap-stack-sm md:grid-cols-3 lg:grid-cols-6">
+    <ol className="grid gap-1 md:grid-cols-3 md:gap-x-3 md:gap-y-4 xl:grid-cols-6 xl:gap-x-2">
       {steps.map((step, index) => (
-        <li key={step.label} className="relative">
+        <li key={step.label} className="relative min-w-0">
           <Link
             href={step.href}
-            className="block h-full rounded-plan-lg border border-outline-variant bg-surface p-stack-sm transition-colors hover:border-gold"
+            className={`relative z-10 block min-h-[5.75rem] rounded-plan-lg border p-3 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-background ${
+              step.done
+                ? "border-outline-variant bg-surface text-on-surface-variant hover:border-gold hover:text-on-surface"
+                : index === currentIndex
+                  ? "border-gold bg-surface-container-low text-on-surface hover:bg-surface-container-high"
+                  : "border-outline-variant/80 bg-surface text-on-surface-variant hover:border-on-surface-variant hover:text-on-surface"
+            }`}
           >
             <span className="flex items-center gap-2">
               {step.done ? (
-                <span className="flex items-center gap-1 text-gold">
-                  <CheckCircleIcon className="h-4 w-4" />
-                  <span className="font-plan-sans text-label-caps uppercase tracking-widest">
-                    Done
+                <span className="flex items-center gap-1.5 text-gold">
+                  <CheckCircleIcon className="h-4 w-4 shrink-0" />
+                  <span className="font-plan-sans text-xs font-medium">
+                    Completed
                   </span>
                 </span>
+              ) : index === currentIndex ? (
+                <span className="flex items-center gap-1.5 text-gold">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full border border-gold font-plan-sans text-[10px] leading-none">
+                    {index + 1}
+                  </span>
+                  <span className="font-plan-sans text-xs font-medium">Current</span>
+                </span>
               ) : (
-                <span className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                  Step {index + 1}
+                <span className="flex items-center gap-1.5">
+                  <span className="flex h-4 w-4 items-center justify-center rounded-full border border-outline-variant font-plan-sans text-[10px] leading-none">
+                    {index + 1}
+                  </span>
+                  <span className="font-plan-sans text-xs">Not started</span>
                 </span>
               )}
             </span>
-            <span className="mt-1 block font-plan-sans text-body-md text-on-surface">
+            <span className="mt-2 block font-plan-sans text-body-sm font-medium text-on-surface">
               {step.label}
-            </span>
-            <span className="mt-1 block font-plan-sans text-body-sm text-on-surface-variant">
-              {step.hint}
             </span>
           </Link>
           {index < steps.length - 1 ? (
             <span
               aria-hidden="true"
-              className="absolute -right-3 top-1/2 hidden -translate-y-1/2 font-plan-sans text-on-surface-variant lg:block"
-            >
-              →
-            </span>
+              className={`absolute left-[calc(50%+1.5rem)] right-[calc(-50%+1.5rem)] top-5 hidden h-px xl:block ${
+                step.done ? "bg-gold/60" : "bg-outline-variant"
+              }`}
+            />
           ) : null}
         </li>
       ))}
@@ -80,36 +110,36 @@ function WorkflowStrip({ steps }: { steps: WorkflowStep[] }) {
 }
 
 function ChecklistItem({
-  done,
   label,
   href,
   linkLabel,
+  current = false,
 }: {
-  done: boolean;
   label: string;
   href: string;
   linkLabel: string;
+  current?: boolean;
 }) {
   return (
-    <li className="flex flex-wrap items-center gap-2 border-b border-outline-variant/50 py-2 last:border-b-0">
-      {done ? (
-        <CheckCircleIcon className="h-4 w-4 shrink-0 text-gold" />
+    <li
+      className={`flex flex-wrap items-center gap-2 border-b border-outline-variant/50 py-2 last:border-b-0 ${
+        current ? "text-on-surface" : "text-on-surface-variant"
+      }`}
+    >
+      {current ? (
+        <span className="flex h-4 w-4 items-center justify-center rounded-full border border-gold text-[10px] text-gold">
+          •
+        </span>
       ) : (
         <DotIcon className="h-2 w-2 shrink-0 text-on-surface-variant" />
       )}
-      <span
-        className={`font-plan-sans text-body-sm ${done ? "text-on-surface-variant line-through" : "text-on-surface"}`}
+      <span className="font-plan-sans text-body-sm">{label}</span>
+      <Link
+        href={href}
+        className="ml-auto rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
       >
-        {label}
-      </span>
-      {!done ? (
-        <Link
-          href={href}
-          className="ml-auto font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline"
-        >
-          {linkLabel}
-        </Link>
-      ) : null}
+        {linkLabel}
+      </Link>
     </li>
   );
 }
@@ -138,8 +168,16 @@ export default async function DashboardPage({
   const analyses: AnalysisResponse[] = analysesResult?.ok
     ? [...analysesResult.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     : [];
-  const latest = analyses[0];
+  const featured = selectFeaturedAnalysis(analyses);
   const hasAnalyses = analyses.length > 0;
+  const latestDetails = featured ? projectDetails(featured.goal) : null;
+  const analysisHistory = featured
+    ? analyses.filter((analysis) => analysis.id !== featured.id).slice(0, 5)
+    : [];
+  const firstTimeUser = isFirstTimeUser(analyses);
+  const firstName = user.name.split(" ")[0] || user.name;
+  const pricing = pricingResult?.ok ? pricingResult.data : undefined;
+  const freshness = pricingStatus(pricing);
 
   const contextReady =
     contextResult !== null && contextViewState(contextResult) === "ready";
@@ -173,7 +211,7 @@ export default async function DashboardPage({
     {
       label: "Generate scenarios",
       hint: "Six ranked staffing plans, in seconds.",
-      href: hasAnalyses && latest ? `/planning/analyses/${latest.id}` : "/planning/analyses/new",
+      href: hasAnalyses && featured ? `/planning/analyses/${featured.id}` : "/planning/analyses/new",
       done: hasAnalyses,
     },
     {
@@ -191,51 +229,32 @@ export default async function DashboardPage({
   ];
 
   const checklistDone = steps.every((step) => step.done);
+  const currentStep = currentWorkflowStep(steps);
+  const remainingSteps = steps.filter((step) => !step.done);
+  const completedStepCount = steps.length - remainingSteps.length;
+  const hasActionableAnalysis =
+    featured?.reviewStatus === "pending" || featured?.reviewStatus === "info_requested";
+  const welcomeDescription = firstTimeUser
+    ? "Start a planning scenario to turn a backlog into a staffing decision."
+    : hasActionableAnalysis
+      ? "Continue the analysis that needs your attention or start a new planning scenario."
+      : "Review your planning history or start a new scenario.";
 
   return (
     <div className="min-h-screen bg-background text-on-surface">
       <AppShell user={user}>
-        {/* Hero */}
-        <section className="border-b border-outline-variant pb-stack-lg pt-stack-md">
+        <section className="border-b border-outline-variant pb-5 pt-1 sm:pb-6">
           <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
-            ARCHITECT · Planning copilot
+            Dashboard
           </p>
-          <h1 className="mt-stack-sm max-w-3xl font-display text-headline-xl text-on-surface">
-            Plan projects with confidence.
+          <h1 className="mt-2 font-display text-headline-lg text-on-surface">
+            Welcome back, {firstName}.
           </h1>
-          <p className="mt-stack-sm max-w-2xl font-plan-sans text-body-lg text-on-surface-variant">
-            Turn your backlog into ranked staffing scenarios across AI,
-            senior engineers, and interns. Compare cost, timeline, confidence,
-            and risk in one pass.
+          <p className="mt-2 max-w-2xl font-plan-sans text-body-md text-on-surface-variant">
+            {welcomeDescription}
           </p>
-          <div className="mt-stack-md flex flex-wrap items-center gap-stack-sm">
-            {canRun ? (
-              <ButtonLink href="/planning/analyses/new" variant="primary">
-                {hasAnalyses ? "New analysis" : "Start first analysis"}
-              </ButtonLink>
-            ) : (
-              <ButtonLink href="/planning/reviews" variant="primary">
-                Open review queue
-              </ButtonLink>
-            )}
-            {canRun && !hasAnalyses ? (
-              <form action={loadDemoProjectAction}>
-                <Button variant="secondary" type="submit">
-                  Load demo project
-                </Button>
-              </form>
-            ) : null}
-            {latest ? (
-              <Link
-                href={`/planning/analyses/${encodeURIComponent(latest.id)}`}
-                className="font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline"
-              >
-                Continue: {latest.goal} →
-              </Link>
-            ) : null}
-          </div>
           {params.demoError ? (
-            <div className="mt-stack-md max-w-xl">
+            <div className="mt-4 max-w-xl">
               <ErrorBanner
                 error={{
                   code: "INTERNAL",
@@ -247,53 +266,146 @@ export default async function DashboardPage({
           ) : null}
         </section>
 
-        {/* Workflow */}
-        <section className="mt-stack-lg">
-          <h2 className="mb-stack-sm font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-            How ARCHITECT works
-          </h2>
-          <WorkflowStrip steps={steps} />
+        <section className="mt-6 flex flex-col gap-3">
+          {featured && latestDetails ? (
+            <div className="rounded-plan-lg border border-gold/70 bg-surface p-4 sm:px-5 sm:py-4">
+              <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
+                      {hasActionableAnalysis ? "Needs your review" : "Most recent analysis"}
+                    </p>
+                    <ReviewStatusChip status={featured.reviewStatus} />
+                  </div>
+                  <h2 className="mt-2 font-display text-headline-lg text-on-surface">
+                    {latestDetails.project}
+                  </h2>
+                  <dl className="mt-3 flex flex-wrap gap-x-5 gap-y-1 font-plan-sans text-body-sm text-on-surface-variant">
+                    <div className="flex items-baseline gap-1.5">
+                      <dt>Delivery target:</dt>
+                      <dd className="text-on-surface">{latestDetails.target}</dd>
+                    </div>
+                    <div className="flex items-baseline gap-1.5">
+                      <dt>Created</dt>
+                      <dd className="text-on-surface">{formatDateTime(featured.createdAt)}</dd>
+                    </div>
+                  </dl>
+                </div>
+                <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+                  <ButtonLink
+                    href={`/planning/analyses/${encodeURIComponent(featured.id)}`}
+                    variant="primary"
+                    className="w-full normal-case tracking-normal sm:w-auto"
+                  >
+                    {hasActionableAnalysis ? "Continue analysis" : "Open analysis"}
+                  </ButtonLink>
+                  {canRun ? (
+                    <ButtonLink
+                      href="/planning/analyses/new"
+                      variant="secondary"
+                      className="w-full normal-case tracking-normal sm:w-auto"
+                    >
+                      New analysis
+                    </ButtonLink>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ) : (
+            <Panel title="Start a planning scenario">
+              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="max-w-xl font-plan-sans text-body-sm text-on-surface-variant">
+                  Turn a backlog into ranked staffing scenarios with cost, timeline, and risk in one place.
+                </p>
+                <div className="flex flex-col gap-2 sm:flex-row">
+                  {canRun ? (
+                    <ButtonLink
+                      href="/planning/analyses/new"
+                      variant="primary"
+                      className="normal-case tracking-normal"
+                    >
+                      Start an analysis
+                    </ButtonLink>
+                  ) : (
+                    <ButtonLink
+                      href="/planning/reviews"
+                      variant="primary"
+                      className="normal-case tracking-normal"
+                    >
+                      Open review queue
+                    </ButtonLink>
+                  )}
+                  {canRun ? (
+                    <form action={loadDemoProjectAction}>
+                      <Button
+                        variant="secondary"
+                        type="submit"
+                        className="w-full normal-case tracking-normal sm:w-auto"
+                      >
+                        Load demo project
+                      </Button>
+                    </form>
+                  ) : null}
+                </div>
+              </div>
+            </Panel>
+          )}
+          {pricingResult ? (
+            <PricingStatusNotice status={freshness} fetchedAt={pricingFetchedAt(pricing)} />
+          ) : null}
         </section>
 
-        {/* Getting started + activity */}
-        <section className="mt-stack-lg grid gap-stack-md lg:grid-cols-3">
-          {!checklistDone ? (
-            <Panel title="Getting started" className="lg:col-span-1">
-              <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-                First analysis takes about two minutes. Paste a backlog and
-                get a ranked answer.
+        <section className="mt-6">
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
+                Workflow
               </p>
+              <h2 className="mt-1 font-plan-sans text-body-md font-semibold text-on-surface">
+                Your planning progress
+              </h2>
+            </div>
+            {checklistDone ? (
+              <span className="font-plan-sans text-body-sm text-on-surface-variant">
+                All steps completed
+              </span>
+            ) : null}
+          </div>
+          <WorkflowStepper steps={steps} />
+          {currentStep ? (
+            <p className="mt-3 font-plan-sans text-body-sm text-on-surface-variant">
+              <span className="font-medium text-on-surface">Current: {currentStep.label}.</span>{" "}
+              {currentStep.hint}
+            </p>
+          ) : null}
+        </section>
+
+        <section className="mt-6 grid gap-stack-md lg:grid-cols-3">
+          {!checklistDone ? (
+            <Panel className="lg:col-span-1">
+              <h2 className="font-plan-sans text-body-md font-semibold text-on-surface">
+                {firstTimeUser ? "Getting started" : "Planning setup"}
+              </h2>
+              <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+                {firstTimeUser
+                  ? "Your first analysis takes about two minutes. Paste a backlog and get a ranked answer."
+                  : "Your workspace is configured. Continue the active analysis or complete the remaining review steps."}
+              </p>
+              {!firstTimeUser ? (
+                <p className="mb-2 font-plan-sans text-xs text-on-surface-variant">
+                  {completedStepCount} of {steps.length} setup steps completed
+                </p>
+              ) : null}
               <ul>
-                <ChecklistItem
-                  done={hasAnalyses}
-                  label="Run your first analysis"
-                  href="/planning/analyses/new"
-                  linkLabel="Start"
-                />
-                <ChecklistItem
-                  done={contextReady}
-                  label="Import company context"
-                  href="/planning/context"
-                  linkLabel="Import"
-                />
-                <ChecklistItem
-                  done={teamProfiled}
-                  label="Check team capacity"
-                  href="/planning/capacity"
-                  linkLabel="Open"
-                />
-                <ChecklistItem
-                  done={reviewedOnce}
-                  label="Choose a staffing route"
-                  href="/planning/reviews"
-                  linkLabel="Open"
-                />
-                <ChecklistItem
-                  done={exportedOnce}
-                  label="Export your first report"
-                  href="/planning/reports"
-                  linkLabel="Open"
-                />
+                {(firstTimeUser ? steps : remainingSteps).map((step, index) => (
+                  <ChecklistItem
+                    key={step.label}
+                    label={step.label}
+                    href={step.href}
+                    linkLabel={index === 0 ? "Open" : "View"}
+                    current={index === 0}
+                  />
+                ))}
               </ul>
             </Panel>
           ) : (
@@ -310,24 +422,28 @@ export default async function DashboardPage({
             </div>
           )}
 
-          <Panel title="Recent analyses" className="lg:col-span-2">
+          <Panel className="lg:col-span-2">
+            <h2 className="mb-stack-sm font-plan-sans text-body-md font-semibold text-on-surface">
+              Analysis history
+            </h2>
             {!analysesResult?.ok ? (
               <ErrorBanner error={analysesResult?.error ?? { code: "FORBIDDEN", message: "Your role cannot view analyses.", retryable: false }} />
-            ) : analyses.length === 0 ? (
+            ) : analysisHistory.length === 0 ? (
               <p className="font-plan-sans text-body-sm text-on-surface-variant">
-                Nothing here yet. Your first analysis will appear here with
-                status, confidence, and next steps.
+                {firstTimeUser
+                  ? "Your analysis history will appear after you run a scenario."
+                  : "Completed and previous analyses will appear here."}
               </p>
             ) : (
               <ul className="flex flex-col">
-                {analyses.slice(0, 5).map((analysis) => (
+                {analysisHistory.map((analysis) => (
                   <li
                     key={analysis.id}
                     className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-outline-variant/50 py-2 last:border-b-0"
                   >
                     <Link
                       href={`/planning/analyses/${encodeURIComponent(analysis.id)}`}
-                      className="font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline"
+                      className="rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                     >
                       {analysis.goal}
                     </Link>
@@ -342,17 +458,6 @@ export default async function DashboardPage({
               </ul>
             )}
           </Panel>
-        </section>
-
-        {/* Footer strip: pricing freshness */}
-        <section className="mt-stack-lg flex flex-col gap-stack-sm">
-          {pricingResult?.ok ? (
-            <PricingFreshnessBadge
-              fetchedAt={pricingResult.data.fetchedAt}
-              isStale={pricingResult.data.isStale}
-            />
-          ) : null}
-          <Banner />
         </section>
       </AppShell>
     </div>

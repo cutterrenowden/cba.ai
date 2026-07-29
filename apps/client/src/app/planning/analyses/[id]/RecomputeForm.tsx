@@ -4,18 +4,23 @@ import { useActionState } from "react";
 
 import { Button, ErrorBanner, FormField, Input, Panel, Select } from "@/components/planning/ui";
 
-import { initialRecomputeActionState, recomputeAction } from "./actions";
+import { initialRecomputeActionState } from "./action-state";
+import { recomputeAction } from "./actions";
 
 /**
  * Overrides map 1:1 onto `RecomputeOverridesSchema` (packages/contracts/src/api.ts).
  * All fields are optional: leaving a field blank omits it from the request so
  * the engine falls back to the analysis's original inputs for that value.
- * Recompute is deterministic (no LLM call) and, per the real route handler
- * (`app/api/v1/analyses/[id]/recompute/route.ts`), returns a *new* analysis
- * chained via `parentId` rather than mutating the current one in place - the
- * fixture-backed dev data source instead echoes back the same id (or falls
- * back to the `analysis-success` fixture for unknown ids), so this form
- * always redirects to the id in the response, which is correct either way.
+ * Per the real route handler (`app/api/v1/analyses/[id]/recompute/route.ts`)
+ * this returns a *new* analysis chained via `parentId` rather than mutating
+ * the current one in place - the fixture-backed dev data source instead echoes
+ * back the same id (or falls back to the `analysis-success` fixture for
+ * unknown ids), so this form always redirects to the id in the response,
+ * which is correct either way.
+ *
+ * The backlog interpretation is reused rather than re-derived; the copy below
+ * describes that without characterising the whole outcome as deterministic,
+ * since cost and duration are reported as ranges.
  */
 export function RecomputeForm({ analysisId }: { analysisId: string }) {
   const [state, formAction, isPending] = useActionState(recomputeAction, initialRecomputeActionState);
@@ -23,10 +28,13 @@ export function RecomputeForm({ analysisId }: { analysisId: string }) {
   return (
     <div id="recompute-form" className="scroll-mt-4">
       <Panel title="Recompute with overrides">
-        <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Recomputation is deterministic (no AI call) and creates a new
-          analysis version linked to this one. Leave any field blank to keep
-          its original value.
+        <p className="font-plan-sans text-body-sm text-on-surface-variant">
+          Adjust assumptions and create a new analysis version. Leave any field
+          blank to keep its current value.
+        </p>
+        <p className="mb-stack-sm mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+          The existing backlog interpretation will be reused while cost,
+          capacity, timeline, and policy outcomes are recalculated.
         </p>
         <form action={formAction} className="flex flex-col gap-stack-md">
           <input type="hidden" name="analysisId" value={analysisId} />

@@ -1,7 +1,10 @@
 import type { PublicExecutionPlan, PublicScenarioSet } from "@cba/contracts";
+import Link from "next/link";
 
 import { ConfidenceBadge, Panel, TripletBar } from "@/components/planning/ui";
+import { AlertIcon } from "@/components/planning/ui/icons";
 import { formatUsd, formatWeeks } from "../format";
+import { capacityWaitNotice } from "./scenario-notices";
 
 function riskLabel(risk: number): string {
   if (risk >= 0.5) return "High";
@@ -26,6 +29,7 @@ export function ScenarioCandidateCard({
   recommended: boolean;
 }) {
   const tags = namedTagsFor(plan.id, named);
+  const capacityNotice = capacityWaitNotice(plan);
 
   return (
     <Panel>
@@ -69,6 +73,24 @@ export function ScenarioCandidateCard({
             pessimistic={plan.durationWeeks.pessimistic}
             format={formatWeeks}
           />
+          {capacityNotice ? (
+            <div
+              role="status"
+              aria-live="polite"
+              className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface"
+            >
+              <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+              <div>
+                <p>{capacityNotice}</p>
+                <Link
+                  href="/planning/capacity"
+                  className="mt-1 inline-block rounded-plan text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  Review capacity
+                </Link>
+              </div>
+            </div>
+          ) : null}
         </div>
       </div>
 

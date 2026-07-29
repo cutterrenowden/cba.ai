@@ -22,7 +22,6 @@ const { createAnalysisAction } = vi.hoisted(() => ({
 
 vi.mock("./actions", () => ({
   createAnalysisAction,
-  initialCreateAnalysisActionState: { status: "idle" },
 }));
 
 import { NewAnalysisForm } from "./NewAnalysisForm";

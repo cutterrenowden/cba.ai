@@ -1,9 +1,22 @@
+import { can } from "@cba/api";
 import { prisma } from "@cba/db";
 import { AppShell } from "@/components/app-shell";
+import { PermissionDenied } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 
 export default async function AuditLogPage() {
   const user = await requireUser();
+
+  if (!can(user, "viewAudit")) {
+    return (
+      <AppShell user={user}>
+        <div className="mt-stack-md">
+          <PermissionDenied description="Only reviewers and administrators can read the audit trail. Contact an administrator if you need access." />
+        </div>
+      </AppShell>
+    );
+  }
+
   const logs = await prisma.auditLog.findMany({
     where: { companyId: user.companyId },
     orderBy: { createdAt: "desc" },

@@ -96,14 +96,49 @@ export function EmptyState({
 /**
  * Shown when a page-level RBAC check fails. No hard 404 - explains the
  * restriction in place.
+ *
+ * `compact` renders it as an ordinary settings card (left-aligned, width
+ * limited, small lock) instead of a centered full-width panel. Use it when the
+ * restriction is a normal state of an otherwise ordinary page - a
+ * screen-filling notice there reads as an error rather than as "an
+ * administrator owns this".
  */
 export function PermissionDenied({
   title = "Access restricted",
   description = "Your role does not have permission to view this page. Contact an administrator if you believe this is incorrect.",
+  hint,
+  compact = false,
 }: {
   title?: string;
   description?: string;
+  hint?: string;
+  compact?: boolean;
 }) {
+  if (compact) {
+    return (
+      <div className="max-w-2xl rounded-plan-lg border border-outline-variant bg-surface p-stack-md">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant">
+            <LockIcon className="h-4 w-4" />
+          </span>
+          <div>
+            <p className="font-display text-headline-md text-on-surface">
+              {title}
+            </p>
+            <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+              {description}
+            </p>
+            {hint ? (
+              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                {hint}
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="rounded-plan-lg border border-outline-variant bg-surface px-stack-md py-stack-lg text-center">
       <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full border border-outline-variant text-on-surface-variant">
@@ -115,6 +150,11 @@ export function PermissionDenied({
       <p className="mx-auto mt-2 max-w-md font-plan-sans text-body-sm text-on-surface-variant">
         {description}
       </p>
+      {hint ? (
+        <p className="mx-auto mt-2 max-w-md font-plan-sans text-body-sm text-on-surface-variant">
+          {hint}
+        </p>
+      ) : null}
     </div>
   );
 }

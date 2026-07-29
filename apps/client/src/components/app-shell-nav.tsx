@@ -19,9 +19,13 @@ export function AppShellNav({ links }: { links: NavLink[] }) {
   const pathname = usePathname();
 
   return (
+    // flex-wrap matters below ~400px: five links plus the header's own padding
+    // are wider than the viewport, and flex items will not shrink under their
+    // content width, so without wrapping the nav pushes the whole document
+    // into a horizontal scroll on every page.
     <nav
       aria-label="Primary"
-      className="flex flex-wrap items-center gap-x-2 gap-y-2"
+      className="order-3 flex w-full flex-wrap items-center gap-x-1 gap-y-1 sm:order-none sm:w-auto"
     >
       {links.map((link) => {
         const active = isActive(pathname, link);
@@ -31,10 +35,10 @@ export function AppShellNav({ links }: { links: NavLink[] }) {
             key={link.href}
             href={link.href}
             aria-current={active ? "page" : undefined}
-            className={`rounded-plan px-3 py-2 font-plan-sans text-sm transition-colors ${
+            className={`rounded-plan border-b-2 px-2 py-1.5 font-plan-sans text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface ${
               active
-                ? "bg-surface-container-low text-gold ring-1 ring-outline-variant"
-                : "text-on-surface hover:bg-surface-container-low hover:text-gold"
+                ? "border-gold text-gold"
+                : "border-transparent text-on-surface-variant hover:border-outline-variant hover:text-on-surface active:bg-surface-container-low"
             }`}
           >
             {link.label}
