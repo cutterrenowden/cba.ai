@@ -34,7 +34,7 @@ describe("ScenarioCandidateCard capacity notices", () => {
     expect(
       screen.getByText("This plan includes capacity wait time caused by competing resource demand."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Review capacity" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Open capacity board" })).toHaveAttribute(
       "href",
       "/planning/capacity",
     );

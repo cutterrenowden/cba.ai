@@ -1,4 +1,6 @@
+import { allocateWholeDollars } from "@cba/api";
 import type { PublicExecutionPlan, PublicScenarioSet } from "@cba/contracts";
+import { scenarioDisplayName } from "@cba/contracts";
 import Link from "next/link";
 
 import { ConfidenceBadge, Panel, TripletBar } from "@/components/planning/ui";
@@ -19,6 +21,96 @@ function namedTagsFor(planId: string, named: PublicScenarioSet["named"]): string
     .map(([tag]) => tag);
 }
 
+/**
+ * Human labels for the engine's eight cost buckets (audit BL-16). The
+ * bucket data has always been in the response; this table just renders it
+ * so "what's in the number?" is answerable from the card.
+ */
+const COST_BUCKETS: Array<[keyof PublicExecutionPlan["cost"] & string, string]> = [
+  ["labor", "Engineering labor"],
+  ["ai", "AI usage (tokens)"],
+  ["mentor", "Mentoring time"],
+  ["reviewer", "Reviewer time"],
+  ["qa", "QA time"],
+  ["securityReview", "Security review"],
+  ["coordination", "Coordination overhead"],
+  ["rework", "Rework"],
+];
+
+function CostBreakdown({ plan }: { plan: PublicExecutionPlan }) {
+  // Whole-dollar display that reconciles exactly: largest-remainder
+  // allocation keeps the visible buckets summing to the visible total
+  // (raw engine values sum to the cent; independent rounding would not).
+  const bucketTriplets = COST_BUCKETS.map(
+    ([key]) => plan.cost[key] as PublicExecutionPlan["cost"]["labor"],
+  );
+  const columns = (["optimistic", "expected", "pessimistic"] as const).map((band) =>
+    allocateWholeDollars(
+      bucketTriplets.map((triplet) => triplet[band]),
+      plan.cost.total[band],
+    ),
+  );
+  return (
+    <details className="mt-stack-sm rounded-plan-lg border border-outline-variant/60">
+      <summary className="cursor-pointer rounded-plan px-3 py-2 font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+        Cost breakdown — what&apos;s in the {formatUsd(plan.cost.total.expected)}?
+      </summary>
+      <div className="overflow-x-auto px-3 pb-3">
+        <table className="w-full min-w-[28rem] border-collapse font-plan-sans text-body-sm">
+          <thead>
+            <tr className="border-b border-outline-variant text-left">
+              <th scope="col" className="py-1.5 pr-3 font-medium text-on-surface-variant">
+                Cost bucket
+              </th>
+              <th scope="col" className="py-1.5 pr-3 text-right font-medium text-on-surface-variant">
+                Optimistic
+              </th>
+              <th scope="col" className="py-1.5 pr-3 text-right font-medium text-on-surface-variant">
+                Expected
+              </th>
+              <th scope="col" className="py-1.5 text-right font-medium text-on-surface-variant">
+                Pessimistic
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {COST_BUCKETS.map(([key, label], bucketIndex) => (
+              <tr key={key} className="border-b border-outline-variant/40">
+                <td className="py-1.5 pr-3 text-on-surface">{label}</td>
+                <td className="py-1.5 pr-3 text-right text-on-surface-variant">
+                  {formatUsd(columns[0][bucketIndex])}
+                </td>
+                <td className="py-1.5 pr-3 text-right text-on-surface">
+                  {formatUsd(columns[1][bucketIndex])}
+                </td>
+                <td className="py-1.5 text-right text-on-surface-variant">
+                  {formatUsd(columns[2][bucketIndex])}
+                </td>
+              </tr>
+            ))}
+            <tr>
+              <td className="py-1.5 pr-3 font-medium text-on-surface">Total</td>
+              <td className="py-1.5 pr-3 text-right font-medium text-on-surface">
+                {formatUsd(plan.cost.total.optimistic)}
+              </td>
+              <td className="py-1.5 pr-3 text-right font-medium text-on-surface">
+                {formatUsd(plan.cost.total.expected)}
+              </td>
+              <td className="py-1.5 text-right font-medium text-on-surface">
+                {formatUsd(plan.cost.total.pessimistic)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+          The eight buckets sum to the plan total. Optimistic / expected /
+          pessimistic follow the same range convention as the card above.
+        </p>
+      </div>
+    </details>
+  );
+}
+
 export function ScenarioCandidateCard({
   plan,
   named,
@@ -35,8 +127,10 @@ export function ScenarioCandidateCard({
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-headline-md text-on-surface">{plan.label}</h3>
-          <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.id}</p>
+          <h3 className="font-display text-headline-md text-on-surface">
+            {scenarioDisplayName(plan.id)}
+          </h3>
+          <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.label}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {recommended ? <Tag label="Recommended" /> : null}
@@ -46,7 +140,12 @@ export function ScenarioCandidateCard({
           {plan.paretoOptimal ? (
             <Tag label="Pareto optimal" />
           ) : plan.dominatedBy.length > 0 ? (
-            <Tag label={`Dominated by ${plan.dominatedBy.length}`} muted />
+            <Tag
+              label={`Bettered by ${plan.dominatedBy
+                .map((dominatorId) => scenarioDisplayName(dominatorId))
+                .join(", ")} on cost, time, or risk`}
+              muted
+            />
           ) : null}
         </div>
       </div>
@@ -86,7 +185,7 @@ export function ScenarioCandidateCard({
                   href="/planning/capacity"
                   className="mt-1 inline-block rounded-plan text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                 >
-                  Review capacity
+                  Open capacity board
                 </Link>
               </div>
             </div>
@@ -95,7 +194,7 @@ export function ScenarioCandidateCard({
       </div>
 
       <div className="mt-stack-md flex flex-wrap items-center gap-stack-md">
-        <ConfidenceBadge value={plan.confidence} />
+        <ConfidenceBadge value={plan.confidence} label="Plan confidence" />
         <span className="font-plan-sans text-body-sm text-on-surface-variant">
           Risk: {plan.risk.toFixed(2)} ({riskLabel(plan.risk)})
         </span>
@@ -110,6 +209,30 @@ export function ScenarioCandidateCard({
           {plan.resources.map((resource) => `${resource.quantity}x ${resource.label}`).join(", ")}
         </p>
       ) : null}
+
+      <CostBreakdown plan={plan} />
+
+      <details className="mt-stack-sm border-t border-outline-variant/60 pt-3">
+        <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+          Technical details
+        </summary>
+        <dl className="mt-2 flex flex-col gap-1 font-plan-sans text-body-sm text-on-surface-variant">
+          <div className="flex flex-wrap gap-x-2">
+            <dt>Scenario identifier</dt>
+            <dd className="break-all text-on-surface">{plan.id}</dd>
+          </div>
+          <div className="flex flex-wrap gap-x-2">
+            <dt>Template</dt>
+            <dd className="break-all text-on-surface">{plan.templateId}</dd>
+          </div>
+          {plan.aiModelId ? (
+            <div className="flex flex-wrap gap-x-2">
+              <dt>AI model</dt>
+              <dd className="break-all text-on-surface">{plan.aiModelId}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </details>
     </Panel>
   );
 }

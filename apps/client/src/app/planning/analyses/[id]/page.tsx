@@ -1,7 +1,10 @@
 import Link from "next/link";
-import { can } from "@cba/api";
+import { can, describeOverrides } from "@cba/api";
+import { scenarioDisplayName } from "@cba/contracts";
 
 import {
+  Banner,
+  ConfidenceBadge,
   DataTable,
   EmptyState,
   ErrorBanner,
@@ -11,18 +14,20 @@ import {
   ProgressBar,
   PricingFreshnessBadge,
   ProvenanceChip,
+  ReviewStatusChip,
   WarningList,
   type DataTableColumn,
 } from "@/components/planning/ui";
 import { PricingStatusNotice } from "@/components/pricing-status-notice";
 import { requireUser } from "@/lib/auth";
+import { analysisLifecycleDetail } from "@/lib/analysis-lifecycle";
 import { dataSource } from "@/lib/planning-data-source";
 import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
 import { pricingCurrentDescription } from "@/lib/pricing-status-copy";
-import type { SensitivityResultSchema } from "@cba/contracts";
+import type { CapacityReportResponse, SensitivityResultSchema } from "@cba/contracts";
 import type { z } from "zod";
 
-import { formatAnalysisStatus, formatDateTime, formatPct } from "../format";
+import { formatDateTime, formatPct } from "../format";
 import { ActualsPanel } from "./ActualsPanel";
 import { ExportPanel } from "./ExportPanel";
 import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
@@ -32,6 +37,20 @@ import { ScenarioCandidateCard } from "./ScenarioCandidateCard";
 import { capacityWaitNotice, isCapacityWaitWarning } from "./scenario-notices";
 
 type SensitivityResult = z.infer<typeof SensitivityResultSchema>;
+
+/**
+ * One-line absorption-ceiling statement in the canonical cross-app form
+ * (audit BL-08/BL-26): percentage of proposed AI output plus the visible
+ * hours ledger. Reflects the org's current capacity report.
+ */
+function ceilingSummary(ceiling: CapacityReportResponse["absorptionCeiling"]): string | null {
+  const ratio = ceiling.maxAiThroughputMultiplier;
+  if (ratio === null) return null;
+  if (ratio >= 1) {
+    return `Absorption ceiling: review capacity supports the full proposed AI output (${ratio.toFixed(1)}x headroom) — ${ceiling.reviewHoursPerWeekAvailable.toFixed(1)} review h/wk sustained vs ${ceiling.reviewHoursPerWeekRequiredAtFullAi.toFixed(1)} needed.`;
+  }
+  return `Absorption ceiling: review capacity supports ${Math.round(ratio * 100)}% of proposed AI output — ${ceiling.reviewHoursPerWeekAvailable.toFixed(1)} review h/wk sustained vs ${ceiling.reviewHoursPerWeekRequiredAtFullAi.toFixed(1)} needed.`;
+}
 
 export default async function AnalysisDetailPage({
   params,
@@ -52,9 +71,10 @@ export default async function AnalysisDetailPage({
     );
   }
 
-  const [result, pricingResult] = await Promise.all([
+  const [result, pricingResult, capacityResult] = await Promise.all([
     dataSource.getAnalysis(id),
     dataSource.getPricingModels(),
+    dataSource.getCapacity(),
   ]);
 
   if (!result.ok && result.error.code === "NOT_FOUND") {
@@ -99,6 +119,27 @@ export default async function AnalysisDetailPage({
   const canExport = can(user, "exportReports");
   const canLogOutcomes = can(user, "logOutcomes");
 
+  // Version lineage (BL-04): a recompute names its parent and overrides.
+  const parentId = analysis.parentId ?? null;
+  const parentResult = parentId ? await dataSource.getAnalysis(parentId) : null;
+  const parentGoal = parentResult?.ok ? parentResult.data.goal : null;
+  const overrideParts = describeOverrides(analysis.overrides ?? null);
+
+  const recommendedPlan =
+    scenarioSet.candidates.find((plan) => plan.id === scenarioSet.recommendedPlanId) ?? null;
+  const ceiling = capacityResult.ok ? capacityResult.data.absorptionCeiling : null;
+  const ceilingLine = ceiling ? ceilingSummary(ceiling) : null;
+
+  const latestDecision = analysis.latestReviewDecision ?? null;
+  const scenarioOptions = scenarioSet.candidates.map((plan) => ({
+    value: plan.id,
+    label: scenarioDisplayName(plan.id),
+  }));
+
+  const awaitingReview =
+    analysis.requiresHumanReview &&
+    (analysis.reviewStatus === "pending" || analysis.reviewStatus === "info_requested");
+
   const sensitivityColumns: DataTableColumn<SensitivityResult>[] = [
     { header: "Variable", cell: (row) => row.variable },
     { header: "Description", cell: (row) => row.description },
@@ -115,7 +156,7 @@ export default async function AnalysisDetailPage({
       <PlanningPageHeader
         eyebrow="Planning"
         title={analysis.goal}
-        description={`Created ${formatDateTime(analysis.createdAt)} · ${formatAnalysisStatus(analysis.status)}`}
+        description={`Created ${formatDateTime(analysis.createdAt)} · ${analysisLifecycleDetail(analysis, formatDateTime)}`}
         actions={
           <Link
             href="/planning/analyses"
@@ -127,11 +168,42 @@ export default async function AnalysisDetailPage({
       />
 
       <div className="flex flex-col gap-stack-lg py-stack-lg">
+        {parentId ? (
+          <Banner>
+            Recomputed version — derived from{" "}
+            <Link
+              href={`/planning/analyses/${encodeURIComponent(parentId)}`}
+              className="text-gold underline-offset-4 hover:underline"
+            >
+              {parentGoal ? `"${parentGoal}"` : "the parent analysis"}
+            </Link>{" "}
+            {overrideParts.length > 0
+              ? `with overrides: ${overrideParts.join("; ")}.`
+              : "with no overrides (identical-input replay)."}
+          </Banner>
+        ) : null}
+
         <Panel>
           <h2 className="mb-stack-md font-plan-sans text-body-md font-semibold text-on-surface">
             Analysis overview
           </h2>
-          <div className="grid grid-cols-1 gap-stack-md md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-stack-md md:grid-cols-2 xl:grid-cols-4">
+            <div>
+              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                Overall confidence
+              </p>
+              <div className="mt-2">
+                <ConfidenceBadge value={analysis.confidence} label="Overall confidence" />
+              </div>
+              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                {recommendedPlan
+                  ? `Blend: 40% × inputs completeness (${analysis.completenessScore.toFixed(2)}) + 60% × plan confidence of the recommended option (${recommendedPlan.confidence.toFixed(2)}).`
+                  : "Fixed low value — no viable plan to take confidence from."}
+              </p>
+              <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+                Bands: Strong ≥ 0.85 · Moderate ≥ 0.70 · Low ≥ 0.50 · Insufficient below 0.50.
+              </p>
+            </div>
             <div>
               <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                 Analysis completeness
@@ -166,11 +238,23 @@ export default async function AnalysisDetailPage({
               <p className="mt-2 font-plan-sans text-body-sm text-on-surface">
                 {hasCapacityWait ? "Capacity wait time detected" : "No capacity wait time detected"}
               </p>
-              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                {hasCapacityWait
-                  ? "Review the affected scenario timelines for competing resource demand."
-                  : "Scenario timelines do not currently report capacity wait time."}
-              </p>
+              {ceilingLine ? (
+                <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                  {ceilingLine}{" "}
+                  <Link
+                    href="/planning/capacity"
+                    className="text-gold underline-offset-4 hover:underline"
+                  >
+                    Open capacity board
+                  </Link>
+                </p>
+              ) : (
+                <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                  {hasCapacityWait
+                    ? "Review the affected scenario timelines for competing resource demand."
+                    : "Scenario timelines do not currently report capacity wait time."}
+                </p>
+              )}
             </div>
           </div>
         </Panel>
@@ -262,12 +346,54 @@ export default async function AnalysisDetailPage({
         {canRecompute ? <RecomputeForm analysisId={analysis.id} /> : null}
 
         {canReview ? (
-          <ReviewPanel analysisId={analysis.id} reviewStatus={analysis.reviewStatus} />
+          <ReviewPanel
+            analysisId={analysis.id}
+            reviewStatus={analysis.reviewStatus}
+            latestDecision={latestDecision}
+            scenarioOptions={scenarioOptions}
+          />
+        ) : analysis.requiresHumanReview ? (
+          <Panel title="Review">
+            <div className="mb-stack-sm flex items-center gap-2">
+              <span className="font-plan-sans text-body-sm text-on-surface-variant">Current status:</span>
+              <ReviewStatusChip status={analysis.reviewStatus} />
+            </div>
+            {latestDecision ? (
+              <div className="mb-stack-sm rounded-plan-lg border border-outline-variant bg-surface-container-low px-4 py-3">
+                <p className="font-plan-sans text-body-md text-on-surface">
+                  {latestDecision.decision === "approve"
+                    ? "Approved"
+                    : latestDecision.decision === "reject"
+                      ? "Rejected"
+                      : latestDecision.decision === "override"
+                        ? "Overridden"
+                        : "Information requested"}{" "}
+                  by {latestDecision.decidedByName} on {formatDateTime(latestDecision.decidedAt)} — reason:{" "}
+                  {latestDecision.reasonCode.replaceAll("_", " ")}
+                </p>
+                <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+                  {latestDecision.reason}
+                </p>
+              </div>
+            ) : null}
+            {awaitingReview ? (
+              <p className="font-plan-sans text-body-sm text-on-surface-variant">
+                Only a reviewer or admin can approve, reject, or override this
+                analysis. Your role cannot record the decision.{" "}
+                <Link
+                  href="/planning/reviews"
+                  className="text-gold underline-offset-4 hover:underline"
+                >
+                  Open review queue
+                </Link>
+              </p>
+            ) : null}
+          </Panel>
         ) : null}
 
         {canExport ? (
           <Panel title="Export">
-            <ExportPanel analysisId={analysis.id} />
+            <ExportPanel analysisId={analysis.id} canReview={canReview} />
           </Panel>
         ) : null}
 

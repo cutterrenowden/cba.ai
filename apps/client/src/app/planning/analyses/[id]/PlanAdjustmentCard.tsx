@@ -1,4 +1,5 @@
 import type { PublicExecutionPlan } from "@cba/contracts";
+import { scenarioDisplayName } from "@cba/contracts";
 import Link from "next/link";
 
 import { Panel } from "@/components/planning/ui";
@@ -33,7 +34,12 @@ export function PlanAdjustmentCard({ plan }: { plan: PublicExecutionPlan }) {
   return (
     <Panel>
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
-        <h3 className="min-w-0 font-display text-headline-md text-on-surface">{plan.label}</h3>
+        <div className="min-w-0">
+          <h3 className="font-display text-headline-md text-on-surface">
+            {scenarioDisplayName(plan.id)}
+          </h3>
+          <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.label}</p>
+        </div>
         <div className="flex flex-wrap items-center gap-2">
           <span
             className={`inline-flex items-center gap-1.5 rounded-plan-xl border px-2.5 py-0.5 font-plan-sans text-body-sm ${
