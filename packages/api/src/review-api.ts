@@ -39,6 +39,11 @@ export async function listPendingReviews(user: SessionUser): Promise<ReviewsResp
     confidence: row.confidence,
     recommendedOption: row.recommendedOption,
     createdAt: row.createdAt.toISOString(),
+    // Version lineage so recomputed what-if versions are distinguishable
+    // from their baseline in the queue (presentation metadata only).
+    parentAnalysisId: row.analysisRun.planningAnalysis?.parentId ?? null,
+    overrides: (row.analysisRun.planningAnalysis?.overridesJson ??
+      null) as PendingReview["overrides"],
   }));
   return { reviews };
 }

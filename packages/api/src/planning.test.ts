@@ -162,6 +162,15 @@ describe("createPlanningAnalysis (structured items, fully deterministic)", () =>
     const row = await prisma.planningAnalysis.findUnique({ where: { id: doubled.id } });
     expect(row?.parentId).toBe(base.id);
 
+    // Lineage is part of the public response (BL-04): the recompute names
+    // its parent and the exact overrides applied; originals carry neither.
+    expect(doubled.parentId).toBe(base.id);
+    expect(doubled.overrides).toEqual({ laborRateMultiplier: 2 });
+    expect(base.parentId).toBeNull();
+    const refetched = await getPlanningAnalysis(user, doubled.id);
+    expect(refetched?.parentId).toBe(base.id);
+    expect(refetched?.overrides).toEqual({ laborRateMultiplier: 2 });
+
     // Identical recompute inputs reproduce identical scenario JSON.
     const again = await recomputePlanningAnalysis(user, base.id, { laborRateMultiplier: 2 }, { pricing });
     expect(JSON.stringify(again.scenarioSet)).toBe(JSON.stringify(doubled.scenarioSet));

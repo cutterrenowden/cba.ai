@@ -366,11 +366,32 @@ export function applyOverrides(inputs: ScenarioInputs, overrides: RecomputeOverr
 // Read
 // ---------------------------------------------------------------------------
 
+/**
+ * Includes the latest review decision (with its human reviewer) so read
+ * surfaces can attribute the decision without a second query. Read-side
+ * only; nothing here feeds a computation.
+ */
+const ANALYSIS_READ_INCLUDE = {
+  analysisRun: {
+    include: {
+      recommendation: {
+        include: {
+          reviewDecisions: {
+            orderBy: { createdAt: "desc" as const },
+            take: 1,
+            include: { reviewer: { select: { name: true, email: true } } },
+          },
+        },
+      },
+    },
+  },
+};
+
 export async function getPlanningAnalysis(user: SessionUser, id: string): Promise<AnalysisResponse | null> {
   assertCan(user, "viewRecommendations");
   const row = await prisma.planningAnalysis.findFirst({
     where: { id, companyId: user.companyId },
-    include: { analysisRun: { include: { recommendation: true } } },
+    include: ANALYSIS_READ_INCLUDE,
   });
   if (!row) return null;
   return rowToResponse(row);
@@ -380,7 +401,7 @@ export async function listPlanningAnalyses(user: SessionUser): Promise<AnalysisR
   assertCan(user, "viewRecommendations");
   const rows = await prisma.planningAnalysis.findMany({
     where: { companyId: user.companyId },
-    include: { analysisRun: { include: { recommendation: true } } },
+    include: ANALYSIS_READ_INCLUDE,
     orderBy: { createdAt: "desc" },
     take: 50,
   });
@@ -695,6 +716,9 @@ async function runEnginesAndPersist(args: {
     requiresHumanReview,
     reviewStatus: requiresHumanReview ? "pending" : "not_required",
     createdAt: planningAnalysis.createdAt.toISOString(),
+    parentId: args.parentId,
+    overrides: args.overrides,
+    latestReviewDecision: null,
   };
 }
 
@@ -717,10 +741,22 @@ function buildExplanation(set: ReturnType<typeof toPublicScenarioSet>, context: 
   return parts.join(" ");
 }
 
+interface AnalysisReadReviewDecision {
+  id: string;
+  decision: string;
+  reasonCode: string;
+  reason: string;
+  selectedOption: string | null;
+  createdAt: Date;
+  reviewer: { name: string; email: string };
+}
+
 function rowToResponse(row: {
   id: string;
   goal: string;
   status: string;
+  parentId: string | null;
+  overridesJson: unknown;
   scenarioSetJson: unknown;
   sensitivityJson: unknown;
   clarificationsJson: unknown;
@@ -732,9 +768,16 @@ function rowToResponse(row: {
   pricingFetchedAt: Date | null;
   includedDataCategoriesJson: unknown;
   createdAt: Date;
-  analysisRun: { recommendation: { requiresHumanReview: boolean; reviewStatus: string } | null };
+  analysisRun: {
+    recommendation: {
+      requiresHumanReview: boolean;
+      reviewStatus: string;
+      reviewDecisions?: AnalysisReadReviewDecision[];
+    } | null;
+  };
 }): AnalysisResponse {
   const context = row.contextSnapshotJson as CompanyContext;
+  const latestDecision = row.analysisRun.recommendation?.reviewDecisions?.[0] ?? null;
   return {
     id: row.id,
     goal: row.goal,
@@ -752,5 +795,21 @@ function rowToResponse(row: {
     requiresHumanReview: row.analysisRun.recommendation?.requiresHumanReview ?? true,
     reviewStatus: (row.analysisRun.recommendation?.reviewStatus ?? "pending") as AnalysisResponse["reviewStatus"],
     createdAt: row.createdAt.toISOString(),
+    parentId: row.parentId,
+    overrides: (row.overridesJson ?? null) as AnalysisResponse["overrides"],
+    latestReviewDecision: latestDecision
+      ? {
+          decisionId: latestDecision.id,
+          decision: latestDecision.decision as NonNullable<
+            AnalysisResponse["latestReviewDecision"]
+          >["decision"],
+          reasonCode: latestDecision.reasonCode,
+          reason: latestDecision.reason,
+          selectedOption: latestDecision.selectedOption,
+          decidedByName: latestDecision.reviewer.name,
+          decidedByEmail: latestDecision.reviewer.email,
+          decidedAt: latestDecision.createdAt.toISOString(),
+        }
+      : null,
   };
 }

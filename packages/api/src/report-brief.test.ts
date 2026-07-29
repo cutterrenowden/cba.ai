@@ -1,0 +1,181 @@
+/**
+ * Pure formatting tests for the decision-brief renderer (no database).
+ * Guards the export acceptance criteria: goal title, approver attribution,
+ * formatted currency, recommended-option-first ranking, per-bucket cost
+ * table, grouped assumptions, and zero fenced JSON blocks.
+ */
+import { loadFixture, type AnalysisResponse } from "@cba/contracts";
+import { describe, expect, it } from "vitest";
+
+import {
+  describeOverrides,
+  groupAssumptions,
+  renderDecisionBrief,
+  type DecisionBriefInput,
+} from "./report-brief";
+
+const fixture = loadFixture<{ data: AnalysisResponse }>("analysis-approved").data;
+
+function briefInput(overrides: Partial<DecisionBriefInput> = {}): DecisionBriefInput {
+  return {
+    goal: fixture.goal,
+    analysisId: fixture.id,
+    analysisCreatedAt: "2026-07-22T10:00:00.000Z",
+    exportedAt: "2026-07-29T12:00:00.000Z",
+    exportedBy: { name: "Morgan Manager", email: "manager@acme.test" },
+    overallConfidence: 0.73,
+    completenessScore: 1,
+    reviewStatus: "approved",
+    scenarioSet: fixture.scenarioSet,
+    sensitivity: fixture.sensitivity,
+    assumptions: fixture.assumptions,
+    warnings: fixture.warnings,
+    decisions: [
+      {
+        decision: "approve",
+        reasonCode: "capacity_confirmed",
+        reason: "Reviewer rotation confirmed for the fall window.",
+        selectedOption: null,
+        reviewerName: "Riley Reviewer",
+        createdAt: "2026-07-29T11:00:00.000Z",
+      },
+    ],
+    parentId: null,
+    parentGoal: null,
+    overrides: null,
+    ...overrides,
+  };
+}
+
+describe("renderDecisionBrief", () => {
+  const brief = renderDecisionBrief(briefInput());
+
+  it("titles the brief with the analysis goal", () => {
+    expect(brief.startsWith(`# ${fixture.goal}`)).toBe(true);
+  });
+
+  it("attributes the decision: approver name, date, and reason code", () => {
+    expect(brief).toContain("Riley Reviewer");
+    expect(brief).toContain("capacity_confirmed");
+    expect(brief).toContain("Jul 29, 2026");
+    expect(brief).toContain("Reviewer rotation confirmed");
+  });
+
+  it("names the exporter", () => {
+    expect(brief).toContain("Morgan Manager (manager@acme.test)");
+  });
+
+  it("contains no fenced raw-JSON blocks", () => {
+    expect(brief).not.toContain("```");
+  });
+
+  it("formats every dollar amount with thousands separators", () => {
+    const unformatted = brief.match(/\$\d{5,}/g);
+    expect(unformatted).toBeNull();
+    const trailingCents = brief.match(/\$[\d,]+\.\d{2}/g);
+    expect(trailingCents).toBeNull();
+    expect(brief).toMatch(/\$\d{1,3}(,\d{3})+/);
+  });
+
+  it("lists the recommended option first and states the ranking criterion", () => {
+    const rankedSection = brief.split("## Ranked options")[1] ?? "";
+    expect(rankedSection).toContain("Recommended option first");
+    expect(rankedSection).toContain("balanced pick across expected cost, duration, and risk");
+    const firstRow = rankedSection.split("\n").find((line) => line.startsWith("| 1"));
+    expect(firstRow).toContain("(recommended)");
+  });
+
+  it("includes a per-bucket cost table for the recommended option", () => {
+    expect(brief).toContain("## Cost breakdown");
+    for (const label of [
+      "Engineering labor",
+      "AI usage (tokens)",
+      "Mentoring time",
+      "Reviewer time",
+      "QA time",
+      "Security review",
+      "Coordination overhead",
+      "Rework",
+    ]) {
+      expect(brief).toContain(label);
+    }
+    // Raw engine keys must not leak.
+    expect(brief).not.toContain("securityReview");
+  });
+
+  it("labels both confidence measures and states their relationship", () => {
+    expect(brief).toContain("Overall confidence");
+    expect(brief).toContain("Plan confidence");
+    expect(brief).toContain("weighted 40%");
+    expect(brief).toContain("weighted 60%");
+  });
+
+  it("uses scenario display names, not snake_case identifiers", () => {
+    const rankedSection = brief.split("## Ranked options")[1]?.split("##")[0] ?? "";
+    expect(rankedSection).not.toMatch(/[a-z]+_[a-z]+@/);
+  });
+
+  it("states version lineage for originals and recomputes", () => {
+    expect(brief).toContain("original analysis (no recompute overrides)");
+
+    const recomputed = renderDecisionBrief(
+      briefInput({
+        parentId: "parent-1",
+        parentGoal: "Ship portal v2 before the fall conference",
+        overrides: { reviewerCapacityMultiplier: 1.5 },
+      }),
+    );
+    expect(recomputed).toContain("recomputed from");
+    expect(recomputed).toContain("Reviewer capacity ×1.5");
+
+    const blankReplay = renderDecisionBrief(
+      briefInput({ parentId: "parent-1", parentGoal: null, overrides: {} }),
+    );
+    expect(blankReplay).toContain("no overrides (identical-input replay)");
+  });
+
+  it("states when no decision has been recorded yet", () => {
+    const undecided = renderDecisionBrief(briefInput({ decisions: [], reviewStatus: "not_required" }));
+    expect(undecided).toContain("none recorded");
+  });
+});
+
+describe("describeOverrides", () => {
+  it("humanizes every override kind", () => {
+    expect(
+      describeOverrides({
+        reviewerCapacityMultiplier: 1.5,
+        scopePct: 0.7,
+        budgetUsd: 250000,
+        deadlineWeeks: 12,
+        riskTolerance: "high",
+        aiToolingAvailable: false,
+      }),
+    ).toEqual([
+      "Reviewer capacity ×1.5",
+      "Scope 70%",
+      "Budget $250,000",
+      "Deadline 12 weeks",
+      "Risk tolerance high",
+      "AI tooling unavailable",
+    ]);
+  });
+
+  it("returns an empty list for null or empty overrides", () => {
+    expect(describeOverrides(null)).toEqual([]);
+    expect(describeOverrides({})).toEqual([]);
+  });
+});
+
+describe("groupAssumptions", () => {
+  it("collapses identical assumption lines with a count", () => {
+    const grouped = groupAssumptions([
+      { text: "AI cost per hour: 30k in / 15k out tokens", provenance: "calculated" },
+      { text: "AI cost per hour: 30k in / 15k out tokens", provenance: "calculated" },
+      { text: "Missing context fact: org.deadline", provenance: "configured_assumption" },
+    ]);
+    expect(grouped).toHaveLength(2);
+    expect(grouped[0]).toMatchObject({ count: 2 });
+    expect(grouped[1]).toMatchObject({ count: 1 });
+  });
+});

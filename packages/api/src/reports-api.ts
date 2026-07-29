@@ -75,6 +75,38 @@ export async function listReports(user: SessionUser): Promise<ReportsResponse> {
     orderBy: { createdAt: "desc" },
     take: 50,
   });
+
+  // Exporter attribution: every export writes a "report.exported" audit row
+  // with the report as target; resolving actorId -> user gives the exporter
+  // identity without a schema change. Read-side presentation only.
+  const exporterByReportId = new Map<string, { name: string; email: string }>();
+  if (rows.length > 0) {
+    const auditRows = await prisma.auditLog.findMany({
+      where: {
+        companyId: user.companyId,
+        eventType: "report.exported",
+        targetId: { in: rows.map((row) => row.id) },
+      },
+      select: { targetId: true, actorId: true },
+    });
+    const actorIds = [
+      ...new Set(auditRows.map((row) => row.actorId).filter((id): id is string => id !== null)),
+    ];
+    const users = actorIds.length
+      ? await prisma.user.findMany({
+          where: { id: { in: actorIds } },
+          select: { id: true, name: true, email: true },
+        })
+      : [];
+    const userById = new Map(users.map((u) => [u.id, { name: u.name, email: u.email }]));
+    for (const audit of auditRows) {
+      if (audit.targetId && audit.actorId) {
+        const exporter = userById.get(audit.actorId);
+        if (exporter) exporterByReportId.set(audit.targetId, exporter);
+      }
+    }
+  }
+
   return {
     reports: rows.map((row) => ({
       id: row.id,
@@ -83,6 +115,9 @@ export async function listReports(user: SessionUser): Promise<ReportsResponse> {
       format: (row.format === "json" ? "json" : "markdown") as ReportFormat,
       content: row.content,
       createdAt: row.createdAt.toISOString(),
+      goal: row.recommendation.analysisRun.planningAnalysis?.goal ?? null,
+      recommendedOption: row.recommendation.recommendedOption,
+      exportedBy: exporterByReportId.get(row.id) ?? null,
     })),
   };
 }

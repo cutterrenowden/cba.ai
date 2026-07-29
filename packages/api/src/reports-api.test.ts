@@ -119,6 +119,15 @@ describe("exportAnalysisReport", () => {
     expect(markdown).toMatchObject({ analysisId, format: "markdown" });
     expect(markdown.content).toContain("Decision Support Report");
     expect(markdown.content).toContain("Decision support only");
+    // Human-readable decision brief: goal-titled, decision-attributed,
+    // exporter-named, no raw JSON fences (BL-05).
+    expect(markdown.content.startsWith("# Report export test plan")).toBe(true);
+    expect(markdown.content).toContain(tenantA.admin.name);
+    expect(markdown.content).toContain("capacity_confirmed");
+    expect(markdown.content).toContain("Verified for export test.");
+    expect(markdown.content).not.toContain("```");
+    expect(markdown.content).toContain("## Ranked options");
+    expect(markdown.content).toContain("## Cost breakdown");
 
     const json = await exportAnalysisReport(tenantA.admin, analysisId, "json");
     expect(json.format).toBe("json");
@@ -145,6 +154,20 @@ describe("listReports", () => {
     expect(reports.every((r) => r.analysisId === analysisId)).toBe(true);
     const timestamps = reports.map((r) => r.createdAt);
     expect([...timestamps].sort().reverse()).toEqual(timestamps);
+  });
+
+  it("serves human-readable export metadata: goal, recommended option, exporter (BL-06)", async () => {
+    const { reports } = await listReports(tenantA.admin);
+    for (const report of reports) {
+      expect(report.goal).toBe("Report export test plan");
+      expect(report.recommendedOption).not.toBeNull();
+      expect(report.exportedBy).toEqual({
+        name: tenantA.admin.name,
+        email: tenantA.admin.email,
+      });
+      // The stored artifact itself is served with the row.
+      expect(report.content.length).toBeGreaterThan(0);
+    }
   });
 
   it("is tenant-scoped: tenant B sees no reports", async () => {

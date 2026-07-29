@@ -6,6 +6,7 @@ export * from "./password-reset";
 export * from "./invitations";
 export * from "./reports";
 export * from "./reports-api";
+export * from "./report-brief";
 export * from "./review";
 export * from "./review-api";
 export * from "./credentials";
