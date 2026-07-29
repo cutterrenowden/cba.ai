@@ -51,17 +51,18 @@ export default async function AuditLogPage() {
   if (!can(user, "viewAudit")) {
     // Restricted state matches every other restricted page (audit BL-46 /
     // C2-06): a real h1 via PlanningPageHeader (clears axe
-    // page-has-heading-one) on the themed page surface — no unthemed slab
-    // behind the card in dark mode.
+    // page-has-heading-one) on the themed page surface. min-h-screen wraps
+    // the shell (dashboard precedent) so no unthemed slab shows behind the
+    // black card in dark mode.
     return (
-      <AppShell user={user}>
-        <div className="bg-background text-on-surface">
+      <div className="min-h-screen bg-background text-on-surface">
+        <AppShell user={user}>
           <PlanningPageHeader eyebrow="Governance" title="Audit log" />
           <div className="mt-stack-md">
             <PermissionDenied description="Only reviewers and administrators can read the audit trail. Contact an administrator if you need access." />
           </div>
-        </div>
-      </AppShell>
+        </AppShell>
+      </div>
     );
   }
 
@@ -179,8 +180,8 @@ export default async function AuditLogPage() {
   }
 
   return (
-    <AppShell user={user}>
-      <div className="bg-background text-on-surface">
+    <div className="min-h-screen bg-background text-on-surface">
+      <AppShell user={user}>
         <PlanningPageHeader
           eyebrow="Governance"
           title="Audit log"
@@ -286,7 +287,7 @@ export default async function AuditLogPage() {
             </tbody>
           </table>
         </div>
-      </div>
-    </AppShell>
+      </AppShell>
+    </div>
   );
 }
