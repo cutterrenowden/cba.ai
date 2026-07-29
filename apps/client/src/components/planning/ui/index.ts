@@ -24,6 +24,7 @@ export {
   RadioGroup,
   Label,
   FieldError,
+  fieldErrorId,
   FormField,
 } from "./form";
 

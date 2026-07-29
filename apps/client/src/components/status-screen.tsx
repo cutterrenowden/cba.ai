@@ -18,9 +18,13 @@ export function StatusScreen({
   children?: ReactNode;
 }) {
   return (
-    <div className="flex min-h-screen flex-col bg-black px-4 text-on-surface">
-      <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center">
-        <p className="text-center font-display text-3xl tracking-wide text-white">
+    <div className="flex min-h-screen flex-col bg-background px-4 text-on-surface">
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center focus:outline-none"
+      >
+        <p className="text-center font-display text-3xl tracking-wide text-on-surface">
           ARCHITECT
         </p>
 
@@ -28,7 +32,7 @@ export function StatusScreen({
           <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
             {eyebrow}
           </p>
-          <h1 className="mt-2 font-display text-headline-md text-white">
+          <h1 className="mt-2 font-display text-headline-md text-on-surface">
             {title}
           </h1>
           <p className="mx-auto mt-stack-sm max-w-sm font-plan-sans text-body-sm text-on-surface-variant">
@@ -40,7 +44,7 @@ export function StatusScreen({
             </div>
           ) : null}
         </div>
-      </div>
+      </main>
     </div>
   );
 }

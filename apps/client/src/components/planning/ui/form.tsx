@@ -191,12 +191,13 @@ export function Label({
 
 /**
  * Renders a single field's validation error text, rose, with icon. Renders
- * nothing when there is no error.
+ * nothing when there is no error. Pass `id` so the invalid control can
+ * reference the message via `aria-describedby` (WCAG 3.3.1 — audit BL-33).
  */
-export function FieldError({ children }: { children?: ReactNode }) {
+export function FieldError({ children, id }: { children?: ReactNode; id?: string }) {
   if (!children) return null;
   return (
-    <p className="mt-1 flex items-center gap-1.5 font-plan-sans text-body-sm text-rose">
+    <p id={id} className="mt-1 flex items-center gap-1.5 font-plan-sans text-body-sm text-rose">
       <AlertIcon className="h-3.5 w-3.5 shrink-0" />
       <span>{children}</span>
     </p>
@@ -204,7 +205,19 @@ export function FieldError({ children }: { children?: ReactNode }) {
 }
 
 /**
- * Wraps Label + an input slot + optional FieldError/hint text.
+ * The DOM id `FormField` gives its error message for a given control id.
+ * Controls set `aria-describedby={fieldErrorId(id)}` (plus
+ * `aria-invalid`) when their error is present, so assistive tech reads the
+ * message with the field (audit BL-33).
+ */
+export function fieldErrorId(htmlFor: string): string {
+  return `${htmlFor}-error`;
+}
+
+/**
+ * Wraps Label + an input slot + optional FieldError/hint text. When
+ * `htmlFor` is set, the error paragraph gets the stable id
+ * `fieldErrorId(htmlFor)` for `aria-describedby` wiring.
  */
 export function FormField({
   label,
@@ -230,7 +243,7 @@ export function FormField({
           {hint}
         </p>
       ) : null}
-      <FieldError>{error}</FieldError>
+      <FieldError id={htmlFor ? fieldErrorId(htmlFor) : undefined}>{error}</FieldError>
     </div>
   );
 }

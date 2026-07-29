@@ -34,6 +34,14 @@ export default function RootLayout({
     <html lang="en" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
       <body>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+        {/* First tabbable element on every page (WCAG 2.4.1 — audit BL-45).
+            Each page's shell renders <main id="main-content" tabIndex={-1}>. */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:border focus:border-gold focus:bg-surface focus:px-4 focus:py-3 focus:font-plan-sans focus:text-label-caps focus:uppercase focus:tracking-widest focus:text-on-surface"
+        >
+          Skip to content
+        </a>
         <NavigationProgress />
         {children}
       </body>

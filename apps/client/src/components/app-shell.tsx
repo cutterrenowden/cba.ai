@@ -81,7 +81,7 @@ export function AppShell({
             <ThemeToggle />
             <Link
               href="/account"
-              className="rounded-plan text-right transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="flex min-h-6 flex-col justify-center rounded-plan py-0.5 text-right transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               title="Account settings"
             >
               <span className="block font-plan-sans text-sm text-on-surface">
@@ -102,7 +102,13 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-container-max flex-1 px-5 py-5 sm:px-6 sm:py-6">{children}</main>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-container-max flex-1 px-5 py-5 focus:outline-none sm:px-6 sm:py-6"
+      >
+        {children}
+      </main>
       <footer className="border-t border-outline-variant bg-surface px-5 py-4 sm:px-6">
         <div className="mx-auto max-w-container-max font-plan-sans text-xs text-on-surface-variant">
           ARCHITECT provides planning analysis, not legal, financial, tax, or
@@ -110,7 +116,7 @@ export function AppShell({
           counsel.{" "}
           <Link
             href="/legal"
-            className="rounded-plan text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="rounded-plan text-gold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           >
             Legal notice
           </Link>
