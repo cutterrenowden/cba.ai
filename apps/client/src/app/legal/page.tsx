@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Legal notice" };
+
 const items = [
   {
     title: "Planning analysis",

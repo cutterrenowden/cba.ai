@@ -59,6 +59,21 @@ function ceilingSummary(ceiling: CapacityReportResponse["absorptionCeiling"]): s
   return `Absorption ceiling: review capacity supports ${Math.round(ratio * 100)}% of proposed AI output — ${ledger}`;
 }
 
+/**
+ * Route title (audit BL-32): the analysis goal, suffixed by the root
+ * layout's "%s | ARCHITECT" template. Next memoizes the underlying fetch
+ * within the render pass, so this does not add a second round trip.
+ */
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}): Promise<{ title: string }> {
+  const { id } = await params;
+  const result = await dataSource.getAnalysis(id);
+  return { title: result.ok ? result.data.goal : "Analysis" };
+}
+
 export default async function AnalysisDetailPage({
   params,
 }: {
@@ -89,9 +104,11 @@ export default async function AnalysisDetailPage({
       <div className="bg-background text-on-surface">
         <PlanningPageHeader eyebrow="Planning" title="Analysis not found" />
         <div className="py-stack-lg">
+          {/* The heading above already says "Analysis not found"; the empty
+              state explains rather than repeating it (audit BL-43). */}
           <EmptyState
-            title="Analysis not found"
-            description="This analysis doesn't exist or was removed."
+            title="This analysis doesn't exist or was removed"
+            description="It may have been deleted, or the link may be out of date."
             actionHref="/planning/analyses"
             actionLabel="Back to analyses"
           />
@@ -375,7 +392,8 @@ export default async function AnalysisDetailPage({
           <p className="mb-stack-sm mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
             Cost and duration ranges are O–E–P: optimistic – expected –
             pessimistic. The bold middle figure is expected; the outer figures
-            bound the range.
+            bound the range. “Pareto optimal” marks a scenario no other
+            scenario betters on cost, time, and risk at once.
           </p>
           {scenarioSet.candidates.length === 0 ? (
             <EmptyState

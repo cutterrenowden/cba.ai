@@ -59,7 +59,9 @@ function GoalCell({ review }: { review: PendingReview }) {
 /**
  * `analysisId` is nullable in the contract for forward compatibility, but
  * every recommendation is created by a planning analysis, so a missing id
- * renders as plain text rather than a link.
+ * renders as plain text rather than a link. The label matches the
+ * destination — the analysis page — with no internal product names
+ * (audit BL-23).
  */
 function ActionCell({ review }: { review: PendingReview }) {
   if (review.analysisId) {
@@ -68,7 +70,7 @@ function ActionCell({ review }: { review: PendingReview }) {
         href={`/planning/analyses/${review.analysisId}`}
         className={actionLinkClassName}
       >
-        Review in Scenario Simulator
+        Review analysis
       </Link>
     );
   }

@@ -6,6 +6,9 @@ import { PermissionDenied, PlanningPageHeader } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 import { formatDateTime } from "@/app/planning/analyses/format";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Audit log" };
+
 /**
  * Audit trail with human attribution (audit BL-10): actor IDs resolve to
  * names/emails (full ID on hover), targets resolve to linked objects with a

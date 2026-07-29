@@ -18,6 +18,9 @@ import type { AnalysisResponse } from "@cba/contracts";
 
 import { formatDateTime } from "./format";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Analyses" };
+
 export default async function AnalysesListPage() {
   const user = await requireUser();
 

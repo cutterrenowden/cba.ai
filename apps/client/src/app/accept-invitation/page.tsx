@@ -6,7 +6,7 @@ import { AuthPageShell } from "@/components/auth-page-shell";
 
 import { AcceptInvitationForm } from "./accept-invitation-form";
 
-export const metadata = { title: "Accept your invitation | ARCHITECT" };
+export const metadata = { title: "Accept your invitation" };
 
 function ExpiredNotice() {
   return (

@@ -10,6 +10,9 @@ import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 import { ReportsTable } from "./reports-table";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Reports" };
+
 export default async function ReportsPage() {
   const user = await requireUser();
 

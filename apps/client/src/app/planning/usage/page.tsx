@@ -12,6 +12,9 @@ import {
   WarningList,
 } from "@/components/planning/ui";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "AI usage & limits" };
+
 /**
  * The schema has no explicit "near limit" flag. Judgment-call threshold:
  * flag as near-limit once month-to-date spend reaches 90% of the policy's

@@ -36,7 +36,24 @@ export async function changePasswordAction(
   }
 
   const result = await dataSource.changePassword(parsed.data);
-  if (!result.ok) return { status: "error", error: result.error };
+  if (!result.ok) {
+    // A wrong current password is a FIELD problem, not a session problem
+    // (audit BL-44): the API reports it as UNAUTHORIZED (401), but showing
+    // the generic "Sign-in required — your session may have expired"
+    // banner on top of it is false. Map it back to the field; genuine
+    // session expiry (no message about the current password) keeps the
+    // banner.
+    if (
+      result.error.code === "UNAUTHORIZED" &&
+      /current password/i.test(result.error.message)
+    ) {
+      return {
+        status: "field_error",
+        fieldErrors: { currentPassword: "Current password is incorrect." },
+      };
+    }
+    return { status: "error", error: result.error };
+  }
   // The password change revoked all sessions (sessionVersion bump); re-issue
   // this session's cookie so the user who made the change stays signed in.
   await refreshSession();

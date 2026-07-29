@@ -6,6 +6,9 @@ import { ErrorBanner, PermissionDenied, PlanningPageHeader } from "@/components/
 
 import { IntegrationsJiraCard } from "./integrations-jira-card";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Jira integration" };
+
 export default async function IntegrationsPage() {
   const user = await requireUser();
 

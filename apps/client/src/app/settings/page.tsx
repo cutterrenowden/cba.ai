@@ -12,6 +12,9 @@ import {
   type ResolvedHubLink,
 } from "./hub-links";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Settings" };
+
 /**
  * Settings & advanced hub. Nothing was removed from the app when the primary
  * nav was simplified - it was reorganized under this page, grouped and

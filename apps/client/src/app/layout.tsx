@@ -5,7 +5,13 @@ import { themeInitScript } from "@/lib/theme";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "ARCHITECT",
+  // Per-route titles (audit BL-32 / WCAG 2.4.2): every route exports a
+  // plain `metadata.title` (or generateMetadata for dynamic goals) that
+  // this template suffixes, so each page announces where the user is.
+  title: {
+    default: "ARCHITECT",
+    template: "%s | ARCHITECT",
+  },
   description:
     "ARCHITECT compares AI, team, and hybrid routes for project staffing.",
 };

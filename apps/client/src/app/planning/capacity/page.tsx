@@ -12,6 +12,9 @@ import {
   type ReviewerDerivationEntry,
 } from "./capacity-sections";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Capacity board" };
+
 export default async function CapacityBoardPage() {
   const user = await requireUser();
 

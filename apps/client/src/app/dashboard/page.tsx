@@ -28,6 +28,9 @@ import {
   type WorkflowState,
 } from "./dashboard-state";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Dashboard" };
+
 /**
  * The product homepage after login. Answers, within seconds: what ARCHITECT
  * does, why it matters, what to click first, how long it takes, and what
@@ -47,7 +50,9 @@ function projectDetails(goal: string) {
 
   return {
     project: project ? project.charAt(0).toUpperCase() + project.slice(1) : goal,
-    target: target ? `${target}-week target` : "Target not specified",
+    // Rendered after a "Delivery target:" label — "Not specified" avoids
+    // the doubled "target: Target not specified" (audit BL-43).
+    target: target ? `${target}-week target` : "Not specified",
   };
 }
 
@@ -440,9 +445,13 @@ export default async function DashboardPage({
             ) : (
               <>
                 <StatCard
-                  label="Pending reviews"
+                  label="Review queue"
                   value={pendingReviews}
-                  hint={pendingReviews > 0 ? "Plans ready for a decision" : "Queue is clear"}
+                  hint={
+                    pendingReviews > 0
+                      ? "Plans awaiting a reviewer decision"
+                      : "Review queue is clear"
+                  }
                 />
                 <StatCard
                   label="Reports exported"

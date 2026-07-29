@@ -138,7 +138,10 @@ export function ScenarioCandidateCard({
             <Tag key={tag} label={tag.replace(/_/g, " ")} />
           ))}
           {plan.paretoOptimal ? (
-            <Tag label="Pareto optimal" />
+            <Tag
+              label="Pareto optimal"
+              title="No other scenario is better on cost, time, and risk at once."
+            />
           ) : plan.dominatedBy.length > 0 ? (
             <Tag
               label={`Bettered by ${plan.dominatedBy
@@ -236,9 +239,19 @@ export function ScenarioCandidateCard({
   );
 }
 
-function Tag({ label, muted = false }: { label: string; muted?: boolean }) {
+function Tag({
+  label,
+  muted = false,
+  title,
+}: {
+  label: string;
+  muted?: boolean;
+  /** Optional hover/AT gloss; a visible gloss lives in the page legend. */
+  title?: string;
+}) {
   return (
     <span
+      title={title}
       className={`inline-flex items-center rounded-plan-xl border px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest ${
         muted ? "border-outline-variant text-on-surface-variant" : "border-gold/60 text-gold"
       }`}

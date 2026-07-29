@@ -20,6 +20,9 @@ import {
   TeamHighlightsPanel,
 } from "./context-sections";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Company context" };
+
 export default async function ContextHubPage() {
   const user = await requireUser();
 

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppShellNav } from "@/components/app-shell-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { SessionUser } from "@/lib/auth";
+import { roleDisplayName } from "@/lib/role-names";
 
 /**
  * Single black/gold application shell shared by every authenticated page.
@@ -87,8 +88,8 @@ export function AppShell({
               <span className="block font-plan-sans text-sm text-on-surface">
                 {user.name.split(" ")[0]}
               </span>
-              <span className="hidden font-plan-sans text-xs capitalize text-on-surface-variant sm:block">
-                {user.role.replaceAll("_", " ")}
+              <span className="hidden font-plan-sans text-xs text-on-surface-variant sm:block">
+                {roleDisplayName(user.role)}
               </span>
             </Link>
             <form action="/api/logout" method="post">
