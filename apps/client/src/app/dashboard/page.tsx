@@ -142,7 +142,7 @@ function ChecklistItem({
       <span className="font-plan-sans text-body-sm">{label}</span>
       <Link
         href={href}
-        className="ml-auto rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="ml-auto inline-flex min-h-6 items-center rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
       >
         {linkLabel}
       </Link>
@@ -504,7 +504,7 @@ export default async function DashboardPage({
                   >
                     <Link
                       href={`/planning/analyses/${encodeURIComponent(analysis.id)}`}
-                      className="rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                      className="inline-flex min-h-6 items-center rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
                     >
                       {analysis.goal}
                     </Link>
