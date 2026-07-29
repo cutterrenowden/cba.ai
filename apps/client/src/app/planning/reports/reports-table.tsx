@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReportExportResponse } from "@cba/api";
+import { scenarioFamilyName } from "@cba/contracts";
 import { DataTable, type DataTableColumn } from "@/components/planning/ui";
 
 const formatBadgeClassName =
@@ -15,12 +16,32 @@ function formatTimestamp(value: string): string {
   });
 }
 
-function SourceCell({ report }: { report: ReportExportResponse }) {
+/**
+ * The export history serves the artifact itself (audit BL-06): every row
+ * downloads the exact stored content from export time via a data: URI —
+ * no re-generation, no session dependency.
+ */
+function downloadHref(report: ReportExportResponse): string {
+  const mime = report.format === "json" ? "application/json" : "text/markdown";
+  return `data:${mime};charset=utf-8,${encodeURIComponent(report.content)}`;
+}
+
+function downloadName(report: ReportExportResponse): string {
+  const date = report.createdAt.slice(0, 10);
+  return `decision-brief-${date}.${report.format === "json" ? "json" : "md"}`;
+}
+
+function AnalysisCell({ report }: { report: ReportExportResponse }) {
   if (report.analysisId) {
     return (
-      <Link href={`/planning/analyses/${report.analysisId}`} className={linkClassName}>
-        View source analysis
-      </Link>
+      <div className="flex flex-col items-end gap-0.5 md:items-start">
+        <span className="font-plan-sans text-body-sm text-on-surface">
+          {report.goal ?? "Planning analysis"}
+        </span>
+        <Link href={`/planning/analyses/${report.analysisId}`} className={linkClassName}>
+          View source analysis
+        </Link>
+      </div>
     );
   }
   return (
@@ -46,16 +67,46 @@ const columns: DataTableColumn<ReportExportResponse>[] = [
     ),
   },
   {
-    header: "Recommendation",
-    cell: (report) => (
-      <span className="font-plan-sans text-mono-data text-on-surface-variant">
-        {report.recommendationId}
-      </span>
-    ),
+    header: "Analysis",
+    cell: (report) => <AnalysisCell report={report} />,
   },
   {
-    header: "Source analysis",
-    cell: (report) => <SourceCell report={report} />,
+    header: "Recommendation",
+    cell: (report) =>
+      report.recommendedOption ? (
+        <span className="font-plan-sans text-body-sm text-on-surface">
+          {scenarioFamilyName(report.recommendedOption)}
+        </span>
+      ) : (
+        <span className="font-plan-sans text-body-sm text-on-surface-variant">
+          Not recorded
+        </span>
+      ),
+  },
+  {
+    header: "Exported by",
+    cell: (report) =>
+      report.exportedBy ? (
+        <span className="font-plan-sans text-body-sm text-on-surface" title={report.exportedBy.email}>
+          {report.exportedBy.name}
+        </span>
+      ) : (
+        <span className="font-plan-sans text-body-sm text-on-surface-variant">
+          Not recorded
+        </span>
+      ),
+  },
+  {
+    header: "Report",
+    cell: (report) => (
+      <a
+        href={downloadHref(report)}
+        download={downloadName(report)}
+        className={linkClassName}
+      >
+        Download {report.format === "json" ? ".json" : ".md"}
+      </a>
+    ),
   },
 ];
 
