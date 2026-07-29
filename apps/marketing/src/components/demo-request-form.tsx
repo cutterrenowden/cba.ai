@@ -139,7 +139,13 @@ export function DemoRequestForm() {
             <label htmlFor="name" className="mb-1 block font-sans text-body-sm">
               Name
             </label>
-            <input id="name" name="name" required className="input-field" />
+            <input
+              id="name"
+              name="name"
+              autoComplete="name"
+              required
+              className="input-field"
+            />
           </div>
           <div>
             <label htmlFor="email" className="mb-1 block font-sans text-body-sm">
@@ -149,6 +155,7 @@ export function DemoRequestForm() {
               id="email"
               name="email"
               type="email"
+              autoComplete="email"
               required
               className="input-field"
             />
@@ -163,6 +170,7 @@ export function DemoRequestForm() {
             <input
               id="company"
               name="company"
+              autoComplete="organization"
               required
               className="input-field"
             />

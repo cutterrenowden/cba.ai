@@ -90,7 +90,7 @@ export default function SafetyPage() {
             </p>
             <Link
               href="/request-demo"
-              className="mt-5 inline-flex font-sans text-body-sm font-semibold text-gold hover:text-on-surface"
+              className="mt-5 inline-flex font-sans text-body-sm font-semibold text-gold underline underline-offset-4 hover:text-on-surface"
             >
               Talk with us about a pilot -&gt;
             </Link>

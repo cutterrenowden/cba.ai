@@ -56,7 +56,7 @@ export default function RequestDemoPage() {
                 Prefer a self-serve preview first?{" "}
                 <Link
                   href="/sample-analysis"
-                  className="font-semibold text-gold hover:text-on-surface"
+                  className="font-semibold text-gold underline underline-offset-4 hover:text-on-surface"
                 >
                   Try the sample analysis
                 </Link>

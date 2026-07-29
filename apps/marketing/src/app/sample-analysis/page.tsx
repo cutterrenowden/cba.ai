@@ -24,7 +24,7 @@ export default function SampleAnalysisPage() {
           with review gates and audit logs?{" "}
           <Link
             href="/request-demo"
-            className="font-semibold text-gold hover:text-on-surface"
+            className="font-semibold text-gold underline underline-offset-4 hover:text-on-surface"
           >
             Request a demo
           </Link>
