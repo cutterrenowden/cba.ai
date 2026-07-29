@@ -224,7 +224,7 @@ export async function logOutcomeAction(
     return {
       status: "error",
       formError: {
-        code: message.startsWith("NotFound") ? "NOT_FOUND" : "INTERNAL_ERROR",
+        code: message.startsWith("NotFound") ? "NOT_FOUND" : "INTERNAL",
         message: message.startsWith("NotFound") ? "Analysis not found." : message,
         retryable: false,
       },
