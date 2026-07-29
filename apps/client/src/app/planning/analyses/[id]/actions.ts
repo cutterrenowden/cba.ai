@@ -85,9 +85,10 @@ export async function recomputeAction(
 
   revalidatePath(`/planning/analyses/${encodeURIComponent(result.data.id)}`);
   revalidatePath("/planning/analyses");
-  // The #recomputed fragment lets the new version's page keep scroll and
-  // focus in the result region and announce completion (audit BL-13).
-  redirect(`/planning/analyses/${encodeURIComponent(result.data.id)}#recomputed`);
+  // The ?recomputed=1 marker lets the new version's page move focus and
+  // scroll to the result region and announce completion (audit BL-13).
+  // A #fragment would be cleaner but server-action redirects drop it.
+  redirect(`/planning/analyses/${encodeURIComponent(result.data.id)}?recomputed=1`);
 }
 
 // ---------------------------------------------------------------------------

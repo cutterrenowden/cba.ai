@@ -76,10 +76,13 @@ export async function generateMetadata({
 
 export default async function AnalysisDetailPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams?: Promise<{ recomputed?: string }>;
 }) {
   const { id } = await params;
+  const arrivedFromRecompute = (await searchParams)?.recomputed === "1";
   const user = await requireUser();
 
   if (!can(user, "viewRecommendations")) {
@@ -219,7 +222,7 @@ export default async function AnalysisDetailPage({
       />
 
       <div className="flex flex-col gap-stack-lg py-stack-lg">
-        <RecomputeArrival />
+        <RecomputeArrival active={arrivedFromRecompute} />
         {parentId ? (
           <div id="recomputed" tabIndex={-1} className="scroll-mt-4 focus:outline-none">
             <Banner>
