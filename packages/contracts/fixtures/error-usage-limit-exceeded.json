@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.4.0",
+  "schemaVersion": "1.5.0",
   "error": {
     "code": "USAGE_LIMIT_EXCEEDED",
     "message": "Monthly included AI usage of $50 is exhausted and overages are not enabled.",

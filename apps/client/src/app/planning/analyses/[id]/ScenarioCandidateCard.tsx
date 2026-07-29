@@ -1,4 +1,4 @@
-import { allocateWholeDollars } from "@cba/api";
+import { allocateWholeDollars, deadlineRiskSentence } from "@cba/api";
 import type { PublicExecutionPlan, PublicScenarioSet } from "@cba/contracts";
 import { scenarioDisplayName } from "@cba/contracts";
 import Link from "next/link";
@@ -115,13 +115,23 @@ export function ScenarioCandidateCard({
   plan,
   named,
   recommended,
+  deadlineWeeks = null,
 }: {
   plan: PublicExecutionPlan;
   named: PublicScenarioSet["named"];
   recommended: boolean;
+  /**
+   * The deadline this analysis was evaluated against (override-aware),
+   * for the recommended card's deadline-risk note (audit BL-51). Null =
+   * no deadline. Display comparison of already-displayed numbers only.
+   */
+  deadlineWeeks?: number | null;
 }) {
   const tags = namedTagsFor(plan.id, named);
   const capacityNotice = capacityWaitNotice(plan);
+  const deadlineNotice = recommended
+    ? deadlineRiskSentence(deadlineWeeks, plan.durationWeeks)
+    : null;
 
   return (
     <Panel>
@@ -143,10 +153,16 @@ export function ScenarioCandidateCard({
               title="No other scenario is better on cost, time, and risk at once."
             />
           ) : plan.dominatedBy.length > 0 ? (
+            // Quoted names (audit 09v-n1): "AI-heavy — 70% scope" contains
+            // an em dash, so unquoted it reads as a clause of the badge
+            // sentence — on the AI-heavy card that parses as self-reference.
+            // The title states the cross-scope caveat (04-cto-v2-N2,
+            // 05-cfo-v1-01); the visible legend above the cards repeats it.
             <Tag
               label={`Bettered by ${plan.dominatedBy
-                .map((dominatorId) => scenarioDisplayName(dominatorId))
+                .map((dominatorId) => `“${scenarioDisplayName(dominatorId)}”`)
                 .join(", ")} on cost, time, or risk`}
+              title="The comparison covers cost, time, and risk — not delivered scope. A reduced-scope plan can better a full-scope one by delivering less."
               muted
             />
           ) : null}
@@ -190,6 +206,14 @@ export function ScenarioCandidateCard({
                   Open capacity board
                 </Link>
               </div>
+            </div>
+          ) : null}
+          {deadlineNotice ? (
+            // Deadline-risk note (audit BL-51): same static-note treatment
+            // as the capacity notice — icon + text, no live region.
+            <div className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
+              <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+              <p>{deadlineNotice}</p>
             </div>
           ) : null}
         </div>

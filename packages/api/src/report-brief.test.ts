@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 import { groupAssumptions } from "./assumption-presentation";
 import {
   allocateWholeDollars,
+  deadlineRiskSentence,
   describeOverrides,
   renderDecisionBrief,
   type DecisionBriefInput,
@@ -153,6 +154,53 @@ describe("renderDecisionBrief", () => {
   it("states when no decision has been recorded yet", () => {
     const undecided = renderDecisionBrief(briefInput({ decisions: [], reviewStatus: "not_required" }));
     expect(undecided).toContain("none recorded");
+  });
+
+  it("flags a recommended plan whose pessimistic duration exceeds the deadline (BL-51)", () => {
+    const recommended = fixture.scenarioSet.candidates.find(
+      (plan) => plan.id === fixture.scenarioSet.recommendedPlanId,
+    );
+    expect(recommended).toBeDefined();
+    // A deadline between expected and pessimistic → the note must appear.
+    const deadline =
+      ((recommended as NonNullable<typeof recommended>).durationWeeks.expected +
+        (recommended as NonNullable<typeof recommended>).durationWeeks.pessimistic) /
+      2;
+    const flagged = renderDecisionBrief(briefInput({ deadlineWeeks: deadline }));
+    expect(flagged).toContain("Deadline risk:");
+    expect(flagged).toContain("pessimistic duration");
+
+    // No deadline, or a deadline the whole range fits → no note.
+    expect(renderDecisionBrief(briefInput({ deadlineWeeks: null }))).not.toContain("Deadline risk:");
+    expect(renderDecisionBrief(briefInput({ deadlineWeeks: 10_000 }))).not.toContain(
+      "Deadline risk:",
+    );
+  });
+});
+
+describe("deadlineRiskSentence", () => {
+  const duration = { optimistic: 5.89, expected: 11.78, pessimistic: 17.98 };
+
+  it("returns null when there is no deadline", () => {
+    expect(deadlineRiskSentence(null, duration)).toBeNull();
+    expect(deadlineRiskSentence(undefined, duration)).toBeNull();
+  });
+
+  it("returns null when the whole range fits the deadline", () => {
+    expect(deadlineRiskSentence(18, duration)).toBeNull();
+    expect(deadlineRiskSentence(17.98, duration)).toBeNull();
+  });
+
+  it("states the pessimistic-vs-deadline relationship when only the tail misses", () => {
+    expect(deadlineRiskSentence(16, duration)).toBe(
+      "Deadline risk: expected duration 11.78w meets the 16-week deadline; pessimistic duration 17.98w exceeds it by 1.98 weeks.",
+    );
+  });
+
+  it("states the expected-vs-deadline relationship when even expected misses", () => {
+    expect(deadlineRiskSentence(10, duration)).toBe(
+      "Deadline risk: expected duration 11.78w exceeds the 10-week deadline by 1.78 weeks.",
+    );
   });
 });
 

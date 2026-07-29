@@ -726,6 +726,7 @@ async function runEnginesAndPersist(args: {
     createdAt: planningAnalysis.createdAt.toISOString(),
     parentId: args.parentId,
     overrides: args.overrides,
+    constraints: effectiveConstraints(args.normalizedInputs.policy),
     latestReviewDecision: null,
   };
 }
@@ -759,12 +760,31 @@ interface AnalysisReadReviewDecision {
   reviewer: { name: string; email: string };
 }
 
+/**
+ * The effective constraints an analysis was evaluated against (audit
+ * BL-51): the stored policy carries the deadline/budget the engine
+ * actually enforced — override-aware on recomputes, because
+ * `runEnginesAndPersist` persists the post-override policy. Read-side
+ * surfacing of stored inputs only; nothing here feeds a computation.
+ */
+function effectiveConstraints(
+  policy: Partial<PolicyContext> | undefined,
+): AnalysisResponse["constraints"] {
+  if (!policy) return null;
+  return {
+    budgetUsd: policy.budgetUsd ?? null,
+    deadlineWeeks: policy.deadlineWeeks ?? null,
+    riskTolerance: policy.riskTolerance,
+  };
+}
+
 function rowToResponse(row: {
   id: string;
   goal: string;
   status: string;
   parentId: string | null;
   overridesJson: unknown;
+  normalizedInputsJson: unknown;
   scenarioSetJson: unknown;
   sensitivityJson: unknown;
   clarificationsJson: unknown;
@@ -805,6 +825,9 @@ function rowToResponse(row: {
     createdAt: row.createdAt.toISOString(),
     parentId: row.parentId,
     overrides: (row.overridesJson ?? null) as AnalysisResponse["overrides"],
+    constraints: effectiveConstraints(
+      (row.normalizedInputsJson as { policy?: Partial<PolicyContext> } | null)?.policy,
+    ),
     latestReviewDecision: latestDecision
       ? {
           decisionId: latestDecision.id,

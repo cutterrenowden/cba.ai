@@ -84,6 +84,15 @@ export const AnalysisResponseSchema = z.object({
   parentId: z.string().nullable().optional(),
   overrides: RecomputeOverridesSchema.nullable().optional(),
   /**
+   * The effective constraints this analysis was evaluated against (added in
+   * 1.5.0): the stored values after any recompute overrides were applied.
+   * Presentation surfacing of stored inputs — display layers use it to
+   * relate scenario durations/costs to the deadline and budget the engine
+   * enforced (audit BL-51); nothing here feeds a computation. Optional so
+   * pre-1.5.0 payloads remain valid.
+   */
+  constraints: AnalysisConstraintsSchema.nullable().optional(),
+  /**
    * The most recent recorded review decision (added in 1.4.0), so decision
    * surfaces can show who decided, when, and why without a separate query.
    * Null when no decision has been recorded yet.

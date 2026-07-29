@@ -63,3 +63,42 @@ describe("ScenarioCandidateCard capacity notices", () => {
     expect(screen.queryByText(warning)).not.toBeInTheDocument();
   });
 });
+
+describe("ScenarioCandidateCard deadline-risk note (BL-51)", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("states the pessimistic-vs-deadline relationship on the recommended card", () => {
+    const risky = plan({ durationWeeks: { optimistic: 5.89, expected: 11.78, pessimistic: 17.98 } });
+
+    render(
+      <ScenarioCandidateCard plan={risky} named={{}} recommended={true} deadlineWeeks={16} />,
+    );
+
+    expect(
+      screen.getByText(
+        "Deadline risk: expected duration 11.78w meets the 16-week deadline; pessimistic duration 17.98w exceeds it by 1.98 weeks.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("stays silent without a deadline, when the range fits, or on non-recommended cards", () => {
+    const risky = plan({ durationWeeks: { optimistic: 5.89, expected: 11.78, pessimistic: 17.98 } });
+
+    const { rerender } = render(
+      <ScenarioCandidateCard plan={risky} named={{}} recommended={true} deadlineWeeks={null} />,
+    );
+    expect(screen.queryByText(/Deadline risk:/)).not.toBeInTheDocument();
+
+    rerender(
+      <ScenarioCandidateCard plan={risky} named={{}} recommended={true} deadlineWeeks={20} />,
+    );
+    expect(screen.queryByText(/Deadline risk:/)).not.toBeInTheDocument();
+
+    rerender(
+      <ScenarioCandidateCard plan={risky} named={{}} recommended={false} deadlineWeeks={16} />,
+    );
+    expect(screen.queryByText(/Deadline risk:/)).not.toBeInTheDocument();
+  });
+});

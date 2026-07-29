@@ -105,6 +105,11 @@ export async function exportReport(
       parentId: analysis.parentId,
       parentGoal: parent?.goal ?? null,
       overrides: (analysis.overridesJson ?? null) as RecomputeOverrides | null,
+      // Override-aware enforced deadline (audit BL-51): the stored policy
+      // is what the engine tested plans against.
+      deadlineWeeks:
+        (analysis.normalizedInputsJson as { policy?: { deadlineWeeks?: number | null } } | null)
+          ?.policy?.deadlineWeeks ?? null,
     });
   } else {
     // Legacy task-intake recommendation without a planning analysis: keep

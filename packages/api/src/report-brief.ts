@@ -50,6 +50,12 @@ export interface DecisionBriefInput {
   parentId: string | null;
   parentGoal: string | null;
   overrides: RecomputeOverrides | null;
+  /**
+   * The deadline the engine enforced for this analysis (override-aware),
+   * in weeks; null/absent = no deadline. Drives the deadline-risk note on
+   * the recommendation (audit BL-51).
+   */
+  deadlineWeeks?: number | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,6 +136,30 @@ export function describeOverrides(overrides: RecomputeOverrides | null): string[
     parts.push(overrides.aiToolingAvailable ? "AI tooling available" : "AI tooling unavailable");
   }
   return parts;
+}
+
+/**
+ * Deadline-risk note for a recommended plan (audit BL-51): a deterministic
+ * comparison of the plan's already-displayed duration range against the
+ * deadline the engine enforced. Returns null when there is no deadline or
+ * the whole range fits. Pure presentation — it states facts about existing
+ * numbers and computes nothing new. Shared by the scenario card and the
+ * exported decision brief so both surfaces say the same sentence.
+ */
+export function deadlineRiskSentence(
+  deadlineWeeks: number | null | undefined,
+  durationWeeks: { optimistic: number; expected: number; pessimistic: number },
+): string | null {
+  if (deadlineWeeks === null || deadlineWeeks === undefined) return null;
+  const round2 = (value: number) => Math.round(value * 100) / 100;
+  const deadlineLabel = `${round2(deadlineWeeks)}-week deadline`;
+  if (durationWeeks.expected > deadlineWeeks) {
+    return `Deadline risk: expected duration ${formatWeeks(durationWeeks.expected)} exceeds the ${deadlineLabel} by ${round2(durationWeeks.expected - deadlineWeeks)} weeks.`;
+  }
+  if (durationWeeks.pessimistic > deadlineWeeks) {
+    return `Deadline risk: expected duration ${formatWeeks(durationWeeks.expected)} meets the ${deadlineLabel}; pessimistic duration ${formatWeeks(durationWeeks.pessimistic)} exceeds it by ${round2(durationWeeks.pessimistic - deadlineWeeks)} weeks.`;
+  }
+  return null;
 }
 
 const COST_BUCKETS: Array<[keyof PublicExecutionPlan["cost"] & string, string]> = [
@@ -251,6 +281,13 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
     lines.push(
       `**${scenarioDisplayName(recommended.id)}** — ${recommended.label}. Expected cost ${formatBriefUsd(recommended.cost.total.expected)} (optimistic ${formatBriefUsd(recommended.cost.total.optimistic)} – pessimistic ${formatBriefUsd(recommended.cost.total.pessimistic)}), expected duration ${formatWeeks(recommended.durationWeeks.expected)} (${formatWeeks(recommended.durationWeeks.optimistic)}–${formatWeeks(recommended.durationWeeks.pessimistic)}). Plan confidence ${recommended.confidence.toFixed(2)} (${confidenceBand(recommended.confidence)}).`,
     );
+    // Deadline-risk note (audit BL-51): the pessimistic-vs-deadline
+    // relationship, stated whenever the enforced deadline is at risk.
+    const deadlineNote = deadlineRiskSentence(input.deadlineWeeks, recommended.durationWeeks);
+    if (deadlineNote) {
+      lines.push("");
+      lines.push(deadlineNote);
+    }
   } else {
     lines.push(
       "No policy-valid plan exists for this input. See the ranked options and warnings below for the binding constraints.",

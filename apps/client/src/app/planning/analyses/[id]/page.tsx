@@ -287,6 +287,13 @@ export default async function AnalysisDetailPage({
               {ceilingLine ? (
                 <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
                   {ceilingLine}{" "}
+                  {/* Reconciliation note for what-if versions (audit
+                      02-product-ux-V1-01): the ceiling is the live
+                      workspace figure, so a version whose premise changes
+                      capacity must say its overrides are not in it. */}
+                  {overrideParts.length > 0
+                    ? `Computed from current workspace capacity — this version's overrides (${overrideParts.join("; ")}) are not applied to this figure. `
+                    : null}
                   <Link
                     href="/planning/capacity"
                     className="text-gold underline underline-offset-4"
@@ -396,7 +403,10 @@ export default async function AnalysisDetailPage({
             Cost and duration ranges are O–E–P: optimistic – expected –
             pessimistic. The bold middle figure is expected; the outer figures
             bound the range. “Pareto optimal” marks a scenario no other
-            scenario betters on cost, time, and risk at once.
+            scenario betters on cost, time, and risk at once. These
+            comparisons cover cost, time, and risk — not delivered scope: a
+            reduced-scope plan can better a full-scope one by delivering
+            less. Each card states its scope.
           </p>
           {scenarioSet.candidates.length === 0 ? (
             <EmptyState
@@ -411,6 +421,7 @@ export default async function AnalysisDetailPage({
                   plan={plan}
                   named={scenarioSet.named}
                   recommended={plan.id === scenarioSet.recommendedPlanId}
+                  deadlineWeeks={analysis.constraints?.deadlineWeeks ?? null}
                 />
               ))}
             </div>
