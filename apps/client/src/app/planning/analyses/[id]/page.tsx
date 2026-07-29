@@ -172,7 +172,14 @@ export default async function AnalysisDetailPage({
     { header: "Description", cell: (row) => row.description },
     {
       header: "Flip multiplier",
-      cell: (row) => (row.flipMultiplier === null ? "N/A" : row.flipMultiplier.toFixed(2)),
+      cell: (row) =>
+        row.flipMultiplier === null ? (
+          <span title="No tested multiplier of this variable changed the recommended option.">
+            No flip within tested range
+          </span>
+        ) : (
+          `×${row.flipMultiplier.toFixed(2)}`
+        ),
     },
     { header: "Max cost impact", cell: (row) => formatPct(row.maxCostImpactPct) },
     { header: "Max duration impact", cell: (row) => formatPct(row.maxDurationImpactPct) },
@@ -362,7 +369,14 @@ export default async function AnalysisDetailPage({
         ) : null}
 
         <div>
-          <h2 className="mb-stack-sm font-display text-headline-md text-on-surface">Scenario routes</h2>
+          <h2 className="font-display text-headline-md text-on-surface">Scenario routes</h2>
+          {/* Range semantics at first use (audit BL-20; identical
+              vocabulary to the marketing sample page). */}
+          <p className="mb-stack-sm mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+            Cost and duration ranges are O–E–P: optimistic – expected –
+            pessimistic. The bold middle figure is expected; the outer figures
+            bound the range.
+          </p>
           {scenarioSet.candidates.length === 0 ? (
             <EmptyState
               title="No viable plan found for the given constraints"
@@ -401,6 +415,12 @@ export default async function AnalysisDetailPage({
 
         {analysis.sensitivity.length > 0 ? (
           <Panel title="Sensitivity">
+            {/* Defined at first use (audit BL-20). */}
+            <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+              Flip multiplier — how far a variable must move (×) before the
+              recommended option changes. “No flip within tested range” means
+              no tested multiplier changed the recommendation.
+            </p>
             <DataTable columns={sensitivityColumns} rows={analysis.sensitivity} rowKey={(row) => row.variable} />
           </Panel>
         ) : null}
