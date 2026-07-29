@@ -11,6 +11,7 @@ import {
 } from "@cba/contracts";
 import { prisma } from "@cba/db";
 
+import { storedRecommendedPlanId } from "./planning-map";
 import { assertCan, type SessionUser } from "./rbac";
 import { submitReviewDecision } from "./review";
 
@@ -37,7 +38,11 @@ export async function listPendingReviews(user: SessionUser): Promise<ReviewsResp
     requiresHumanReview: row.requiresHumanReview,
     reviewStatus: row.reviewStatus,
     confidence: row.confidence,
-    recommendedOption: row.recommendedOption,
+    // The stored plan id ("ai_heavy@0.7") keeps the scope qualifier in the
+    // queue's display name; the Recommendation row's bare template id is
+    // the legacy fallback (audit 03-vp-eng-buyer-V1-N3 / 05-cfo-v1-02).
+    recommendedOption:
+      storedRecommendedPlanId(row.analysisRun.planningAnalysis) ?? row.recommendedOption,
     createdAt: row.createdAt.toISOString(),
     // Version lineage so recomputed what-if versions are distinguishable
     // from their baseline in the queue (presentation metadata only).

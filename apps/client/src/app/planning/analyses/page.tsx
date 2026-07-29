@@ -17,6 +17,7 @@ import { dataSource } from "@/lib/planning-data-source";
 import type { AnalysisResponse } from "@cba/contracts";
 
 import { formatDateTime } from "./format";
+import { recomputeVersionLabels } from "./version-labels";
 
 // Route title (audit BL-32): suffixed by the root layout template.
 export const metadata = { title: "Analyses" };
@@ -72,11 +73,18 @@ export default async function AnalysesListPage() {
 }
 
 /**
- * Goal cell: recomputed what-if versions carry a "Recomputed" chip plus
+ * Goal cell: recomputed what-if versions carry a "Recomputed vN" chip plus
  * their override summary so a derived row is never textually identical to
- * its baseline (audit BL-04).
+ * its baseline — and two same-override recomputes are told apart by their
+ * created-at ordinal (audit BL-04 AC3 / C2-03).
  */
-function GoalCell({ analysis }: { analysis: AnalysisResponse }) {
+function GoalCell({
+  analysis,
+  versionLabel,
+}: {
+  analysis: AnalysisResponse;
+  versionLabel?: string;
+}) {
   const isRecompute = Boolean(analysis.parentId);
   const overrideParts = isRecompute ? describeOverrides(analysis.overrides ?? null) : [];
   return (
@@ -90,7 +98,7 @@ function GoalCell({ analysis }: { analysis: AnalysisResponse }) {
       {isRecompute ? (
         <span className="flex flex-wrap items-center justify-end gap-1.5 md:justify-start">
           <span className="inline-flex items-center rounded-plan-xl border border-outline-variant px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-            Recomputed
+            {versionLabel ? `Recomputed ${versionLabel}` : "Recomputed"}
           </span>
           <span className="font-plan-sans text-body-sm text-on-surface-variant">
             {overrideParts.length > 0 ? overrideParts.join("; ") : "No overrides"}
@@ -102,10 +110,11 @@ function GoalCell({ analysis }: { analysis: AnalysisResponse }) {
 }
 
 function AnalysesTable({ analyses }: { analyses: AnalysisResponse[] }) {
+  const versionLabels = recomputeVersionLabels(analyses);
   const columns: DataTableColumn<AnalysisResponse>[] = [
     {
       header: "Goal",
-      cell: (row) => <GoalCell analysis={row} />,
+      cell: (row) => <GoalCell analysis={row} versionLabel={versionLabels[row.id]} />,
     },
     {
       // One derived lifecycle status per row (audit BL-07): run state and

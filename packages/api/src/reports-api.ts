@@ -11,6 +11,7 @@ import {
 import { requiresHumanReviewForExport } from "@cba/core";
 import { prisma } from "@cba/db";
 
+import { storedRecommendedPlanId } from "./planning-map";
 import { exportReport } from "./reports";
 import { assertCan, type SessionUser } from "./rbac";
 
@@ -116,7 +117,11 @@ export async function listReports(user: SessionUser): Promise<ReportsResponse> {
       content: row.content,
       createdAt: row.createdAt.toISOString(),
       goal: row.recommendation.analysisRun.planningAnalysis?.goal ?? null,
-      recommendedOption: row.recommendation.recommendedOption,
+      // The stored plan id keeps the scope qualifier in the RECOMMENDATION
+      // column (audit 05-cfo-v1-02); bare template id is the fallback.
+      recommendedOption:
+        storedRecommendedPlanId(row.recommendation.analysisRun.planningAnalysis) ??
+        row.recommendation.recommendedOption,
       exportedBy: exporterByReportId.get(row.id) ?? null,
     })),
   };

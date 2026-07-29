@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { ReportExportResponse } from "@cba/api";
-import { scenarioFamilyName } from "@cba/contracts";
+import { scenarioDisplayName } from "@cba/contracts";
 import { DataTable, type DataTableColumn } from "@/components/planning/ui";
 
 const formatBadgeClassName =
@@ -71,11 +71,13 @@ const columns: DataTableColumn<ReportExportResponse>[] = [
     cell: (report) => <AnalysisCell report={report} />,
   },
   {
+    // Full display name with the scope qualifier (audit 05-cfo-v1-02): a
+    // 30% scope cut is decision-relevant on the summary surface too.
     header: "Recommendation",
     cell: (report) =>
       report.recommendedOption ? (
         <span className="font-plan-sans text-body-sm text-on-surface">
-          {scenarioFamilyName(report.recommendedOption)}
+          {scenarioDisplayName(report.recommendedOption)}
         </span>
       ) : (
         <span className="font-plan-sans text-body-sm text-on-surface-variant">

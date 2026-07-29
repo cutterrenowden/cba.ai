@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { PendingReview } from "@cba/api";
 import { describeOverrides } from "@cba/api";
-import { scenarioFamilyName } from "@cba/contracts";
+import { scenarioDisplayName } from "@cba/contracts";
 import {
   ConfidenceBadge,
   DataTable,
@@ -24,12 +24,15 @@ function formatCreated(iso: string): string {
 }
 
 /**
- * Goal cell (audit BL-04/BL-09): the recommended option shows its display
- * name (never a snake_case identifier), and recomputed what-if versions
- * carry a "Recomputed" marker plus their override summary so two versions
- * of the same goal are distinguishable in the queue.
+ * Goal cell (audit BL-04/BL-09): the recommended option shows its full
+ * display name — scope qualifier included, never a snake_case identifier
+ * (a 30% scope cut is decision-relevant; dropping "— 70% scope" here
+ * misinformed queue readers, audit 03-vp-eng-buyer-V1-N3) — and recomputed
+ * what-if versions carry a "Recomputed vN" marker plus their override
+ * summary so two versions of the same goal are distinguishable in the
+ * queue, even with identical overrides (C2-03).
  */
-function GoalCell({ review }: { review: PendingReview }) {
+function GoalCell({ review, versionLabel }: { review: PendingReview; versionLabel?: string }) {
   const isRecompute = Boolean(review.parentAnalysisId);
   const overrideParts = isRecompute ? describeOverrides(review.overrides ?? null) : [];
   return (
@@ -39,13 +42,13 @@ function GoalCell({ review }: { review: PendingReview }) {
       </span>
       {review.recommendedOption ? (
         <span className="font-plan-sans text-body-sm text-on-surface-variant">
-          Recommended: {scenarioFamilyName(review.recommendedOption)}
+          Recommended: {scenarioDisplayName(review.recommendedOption)}
         </span>
       ) : null}
       {isRecompute ? (
         <span className="flex flex-wrap items-center justify-end gap-1.5 md:justify-start">
           <span className="inline-flex items-center rounded-plan-xl border border-outline-variant px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-            Recomputed
+            {versionLabel ? `Recomputed ${versionLabel}` : "Recomputed"}
           </span>
           <span className="font-plan-sans text-body-sm text-on-surface-variant">
             {overrideParts.length > 0 ? overrideParts.join("; ") : "No overrides"}
@@ -82,33 +85,51 @@ function ActionCell({ review }: { review: PendingReview }) {
   );
 }
 
-const columns: DataTableColumn<PendingReview>[] = [
-  { header: "Goal", cell: (review) => <GoalCell review={review} /> },
-  {
-    header: "Overall confidence",
-    cell: (review) =>
-      review.confidence === null ? (
-        <span className="text-on-surface-variant">Not available</span>
-      ) : (
-        <ConfidenceBadge value={review.confidence} label="Overall confidence" />
+export function ReviewQueueTable({
+  reviews,
+  versionLabels = {},
+}: {
+  reviews: PendingReview[];
+  /**
+   * Analysis id → "v2"/"v3" ordinals (see analyses/version-labels.ts) so
+   * same-override recomputes stay distinguishable in the queue (C2-03).
+   */
+  versionLabels?: Record<string, string>;
+}) {
+  const columns: DataTableColumn<PendingReview>[] = [
+    {
+      header: "Goal",
+      cell: (review) => (
+        <GoalCell
+          review={review}
+          versionLabel={review.analysisId ? versionLabels[review.analysisId] : undefined}
+        />
       ),
-  },
-  {
-    header: "Status",
-    cell: (review) => <ReviewStatusChip status={review.reviewStatus} />,
-  },
-  {
-    header: "Created",
-    cell: (review) => (
-      <span className="font-plan-sans text-body-sm text-on-surface-variant">
-        {formatCreated(review.createdAt)}
-      </span>
-    ),
-  },
-  { header: "Action", cell: (review) => <ActionCell review={review} /> },
-];
+    },
+    {
+      header: "Overall confidence",
+      cell: (review) =>
+        review.confidence === null ? (
+          <span className="text-on-surface-variant">Not available</span>
+        ) : (
+          <ConfidenceBadge value={review.confidence} label="Overall confidence" />
+        ),
+    },
+    {
+      header: "Status",
+      cell: (review) => <ReviewStatusChip status={review.reviewStatus} />,
+    },
+    {
+      header: "Created",
+      cell: (review) => (
+        <span className="font-plan-sans text-body-sm text-on-surface-variant">
+          {formatCreated(review.createdAt)}
+        </span>
+      ),
+    },
+    { header: "Action", cell: (review) => <ActionCell review={review} /> },
+  ];
 
-export function ReviewQueueTable({ reviews }: { reviews: PendingReview[] }) {
   return (
     <DataTable
       columns={columns}

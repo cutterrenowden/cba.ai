@@ -9,6 +9,7 @@ import {
 } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
+import { recomputeVersionLabels } from "@/app/planning/analyses/version-labels";
 import { ReviewQueueTable } from "./review-queue-table";
 
 // Route title (audit BL-32): suffixed by the root layout template.
@@ -28,7 +29,15 @@ export default async function ReviewsPage() {
     );
   }
 
-  const result = await dataSource.getReviews();
+  // The analyses list feeds the same created-at version ordinals the
+  // analyses page shows, so same-override recomputes stay distinguishable
+  // in the queue too (C2-03). Best-effort: if the fetch fails, rows fall
+  // back to the plain "Recomputed" marker.
+  const [result, analysesResult] = await Promise.all([
+    dataSource.getReviews(),
+    dataSource.getAnalyses(),
+  ]);
+  const versionLabels = recomputeVersionLabels(analysesResult.ok ? analysesResult.data : []);
 
   return (
     <AppShell user={user}>
@@ -56,7 +65,7 @@ export default async function ReviewsPage() {
             description="New plans will appear here when they are ready to choose."
           />
         ) : (
-          <ReviewQueueTable reviews={result.data.reviews} />
+          <ReviewQueueTable reviews={result.data.reviews} versionLabels={versionLabels} />
         )}
       </div>
     </AppShell>
