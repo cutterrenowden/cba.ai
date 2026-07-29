@@ -8,6 +8,7 @@ import { loadFixture, type AnalysisResponse } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
 import {
+  allocateWholeDollars,
   describeOverrides,
   groupAssumptions,
   renderDecisionBrief,
@@ -85,6 +86,21 @@ describe("renderDecisionBrief", () => {
     expect(firstRow).toContain("(recommended)");
   });
 
+  it("cost-breakdown buckets sum exactly to the displayed total (to the dollar)", () => {
+    const section = brief.split("## Cost breakdown")[1]?.split("##")[0] ?? "";
+    const rows = section
+      .split("\n")
+      .filter((line) => line.startsWith("| ") && line.includes("$") && !line.includes("**"));
+    expect(rows.length).toBe(8);
+    const expectedColumn = rows.map((line) => {
+      const cells = line.split("|").map((cell) => cell.trim());
+      return Number(cells[3].replace(/[$,]/g, ""));
+    });
+    const totalLine = section.split("\n").find((line) => line.includes("**Total**")) ?? "";
+    const total = Number((totalLine.split("|")[3] ?? "").replace(/[*$,\s]/g, ""));
+    expect(expectedColumn.reduce((sum, value) => sum + value, 0)).toBe(total);
+  });
+
   it("includes a per-bucket cost table for the recommended option", () => {
     expect(brief).toContain("## Cost breakdown");
     for (const label of [
@@ -137,6 +153,22 @@ describe("renderDecisionBrief", () => {
   it("states when no decision has been recorded yet", () => {
     const undecided = renderDecisionBrief(briefInput({ decisions: [], reviewStatus: "not_required" }));
     expect(undecided).toContain("none recorded");
+  });
+});
+
+describe("allocateWholeDollars", () => {
+  it("keeps each bucket within $1 of its raw value while summing to the rounded total", () => {
+    const values = [0, 59.9, 0, 5151.6, 0, 0, 32.4, 1298.6];
+    const total = values.reduce((sum, value) => sum + value, 0); // 6542.5
+    const allocated = allocateWholeDollars(values, total);
+    expect(allocated.reduce((sum, value) => sum + value, 0)).toBe(Math.round(total));
+    allocated.forEach((value, index) => {
+      expect(Math.abs(value - values[index])).toBeLessThanOrEqual(1);
+    });
+  });
+
+  it("passes through exact integers unchanged", () => {
+    expect(allocateWholeDollars([100, 200, 300], 600)).toEqual([100, 200, 300]);
   });
 });
 
