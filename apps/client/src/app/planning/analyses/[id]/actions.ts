@@ -110,9 +110,16 @@ export async function reviewAction(
   const id = String(formData.get("analysisId") ?? "");
   const selectedOption = String(formData.get("selectedOption") ?? "");
 
+  // Reason code comes from a defined-vocabulary select; "other" carries the
+  // reviewer's own short category from the companion free-text field.
+  const reasonCodeRaw = String(formData.get("reasonCode") ?? "");
+  const reasonCodeOther = String(formData.get("reasonCodeOther") ?? "").trim();
+  const reasonCode =
+    reasonCodeRaw === "other" && reasonCodeOther !== "" ? reasonCodeOther : reasonCodeRaw;
+
   const candidate = {
     decision: String(formData.get("decision") ?? ""),
-    reasonCode: String(formData.get("reasonCode") ?? ""),
+    reasonCode,
     reason: String(formData.get("reason") ?? ""),
     selectedOption: selectedOption === "" ? undefined : selectedOption,
   };

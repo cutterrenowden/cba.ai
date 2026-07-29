@@ -138,22 +138,37 @@ function isKnownErrorCode(code: string): code is ApiErrorCode {
 /**
  * Renders any @cba/contracts ApiError with friendly copy, an icon (never
  * color alone), and optional retry/action affordances.
+ *
+ * When the caller knows the domain-specific situation behind a generic
+ * code (e.g. the export gate's review-required CONFLICT), pass `title` /
+ * `description` overrides: they replace the generic per-code copy AND the
+ * raw server message, so users read one honest domain sentence instead of
+ * "Conflict — this change conflicts with the current state of the data".
  */
 export function ErrorBanner({
   error,
   onRetry,
   actionHref,
   actionLabel,
+  title,
+  description,
 }: {
   error: PlanningApiError;
   onRetry?: () => void;
   /** e.g. link to /planning/usage for USAGE_LIMIT_EXCEEDED. */
   actionHref?: string;
   actionLabel?: string;
+  /** Domain-specific headline replacing the generic per-code title. */
+  title?: string;
+  /** Domain-specific body replacing the generic description + raw message. */
+  description?: string;
 }) {
   const copy: FriendlyError = isKnownErrorCode(error.code)
     ? ERROR_COPY[error.code]
     : { title: "Something went wrong", description: error.message };
+  const overridden = title !== undefined || description !== undefined;
+  const shownTitle = title ?? copy.title;
+  const shownDescription = description ?? copy.description;
 
   return (
     <div
@@ -163,11 +178,11 @@ export function ErrorBanner({
       <div className="flex items-start gap-2">
         <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-rose" />
         <div className="min-w-0 flex-1">
-          <p className="text-body-md font-semibold text-on-surface">{copy.title}</p>
+          <p className="text-body-md font-semibold text-on-surface">{shownTitle}</p>
           <p className="mt-1 text-body-sm text-on-surface-variant">
-            {copy.description}
+            {shownDescription}
           </p>
-          {error.message && error.message !== copy.description ? (
+          {!overridden && error.message && error.message !== copy.description ? (
             <p className="mt-1 text-body-sm text-on-surface-variant">
               {error.message}
             </p>

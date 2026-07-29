@@ -1,7 +1,7 @@
 "use client";
 
-import { useActionState, useState } from "react";
-import type { ReviewStatus } from "@cba/contracts";
+import { useActionState, useEffect, useState } from "react";
+import type { ReviewDecisionSummary, ReviewStatus } from "@cba/contracts";
 
 import {
   Banner,
@@ -12,6 +12,7 @@ import {
   Panel,
   RadioGroup,
   ReviewStatusChip,
+  Select,
   Textarea,
 } from "@/components/planning/ui";
 
@@ -25,17 +26,69 @@ const DECISION_OPTIONS = [
   { value: "request_info", label: "Request more information" },
 ];
 
+/**
+ * Defined reason-code vocabulary (audit BL-24). "Other" opens a free-text
+ * field so nothing is ever forced into a wrong category; the recorded value
+ * stays machine-readable either way.
+ */
+const REASON_CODE_OPTIONS = [
+  { value: "capacity_confirmed", label: "Capacity confirmed" },
+  { value: "costs_outdated", label: "Costs outdated" },
+  { value: "assumptions_disputed", label: "Assumptions disputed" },
+  { value: "deadline_risk", label: "Deadline risk" },
+  { value: "policy_exception", label: "Policy exception" },
+  { value: "scope_changed", label: "Scope changed" },
+  { value: "other", label: "Other (describe below)" },
+];
+
+const DECISION_PAST_TENSE: Record<string, string> = {
+  approve: "Approved",
+  reject: "Rejected",
+  override: "Overridden",
+  request_info: "Information requested",
+};
+
+function formatDecisionDate(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
+
+/**
+ * The review decision surface (audit BL-24/BL-25): shows the latest
+ * recorded decision (who, when, why) above any form; once an analysis is
+ * decided, a fresh decision requires the explicit "Record a superseding
+ * decision" affordance — the default state after approval is not an enabled
+ * blank Approve form. Superseding decisions append to the audit log as
+ * designed.
+ */
 export function ReviewPanel({
   analysisId,
   reviewStatus,
+  latestDecision,
+  scenarioOptions,
 }: {
   analysisId: string;
   reviewStatus: ReviewStatus;
+  /** Latest recorded decision with attribution; null when undecided. */
+  latestDecision: ReviewDecisionSummary | null;
+  /** This analysis's candidate plans, by display name (override picker). */
+  scenarioOptions: Array<{ value: string; label: string }>;
 }) {
   const [state, formAction, isPending] = useActionState(reviewAction, initialReviewActionState);
   const [decision, setDecision] = useState("approve");
+  const [reasonCode, setReasonCode] = useState(REASON_CODE_OPTIONS[0].value);
+  const [supersedeOpen, setSupersedeOpen] = useState(false);
 
   const currentStatus = state.status === "success" && state.reviewStatus ? state.reviewStatus : reviewStatus;
+  const decided = ["approved", "rejected", "overridden"].includes(currentStatus);
+  const formVisible = !decided || supersedeOpen;
+
+  useEffect(() => {
+    if (state.status === "success") setSupersedeOpen(false);
+  }, [state.status]);
 
   return (
     <div id="review-panel" className="scroll-mt-4">
@@ -45,51 +98,126 @@ export function ReviewPanel({
           <ReviewStatusChip status={currentStatus} />
         </div>
 
+        {latestDecision ? (
+          <div className="mb-stack-md rounded-plan-lg border border-outline-variant bg-surface-container-low px-4 py-3">
+            <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+              Latest decision
+            </p>
+            <p className="mt-1 font-plan-sans text-body-md text-on-surface">
+              {DECISION_PAST_TENSE[latestDecision.decision] ?? latestDecision.decision} by{" "}
+              {latestDecision.decidedByName} on {formatDecisionDate(latestDecision.decidedAt)} — reason:{" "}
+              {latestDecision.reasonCode.replaceAll("_", " ")}
+            </p>
+            <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+              {latestDecision.reason}
+            </p>
+            {latestDecision.selectedOption ? (
+              <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+                Adopted option: {latestDecision.selectedOption}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+
         {state.status === "success" ? (
           <Banner>Review decision recorded. The analysis&apos;s review status has been updated.</Banner>
         ) : null}
         {state.formError ? <ErrorBanner error={state.formError} /> : null}
 
-        <form action={formAction} className="flex flex-col gap-stack-md">
-          <input type="hidden" name="analysisId" value={analysisId} />
-
-          <FormField label="Decision">
-            <RadioGroup
-              name="decision"
-              options={DECISION_OPTIONS}
-              value={decision}
-              onChange={setDecision}
-            />
-          </FormField>
-
-          <FormField
-            label="Reason code"
-            htmlFor="review-reasonCode"
-            hint='Machine-readable category, e.g. "capacity_confirmed", "costs_outdated".'
-          >
-            <Input id="review-reasonCode" name="reasonCode" required maxLength={100} />
-          </FormField>
-
-          <FormField label="Reason" htmlFor="review-reason" hint="Free-text explanation recorded in the audit log.">
-            <Textarea id="review-reason" name="reason" rows={4} required maxLength={5000} />
-          </FormField>
-
-          {decision === "override" ? (
-            <FormField
-              label="Selected option (plan or template id)"
-              htmlFor="review-selectedOption"
-              hint="Required when overriding: the plan/template id to adopt instead."
-            >
-              <Input id="review-selectedOption" name="selectedOption" required />
-            </FormField>
-          ) : null}
-
-          <div>
-            <Button type="submit" variant="primary" pending={isPending}>
-              Submit review
+        {!formVisible ? (
+          <div className="flex flex-col items-start gap-stack-sm">
+            <p className="font-plan-sans text-body-sm text-on-surface-variant">
+              This analysis already has a recorded decision. A new decision
+              supersedes it and is appended to the audit log.
+            </p>
+            <Button type="button" variant="secondary" onClick={() => setSupersedeOpen(true)}>
+              Record a superseding decision
             </Button>
           </div>
-        </form>
+        ) : (
+          <form action={formAction} className="flex flex-col gap-stack-md">
+            <input type="hidden" name="analysisId" value={analysisId} />
+
+            {decided ? (
+              <p className="font-plan-sans text-body-sm text-gold">
+                Recording a superseding decision — the previous decision stays
+                in the audit history.
+              </p>
+            ) : null}
+
+            <FormField label="Decision">
+              <RadioGroup
+                name="decision"
+                options={DECISION_OPTIONS}
+                value={decision}
+                onChange={setDecision}
+              />
+            </FormField>
+
+            <FormField
+              label="Reason code"
+              htmlFor="review-reasonCode"
+              hint="Category recorded with the decision for reporting and audit."
+            >
+              <Select
+                id="review-reasonCode"
+                name="reasonCode"
+                value={reasonCode}
+                onChange={(event) => setReasonCode(event.target.value)}
+              >
+                {REASON_CODE_OPTIONS.map((option) => (
+                  <option key={option.value} value={option.value}>
+                    {option.label}
+                  </option>
+                ))}
+              </Select>
+            </FormField>
+
+            {reasonCode === "other" ? (
+              <FormField
+                label="Custom reason code"
+                htmlFor="review-reasonCodeOther"
+                hint="Short category of your own, recorded verbatim."
+              >
+                <Input id="review-reasonCodeOther" name="reasonCodeOther" required maxLength={100} />
+              </FormField>
+            ) : null}
+
+            <FormField label="Reason" htmlFor="review-reason" hint="Free-text explanation recorded in the audit log.">
+              <Textarea id="review-reason" name="reason" rows={4} required maxLength={5000} />
+            </FormField>
+
+            {decision === "override" ? (
+              <FormField
+                label="Selected option"
+                htmlFor="review-selectedOption"
+                hint="The plan to adopt instead of the engine's recommendation."
+              >
+                <Select id="review-selectedOption" name="selectedOption" required defaultValue="">
+                  <option value="" disabled>
+                    Choose a scenario…
+                  </option>
+                  {scenarioOptions.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </Select>
+              </FormField>
+            ) : null}
+
+            <div className="flex items-center gap-stack-sm">
+              <Button type="submit" variant="primary" pending={isPending}>
+                Submit review
+              </Button>
+              {decided && supersedeOpen ? (
+                <Button type="button" variant="secondary" onClick={() => setSupersedeOpen(false)}>
+                  Cancel
+                </Button>
+              ) : null}
+            </div>
+          </form>
+        )}
       </Panel>
     </div>
   );
