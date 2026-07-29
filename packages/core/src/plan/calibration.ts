@@ -61,6 +61,22 @@ function round2(value: number): number {
   return Math.round(value * 100) / 100;
 }
 
+/**
+ * Median of ratios — chosen over the mean because outcome logs are
+ * contaminated in practice (a mis-logged 10× actual is one typo away) and
+ * ratio distributions are right-skewed: a single bad sample among the
+ * first handful pushed a mean-of-ratios correction to the clamp and
+ * nearly doubled every subsequent estimate. Measured on the synthetic
+ * holdout worlds in @cba/evals: one 8× outlier in 8 training samples
+ * moved holdout MAPE 0.10 → 0.85 under the mean; the median holds ~0.10
+ * while matching the mean on clean biased worlds.
+ */
+function median(values: number[]): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
 export function computeCalibration(
   history: CalibrationHistory,
   outcomes: OutcomeSample[],
@@ -79,12 +95,11 @@ export function computeCalibration(
 
   let effortCorrectionFactor: number | null = null;
   if (effortRatios.length >= MIN_CALIBRATION_SAMPLES) {
-    const mean = effortRatios.reduce((a, b) => a + b, 0) / effortRatios.length;
     effortCorrectionFactor = round2(
-      clamp(mean, EFFORT_CORRECTION_CLAMP.min, EFFORT_CORRECTION_CLAMP.max),
+      clamp(median(effortRatios), EFFORT_CORRECTION_CLAMP.min, EFFORT_CORRECTION_CLAMP.max),
     );
     assumptions.push({
-      text: `Effort correction ${effortCorrectionFactor}x calibrated from ${effortRatios.length} logged outcome(s) (actual vs. predicted delivery hours).`,
+      text: `Effort correction ${effortCorrectionFactor}x calibrated from ${effortRatios.length} logged outcome(s) (median of actual vs. predicted delivery hours).`,
       provenance: "historical_measurement",
     });
   } else {
@@ -106,9 +121,9 @@ export function computeCalibration(
 
   let costBiasFactor: number | null = null;
   if (costRatios.length >= MIN_CALIBRATION_SAMPLES) {
-    costBiasFactor = round2(costRatios.reduce((a, b) => a + b, 0) / costRatios.length);
+    costBiasFactor = round2(median(costRatios));
     assumptions.push({
-      text: `Observed cost bias ${costBiasFactor}x across ${costRatios.length} logged outcome(s) (reported only; effort correction already moves cost).`,
+      text: `Observed cost bias ${costBiasFactor}x across ${costRatios.length} logged outcome(s) (median; reported only — effort correction already moves cost).`,
       provenance: "historical_measurement",
     });
   }

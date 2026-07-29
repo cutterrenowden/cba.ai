@@ -35,7 +35,7 @@ describe("computeCalibration", () => {
     expect(result.assumptions.some((a) => a.text.includes("2 of 3"))).toBe(true);
   });
 
-  it("derives a mean effort correction from enough samples, labeled as measurement", () => {
+  it("derives a median effort correction from enough samples, labeled as measurement", () => {
     const result = computeCalibration({}, [
       sample(120, 100),
       sample(130, 100),
@@ -44,6 +44,20 @@ describe("computeCalibration", () => {
     expect(result.effortCorrectionFactor).toBeCloseTo(1.2, 2);
     const label = result.assumptions.find((a) => a.provenance === "historical_measurement");
     expect(label?.text).toContain("calibrated from 3 logged outcome(s)");
+  });
+
+  it("a single contaminated sample cannot drag the correction (median robustness)", () => {
+    // One mis-logged 10x actual among otherwise-consistent samples: the
+    // old mean-of-ratios pushed the factor to the clamp (2.0); the median
+    // stays at the consistent samples' ratio.
+    const result = computeCalibration({}, [
+      sample(110, 100),
+      sample(1000, 100),
+      sample(120, 100),
+      sample(115, 100),
+      sample(105, 100),
+    ]);
+    expect(result.effortCorrectionFactor).toBeCloseTo(1.1, 1);
   });
 
   it("clamps pathological ratios so bad samples cannot wreck plans", () => {
