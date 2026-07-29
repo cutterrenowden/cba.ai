@@ -9,17 +9,17 @@
     {
       "id": "engineer_only@1",
       "costTotal": {
-        "optimistic": 2239314071444,
-        "expected": 3135000119958.74,
-        "pessimistic": 4389000201444.87
+        "optimistic": 71465.78,
+        "expected": 119989.43,
+        "pessimistic": 201487.77
       },
       "durationWeeks": {
-        "optimistic": 67858000006.63,
-        "expected": 95000000009.28,
-        "pessimistic": 133000000012.99
+        "optimistic": 7.29,
+        "expected": 10.21,
+        "pessimistic": 14.29
       },
       "risk": 0.06,
-      "confidence": 0.771,
+      "confidence": 0.705,
       "paretoOptimal": false,
       "dominatedBy": [],
       "rejectionCodes": [
@@ -30,17 +30,17 @@
     {
       "id": "engineer_only@0.7",
       "costTotal": {
-        "optimistic": 2239314051876.93,
-        "expected": 3135000087105.92,
-        "pessimistic": 4389000146278.11
+        "optimistic": 51898.71,
+        "expected": 87136.61,
+        "pessimistic": 146321.01
       },
       "durationWeeks": {
-        "optimistic": 67858000004.64,
-        "expected": 95000000006.49,
-        "pessimistic": 133000000009.09
+        "optimistic": 5.3,
+        "expected": 7.42,
+        "pessimistic": 10.39
       },
       "risk": 0.06,
-      "confidence": 0.771,
+      "confidence": 0.705,
       "paretoOptimal": false,
       "dominatedBy": [],
       "rejectionCodes": [

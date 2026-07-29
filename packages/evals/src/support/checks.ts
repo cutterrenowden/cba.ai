@@ -63,8 +63,11 @@ export function checkScenarioSet(inputs: ScenarioInputs, set: ScenarioSet): Chec
   } else {
     for (const [id, base] of basePlans) {
       const other = reversedPlans.get(id)!;
+      // Cost tolerance: 8 buckets round independently to cents, so a
+      // different summation order can move the total by up to one tick per
+      // bucket. Duration and risk are single rounded values.
       if (
-        Math.abs(base.cost - other.cost) > ROUND_EPS ||
+        Math.abs(base.cost - other.cost) > 0.081 ||
         Math.abs(base.duration - other.duration) > ROUND_EPS ||
         Math.abs(base.risk - other.risk) > 0.0011 ||
         base.codes !== other.codes
@@ -213,15 +216,17 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
     });
   }
 
-  // --- Policy gates re-derived from raw facts. ---
+  // --- Policy gates re-derived from raw facts. Comparisons mirror the
+  //     gates EXACTLY (strict >, no epsilon): both sides consume identical
+  //     floats, so any epsilon here would only mask knife-edge divergence.
   const policy = inputs.policy;
   const codes = new Set(e.policy.rejections.map((r) => r.code));
-  const overBudget = policy.budgetUsd !== null && e.cost.total.expected > policy.budgetUsd + EPS;
+  const overBudget = policy.budgetUsd !== null && e.cost.total.expected > policy.budgetUsd;
   if (overBudget !== codes.has("BUDGET_EXCEEDED")) {
     failures.push({ check: "policy_budget", detail: `${id} overBudget=${overBudget} but code=${codes.has("BUDGET_EXCEEDED")}` });
   }
   const overDeadline =
-    policy.deadlineWeeks !== null && e.timeline.durationWeeks.expected > policy.deadlineWeeks + EPS;
+    policy.deadlineWeeks !== null && e.timeline.durationWeeks.expected > policy.deadlineWeeks;
   if (overDeadline !== codes.has("DEADLINE_EXCEEDED")) {
     failures.push({ check: "policy_deadline", detail: `${id} overDeadline=${overDeadline} but code=${codes.has("DEADLINE_EXCEEDED")}` });
   }
@@ -238,10 +243,20 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
     e.timeline.durationWeeks.expected > 0
       ? reviewHoursExpected / e.timeline.durationWeeks.expected
       : reviewHoursExpected;
-  if ((reviewPerWeek > policy.reviewerHoursPerWeekAvailable + EPS) !== codes.has("REVIEWER_CAPACITY_EXCEEDED")) {
+  if ((reviewPerWeek > policy.reviewerHoursPerWeekAvailable) !== codes.has("REVIEWER_CAPACITY_EXCEEDED")) {
     failures.push({
       check: "policy_reviewer_capacity",
-      detail: `${id} reviewPerWeek=${reviewPerWeek.toFixed(2)} available=${policy.reviewerHoursPerWeekAvailable}`,
+      detail: `${id} reviewPerWeek=${reviewPerWeek.toFixed(4)} available=${policy.reviewerHoursPerWeekAvailable}`,
+    });
+  }
+
+  // --- Sanity ceiling on durations: nothing the engine reports should be
+  //     centuries long. The pre-fix engine produced ~1e11-week schedules
+  //     when review capacity degenerated to the 1e-9 clamp. ---
+  if (e.timeline.durationWeeks.pessimistic > 5200) {
+    failures.push({
+      check: "duration_sane",
+      detail: `${id} pessimistic duration ${e.timeline.durationWeeks.pessimistic} weeks (> a century)`,
     });
   }
 

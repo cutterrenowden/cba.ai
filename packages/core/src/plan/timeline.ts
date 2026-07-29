@@ -115,7 +115,13 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
         ? resource.quantity * config.baseWeekHours
         : resource.quantity * config.baseWeekHours * p.availabilityPct * (1 - p.allocationPct);
     weeklyCapacity.set(resource.ref, Math.max(capacity, 1e-9));
-    const review = p.reviewHoursPerWeek !== undefined
+    // A profile with NO dedicated review budget (reviewHoursPerWeek absent
+    // OR explicitly 0) reviews within its general execution capacity — the
+    // pool logic already treats 0 and undefined identically ("not a
+    // dedicated reviewer"). Before this guard, an explicit 0 fell through
+    // to the 1e-9 clamp and a review step on that resource produced
+    // ~1e11-week durations (eval finding: zero-review-capacity absurdity).
+    const review = p.reviewHoursPerWeek !== undefined && p.reviewHoursPerWeek > 0
       ? resource.quantity * p.reviewHoursPerWeek * p.availabilityPct
       : capacity;
     weeklyReviewCapacity.set(resource.ref, Math.max(review, 1e-9));
