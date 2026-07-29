@@ -37,7 +37,9 @@ Client copy should be **pithy, tactile, direct, persuasive, and confident**.
 
 | Token | Dark value | Light value | Usage |
 |---|---|---|---|
-| `gold` | `#D4AF37` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges |
+| `gold` | `#D4AF37` | `#D4AF37` | Accents as FILLS/BORDERS: CTAs, borders, rings, badges |
+| `gold-ink` | `#D4AF37` | `#83671A` | Gold as TEXT. `text-gold` maps here (WCAG 1.4.3, audit BL-02); identical values to apps/marketing |
+| `rose-ink` | `#E0837F` | `#A23B38` | Rose as TEXT. `text-rose` maps here (audit BL-15); `border-rose`/`bg-rose` keep the accent |
 | `background` | black | white | Dashboard/planning/account/settings backgrounds |
 | `surface` | charcoal | white | AppShell header, elevated surfaces, table headers |
 | `on-surface` | white | black | Primary text |
