@@ -14,17 +14,22 @@ import {
 } from "@/lib/sample-analysis";
 
 /**
- * The staged loading sequence reuses the original sample-demo machinery
- * (per-stage progress bar with spinner, rows lighting up with 500ms
- * transitions, a hold between phases, Skip, and a reduced-motion bypass
- * straight to the result) - only the stages' content changed to the
- * absorption-ceiling workflow.
+ * The staged loading sequence keeps the original sample-demo's polished
+ * feel (per-row progress bars with spinners, rows lighting up with 500ms
+ * transitions, a hold before the result, Skip, and a reduced-motion
+ * bypass straight to the result) and runs the stages as OVERLAPPING
+ * computations: each row starts before the previous one finishes, so
+ * several rows are alive at once - but starts are staggered and
+ * durations equal, so completion still resolves strictly in order and
+ * the sequence stays readable.
  */
 type DemoStage = "idle" | "running" | "result";
 
-const STAGE_DURATION_MS = 1500;
+/** Row i starts at i * STAGGER_MS and runs for STAGE_MS (> STAGGER_MS). */
+const STAGGER_MS = 950;
+const STAGE_MS = 2600;
 const STAGE_HOLD_MS = 450;
-const PROGRESS_TICK_MS = 120;
+const PROGRESS_TICK_MS = 80;
 
 function formatMoney(value: number): string {
   return new Intl.NumberFormat("en-US", {
@@ -61,71 +66,71 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-/** The original spinner + animated progress bar block. */
-function StageProgress({
+type RowState = "pending" | "running" | "done";
+
+/**
+ * One computation row: label, its own mini progress bar, a spinner while
+ * running, and a check when done - the original row styling with the
+ * original 500ms transitions.
+ */
+function StageRow({
   label,
   detail,
+  state,
   progress,
 }: {
   label: string;
   detail: string;
+  state: RowState;
   progress: number;
-}) {
-  return (
-    <div className="border border-outline-variant bg-background p-4">
-      <div className="flex items-center justify-between gap-stack-md">
-        <div>
-          <p className="font-sans text-label-caps uppercase tracking-widest text-gold">
-            {label}
-          </p>
-          <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-            {detail}
-          </p>
-        </div>
-        <div
-          aria-hidden="true"
-          className="h-5 w-5 shrink-0 animate-spin rounded-full border border-outline-variant border-t-gold"
-        />
-      </div>
-      <div className="mt-4 h-2 border border-outline-variant">
-        <div
-          className="h-full bg-gold transition-all duration-300"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
-    </div>
-  );
-}
-
-function StageRow({
-  label,
-  state,
-}: {
-  label: string;
-  state: "done" | "active" | "pending";
 }) {
   return (
     <div
       className={`border px-4 py-2.5 transition-all duration-500 ${
-        state === "active"
+        state === "running"
           ? "border-gold bg-surface-container-low opacity-100"
           : state === "done"
             ? "border-outline-variant bg-background opacity-100"
-            : "border-outline-variant bg-background opacity-50"
+            : "border-outline-variant bg-background opacity-45"
       }`}
     >
-      <span
-        className={`font-sans text-body-sm ${
-          state === "active"
-            ? "text-gold"
-            : state === "done"
-              ? "text-on-surface"
-              : "text-on-surface-variant"
+      <div className="flex items-center justify-between gap-stack-md">
+        <span
+          className={`font-sans text-body-sm ${
+            state === "running"
+              ? "text-gold"
+              : state === "done"
+                ? "text-on-surface"
+                : "text-on-surface-variant"
+          }`}
+        >
+          {state === "done" ? "✓ " : ""}
+          {label}
+        </span>
+        {state === "running" ? (
+          <div
+            aria-hidden="true"
+            className="h-4 w-4 shrink-0 animate-spin rounded-full border border-outline-variant border-t-gold"
+          />
+        ) : null}
+      </div>
+      {state === "running" ? (
+        <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
+          {detail}
+        </p>
+      ) : null}
+      <div
+        className={`mt-2 h-1 border border-outline-variant transition-opacity duration-500 ${
+          state === "pending" ? "opacity-40" : "opacity-100"
         }`}
       >
-        {state === "done" ? "✓ " : ""}
-        {label}
-      </span>
+        <div
+          className={`h-full transition-all duration-300 ${
+            state === "done" ? "bg-gold/60" : "bg-gold"
+          }`}
+          style={{ width: `${progress}%` }}
+        />
+      </div>
     </div>
   );
 }
@@ -155,8 +160,7 @@ function MutedScenarioRow({ scenario }: { scenario: SampleScenario }) {
 export function SampleDemo() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [stage, setStage] = useState<DemoStage>("idle");
-  const [stageIndex, setStageIndex] = useState(0);
-  const [stageProgress, setStageProgress] = useState(0);
+  const [elapsedMs, setElapsedMs] = useState(0);
 
   const recommended = useMemo(
     () => SAMPLE_SCENARIOS.find((s) => s.status === "recommended"),
@@ -167,52 +171,58 @@ export function SampleDemo() {
     [],
   );
 
-  // Original timing model: per-stage progress creeps to 92, snaps to 100,
-  // holds, then the next stage begins; the final stage hands off to result.
+  const totalMs = STAGGER_MS * (SAMPLE_STAGES.length - 1) + STAGE_MS;
+
+  // One clock drives every row. Rows start staggered and overlap; when the
+  // last row's window closes, hold a beat (the original stage-hold), then
+  // hand off to the result.
   useEffect(() => {
     if (stage !== "running") return;
-
-    setStageProgress(4);
-    const progressInterval = window.setInterval(() => {
-      setStageProgress((current) => Math.min(current + 8, 92));
+    const started = performance.now();
+    setElapsedMs(0);
+    const interval = window.setInterval(() => {
+      setElapsedMs(performance.now() - started);
     }, PROGRESS_TICK_MS);
+    return () => window.clearInterval(interval);
+  }, [stage]);
 
-    let holdTimeout: number | undefined;
-    const done = window.setTimeout(() => {
-      window.clearInterval(progressInterval);
-      setStageProgress(100);
-      holdTimeout = window.setTimeout(() => {
-        if (stageIndex >= SAMPLE_STAGES.length - 1) {
-          setStage("result");
-        } else {
-          setStageIndex((current) => current + 1);
-        }
-      }, STAGE_HOLD_MS);
-    }, STAGE_DURATION_MS);
+  // `finished` flips exactly once per run, so this effect sets the hold
+  // timeout once instead of resetting it on every clock tick.
+  const finished = elapsedMs >= totalMs;
+  useEffect(() => {
+    if (stage !== "running" || !finished) return;
+    const hold = window.setTimeout(() => setStage("result"), STAGE_HOLD_MS);
+    return () => window.clearTimeout(hold);
+  }, [stage, finished]);
 
-    return () => {
-      window.clearInterval(progressInterval);
-      window.clearTimeout(done);
-      if (holdTimeout) window.clearTimeout(holdTimeout);
-    };
-  }, [stage, stageIndex]);
+  /**
+   * Per-row progress from the shared clock. While running, the bar eases
+   * out toward a 94% cap with a small per-row wobble (rows feel alive and
+   * asynchronous); it snaps to 100 only when the row's window closes -
+   * and windows close strictly in order.
+   */
+  function rowProgress(index: number): { state: RowState; pct: number } {
+    const raw = (elapsedMs - index * STAGGER_MS) / STAGE_MS;
+    if (raw <= 0) return { state: "pending", pct: 0 };
+    if (raw >= 1) return { state: "done", pct: 100 };
+    const eased = 1 - (1 - raw) * (1 - raw);
+    const wobble = 3 * Math.sin(elapsedMs / 260 + index * 1.7);
+    const pct = Math.min(94, Math.max(3, eased * 92 + wobble));
+    return { state: "running", pct };
+  }
 
   function run() {
     if (prefersReducedMotion) {
       setStage("result");
       return;
     }
-    setStageIndex(0);
     setStage("running");
   }
 
   function reset() {
     setStage("idle");
-    setStageIndex(0);
-    setStageProgress(0);
+    setElapsedMs(0);
   }
-
-  const currentStage = SAMPLE_STAGES[stageIndex];
 
   return (
     <Card>
@@ -241,25 +251,19 @@ export function SampleDemo() {
                 Skip
               </button>
             </div>
-            <StageProgress
-              label={currentStage.label}
-              detail={currentStage.detail}
-              progress={stageProgress}
-            />
             <div className="grid gap-2">
-              {SAMPLE_STAGES.map((step, index) => (
-                <StageRow
-                  key={step.id}
-                  label={step.label}
-                  state={
-                    index < stageIndex
-                      ? "done"
-                      : index === stageIndex
-                        ? "active"
-                        : "pending"
-                  }
-                />
-              ))}
+              {SAMPLE_STAGES.map((step, index) => {
+                const { state, pct } = rowProgress(index);
+                return (
+                  <StageRow
+                    key={step.id}
+                    label={step.label}
+                    detail={step.detail}
+                    state={state}
+                    progress={pct}
+                  />
+                );
+              })}
             </div>
           </>
         ) : null}
