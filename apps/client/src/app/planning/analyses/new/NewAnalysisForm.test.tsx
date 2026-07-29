@@ -25,6 +25,7 @@ vi.mock("./actions", () => ({
 }));
 
 import { NewAnalysisForm } from "./NewAnalysisForm";
+import { MISSING_WORK_ITEMS_MESSAGE } from "./payload";
 
 function jiraItem(overrides: Partial<ExternalWorkItemResponse> = {}): ExternalWorkItemResponse {
   return {
@@ -102,7 +103,7 @@ describe("NewAnalysisForm", () => {
     const user = userEvent.setup();
     render(<NewAnalysisForm workItems={[]} />);
 
-    await user.click(screen.getByRole("button", { name: "From Jira (optional)" }));
+    await user.click(screen.getByRole("button", { name: "From Jira" }));
 
     expect(screen.getByText(/no synced jira work items found/i)).toBeInTheDocument();
     expect(screen.queryByLabelText("Backlog text")).not.toBeInTheDocument();
@@ -112,7 +113,7 @@ describe("NewAnalysisForm", () => {
     const user = userEvent.setup();
     render(<NewAnalysisForm workItems={[jiraItem()]} />);
 
-    await user.click(screen.getByRole("button", { name: "From Jira (optional)" }));
+    await user.click(screen.getByRole("button", { name: "From Jira" }));
 
     expect(screen.getByText("Portal authentication and session management")).toBeInTheDocument();
     expect(screen.getByText(/no items selected/i)).toBeInTheDocument();
@@ -164,10 +165,33 @@ describe("NewAnalysisForm", () => {
     await user.click(screen.getByRole("button", { name: "Structured items" }));
     await user.click(screen.getByRole("button", { name: /generate scenarios/i }));
 
-    expect(
-      await screen.findByText("Add at least one work item with a title."),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(MISSING_WORK_ITEMS_MESSAGE)).toBeInTheDocument();
     expect(createAnalysisAction).not.toHaveBeenCalled();
+    // The first title field is marked invalid and described by the message
+    // (audit BL-33).
+    const title = screen.getByLabelText("Title");
+    expect(title).toHaveAttribute("aria-invalid", "true");
+    expect(title).toHaveAttribute("aria-describedby", "item-title-0-error");
+  });
+
+  it("treats a goal-only submit as missing work items, never as an AI failure (audit BL-12)", async () => {
+    const user = userEvent.setup();
+    render(<NewAnalysisForm workItems={[]} />);
+
+    // Backlog tab (the default) with a goal but no pasted text.
+    await user.type(screen.getByLabelText("Goal"), "Ship portal v2");
+    await user.click(screen.getByRole("button", { name: /generate scenarios/i }));
+
+    expect(await screen.findByText(MISSING_WORK_ITEMS_MESSAGE)).toBeInTheDocument();
+    expect(createAnalysisAction).not.toHaveBeenCalled();
+    expect(screen.queryByText(/unexpected ai response/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ai model/i)).not.toBeInTheDocument();
+    const backlogText = screen.getByLabelText("Backlog text");
+    expect(backlogText).toHaveAttribute("aria-invalid", "true");
+    expect(backlogText).toHaveAttribute("aria-describedby", "backlogText-error");
+    // Focus lands on the first invalid field: the goal is filled, so the
+    // backlog textarea is first in the error order (audit BL-33).
+    expect(backlogText).toHaveFocus();
   });
 
   it("invokes the (mocked) action once valid backlog-text input is submitted", async () => {
