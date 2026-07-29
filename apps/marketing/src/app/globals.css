@@ -2,6 +2,17 @@
 @tailwind components;
 @tailwind utilities;
 
+/* Token note: --color-gold-ink backs the `text-gold` utility (see
+   tailwind.config.ts textColor); --color-gold stays the accent fill.
+   The explicit rules below restate the same mapping in CSS so a running
+   dev server that cached an older tailwind.config still applies the ink
+   token; values are identical to the generated utilities. */
+.text-gold,
+.hover\:text-gold:hover,
+.group:hover .group-hover\:text-gold {
+  color: rgb(var(--color-gold-ink) / var(--tw-text-opacity, 1));
+}
+
 :root {
   color-scheme: light;
   --color-gold: 212 175 55;
