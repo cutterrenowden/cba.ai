@@ -41,7 +41,7 @@ function validateImportJson(raw: string): string | null {
   }
   const value = parsedJson as Record<string, unknown>;
   if (typeof value.schemaVersion !== "string" || value.schemaVersion.length === 0) {
-    return 'schemaVersion: Required (expected a string, e.g. "1.2.0").';
+    return 'schemaVersion: Required (expected a string, e.g. "1.3.0").';
   }
   for (const key of ["org", "team", "work", "history"] as const) {
     if (key in value) {
@@ -83,7 +83,7 @@ export function ContextImportForm() {
           name="importJson"
           rows={14}
           className="font-mono text-mono-data"
-          placeholder='{"schemaVersion": "1.2.0", "org": { "goals": ["..."] }, "team": {}, "work": {}, "history": {}}'
+          placeholder='{"schemaVersion": "1.3.0", "org": { "goals": ["..."] }, "team": {}, "work": {}, "history": {}}'
           onChange={() => setClientError(null)}
         />
       </FormField>

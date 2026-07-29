@@ -139,6 +139,19 @@ export const CapacityReportResponseSchema = z.object({
     requiredHoursPerWeek: z.number(),
     maxAiPacketsPerWeek: z.number().int(),
   }),
+  /**
+   * The absorption ceiling (added in 1.3.0): how much AI-agent output the
+   * org's review capacity can merge, computed deterministically from
+   * resource profiles and the synced backlog.
+   */
+  absorptionCeiling: z.object({
+    reviewHoursPerWeekAvailable: z.number(),
+    reviewHoursPerWeekRequiredAtFullAi: z.number(),
+    /** < 1 = reviewer-bound; null = no AI-suitable work in the backlog. */
+    maxAiThroughputMultiplier: z.number().nullable(),
+    bindingConstraint: z.enum(["reviewer_capacity", "ai_suitable_work_volume"]),
+    notes: z.array(z.string()),
+  }),
   requiresHumanReview: z.literal(true),
 });
 export type CapacityReportResponse = z.infer<typeof CapacityReportResponseSchema>;

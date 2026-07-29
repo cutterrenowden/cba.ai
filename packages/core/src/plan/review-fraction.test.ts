@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { reviewFraction } from "./scenario";
-import type { WorkPacket } from "./types";
+import { reviewFraction, type WorkPacket } from "./types";
 
 function packet(overrides: Partial<WorkPacket> = {}): WorkPacket {
   return {

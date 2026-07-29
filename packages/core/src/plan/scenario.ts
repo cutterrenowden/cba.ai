@@ -20,7 +20,7 @@ import { computeTimeline, DEFAULT_TIMELINE_CONFIG, type TimelineResult } from ".
 import { evaluatePlanPolicy, type PolicyContext, type PolicyEvaluation } from "./policy";
 import { isInternSuitable } from "./capacity";
 import { T } from "./triplet";
-import { validateExecutionPlan, type Assignment, type ExecutionPlanInput, type MentorshipAllocation, type ReviewStep, type WorkPacket } from "./types";
+import { reviewFraction, validateExecutionPlan, type Assignment, type ExecutionPlanInput, type MentorshipAllocation, type ReviewStep, type WorkPacket } from "./types";
 
 export interface ScenarioInputs {
   packets: WorkPacket[];
@@ -159,18 +159,6 @@ function ref(profile: ResourceProfile): string {
 
 function quantityFor(profile: ResourceProfile, packetCount: number): number {
   return Math.max(1, Math.min(profile.headcount, Math.ceil(packetCount / 2)));
-}
-
-/**
- * Review effort as a fraction of packet effort: a 5%-20% band driven by the
- * packet's reviewIntensity. The default intensity (1/3) maps to exactly the
- * engine's historical 10% fraction, so packets without a profile behave as
- * before. Intensity comes from the task profiler (an LLM proposal) or the
- * caller; the mapping itself is deterministic.
- */
-export function reviewFraction(packet: WorkPacket): number {
-  const intensity = packet.reviewIntensity ?? 1 / 3;
-  return 0.05 + 0.15 * intensity;
 }
 
 function reviewStep(reviewer: ResourceProfile, packet: WorkPacket, minHours: Triplet, kind: ReviewStep["kind"] = "code_review"): ReviewStep {

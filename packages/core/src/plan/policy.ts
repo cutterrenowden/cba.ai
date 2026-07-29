@@ -144,9 +144,13 @@ export function evaluatePlanPolicy(
   }
 
   if (facts.reviewHoursPerWeekRequired > context.reviewerHoursPerWeekAvailable) {
+    const sustainablePct =
+      facts.reviewHoursPerWeekRequired > 0
+        ? Math.round((context.reviewerHoursPerWeekAvailable / facts.reviewHoursPerWeekRequired) * 100)
+        : 0;
     rejections.push({
       code: "REVIEWER_CAPACITY_EXCEEDED",
-      message: `Plan needs ${round2(facts.reviewHoursPerWeekRequired)} review h/wk but only ${round2(context.reviewerHoursPerWeekAvailable)} are available.`,
+      message: `Plan needs ${round2(facts.reviewHoursPerWeekRequired)} review h/wk but the org sustains ${round2(context.reviewerHoursPerWeekAvailable)} (${sustainablePct}% of the required load). Timeline is reviewer-bound: output beyond that ceiling queues at review instead of shipping.`,
       bindingConstraint: "reviewer hours per week",
     });
   }

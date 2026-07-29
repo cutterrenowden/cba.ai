@@ -618,6 +618,18 @@ records which data categories were included in its prompts.
 
 ## Changelog
 
+- `1.3.0` (additive) — the capacity report gains `absorptionCeiling`
+  (`reviewHoursPerWeekAvailable`, `reviewHoursPerWeekRequiredAtFullAi`,
+  `maxAiThroughputMultiplier`, `bindingConstraint`, `notes`): a
+  deterministic measure of how much AI-agent output the org's review
+  capacity can merge, computed from resource profiles and the synced
+  backlog. `GET /api/v1/capacity` now grounds intern-suitable volume and
+  the ceiling in synced work items. `REVIEWER_CAPACITY_EXCEEDED`
+  rejections state the sustainable share of the required review load and
+  name the reviewer-bound timeline. The task profiler contributes
+  `reviewIntensity`, evidence quotes, and missing-information
+  clarifications (LLM proposals only; all math stays deterministic).
+  Fixtures regenerated; `capacity-report` includes the ceiling.
 - `1.2.0` (Phase 3, additive) — review, report, and account endpoints join
   the public contract: `GET /api/v1/reviews`,
   `POST /api/v1/analyses/:id/review`, `POST /api/v1/analyses/:id/export`,

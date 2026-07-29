@@ -166,3 +166,52 @@ export function ReviewerCapacityCard({
     </Panel>
   );
 }
+
+/**
+ * The absorption ceiling: the one number that says how much AI-agent output
+ * this org's review capacity can actually merge. A multiplier below 1 means
+ * the timeline is reviewer-bound, not effort-bound.
+ */
+export function AbsorptionCeilingCard({
+  ceiling,
+}: {
+  ceiling: CapacityReportResponse["absorptionCeiling"];
+}) {
+  const reviewerBound = ceiling.bindingConstraint === "reviewer_capacity";
+  return (
+    <Panel title="AI absorption ceiling">
+      <div className="grid gap-stack-sm md:grid-cols-3">
+        <StatCard
+          label="Ceiling vs full-AI load"
+          value={
+            ceiling.maxAiThroughputMultiplier === null
+              ? "n/a"
+              : `${ceiling.maxAiThroughputMultiplier.toFixed(2)}x`
+          }
+        />
+        <StatCard
+          label="Review hrs/wk available"
+          value={ceiling.reviewHoursPerWeekAvailable.toFixed(1)}
+        />
+        <StatCard
+          label="Required at full AI"
+          value={ceiling.reviewHoursPerWeekRequiredAtFullAi.toFixed(1)}
+        />
+      </div>
+      <p
+        className={`mt-stack-sm font-plan-sans text-body-sm ${
+          reviewerBound ? "text-gold" : "text-on-surface-variant"
+        }`}
+      >
+        Binding constraint: {humanize(ceiling.bindingConstraint)}
+      </p>
+      {ceiling.notes.length > 0 ? (
+        <ul className="mt-stack-sm space-y-1 font-plan-sans text-body-sm text-on-surface-variant">
+          {ceiling.notes.map((note) => (
+            <li key={note}>{note}</li>
+          ))}
+        </ul>
+      ) : null}
+    </Panel>
+  );
+}

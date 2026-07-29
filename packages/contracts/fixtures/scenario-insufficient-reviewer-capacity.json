@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "plan": {
     "id": "engineer_only@1",
     "templateId": "engineer_only",
@@ -234,7 +234,7 @@
     "rejectionReasons": [
       {
         "code": "REVIEWER_CAPACITY_EXCEEDED",
-        "message": "Plan needs 2.4 review h/wk but only 0.1 are available.",
+        "message": "Plan needs 2.4 review h/wk but the org sustains 0.1 (4% of the required load). Timeline is reviewer-bound: output beyond that ceiling queues at review instead of shipping.",
         "bindingConstraint": "reviewer hours per week"
       }
     ],

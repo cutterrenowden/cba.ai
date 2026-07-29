@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.3.0",
   "data": {
     "utilization": [
       {
@@ -64,6 +64,15 @@
       "availableHoursPerWeek": 17.25,
       "requiredHoursPerWeek": 0,
       "maxAiPacketsPerWeek": 5
+    },
+    "absorptionCeiling": {
+      "reviewHoursPerWeekAvailable": 17.25,
+      "reviewHoursPerWeekRequiredAtFullAi": 0.58,
+      "maxAiThroughputMultiplier": 29.74,
+      "bindingConstraint": "ai_suitable_work_volume",
+      "notes": [
+        "Review capacity (17.25 h/wk) absorbs 29.74x the review load of full agent execution; AI-suitable work volume is the binding constraint."
+      ]
     },
     "requiresHumanReview": true
   }

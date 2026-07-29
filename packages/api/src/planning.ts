@@ -36,6 +36,7 @@ import {
   type ScenarioInputs,
   type WorkPacket,
   computeCapacityReport,
+  type AbsorptionCeiling,
 } from "@cba/core";
 import { prisma } from "@cba/db";
 import {
@@ -52,9 +53,7 @@ import { assertCan, type SessionUser } from "./rbac";
 import { meteredComplete } from "./usage";
 import { toPublicScenarioSet } from "./planning-map";
 
-const STORY_POINT_HOURS = 6;
-const DEFAULT_EFFORT_HOURS = 32;
-const DEFAULT_UNCERTAINTY = 2;
+import { toWorkPacket, type WorkItemWithProfile } from "./packets";
 
 export interface PlanningOptions {
   /** Injected LLM client (tests use a scripted mock). */
@@ -220,6 +219,12 @@ export async function createPlanningAnalysis(
   } else if (pricing.isStale) {
     warnings.push(`Model pricing snapshot is stale (fetched ${pricing.fetchedAt}); review AI cost assumptions.`);
   }
+  // Surface the absorption ceiling on the analysis itself when it binds:
+  // the single most decision-relevant capacity fact for AI-heavy plans.
+  const ceiling = scenarioInputs.absorptionCeiling;
+  if (ceiling.maxAiThroughputMultiplier !== null && ceiling.maxAiThroughputMultiplier < 1) {
+    warnings.push(...ceiling.notes);
+  }
 
   const normalizedInputs: NormalizedInputs = {
     packets,
@@ -245,17 +250,6 @@ export async function createPlanningAnalysis(
   });
 }
 
-interface WorkItemWithProfile extends WorkItemInput {
-  profiled?: {
-    aiSuitability: number;
-    category: string;
-    complexity: number;
-    reviewIntensity: number;
-    requiredSkills: string[];
-    evidence: string[];
-    confidence: number;
-  };
-}
 
 // ---------------------------------------------------------------------------
 // Deterministic recompute — never calls the LLM
@@ -485,45 +479,6 @@ async function loadResourceProfiles(companyId: string, context: CompanyContext):
   return context.team.resourceProfiles;
 }
 
-function toWorkPacket(
-  item: WorkItemWithProfile & { externalKey: string },
-  clarifications: Array<{ question: string; relatedPath?: string; reason: string }>,
-): WorkPacket {
-  let effortHours = item.estimatedHours;
-  if (!effortHours && item.storyPoints !== undefined) {
-    effortHours = T.fromNumber(item.storyPoints * STORY_POINT_HOURS, 1.5);
-  }
-  if (!effortHours) {
-    effortHours = T.fromNumber(DEFAULT_EFFORT_HOURS, DEFAULT_UNCERTAINTY);
-    clarifications.push({
-      question: `Estimate effort for "${item.title}" (${item.externalKey}).`,
-      relatedPath: `work.items.${item.externalKey}`,
-      reason: `No estimate provided; defaulted to ${DEFAULT_EFFORT_HOURS}h expected with widened uncertainty.`,
-    });
-  }
-
-  const aiSuitability =
-    item.profiled?.aiSuitability ??
-    (item.securitySensitivity === "high" ? 0.1 : item.securitySensitivity === "medium" ? 0.3 : 0.6);
-
-  return {
-    id: item.externalKey,
-    taskRefs: [item.externalKey],
-    category: item.profiled?.category ?? item.labels[0] ?? "general",
-    effortHours,
-    aiSuitability,
-    reviewIntensity: item.profiled?.reviewIntensity,
-    profileProvenance: item.profiled ? "llm_inferred" : "default",
-    requiredSkills:
-      item.profiled && item.profiled.requiredSkills.length > 0
-        ? item.profiled.requiredSkills
-        : item.labels,
-    securitySensitivity: item.securitySensitivity,
-    blastRadius: item.blastRadius,
-    dependencies: item.dependencies,
-  };
-}
-
 function aiPricingFrom(pricing: PricingResult, profiles: ResourceProfile[]) {
   if (!pricing.available) return null;
   const aiProfile = profiles.find((p) => p.type === "ai_agent" && p.aiModel);
@@ -546,7 +501,7 @@ function buildScenarioInputs(args: {
   pricing: PricingResult;
   constraints: { budgetUsd: number | null; deadlineWeeks: number | null; riskTolerance?: "low" | "medium" | "high" };
   prohibitedDataDetected: boolean;
-}): ScenarioInputs {
+}): ScenarioInputs & { absorptionCeiling: AbsorptionCeiling } {
   const { packets, profiles, context, pricing, constraints } = args;
 
   const capacity = computeCapacityReport({ profiles, plans: [], packets, horizonWeeks: 12 });
@@ -570,6 +525,7 @@ function buildScenarioInputs(args: {
     profiles,
     aiPricing: aiPricingFrom(pricing, profiles),
     policy,
+    absorptionCeiling: capacity.absorptionCeiling,
   };
 }
 

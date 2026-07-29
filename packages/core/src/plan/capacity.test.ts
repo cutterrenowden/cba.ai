@@ -162,3 +162,72 @@ describe("computeCapacityReport", () => {
     expect(report.requiresHumanReview).toBe(true);
   });
 });
+
+describe("absorption ceiling", () => {
+  it("reports no binding ceiling when the backlog has no AI-suitable work", () => {
+    const report = computeCapacityReport({
+      profiles: [seniors],
+      plans: [],
+      packets: [packet("A", { aiSuitability: 0 })],
+      horizonWeeks: 12,
+    });
+    expect(report.absorptionCeiling.maxAiThroughputMultiplier).toBeNull();
+    expect(report.absorptionCeiling.bindingConstraint).toBe("ai_suitable_work_volume");
+    expect(report.absorptionCeiling.reviewHoursPerWeekRequiredAtFullAi).toBe(0);
+  });
+
+  it("computes a reviewer-bound ceiling below 1x and flags it as a bottleneck", () => {
+    // Reviewer hours: seniors 2 * 6 * 0.8 = 9.6 h/wk available.
+    // 40 packets * 60h expected * 0.5 aiSuitability * 0.1 reviewFraction
+    // = 120 review hours over 4 weeks = 30 h/wk required at full AI.
+    const packets = Array.from({ length: 40 }, (_, i) => packet(`P-${i}`));
+    const report = computeCapacityReport({
+      profiles: [seniors],
+      plans: [],
+      packets,
+      horizonWeeks: 4,
+    });
+    const ceiling = report.absorptionCeiling;
+    expect(ceiling.reviewHoursPerWeekAvailable).toBeCloseTo(9.6, 2);
+    expect(ceiling.reviewHoursPerWeekRequiredAtFullAi).toBeCloseTo(30, 2);
+    expect(ceiling.maxAiThroughputMultiplier).toBeCloseTo(0.32, 2);
+    expect(ceiling.bindingConstraint).toBe("reviewer_capacity");
+    expect(ceiling.notes.join(" ")).toContain("reviewer-bound");
+    expect(
+      report.bottlenecks.some(
+        (b) => b.kind === "reviewer_capacity" && b.message.includes("queues instead of shipping"),
+      ),
+    ).toBe(true);
+  });
+
+  it("reports work volume as the binder when review capacity exceeds full-AI demand", () => {
+    const report = computeCapacityReport({
+      profiles: [seniors],
+      plans: [],
+      packets: [packet("A")], // 60h * 0.5 * 0.1 / 12wk = 0.25 h/wk needed vs 9.6 available
+      horizonWeeks: 12,
+    });
+    const ceiling = report.absorptionCeiling;
+    expect(ceiling.maxAiThroughputMultiplier).toBeGreaterThan(1);
+    expect(ceiling.bindingConstraint).toBe("ai_suitable_work_volume");
+  });
+
+  it("scales the required review load with explicit reviewIntensity", () => {
+    const base = computeCapacityReport({
+      profiles: [seniors],
+      plans: [],
+      packets: [packet("A")],
+      horizonWeeks: 12,
+    });
+    const intense = computeCapacityReport({
+      profiles: [seniors],
+      plans: [],
+      packets: [packet("A", { reviewIntensity: 1 })],
+      horizonWeeks: 12,
+    });
+    expect(intense.absorptionCeiling.reviewHoursPerWeekRequiredAtFullAi).toBeCloseTo(
+      base.absorptionCeiling.reviewHoursPerWeekRequiredAtFullAi * 2,
+      2,
+    );
+  });
+});

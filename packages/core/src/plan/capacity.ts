@@ -7,7 +7,7 @@
  */
 import type { ResourceProfile, SensitivityLevel } from "@cba/contracts";
 
-import type { ExecutionPlanInput, WorkPacket } from "./types";
+import { reviewFraction, type ExecutionPlanInput, type WorkPacket } from "./types";
 
 export interface CapacityConfig {
   baseWeekHours: number;
@@ -67,6 +67,30 @@ export interface InternPlanning {
   notes: string[];
 }
 
+/**
+ * The absorption ceiling: how much AI-agent output the organization's
+ * review capacity can actually merge. All inputs are deterministic
+ * (profiles + packets); nothing here comes from a language model.
+ */
+export interface AbsorptionCeiling {
+  /** Review hours/week the org can put toward reviewing agent output. */
+  reviewHoursPerWeekAvailable: number;
+  /**
+   * Review hours/week that FULL agent execution of the current backlog's
+   * AI-suitable share would demand (effort x aiSuitability x
+   * reviewFraction, spread over the horizon).
+   */
+  reviewHoursPerWeekRequiredAtFullAi: number;
+  /**
+   * How many multiples of that full-AI review load the org can absorb.
+   * < 1 means reviewer-bound: full agent throughput queues at review.
+   * Null when the backlog has no AI-suitable work to absorb.
+   */
+  maxAiThroughputMultiplier: number | null;
+  bindingConstraint: "reviewer_capacity" | "ai_suitable_work_volume";
+  notes: string[];
+}
+
 export interface CapacityReport {
   utilization: ProfileUtilization[];
   bottlenecks: CapacityBottleneck[];
@@ -76,6 +100,7 @@ export interface CapacityReport {
     requiredHoursPerWeek: number;
     maxAiPacketsPerWeek: number;
   };
+  absorptionCeiling: AbsorptionCeiling;
   /** Always true: staffing outputs require human review. */
   requiresHumanReview: true;
 }
@@ -220,6 +245,22 @@ export function computeCapacityReport(
     (sum, p) => sum + (p.reviewHoursPerWeek ?? 0) * p.headcount * p.availabilityPct,
     0,
   );
+
+  const absorptionCeiling = computeAbsorptionCeiling({
+    reviewerHoursAvailable,
+    packets: allPackets,
+    horizonWeeks,
+  });
+  if (
+    absorptionCeiling.maxAiThroughputMultiplier !== null &&
+    absorptionCeiling.maxAiThroughputMultiplier < 1
+  ) {
+    bottlenecks.push({
+      kind: "reviewer_capacity",
+      message: `Review capacity absorbs only ${Math.round(absorptionCeiling.maxAiThroughputMultiplier * 100)}% of the review load full agent execution of this backlog would create; agent output beyond that queues instead of shipping.`,
+      bindingConstraint: "reviewer hours per week",
+    });
+  }
   const aiPackets = plans.flatMap((plan) =>
     plan.packets.filter((packet) =>
       plan.assignments.some((a) => a.packetId === packet.id && a.executionMode === "ai_generation"),
@@ -249,7 +290,54 @@ export function computeCapacityReport(
       requiredHoursPerWeek: round2(requiredReviewPerWeek),
       maxAiPacketsPerWeek,
     },
+    absorptionCeiling,
     requiresHumanReview: true,
+  };
+}
+
+/**
+ * Deterministic absorption-ceiling calculation. Pure: profiles' review
+ * hours vs. the review load the backlog's AI-suitable share would create
+ * if agents executed all of it.
+ */
+export function computeAbsorptionCeiling(args: {
+  reviewerHoursAvailable: number;
+  packets: WorkPacket[];
+  horizonWeeks: number;
+}): AbsorptionCeiling {
+  const { reviewerHoursAvailable, packets, horizonWeeks } = args;
+
+  const fullAiReviewHours = packets.reduce(
+    (sum, packet) =>
+      sum + packet.effortHours.expected * packet.aiSuitability * reviewFraction(packet),
+    0,
+  );
+  const requiredPerWeek = fullAiReviewHours / Math.max(1, horizonWeeks);
+
+  if (requiredPerWeek <= 0) {
+    return {
+      reviewHoursPerWeekAvailable: round2(reviewerHoursAvailable),
+      reviewHoursPerWeekRequiredAtFullAi: 0,
+      maxAiThroughputMultiplier: null,
+      bindingConstraint: "ai_suitable_work_volume",
+      notes: ["No AI-suitable work in the current backlog; the ceiling does not bind."],
+    };
+  }
+
+  const multiplier = reviewerHoursAvailable / requiredPerWeek;
+  const reviewerBound = multiplier < 1;
+  return {
+    reviewHoursPerWeekAvailable: round2(reviewerHoursAvailable),
+    reviewHoursPerWeekRequiredAtFullAi: round2(requiredPerWeek),
+    maxAiThroughputMultiplier: round2(multiplier),
+    bindingConstraint: reviewerBound ? "reviewer_capacity" : "ai_suitable_work_volume",
+    notes: reviewerBound
+      ? [
+          `Full agent execution of this backlog needs ${round2(requiredPerWeek)} review h/wk; the org sustains ${round2(reviewerHoursAvailable)}. Timeline becomes reviewer-bound beyond ${Math.round(multiplier * 100)}% of that load.`,
+        ]
+      : [
+          `Review capacity (${round2(reviewerHoursAvailable)} h/wk) absorbs ${round2(multiplier)}x the review load of full agent execution; AI-suitable work volume is the binding constraint.`,
+        ],
   };
 }
 

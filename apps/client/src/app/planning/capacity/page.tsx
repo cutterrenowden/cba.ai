@@ -4,6 +4,7 @@ import { ErrorBanner, PermissionDenied, PlanningPageHeader } from "@/components/
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 import {
+  AbsorptionCeilingCard,
   BottleneckList,
   CapacityUtilizationTable,
   InternPlanningCard,
@@ -41,6 +42,7 @@ export default async function CapacityBoardPage() {
       ) : (
         <>
           <div className="mt-stack-md flex flex-col gap-stack-md">
+            <AbsorptionCeilingCard ceiling={capacityResult.data.absorptionCeiling} />
             <CapacityUtilizationTable utilization={capacityResult.data.utilization} />
             <BottleneckList bottlenecks={capacityResult.data.bottlenecks} />
             <div className="grid gap-stack-md md:grid-cols-2">
