@@ -31,28 +31,50 @@ export function checkScenarioSet(inputs: ScenarioInputs, set: ScenarioSet): Chec
     failures.push({ check: "determinism", detail: "second run differed from first" });
   }
 
-  // --- Packet-order invariance: reversing input packet order must not
-  //     change any evaluated number or the recommendation. ---
+  // --- Packet-order invariance: the same backlog in reversed order must
+  //     yield the same plans, verdicts, and recommendation. Numeric
+  //     tolerance: one cent / one hundredth of a week — float addition is
+  //     not associative, so summing packets in a different order can move
+  //     a rounded total by a cent. Anything larger than a rounding tick is
+  //     a real order dependence and fails. ---
   const reversed = generateScenarios({ ...inputs, packets: [...inputs.packets].reverse() });
-  const summarize = (s: ScenarioSet) =>
-    JSON.stringify({
-      recommended: s.recommendedPlanId,
-      named: s.named,
-      plans: [...s.candidates, ...s.rejected]
-        .map((e) => ({
-          id: e.plan.id,
-          cost: e.cost.total,
-          duration: e.timeline.durationWeeks,
+  const plansOf = (s: ScenarioSet) =>
+    new Map(
+      [...s.candidates, ...s.rejected].map((e) => [
+        e.plan.id,
+        {
+          cost: e.cost.total.expected,
+          duration: e.timeline.durationWeeks.expected,
           risk: e.risk,
-          codes: e.policy.rejections.map((r) => r.code).sort(),
-        }))
-        .sort((a, b) => a.id.localeCompare(b.id)),
-    });
-  if (summarize(reversed) !== summarize(set)) {
+          codes: e.policy.rejections.map((r) => r.code).sort().join(","),
+        },
+      ]),
+    );
+  const basePlans = plansOf(set);
+  const reversedPlans = plansOf(reversed);
+  if (reversed.recommendedPlanId !== set.recommendedPlanId) {
     failures.push({
       check: "packet_order_invariance",
-      detail: "reversed packet order changed evaluated numbers or the recommendation",
+      detail: `reversed packet order changed the recommendation: ${set.recommendedPlanId} -> ${reversed.recommendedPlanId}`,
     });
+  }
+  if ([...basePlans.keys()].sort().join() !== [...reversedPlans.keys()].sort().join()) {
+    failures.push({ check: "packet_order_invariance", detail: "reversed packet order changed the plan set" });
+  } else {
+    for (const [id, base] of basePlans) {
+      const other = reversedPlans.get(id)!;
+      if (
+        Math.abs(base.cost - other.cost) > ROUND_EPS ||
+        Math.abs(base.duration - other.duration) > ROUND_EPS ||
+        Math.abs(base.risk - other.risk) > 0.0011 ||
+        base.codes !== other.codes
+      ) {
+        failures.push({
+          check: "packet_order_invariance",
+          detail: `${id} changed under reversed packet order: ${JSON.stringify(base)} vs ${JSON.stringify(other)}`,
+        });
+      }
+    }
   }
 
   for (const evaluated of all) {

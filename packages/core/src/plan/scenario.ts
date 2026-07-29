@@ -346,8 +346,18 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       const { contractors, reviewer } = ctx.pool;
       const executor = ctx.pool.engineers[0];
       if (!contractors || !reviewer || !executor) return null;
-      const assignments: Assignment[] = ctx.packets.map((p, i) =>
-        i % 2 === 0
+      // Alternate by SORTED packet id, not input-list index: the split must
+      // be a function of packet identity so the same backlog in a different
+      // order yields the identical plan (eval finding: order-dependent
+      // pricing).
+      const contractorPackets = new Set(
+        [...ctx.packets]
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .filter((_, index) => index % 2 === 0)
+          .map((p) => p.id),
+      );
+      const assignments: Assignment[] = ctx.packets.map((p) =>
+        contractorPackets.has(p.id)
           ? { packetId: p.id, resourceRef: ref(contractors), share: 1, executionMode: "human" as const }
           : { packetId: p.id, resourceRef: ref(executor), share: 1, executionMode: "human" as const },
       );
