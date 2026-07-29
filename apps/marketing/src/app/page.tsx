@@ -1,11 +1,7 @@
 import Link from "next/link";
 import { AbsorptionFlow } from "@/components/absorption-flow";
 import { HeroMotionToggle } from "@/components/hero-motion-toggle";
-import {
-  ApiIcon,
-  ArrowOutwardIcon,
-  ChartThresholdIcon,
-} from "@/components/icons";
+import { ApiIcon, ChartThresholdIcon } from "@/components/icons";
 import { AnimatedGradientText } from "@/components/ui/animated-gradient-text";
 import { ButtonLink, CtaSection, Section } from "@/components/marketing";
 import {
@@ -219,16 +215,15 @@ export default function LandingPage() {
             </div>
           </div>
           <div className="grid grid-cols-2 gap-gutter">
-            <div className="group border border-outline-variant bg-background p-stack-md transition-colors hover:border-gold">
-              <div className="mb-stack-md flex justify-between">
+            <div className="border border-outline-variant bg-background p-stack-md">
+              <div className="mb-stack-md">
                 <img
                   alt="Jira logo"
-                  className="h-8 w-auto grayscale transition-all group-hover:grayscale-0"
+                  className="h-8 w-auto grayscale"
                   src="/logos/jira.svg"
                   width={29}
                   height={32}
                 />
-                <ArrowOutwardIcon className="text-on-surface-variant/60 transition-colors group-hover:text-gold" />
               </div>
               <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-on-surface">
                 Jira Cloud
@@ -238,12 +233,11 @@ export default function LandingPage() {
                 items, per tenant.
               </p>
             </div>
-            <div className="group border border-outline-variant bg-background p-stack-md transition-colors hover:border-gold">
-              <div className="mb-stack-md flex justify-between">
+            <div className="border border-outline-variant bg-background p-stack-md">
+              <div className="mb-stack-md">
                 <span className="font-display text-headline-md text-on-surface">
                   Roadmap
                 </span>
-                <ArrowOutwardIcon className="text-on-surface-variant/60 transition-colors group-hover:text-gold" />
               </div>
               <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-on-surface">
                 GitHub &amp; AI-tool usage

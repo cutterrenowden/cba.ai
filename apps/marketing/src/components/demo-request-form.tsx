@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import Script from "next/script";
 import { useState } from "react";
 import { Button } from "@/components/marketing/button";
@@ -116,7 +117,14 @@ export function DemoRequestForm() {
           </h2>
           <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
             Thanks — we got your demo request and will follow up shortly.
-            Meanwhile, you can explore the sample analysis.
+            Meanwhile, you can explore the{" "}
+            <Link
+              href="/sample-analysis"
+              className="font-semibold text-gold underline underline-offset-4 hover:text-on-surface"
+            >
+              sample analysis
+            </Link>
+            .
           </p>
         </div>
       </Card>
