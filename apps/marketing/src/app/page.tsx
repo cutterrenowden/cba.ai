@@ -7,27 +7,28 @@ import {
 } from "@/components/icons";
 import { AnimatedGradientText } from "@/components/ui/animated-gradient-text";
 import { ButtonLink, CtaSection, Section } from "@/components/marketing";
+import { SAMPLE_HEADLINE } from "@/lib/sample-analysis";
 
-const routeOptions = [
+const scenarioRows = [
   {
-    route: "AI-only",
-    cost: "$1,450",
-    turnaround: "18h",
-    note: "Rework risk",
+    scenario: "AI-heavy",
+    cost: "$3.4M",
+    lands: "Queue-bound",
+    note: "Rejected: review capacity",
     recommended: false,
   },
   {
-    route: "Hybrid",
-    cost: "$640",
-    turnaround: "6h",
+    scenario: "Balanced hybrid",
+    cost: "$3.9M",
+    lands: "Dec 12",
     note: "Recommended",
     recommended: true,
   },
   {
-    route: "Engineer-only",
-    cost: "$1,120",
-    turnaround: "12h",
-    note: "Most context",
+    scenario: "Engineer-only",
+    cost: "$5.6M",
+    lands: "Jan 30",
+    note: "Rejected: misses deadline",
     recommended: false,
   },
 ];
@@ -49,24 +50,27 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 items-center gap-stack-lg">
             <div className="max-w-2xl">
               <h1 className="mb-stack-md font-display text-headline-xl text-on-surface">
-                The Architecture <br /> of{" "}
+                Your AI writes code faster <br /> than your org can{" "}
                 <AnimatedGradientText
                   speed={0.6}
                   colorFrom="rgb(var(--color-efficiency-from))"
                   colorTo="rgb(var(--color-gold))"
                   className="font-display text-headline-xl"
                 >
-                  Efficiency
+                  absorb
                 </AnimatedGradientText>
                 .
               </h1>
               <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
-                ARCHITECT reads your Jira and Slack activity, then checks it
-                against current AI model pricing and capability. The result: a
-                clear, cost-effective recommendation: AI, your team, or both.
+                ARCHITECT is capacity planning for hybrid human + AI
+                engineering teams. It computes how much agent output your
+                review capacity can actually merge, then ranks staffing
+                scenarios — with cost ranges and policy checks a CFO can sign.
               </p>
               <div className="flex flex-wrap gap-stack-md">
-                <ButtonLink href="/sample-analysis">Analyze Stack</ButtonLink>
+                <ButtonLink href="/sample-analysis">
+                  See your absorption ceiling
+                </ButtonLink>
                 <ButtonLink href="/product" variant="secondary">
                   View Methodology
                 </ButtonLink>
@@ -80,32 +84,32 @@ export default function LandingPage() {
         <div className="mx-auto max-w-3xl text-center">
           <span className="eyebrow mb-2 block">HOW IT WORKS</span>
           <h2 className="font-display text-headline-lg text-on-surface">
-            One task. Every viable route.
+            One roadmap. Every viable plan.
           </h2>
           <p className="mt-2 font-sans text-body-md text-on-surface-variant">
-            See the kind of recommendation ARCHITECT returns.
+            An illustrative example of the answer ARCHITECT returns.
           </p>
         </div>
 
         <div className="mx-auto mt-stack-lg max-w-3xl border border-outline-variant bg-background p-stack-md">
           <div className="mb-stack-md">
             <p className="font-sans text-mono-data text-on-surface">
-              Resolve recurring webhook failures
+              {SAMPLE_HEADLINE.question}
             </p>
             <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-              Jira · payment-service · Slack #platform-incidents
+              120 engineers · 54 epics · headcount flat · AI budget doubled
             </p>
           </div>
 
           <p className="mb-stack-md font-display text-headline-md text-gold">
-            Hybrid: AI analysis + engineer review
+            Review capacity caps agent output at 1.4x — plan for the ceiling
           </p>
 
           <div className="mb-stack-md grid grid-cols-1 gap-stack-sm border-y border-outline-variant py-stack-md sm:grid-cols-3">
             {[
-              ["Cost", "$640"],
-              ["Turnaround", "6 hours"],
-              ["Confidence", "High"],
+              ["Absorption ceiling", "1.4x"],
+              ["Expected delivery", "Dec 12"],
+              ["Vs. naive plan", "-$412k"],
             ].map(([label, value]) => (
               <div key={label} className="text-center sm:text-left">
                 <p className="font-display text-headline-md text-on-surface">
@@ -119,9 +123,9 @@ export default function LandingPage() {
           </div>
 
           <ul className="divide-y divide-outline-variant border border-outline-variant">
-            {routeOptions.map((row) => (
+            {scenarioRows.map((row) => (
               <li
-                key={row.route}
+                key={row.scenario}
                 className={`flex items-center justify-between gap-stack-md px-4 py-3 ${
                   row.recommended ? "bg-surface-container-low" : ""
                 }`}
@@ -131,19 +135,24 @@ export default function LandingPage() {
                     row.recommended ? "text-gold" : "text-on-surface"
                   }`}
                 >
-                  {row.route}
+                  {row.scenario}
                 </span>
                 <span className="font-sans text-body-sm text-on-surface-variant">
-                  {row.cost} · {row.turnaround} · {row.note}
+                  {row.cost} · {row.lands} · {row.note}
                 </span>
               </li>
             ))}
           </ul>
+          <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
+            Illustrative figures. In the product, every number is computed
+            deterministically from your context and backlog — and recomputes
+            instantly when an assumption changes.
+          </p>
         </div>
 
         <div className="mt-stack-md flex justify-center">
           <ButtonLink href="/sample-analysis" variant="secondary">
-            Try a sample comparison
+            Walk through the full sample
           </ButtonLink>
         </div>
       </Section>
@@ -151,15 +160,15 @@ export default function LandingPage() {
       <Section borderTop className="!py-24">
         <div className="grid grid-cols-1 items-center gap-stack-lg md:grid-cols-2">
           <div>
-            <span className="eyebrow mb-4 block">CONNECTIVITY</span>
+            <span className="eyebrow mb-4 block">GROUNDED IN YOUR DATA</span>
             <h2 className="mb-stack-md font-display text-headline-lg leading-tight text-on-surface">
-              Built on the tools you already use.
+              Built on the delivery data you already have.
             </h2>
             <p className="mb-stack-md font-sans text-body-md text-on-surface-variant">
-              Connect ARCHITECT to Jira and Slack. No new systems or
-              migration. It reads sprint activity and team conversations to
-              ground every recommendation in what&apos;s actually happening, not
-              guesswork.
+              Connect Jira to sync your backlog, or paste one directly. Company
+              context — team, rates, review capacity, and AI-usage policy — is
+              imported once, confirmed by you, and versioned with provenance.
+              Every recommendation traces back to it.
             </p>
             <div className="flex gap-stack-md">
               <Link
@@ -202,27 +211,23 @@ export default function LandingPage() {
                 Jira Cloud
               </h3>
               <p className="font-sans text-body-sm text-on-surface-variant">
-                Sync sprint velocity and resource allocation metrics in
-                real-time.
+                Available today: read-only backlog sync into normalized work
+                items, per tenant.
               </p>
             </div>
             <div className="group border border-outline-variant bg-background p-stack-md transition-colors hover:border-gold">
               <div className="mb-stack-md flex justify-between">
-                <img
-                  alt="Slack logo"
-                  className="h-8 w-auto grayscale transition-all group-hover:grayscale-0"
-                  src="/logos/slack.svg"
-                  width={32}
-                  height={32}
-                />
+                <span className="font-display text-headline-md text-on-surface">
+                  Roadmap
+                </span>
                 <ArrowOutwardIcon className="text-on-surface-variant/60 transition-colors group-hover:text-gold" />
               </div>
               <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-on-surface">
-                Slack Enterprise
+                GitHub &amp; AI-tool usage
               </h3>
               <p className="font-sans text-body-sm text-on-surface-variant">
-                Extract workflow bottlenecks from conversation metadata
-                patterns.
+                On the roadmap: measured review capacity from pull-request
+                data and real agent spend from your AI tools.
               </p>
             </div>
           </div>

@@ -1,6 +1,6 @@
 # `@cba/marketing`
 
-Public product discovery site for **ARCHITECT** - work routing across AI, people, and hybrid execution paths.
+Public product discovery site for **ARCHITECT** - capacity planning for hybrid human + AI engineering teams.
 
 This app explains the product to prospective buyers. It does **not** expose authenticated client workflows, tenant data, review queues, or audit logs.
 
@@ -30,9 +30,8 @@ This app explains the product to prospective buyers. It does **not** expose auth
 
 - Node.js 20+
 - Workspace install from repo root
-- Packages: `@cba/core`
 
-No database. No auth. No LLM calls.
+No database. No auth. No LLM calls. No workspace package dependencies.
 
 ## Run
 
@@ -61,25 +60,23 @@ npx pnpm --filter @cba/marketing test
 | `/product` | Product overview, workflow, and persona signals |
 | `/use-cases` | Redirects to `/product` |
 | `/safety` | Trust controls and rollout confidence |
-| `/sample-analysis` | Scenario-driven demo using deterministic placeholder math |
+| `/sample-analysis` | Static illustrative walkthrough of a hybrid quarter plan |
 | `/request-demo` | Demo request form (POSTs to `/api/demo-request`; reCAPTCHA v3 + email delivery) |
 
 ## Sample analysis behavior
 
-- Visitor picks a preset Jira-style ticket, then watches scan, assess, and result stages
-- Preset ticket signals drive the task-signal rationale and adjust the comparison
-- Calculations run in-browser via `@cba/core` (`runDecisionEngine`)
-- Placeholder rates match blueprint examples (e.g. intern $25/hr, supervisor $90/hr)
-- Compares intern, employee, contractor, AI-only, hybrid intern+AI
-- Results compare public work-route options
+- Visitor presses "Plan the quarter" and watches three staged steps (backlog, absorption ceiling, scenarios) before the result
+- All figures are fixed illustrative data in `src/lib/sample-analysis.ts`, shaped like the planning engine's real output (O/E/P triplets, policy rejections with codes, sensitivity flips)
+- The module deliberately has no `@cba/core` dependency so the public site can never imply it runs live analyses
+- Every stat is labeled illustrative; the product computes real numbers deterministically from imported context and backlog
 - No storage, no network writes, no LLM
 
 ## Voice
 
 Marketing copy should be pithy, tactile, direct, persuasive, and confident.
 
-- Name concrete objects: backlog, route, cost, timeline, confidence, report.
-- Prefer active verbs: compare, route, generate, export, inspect.
+- Name concrete objects: backlog, plan, ceiling, cost range, constraint, brief.
+- Prefer active verbs: compute, compare, cap, recompute, export, inspect.
 - Avoid page-level disclaimers and timid qualifiers.
 - Explain trust through controls, proof points, and workflow details.
 - Do not claim guaranteed savings.
@@ -104,4 +101,4 @@ apps/marketing/
 | `@cba/marketing` | Public prospects | 3001 |
 | `@cba/client` | Authenticated tenants | 3000 |
 
-Shared packages: `@cba/core` (sample math only).
+Shared packages: none — the marketing site is fully self-contained.

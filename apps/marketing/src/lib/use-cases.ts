@@ -6,28 +6,27 @@ export type UseCase = {
 
 export const USE_CASES: UseCase[] = [
   {
-    id: "engineering-manager",
-    persona: "Engineering manager",
-    value: "See cost, risk, and review load before assigning platform work.",
+    id: "vp-engineering",
+    persona: "VP Engineering / CTO",
+    value:
+      "Commit a quarterly plan mixing engineers, contractors, and AI agents — with the absorption ceiling and cost ranges computed, not guessed.",
   },
   {
-    id: "finance-analyst",
-    persona: "Finance analyst",
-    value: "Trace recommendations back to auditable cost assumptions.",
+    id: "eng-ops",
+    persona: "Head of Engineering Operations",
+    value:
+      "Keep the plan honest week to week: recompute instantly when scope, capacity, or agent spend changes.",
   },
   {
-    id: "hr-legal",
-    persona: "HR / legal reviewer",
-    value: "Trace staffing-sensitive recommendations back to facts and costs.",
+    id: "finance-partner",
+    persona: "CFO / Finance partner",
+    value:
+      "See the math behind headcount and AI budget asks: auditable assumptions, ranges, and policy checks in one brief.",
   },
   {
-    id: "pm-ops",
-    persona: "PM / operations lead",
-    value: "Compare whether work should move now, split, or wait.",
-  },
-  {
-    id: "executive-sponsor",
-    persona: "Executive sponsor",
-    value: "Find where AI changes capacity without erasing governance.",
+    id: "reviewer",
+    persona: "Plan reviewer",
+    value:
+      "Approve, reject, or override staffing-affecting plans with the full audit trail attached.",
   },
 ];

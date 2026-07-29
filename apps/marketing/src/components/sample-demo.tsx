@@ -1,28 +1,38 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Button } from "@/components/marketing/button";
 import { Card } from "@/components/marketing/card";
 import {
-  SAMPLE_DECOY_TICKETS,
+  SAMPLE_ABSORPTION,
+  SAMPLE_HEADLINE,
+  SAMPLE_ORG,
   SAMPLE_SCENARIOS,
-  runSampleAnalysis,
+  SAMPLE_SENSITIVITY,
+  SAMPLE_STAGES,
   type SampleScenario,
-  type SampleTicket,
+  type Triplet,
 } from "@/lib/sample-analysis";
 
-type DemoStage = "idle" | "scanning" | "assessing" | "result";
+type DemoStage = "idle" | "computing" | "result";
 
-const SCAN_DURATION_MS = 5200;
-const ASSESS_DURATION_MS = 4600;
-const STAGE_HOLD_MS = 450;
+const STAGE_STEP_MS = 1800;
 
 function formatMoney(value: number): string {
   return new Intl.NumberFormat("en-US", {
     style: "currency",
     currency: "USD",
     maximumFractionDigits: 0,
+    notation: value >= 1_000_000 ? "compact" : "standard",
+    compactDisplay: "short",
   }).format(value);
+}
+
+function formatRange(triplet: Triplet, unit: "usd" | "weeks"): string {
+  if (unit === "usd") {
+    return `${formatMoney(triplet.optimistic)} – ${formatMoney(triplet.expected)} – ${formatMoney(triplet.pessimistic)}`;
+  }
+  return `${triplet.optimistic} – ${triplet.expected} – ${triplet.pessimistic} wks`;
 }
 
 function usePrefersReducedMotion() {
@@ -43,72 +53,86 @@ function usePrefersReducedMotion() {
   return reduced;
 }
 
-function TicketRow({
-  ticket,
-  active = false,
-}: {
-  ticket: SampleTicket;
-  active?: boolean;
-}) {
+function ScenarioCard({ scenario }: { scenario: SampleScenario }) {
+  const isRejected = scenario.status === "rejected";
+  const isRecommended = scenario.status === "recommended";
+
   return (
     <div
-      className={`border px-4 py-3 transition-all duration-500 ${
-        active
-          ? "border-gold bg-surface-container-low opacity-100"
-          : "border-outline-variant bg-background opacity-70"
-      }`}
+      className={`border p-4 ${
+        isRecommended
+          ? "border-gold bg-surface-container-low"
+          : "border-outline-variant bg-background"
+      } ${isRejected ? "opacity-80" : ""}`}
     >
-      <div className="flex items-start justify-between gap-stack-md">
-        <div>
-          <p className={active ? "font-sans text-body-sm text-gold" : "font-sans text-body-sm text-on-surface"}>
-            {ticket.key}
-          </p>
-          <p className="mt-1 font-display text-headline-md text-on-surface">
-            {ticket.title}
-          </p>
-        </div>
-        <span className="shrink-0 font-sans text-[11px] uppercase tracking-widest text-on-surface-variant">
-          Jira
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h3 className="font-display text-headline-md text-on-surface">
+          {scenario.label}
+        </h3>
+        <span
+          className={`shrink-0 border px-2 py-0.5 font-sans text-[11px] uppercase tracking-widest ${
+            isRecommended
+              ? "border-gold text-gold"
+              : isRejected
+                ? "border-outline-variant text-on-surface-variant"
+                : "border-outline-variant text-on-surface"
+          }`}
+        >
+          {scenario.status}
         </span>
       </div>
-      <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-        {ticket.source}
-      </p>
-    </div>
-  );
-}
 
-function StageProgress({
-  label,
-  detail,
-  progress,
-}: {
-  label: string;
-  detail: string;
-  progress: number;
-}) {
-  return (
-    <div className="border border-outline-variant bg-background p-4">
-      <div className="flex items-center justify-between gap-stack-md">
+      {isRejected && scenario.rejectionCode ? (
+        <p className="mt-3 border border-outline-variant bg-surface-container-low px-3 py-2 font-sans text-body-sm text-on-surface">
+          <span className="font-mono text-[12px] text-gold">
+            {scenario.rejectionCode}
+          </span>{" "}
+          — {scenario.rejectionReason}
+        </p>
+      ) : null}
+
+      <dl className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
         <div>
-          <p className="font-sans text-label-caps uppercase tracking-widest text-gold">
-            {label}
-          </p>
-          <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-            {detail}
-          </p>
+          <dt className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+            Cost (O – E – P)
+          </dt>
+          <dd className="mt-1 font-sans text-body-sm text-on-surface">
+            {formatRange(scenario.costUsd, "usd")}
+          </dd>
         </div>
-        <div
-          aria-hidden="true"
-          className="h-5 w-5 shrink-0 animate-spin rounded-full border border-outline-variant border-t-gold"
-        />
-      </div>
-      <div className="mt-4 h-2 border border-outline-variant">
-        <div
-          className="h-full bg-gold transition-all duration-300"
-          style={{ width: `${progress}%` }}
-        />
-      </div>
+        <div>
+          <dt className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+            Duration (O – E – P)
+          </dt>
+          <dd className="mt-1 font-sans text-body-sm text-on-surface">
+            {formatRange(scenario.durationWeeks, "weeks")}
+          </dd>
+        </div>
+      </dl>
+
+      <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
+        Binding constraint: {scenario.bindingConstraint}
+      </p>
+
+      <ul className="mt-3 space-y-1 border-t border-outline-variant pt-3">
+        {scenario.composition.map((line) => (
+          <li
+            key={line}
+            className="font-sans text-body-sm leading-relaxed text-on-surface-variant"
+          >
+            · {line}
+          </li>
+        ))}
+      </ul>
+
+      {scenario.notes.map((note) => (
+        <p
+          key={note}
+          className="mt-2 font-sans text-body-sm leading-relaxed text-on-surface"
+        >
+          {note}
+        </p>
+      ))}
     </div>
   );
 }
@@ -116,352 +140,154 @@ function StageProgress({
 export function SampleDemo() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [stage, setStage] = useState<DemoStage>("idle");
-  const [selectedId, setSelectedId] = useState(SAMPLE_SCENARIOS[0].id);
-  const [scanIndex, setScanIndex] = useState(0);
-  const [assessStep, setAssessStep] = useState(0);
-  const [stageProgress, setStageProgress] = useState(0);
-
-  const selectedScenario =
-    SAMPLE_SCENARIOS.find((scenario) => scenario.id === selectedId) ??
-    SAMPLE_SCENARIOS[0];
-  const result = useMemo(
-    () => runSampleAnalysis(selectedScenario.input),
-    [selectedScenario],
-  );
-  const recommendedRow = result.rows.find(
-    (row) => row.optionType === result.recommendedOption,
-  );
-  const scanTickets = useMemo(
-    () => [
-      SAMPLE_DECOY_TICKETS[0],
-      selectedScenario.ticket,
-      SAMPLE_DECOY_TICKETS[1],
-      SAMPLE_DECOY_TICKETS[2],
-      SAMPLE_DECOY_TICKETS[3],
-    ],
-    [selectedScenario],
-  );
-  const selectedScanIndex = scanTickets.findIndex(
-    (ticket) => ticket.key === selectedScenario.ticket.key,
-  );
-  const assessSignals = result.taskInsight.signals.length
-    ? result.taskInsight.signals
-    : [{ id: "category", label: result.taskInsight.categoryLabel }];
+  const [stepIndex, setStepIndex] = useState(0);
 
   useEffect(() => {
-    if (stage !== "scanning") {
-      return;
-    }
+    if (stage !== "computing") return;
 
-    setScanIndex(0);
-    setStageProgress(4);
+    setStepIndex(0);
     const interval = window.setInterval(() => {
-      setScanIndex((current) =>
-        current >= scanTickets.length - 1 ? selectedScanIndex : current + 1,
-      );
-    }, 820);
-    const progressInterval = window.setInterval(() => {
-      setStageProgress((current) => Math.min(current + 3, 92));
-    }, 160);
-    let transitionTimeout: number | undefined;
-    const done = window.setTimeout(() => {
-      window.clearInterval(interval);
-      window.clearInterval(progressInterval);
-      setScanIndex(selectedScanIndex);
-      setStageProgress(100);
-      transitionTimeout = window.setTimeout(() => {
-        setStage("assessing");
-      }, STAGE_HOLD_MS);
-    }, SCAN_DURATION_MS);
+      setStepIndex((current) => {
+        if (current >= SAMPLE_STAGES.length - 1) {
+          window.clearInterval(interval);
+          window.setTimeout(() => setStage("result"), STAGE_STEP_MS / 2);
+          return current;
+        }
+        return current + 1;
+      });
+    }, STAGE_STEP_MS);
 
-    return () => {
-      window.clearInterval(interval);
-      window.clearInterval(progressInterval);
-      window.clearTimeout(done);
-      if (transitionTimeout) {
-        window.clearTimeout(transitionTimeout);
-      }
-    };
-  }, [scanTickets.length, selectedScanIndex, stage]);
+    return () => window.clearInterval(interval);
+  }, [stage]);
 
-  useEffect(() => {
-    if (stage !== "assessing") {
-      return;
-    }
-
-    setAssessStep(0);
-    setStageProgress(5);
-    const stepDelay = Math.max(
-      700,
-      Math.floor(ASSESS_DURATION_MS / (assessSignals.length + 2)),
-    );
-    const interval = window.setInterval(() => {
-      setAssessStep((current) =>
-        current >= assessSignals.length ? current : current + 1,
-      );
-    }, stepDelay);
-    const progressInterval = window.setInterval(() => {
-      setStageProgress((current) => Math.min(current + 4, 92));
-    }, 180);
-    let transitionTimeout: number | undefined;
-    const done = window.setTimeout(() => {
-      window.clearInterval(interval);
-      window.clearInterval(progressInterval);
-      setAssessStep(assessSignals.length);
-      setStageProgress(100);
-      transitionTimeout = window.setTimeout(() => {
-        setStage("result");
-      }, STAGE_HOLD_MS);
-    }, ASSESS_DURATION_MS);
-
-    return () => {
-      window.clearInterval(interval);
-      window.clearInterval(progressInterval);
-      window.clearTimeout(done);
-      if (transitionTimeout) {
-        window.clearTimeout(transitionTimeout);
-      }
-    };
-  }, [assessSignals.length, stage]);
-
-  function runAnalysis(scenario: SampleScenario = selectedScenario) {
-    setSelectedId(scenario.id);
+  function run() {
     if (prefersReducedMotion) {
       setStage("result");
       return;
     }
-    setStage("scanning");
+    setStage("computing");
   }
-
-  function reset() {
-    setStage("idle");
-    setScanIndex(0);
-    setAssessStep(0);
-    setStageProgress(0);
-  }
-
-  const intensityPercent = Math.round(result.taskInsight.effectiveComplexity * 100);
 
   return (
     <Card>
       <div className="space-y-stack-md" aria-live="polite">
+        <div className="border-b border-outline-variant pb-stack-md">
+          <p className="eyebrow">Illustrative sample — fixed data</p>
+          <h2 className="mt-2 font-display text-headline-lg text-on-surface">
+            {SAMPLE_HEADLINE.question}
+          </h2>
+          <p className="prose-muted mt-2 max-w-2xl">
+            {SAMPLE_ORG.name}: {SAMPLE_ORG.engineers} engineers,{" "}
+            {SAMPLE_ORG.teams} teams, {SAMPLE_ORG.backlogEpics} epics.{" "}
+            {SAMPLE_ORG.mandate} Deadline {SAMPLE_ORG.deadline}.
+          </p>
+        </div>
+
         {stage === "idle" ? (
-          <>
-            <div>
-              <p className="eyebrow">Live sample</p>
-              <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                Pick a ticket, then watch the route form.
-              </h2>
-              <p className="prose-muted mt-2 max-w-2xl">
-                ARCHITECT reads work context, sizes what needs care, and compares
-                AI, human, and hybrid paths.
-              </p>
-            </div>
-            <div className="grid gap-3">
-              {SAMPLE_SCENARIOS.map((scenario) => (
-                <button
-                  key={scenario.id}
-                  type="button"
-                  onClick={() => setSelectedId(scenario.id)}
-                  className="text-left"
-                >
-                  <TicketRow
-                    ticket={scenario.ticket}
-                    active={scenario.id === selectedId}
-                  />
-                </button>
-              ))}
-            </div>
-            <Button type="button" onClick={() => runAnalysis()}>
-              Run analysis
-            </Button>
-          </>
+          <div>
+            <Button onClick={() => run()}>Plan the quarter</Button>
+            <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
+              Fixed sample numbers, shaped like the product&apos;s real output.
+              In the product, every figure is computed deterministically from
+              your imported context and backlog.
+            </p>
+          </div>
         ) : null}
 
-        {stage === "scanning" ? (
-          <>
-            <div className="flex items-start justify-between gap-stack-md">
-              <div>
-                <p className="eyebrow">Scanning Jira + Slack</p>
-                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                  Finding work with routing signal.
-                </h2>
-                <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-                  Reading recent tickets, Slack channels, ownership, and
-                  incident context before selecting a work item.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setStage("result")}
-                className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant hover:text-gold"
-              >
-                Skip
-              </button>
-            </div>
-            <StageProgress
-              label="Combining context"
-              detail="Checking ticket metadata, Slack activity, and routing signals."
-              progress={stageProgress}
-            />
-            <div className="grid gap-2">
-              {scanTickets.map((ticket, index) => (
-                <TicketRow
-                  key={ticket.key}
-                  ticket={ticket}
-                  active={index === scanIndex}
-                />
-              ))}
-            </div>
-          </>
-        ) : null}
-
-        {stage === "assessing" ? (
-          <>
-            <div className="flex items-start justify-between gap-stack-md">
-              <div>
-                <p className="eyebrow">Assessing intensity</p>
-                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                  {selectedScenario.ticket.title}
-                </h2>
-                <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-                  Translating the selected ticket into structured signals before
-                  comparing AI, human, and hybrid paths.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setStage("result")}
-                className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant hover:text-gold"
-              >
-                Skip
-              </button>
-            </div>
-            <StageProgress
-              label="Sizing the work"
-              detail="Signals light up as ARCHITECT scores risk, quality, and turnaround."
-              progress={stageProgress}
-            />
-            <TicketRow ticket={selectedScenario.ticket} active />
-            <div className="grid gap-2">
-              {assessSignals.map((signal, index) => (
-                <div
-                  key={signal.id}
+        {stage === "computing" ? (
+          <ol className="space-y-3">
+            {SAMPLE_STAGES.map((step, index) => {
+              const state =
+                index < stepIndex
+                  ? "done"
+                  : index === stepIndex
+                    ? "active"
+                    : "pending";
+              return (
+                <li
+                  key={step.id}
                   className={`border px-4 py-3 transition-all duration-500 ${
-                    index < assessStep
-                      ? "border-gold bg-surface-container-low text-gold opacity-100"
-                      : "border-outline-variant text-on-surface-variant opacity-60"
-                  }`}
+                    state === "active"
+                      ? "border-gold bg-surface-container-low"
+                      : "border-outline-variant bg-background"
+                  } ${state === "pending" ? "opacity-60" : ""}`}
                 >
-                  <span className="font-sans text-body-sm">{signal.label}</span>
-                </div>
-              ))}
-            </div>
-            <div>
-              <div className="mb-2 flex justify-between font-sans text-body-sm text-on-surface-variant">
-                <span>{result.taskInsight.complexityLabel}</span>
-                <span>{intensityPercent}% intensity</span>
-              </div>
-              <div className="h-2 border border-outline-variant">
-                <div
-                  className="h-full bg-gold transition-all duration-700"
-                  style={{ width: `${intensityPercent}%` }}
-                />
-              </div>
-            </div>
-          </>
+                  <div className="flex items-center justify-between gap-stack-md">
+                    <div>
+                      <p
+                        className={`font-sans text-label-caps uppercase tracking-widest ${
+                          state === "active" ? "text-gold" : "text-on-surface"
+                        }`}
+                      >
+                        {step.label}
+                      </p>
+                      <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
+                        {step.detail}
+                      </p>
+                    </div>
+                    {state === "active" ? (
+                      <div
+                        aria-hidden="true"
+                        className="h-5 w-5 shrink-0 animate-spin rounded-full border border-outline-variant border-t-gold"
+                      />
+                    ) : null}
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
         ) : null}
 
         {stage === "result" ? (
-          <>
-            <div className="flex flex-col gap-stack-md md:flex-row md:items-start md:justify-between">
-              <div>
-                <p className="eyebrow">Route recommendation</p>
-                <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                  {result.recommendedLabel ?? "No viable option"}
-                </h2>
-                <p className="mt-2 max-w-2xl font-sans text-body-sm leading-relaxed text-on-surface-variant">
-                  {result.taskInsight.rationale}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={reset}
-                className="font-sans text-label-caps uppercase tracking-widest text-gold hover:text-on-surface"
-              >
-                Run another ticket
-              </button>
+          <div className="space-y-stack-md">
+            <div className="border border-gold/40 bg-surface-container-low p-4">
+              <p className="font-sans text-label-caps uppercase tracking-widest text-gold">
+                The absorption ceiling
+              </p>
+              <p className="mt-2 font-display text-headline-md text-on-surface">
+                {SAMPLE_ABSORPTION.ceilingVsCurrentOutput} current agent output
+              </p>
+              <p className="mt-1 font-sans text-body-sm leading-relaxed text-on-surface-variant">
+                The org sustains{" "}
+                {SAMPLE_ABSORPTION.reviewHoursPerWeekAvailable} senior review
+                hours/week; the AI-heavy plan needs{" "}
+                {SAMPLE_ABSORPTION.reviewHoursPerWeekRequiredByAiHeavy}. Review
+                capacity — not agent speed — sets the delivery date.
+              </p>
             </div>
 
-            <TicketRow ticket={selectedScenario.ticket} active />
-
-            <div className="grid gap-3 sm:grid-cols-3">
-              <div className="border border-outline-variant p-4">
-                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                  Confidence
-                </p>
-                <p className="mt-1 font-display text-headline-md text-gold">
-                  {result.confidence.toFixed(2)}
-                </p>
-              </div>
-              <div className="border border-outline-variant p-4">
-                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                  Turnaround
-                </p>
-                <p className="mt-1 font-display text-headline-md text-on-surface">
-                  {recommendedRow ? `${recommendedRow.expectedTimeHours}h` : "n/a"}
-                </p>
-              </div>
-              <div className="border border-outline-variant p-4">
-                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                  Intensity
-                </p>
-                <p className="mt-1 font-display text-headline-md text-on-surface">
-                  {result.taskInsight.complexityLabel}
-                </p>
-              </div>
+            <div className="grid gap-gutter md:grid-cols-2">
+              {SAMPLE_SCENARIOS.map((scenario) => (
+                <ScenarioCard key={scenario.id} scenario={scenario} />
+              ))}
             </div>
 
-            <ul className="divide-y divide-outline-variant border border-outline-variant">
-              {result.rows.map((row) => {
-                const isRecommended =
-                  row.optionType === result.recommendedOption;
-                const status = row.excluded
-                  ? `Excluded: ${row.exclusionReason ?? "gate"}`
-                  : isRecommended
-                    ? "Recommended"
-                    : "Alternative";
-
-                return (
+            <div className="border border-outline-variant p-4">
+              <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface">
+                When does this recommendation flip?
+              </p>
+              <ul className="mt-3 space-y-2">
+                {SAMPLE_SENSITIVITY.map((flip) => (
                   <li
-                    key={row.optionType}
-                    className={`grid gap-3 px-4 py-3 sm:grid-cols-[1fr_auto] ${
-                      isRecommended ? "bg-surface-container-low" : ""
-                    }`}
+                    key={flip.id}
+                    className="font-sans text-body-sm leading-relaxed text-on-surface-variant"
                   >
-                    <div>
-                      <p
-                        className={`font-sans text-body-sm font-medium ${
-                          isRecommended ? "text-gold" : "text-on-surface"
-                        }`}
-                      >
-                        {row.label}
-                      </p>
-                      <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-                        {formatMoney(row.expectedTotalCost)} cost ·{" "}
-                        {row.expectedTimeHours}h turnaround · Risk{" "}
-                        {row.riskScore.toFixed(2)}
-                      </p>
-                    </div>
-                    <div className="font-sans text-body-sm text-on-surface-variant sm:text-right">
-                      <p>{status}</p>
-                      <p>Quality {row.expectedQuality.toFixed(2)}</p>
-                    </div>
+                    <span className="text-on-surface">{flip.assumption}</span>{" "}
+                    — currently {flip.currentValue}; {flip.flipsAt}:{" "}
+                    {flip.flipsTo}.
                   </li>
-                );
-              })}
-            </ul>
-          </>
+                ))}
+              </ul>
+            </div>
+
+            <p className="font-sans text-body-sm text-on-surface-variant">
+              {SAMPLE_HEADLINE.answer}
+            </p>
+
+            <Button variant="secondary" onClick={() => setStage("idle")}>
+              Reset
+            </Button>
+          </div>
         ) : null}
       </div>
     </Card>

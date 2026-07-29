@@ -21,7 +21,7 @@ const principles = [
   },
   {
     title: "Scoped data",
-    body: "The product keeps work-routing signals separate from personal traits and unrelated HR data.",
+    body: "The product plans at the role level, never ranks named individuals, and keeps planning signals separate from personal traits and unrelated HR data.",
   },
   {
     title: "Accountable workflow",
@@ -46,7 +46,7 @@ export default function SafetyPage() {
         <div className="mb-stack-md max-w-2xl">
           <span className="eyebrow">Principles</span>
           <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-            Built for confident routing.
+            Built for plans you can sign.
           </h2>
         </div>
         <div className="grid gap-x-stack-lg border-y border-outline-variant md:grid-cols-2">
@@ -85,7 +85,7 @@ export default function SafetyPage() {
               Ready for a pilot?
             </h2>
             <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
-              Walk through routing questions, audit logs, and report export
+              Walk through planning questions, audit logs, and report export
               with your team.
             </p>
             <Link

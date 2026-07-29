@@ -12,8 +12,8 @@ export default function RequestDemoPage() {
     <>
       <PageHeader
         eyebrow="Request demo"
-        title="See ARCHITECT with real work context."
-        description="Walk through task routing, review controls, and audit-ready reporting."
+        title="See ARCHITECT on a real planning question."
+        description="Walk through hybrid capacity planning, review controls, and audit-ready reporting."
       />
 
       <Section>
@@ -25,11 +25,11 @@ export default function RequestDemoPage() {
               {[
                 [
                   "Context review",
-                  "We define the routing questions your team needs answered.",
+                  "We define the staffing and budget questions your team needs answered.",
                 ],
                 [
                   "Workflow walkthrough",
-                  "We compare AI, human, and hybrid routes with review controls visible.",
+                  "We compare engineer, AI-agent, and hybrid plans with review controls visible.",
                 ],
                 [
                   "Pilot fit",

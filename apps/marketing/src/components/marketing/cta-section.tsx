@@ -2,7 +2,7 @@ import { ButtonLink } from "./button";
 
 export function CtaSection({
   eyebrow = "GET STARTED",
-  title = "See what the numbers say about your next task.",
+  title = "See what the numbers say about your next quarter.",
   primaryLabel = "Request Demo",
   primaryHref = "/request-demo",
   secondaryLabel,
