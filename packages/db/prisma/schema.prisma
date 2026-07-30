@@ -552,7 +552,7 @@ model UsagePolicy {
   companyId          String  @unique
   monthlyIncludedUsd Float   @default(50)
   hardCapUsd         Float   @default(100)
-  ratePerMinute      Int     @default(10)
+  ratePerMinute      Int     @default(30)
   overagesEnabled    Boolean @default(false)
   company            Company @relation(fields: [companyId], references: [id])
 }

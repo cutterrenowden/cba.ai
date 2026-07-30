@@ -13,7 +13,7 @@ import {
   type SyncRunResponse,
 } from "@cba/contracts";
 import { detectProhibitedData } from "@cba/core";
-import { prisma } from "@cba/db";
+import { isUniqueConstraintViolation, prisma } from "@cba/db";
 import { JiraClient, mapJiraIssue, trimJiraIssue } from "@cba/integrations";
 
 import { writeAuditLog } from "./audit";
@@ -116,13 +116,24 @@ export async function syncJira(
         await prisma.externalWorkItem.update({ where: { id: existing.id }, data });
         updated += 1;
       } else {
-        await prisma.externalWorkItem.create({
-          data: {
+        // Upsert, not create: two concurrent syncs of the same project both
+        // pass the findUnique above, and the loser's create used to 500 a
+        // sync that had actually succeeded.
+        await prisma.externalWorkItem.upsert({
+          where: {
+            companyId_provider_externalKey: {
+              companyId: user.companyId,
+              provider: JIRA_PROVIDER,
+              externalKey: issue.key,
+            },
+          },
+          create: {
             ...data,
             companyId: user.companyId,
             provider: JIRA_PROVIDER,
             externalKey: issue.key,
           },
+          update: data,
         });
         created += 1;
       }
@@ -160,7 +171,7 @@ export async function syncJira(
       data: {
         status: "failed",
         finishedAt: new Date(),
-        errorMessage: err instanceof Error ? err.message : "unknown error",
+        errorMessage: sanitizedSyncError(err),
       },
     });
     await writeAuditLog({
@@ -172,6 +183,20 @@ export async function syncJira(
     });
     throw err;
   }
+}
+
+/**
+ * Persisted sync errors are operator-facing records, not debug dumps:
+ * Prisma diagnostics embed absolute server paths and source excerpts, which
+ * do not belong in tenant-visible rows or the audit trail.
+ */
+function sanitizedSyncError(err: unknown): string {
+  if (isUniqueConstraintViolation(err)) {
+    return "A concurrent sync wrote the same items first; re-run the sync.";
+  }
+  if (!(err instanceof Error)) return "unknown error";
+  const firstLine = err.message.split("\n").find((line) => line.trim().length > 0) ?? "unknown error";
+  return firstLine.slice(0, 300);
 }
 
 /** Stored normalized items for selection UIs and the analysis wire-up. */

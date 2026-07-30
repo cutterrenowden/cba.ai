@@ -113,6 +113,39 @@ describe("withApi", () => {
     expect(response.status).toBe(200);
   });
 
+  it("maps a lost unique-constraint write race to a retryable CONFLICT, not a 500", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const { Prisma } = await import("@cba/db");
+    const handler = withApi(async () => {
+      throw new Prisma.PrismaClientKnownRequestError("Unique constraint failed on the fields: (`inputHash`)", {
+        code: "P2002",
+        clientVersion: "test",
+      });
+    });
+    const response = await handler(makeRequest("/api/v1/analyses", "GET"), undefined);
+
+    expect(response.status).toBe(409);
+    const body = await response.json();
+    expect(body.error.code).toBe("CONFLICT");
+    expect(body.error.retryable).toBe(true);
+    // No Prisma internals reach the client.
+    expect(JSON.stringify(body)).not.toContain("inputHash");
+  });
+
+  it("sets the Retry-After header on usage rate limits", async () => {
+    vi.spyOn(console, "log").mockImplementation(() => {});
+    const { UsageRateLimitedError } = await import("@cba/api");
+    const handler = withApi(async () => {
+      throw new UsageRateLimitedError("Organization rate limit reached.", 30);
+    });
+    const response = await handler(makeRequest("/api/v1/analyses", "GET"), undefined);
+
+    expect(response.status).toBe(429);
+    expect(response.headers.get("retry-after")).toBe("30");
+    const body = await response.json();
+    expect(body.error.retryable).toBe(true);
+  });
+
   it("maps handler exceptions to the INTERNAL envelope without leaking details", async () => {
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
     const handler = withApi(async () => {

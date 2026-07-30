@@ -23,6 +23,7 @@ import {
   type ApiErrorCode,
   type SessionUser as ApiSessionUser,
 } from "@cba/api";
+import { isUniqueConstraintViolation } from "@cba/db";
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 import { ZodError } from "zod";
@@ -40,13 +41,15 @@ export function apiError(
   code: ApiErrorCode,
   message: string,
   details?: unknown,
+  /** Override when retryability differs from the code's default (e.g. a lost write race is a retryable CONFLICT; a review-required CONFLICT is not). */
+  retryable: boolean = RETRYABLE_ERROR_CODES.has(code),
 ): NextResponse {
   const store = currentRequestContext();
   if (store) store.errorCode = code;
   return NextResponse.json(
     {
       schemaVersion: SCHEMA_VERSION,
-      error: { code, message, details, retryable: RETRYABLE_ERROR_CODES.has(code) },
+      error: { code, message, details, retryable },
     },
     { status: HTTP_STATUS_BY_ERROR_CODE[code] },
   );
@@ -131,8 +134,11 @@ export function withApi<Ctx = unknown>(handler: RouteHandler<Ctx>): RouteHandler
       try {
         response = mutationGuardResponse(request) ?? (await handler(request, context));
       } catch (err) {
-        logServerError(requestId, err);
-        response = apiError("INTERNAL", "Unexpected server error.");
+        // Same mapping as route-level catches: known domain errors keep
+        // their specific envelopes even when they escape a route's own
+        // try/catch; only genuinely unknown errors become INTERNAL (and
+        // are logged inside toErrorResponse).
+        response = toErrorResponse(err);
       }
       response.headers.set("x-request-id", requestId);
       const store = currentRequestContext();
@@ -157,7 +163,9 @@ export function toErrorResponse(err: unknown): NextResponse {
     return apiError("VALIDATION_ERROR", "Request body failed validation.", { issues: err.issues });
   }
   if (err instanceof UsageRateLimitedError) {
-    return apiError("RATE_LIMITED", err.message, { retryAfterSeconds: err.retryAfterSeconds });
+    const response = apiError("RATE_LIMITED", err.message, { retryAfterSeconds: err.retryAfterSeconds });
+    response.headers.set("retry-after", String(err.retryAfterSeconds));
+    return response;
   }
   if (err instanceof UsageLimitExceededError) {
     return apiError("USAGE_LIMIT_EXCEEDED", err.message, {
@@ -202,6 +210,11 @@ export function toErrorResponse(err: unknown): NextResponse {
   }
   if (err instanceof Error && err.message.startsWith("NotFound")) {
     return apiError("NOT_FOUND", err.message.replace(/^NotFound:\s*/, "Not found: "));
+  }
+  if (isUniqueConstraintViolation(err)) {
+    // A lost write-race on a unique index is a transient conflict, not an
+    // internal fault: telling clients retryable=false for it was the bug.
+    return apiError("CONFLICT", "A concurrent identical request finished first. Retry to see its result.", undefined, true);
   }
   logServerError(currentRequestContext()?.requestId, err);
   return apiError("INTERNAL", "Unexpected server error.");
