@@ -158,6 +158,58 @@ describe("workItemSource analysis path", () => {
     expect(usage).toBe(0);
   });
 
+  it("profiles synced Jira items with the SAME task profiler as the pasted path when a model is configured", async () => {
+    // Mock LLM scripted to the profiler wire shape: proves the tracker
+    // path feeds items through profileItems() — equivalent work must get
+    // equivalent profiles regardless of ingestion (trust cycle 3; the
+    // measured heuristic-vs-LLM divergence silently flipped
+    // recommendations between paths).
+    const { createLlmClient } = await import("@cba/ai");
+    const mockClient = createLlmClient(
+      { mode: "managed", provider: "mock", model: "mock-model", credentialsRef: "none" },
+      {
+        mockResponder: () =>
+          JSON.stringify({
+            category: "backend",
+            requiredSkills: ["typescript"],
+            aiSuitability: 0.82,
+            aiSuitabilityRationale: "mechanical export work",
+            reviewIntensity: 0.6,
+            complexity: 0.4,
+            ambiguity: 0.2,
+            securitySensitivityGuess: "low",
+            evidence: ["Export rows."],
+            missingInformation: [],
+            dependencyHints: [],
+            confidence: 0.8,
+          }),
+      },
+    );
+
+    const profiled = await createPlanningAnalysis(
+      admin,
+      { goal: "Ship reporting (profiled)", workItemSource: { provider: "jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing, llmClient: mockClient },
+    );
+
+    const stored = await prisma.planningAnalysis.findUnique({ where: { id: profiled.id } });
+    const inputs = stored!.normalizedInputsJson as {
+      packets: Array<{ id: string; aiSuitability: number; reviewIntensity?: number; profileProvenance?: string }>;
+    };
+    for (const packet of inputs.packets) {
+      expect(packet.profileProvenance).toBe("llm_inferred");
+      expect(packet.aiSuitability).toBe(0.82);
+      expect(packet.reviewIntensity).toBe(0.6);
+    }
+    // Profiling was metered like any other LLM use.
+    const usage = await prisma.llmUsageEvent.count({
+      where: { companyId, agentName: "TaskProfilerAgent" },
+    });
+    expect(usage).toBeGreaterThan(0);
+    // Evidence reflects the AI-drafted profiles.
+    expect(profiled.evidence?.profileSources.llmInferred).toBe(inputs.packets.length);
+  });
+
   it("filters by externalKeys and reports missing keys as NotFound", async () => {
     const filtered = await createPlanningAnalysis(
       admin,

@@ -111,12 +111,16 @@ export function deriveEvidence(args: DeriveEvidenceArgs): EvidenceSummary {
     }
   }
 
-  // Calibration status comes from the stored calibration labels: the core
-  // emits provenance "historical_measurement" only when real logged
-  // outcomes produced a correction; "(N of M required logged outcomes)"
-  // appears in the uncalibrated label.
+  // Calibration status comes from the stored calibration labels. Only the
+  // EFFORT-correction label proves outcome calibration ("Effort correction
+  // ...x calibrated from N logged outcome(s)"); other
+  // historical_measurement labels (e.g. rework rate from company history)
+  // are context facts, not predicted-vs-actual calibration — counting them
+  // falsely reported fresh workspaces as calibrated.
   const calibrated = args.calibrationAssumptions.some(
-    (assumption) => assumption.provenance === "historical_measurement",
+    (assumption) =>
+      assumption.provenance === "historical_measurement" &&
+      /^Effort correction .*calibrated from \d+ logged outcome/.test(assumption.text),
   );
   let loggedOutcomes = calibrated ? null : 0;
   for (const assumption of args.calibrationAssumptions) {

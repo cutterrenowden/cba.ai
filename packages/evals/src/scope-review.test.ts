@@ -56,8 +56,50 @@ function planById(inputs: ScenarioInputs, id: string) {
   return found!;
 }
 
-describe("A: scope scales review like execution", () => {
-  it("scales review-chain hours by scopePct", () => {
+describe("A: reduced scope defers concrete work (deferral model, trust cycle 3)", () => {
+  it("names the deferred packets; kept + deferred partition the backlog within the effort budget", () => {
+    const inputs = reviewerBoundInputs({
+      packets: [
+        packet("r1", 120, { priority: "low" }),
+        packet("r2", 120, { priority: "medium" }),
+        packet("r3", 120, { priority: "high" }),
+        packet("r4", 120, { priority: "critical" }),
+        packet("r5", 120, { priority: "low" }),
+        packet("r6", 120, { priority: "medium" }),
+      ],
+    });
+    const reduced = planById(inputs, "engineer_only@0.7");
+    const deferred = reduced.plan.deferredPacketIds ?? [];
+    // 30% of 720h = 216h budget: exactly one 120h packet fits, lowest
+    // priority first with id tiebreak -> r1.
+    expect(deferred).toEqual(["r1"]);
+    const keptIds = reduced.plan.packets.map((p) => p.id);
+    expect(keptIds).not.toContain("r1");
+    expect(keptIds).toHaveLength(5);
+    // Kept packets are planned at FULL effort — no multiplier semantics.
+    const full = planById(inputs, "engineer_only@1");
+    const keptEffort = reduced.plan.packets.reduce((s, p) => s + p.effortHours.expected, 0);
+    const fullEffort = full.plan.packets.reduce((s, p) => s + p.effortHours.expected, 0);
+    expect(fullEffort - keptEffort).toBe(120);
+  });
+
+  it("never defers a packet whose dependent stays in scope (DAG-safe)", () => {
+    const inputs = reviewerBoundInputs({
+      packets: [
+        // Low-priority foundation with a critical dependent: must be kept.
+        packet("base", 60, { priority: "low" }),
+        packet("crown", 120, { priority: "critical", dependencies: ["base"] }),
+        packet("loose", 60, { priority: "low" }),
+        packet("mid", 120, { priority: "medium" }),
+      ],
+    });
+    const reduced = planById(inputs, "engineer_only@0.7");
+    const deferred = reduced.plan.deferredPacketIds ?? [];
+    expect(deferred).toContain("loose");
+    expect(deferred).not.toContain("base");
+  });
+
+  it("reduced scope strictly reduces cost and review load (never a rounding-tick change)", () => {
     const inputs = reviewerBoundInputs();
     const full = planById(inputs, "engineer_only@1");
     const reduced = planById(inputs, "engineer_only@0.7");
@@ -65,52 +107,21 @@ describe("A: scope scales review like execution", () => {
       Object.values(e.plan.reviewChains)
         .flat()
         .reduce((sum, step) => sum + step.hours.expected, 0);
-    expect(chainHours(reduced)).toBeCloseTo(chainHours(full) * 0.7, 6);
-  });
-
-  it("meaningfully shortens a reviewer-bound schedule when scope drops 30%", () => {
-    const inputs = reviewerBoundInputs();
-    const full = planById(inputs, "engineer_only@1");
-    const reduced = planById(inputs, "engineer_only@0.7");
-    // Review-dominated duration should track the scope cut, not sit within
-    // a rounding tick of the full-scope plan (baseline: 32.32 vs 32.21wk).
-    expect(reduced.timeline.durationWeeks.expected).toBeLessThan(
-      full.timeline.durationWeeks.expected * 0.85,
+    expect(chainHours(reduced)).toBeLessThan(chainHours(full));
+    expect(reduced.cost.total.expected).toBeLessThan(full.cost.total.expected);
+    expect(reduced.timeline.durationWeeks.expected).toBeLessThanOrEqual(
+      full.timeline.durationWeeks.expected,
     );
   });
 
-  it("scales reviewer cost with scope", () => {
-    const inputs = reviewerBoundInputs();
-    const full = planById(inputs, "engineer_only@1");
-    const reduced = planById(inputs, "engineer_only@0.7");
-    expect(reduced.cost.reviewer.expected).toBeCloseTo(full.cost.reviewer.expected * 0.7, 1);
-  });
-
-  it("keeps the AI-review floor unscaled (per-packet policy minimum)", () => {
+  it("emits no reduced-scope variant when nothing can be deferred", () => {
     const inputs = reviewerBoundInputs({
-      packets: [packet("tiny", 2, { aiSuitability: 0.9 })],
-      profiles: [
-        engineerProfile({ label: "Seniors", headcount: 2, reviewHoursPerWeek: 4 }),
-        {
-          label: "AI agents",
-          type: "ai_agent",
-          level: "na",
-          headcount: 2,
-          availabilityPct: 1,
-          allocationPct: 0,
-          maxConcurrency: 4,
-          skills: [],
-          aiModel: { id: "anthropic/claude-sonnet-5", capabilityTags: [], reliability: 0.9 },
-        },
-      ],
+      packets: [packet("only", 200)],
     });
-    const full = planById(inputs, "ai_heavy@1");
-    const reduced = planById(inputs, "ai_heavy@0.7");
-    const floorHours = (e: typeof full) =>
-      Object.values(e.plan.reviewChains).flat()[0].hours.expected;
-    // 10% of 2h is far below the floor at either scope: both use the floor.
-    expect(floorHours(reduced)).toBe(floorHours(full));
-    expect(floorHours(full)).toBeGreaterThan(0);
+    const set = generateScenarios(inputs);
+    const ids = [...set.candidates, ...set.rejected].map((e) => e.plan.id);
+    expect(ids.some((id) => id.endsWith("@1"))).toBe(true);
+    expect(ids.some((id) => id.endsWith("@0.7"))).toBe(false);
   });
 });
 

@@ -129,7 +129,13 @@ export async function createPlanningAnalysis(
 
   if (request.workItemSource) {
     // Canonical tracker path: load stored normalized items server-side.
-    // Fully deterministic - never triggers LLM normalization.
+    // Normalization never touches the LLM (items are already structured);
+    // task PROFILING runs exactly like the pasted path whenever a model is
+    // configured, so equivalent work gets equivalent profiles regardless
+    // of how it entered (measured eval finding: heuristic-vs-LLM profiles
+    // silently flipped recommendations between ingestion paths). Keyless
+    // deployments keep the deterministic heuristics, labeled provenance
+    // "default".
     items = await loadSourcedWorkItems(user.companyId, request.workItemSource);
     const sourcedScan = detectProhibitedData(
       items.map((item) => `${item.title}\n${item.description}`).join("\n"),
@@ -145,6 +151,15 @@ export async function createPlanningAnalysis(
       itemCount: items.length,
       externalKeys: request.workItemSource.externalKeys ?? null,
     };
+    if (options.llmClient) {
+      includedDataCategories = redactForLlm(context).includedDataCategories;
+      await profileItems(items, user.companyId, options.llmClient, warnings, clarifications);
+      llmMeta.taskProfiler = { itemCount: items.length, source: request.workItemSource.provider };
+    } else {
+      warnings.push(
+        "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis.",
+      );
+    }
   } else if (request.workItems && request.workItems.length > 0) {
     items = request.workItems.map((item, index) => ({
       ...item,
@@ -173,39 +188,7 @@ export async function createPlanningAnalysis(
     };
 
     // Profile each normalized item (metered + cached per input hash).
-    for (const item of items) {
-      const profile = await meteredLlm(user.companyId, "TaskProfilerAgent", client, (c) =>
-        runTaskProfiler(c, item),
-      );
-      item.securitySensitivity = profile.result.securitySensitivity;
-      (item as WorkItemWithProfile).profiled = {
-        aiSuitability: profile.result.aiSuitability,
-        category: profile.result.category,
-        complexity: profile.result.complexity,
-        reviewIntensity: profile.result.reviewIntensity,
-        requiredSkills: profile.result.requiredSkills,
-        evidence: profile.result.evidence,
-        confidence: profile.meta.confidence,
-      };
-      warnings.push(...profile.meta.warnings);
-      // Profiler-reported gaps become clarification questions, never
-      // invented values (missing info lowers confidence downstream).
-      for (const gap of profile.result.missingInformation) {
-        clarifications.push({
-          question: `${gap} ("${item.title}", ${item.externalKey})`,
-          relatedPath: `work.items.${item.externalKey}`,
-          reason: "The task profiler needed this fact and the item does not state it.",
-        });
-      }
-      // Dependency hints are surfaced for humans; they never mutate the DAG.
-      for (const hint of profile.result.dependencyHints) {
-        clarifications.push({
-          question: `Confirm whether "${item.title}" (${item.externalKey}) depends on "${hint}".`,
-          relatedPath: `work.items.${item.externalKey}`,
-          reason: "The task profiler saw a possible dependency that is not declared on the item.",
-        });
-      }
-    }
+    await profileItems(items, user.companyId, client, warnings, clarifications);
   }
 
   // --- Deterministic packet construction ---
@@ -429,6 +412,56 @@ export async function listPlanningAnalyses(user: SessionUser): Promise<AnalysisR
 // ---------------------------------------------------------------------------
 // Internals
 // ---------------------------------------------------------------------------
+
+/**
+ * Per-item AI task profiling, shared by BOTH work-item entry paths (pasted
+ * backlog and tracker-synced items) so equivalent work gets equivalent
+ * profiles. LLM proposals only: security sensitivity can only be raised,
+ * gaps become clarification questions, dependency hints never mutate the
+ * DAG, and every decision-critical number is recomputed deterministically
+ * downstream.
+ */
+async function profileItems(
+  items: Array<WorkItemInput & { externalKey: string }>,
+  companyId: string,
+  client: LlmClient,
+  warnings: string[],
+  clarifications: Array<{ question: string; relatedPath?: string; reason: string }>,
+): Promise<void> {
+  for (const item of items) {
+    const profile = await meteredLlm(companyId, "TaskProfilerAgent", client, (c) =>
+      runTaskProfiler(c, item),
+    );
+    item.securitySensitivity = profile.result.securitySensitivity;
+    (item as WorkItemWithProfile).profiled = {
+      aiSuitability: profile.result.aiSuitability,
+      category: profile.result.category,
+      complexity: profile.result.complexity,
+      reviewIntensity: profile.result.reviewIntensity,
+      requiredSkills: profile.result.requiredSkills,
+      evidence: profile.result.evidence,
+      confidence: profile.meta.confidence,
+    };
+    warnings.push(...profile.meta.warnings);
+    // Profiler-reported gaps become clarification questions, never
+    // invented values (missing info lowers confidence downstream).
+    for (const gap of profile.result.missingInformation) {
+      clarifications.push({
+        question: `${gap} ("${item.title}", ${item.externalKey})`,
+        relatedPath: `work.items.${item.externalKey}`,
+        reason: "The task profiler needed this fact and the item does not state it.",
+      });
+    }
+    // Dependency hints are surfaced for humans; they never mutate the DAG.
+    for (const hint of profile.result.dependencyHints) {
+      clarifications.push({
+        question: `Confirm whether "${item.title}" (${item.externalKey}) depends on "${hint}".`,
+        relatedPath: `work.items.${item.externalKey}`,
+        reason: "The task profiler saw a possible dependency that is not declared on the item.",
+      });
+    }
+  }
+}
 
 async function meteredLlm<Result>(
   companyId: string,

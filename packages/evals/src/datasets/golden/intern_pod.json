@@ -48,11 +48,8 @@
       },
       "risk": 0.148,
       "confidence": 0.709,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "balanced_hybrid@0.7",
-        "engineer_only@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": []
     },
@@ -72,7 +69,6 @@
       "confidence": 0.705,
       "paretoOptimal": false,
       "dominatedBy": [
-        "balanced_hybrid@0.7",
         "intern_friendly@0.7"
       ],
       "rejectionCodes": [],
@@ -83,14 +79,14 @@
     {
       "id": "engineer_only@0.7",
       "costTotal": {
-        "optimistic": 18390.6,
-        "expected": 30888.88,
-        "pessimistic": 51884.58
+        "optimistic": 21769.02,
+        "expected": 36563.51,
+        "pessimistic": 61416.08
       },
       "durationWeeks": {
-        "optimistic": 4.04,
-        "expected": 5.66,
-        "pessimistic": 7.92
+        "optimistic": 4.94,
+        "expected": 6.91,
+        "pessimistic": 9.68
       },
       "risk": 0.06,
       "confidence": 0.705,
@@ -102,16 +98,16 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 14570.13,
-        "expected": 24218.54,
-        "pessimistic": 40325.46
+        "optimistic": 16947.08,
+        "expected": 28144.69,
+        "pessimistic": 46826.87
       },
       "durationWeeks": {
-        "optimistic": 3.04,
-        "expected": 4.25,
-        "pessimistic": 5.95
+        "optimistic": 3.67,
+        "expected": 5.14,
+        "pessimistic": 7.19
       },
-      "risk": 0.148,
+      "risk": 0.154,
       "confidence": 0.709,
       "paretoOptimal": true,
       "dominatedBy": [],
@@ -124,14 +120,14 @@
     {
       "id": "intern_friendly@0.7",
       "costTotal": {
-        "optimistic": 10686.14,
-        "expected": 17939.33,
-        "pessimistic": 30124.37
+        "optimistic": 12877.74,
+        "expected": 21621.97,
+        "pessimistic": 36296
       },
       "durationWeeks": {
-        "optimistic": 4.53,
-        "expected": 6.34,
-        "pessimistic": 8.88
+        "optimistic": 5.67,
+        "expected": 7.94,
+        "pessimistic": 11.11
       },
       "risk": 0.31,
       "confidence": 0.705,

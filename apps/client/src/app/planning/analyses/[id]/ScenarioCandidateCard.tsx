@@ -254,8 +254,22 @@ export function ScenarioCandidateCard({
         </span>
         <span className="font-plan-sans text-body-sm text-on-surface-variant">
           Scope: {Math.round(plan.scopePct * 100)}%
+          {plan.scopePct < 1 && (plan.deferredPacketIds?.length ?? 0) > 0
+            ? ` — defers ${plan.deferredPacketIds!.length} ${plan.deferredPacketIds!.length === 1 ? "item" : "items"}`
+            : null}
         </span>
       </div>
+
+      {plan.scopePct < 1 && (plan.deferredPacketIds?.length ?? 0) > 0 ? (
+        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          Deferred at this scope:{" "}
+          {plan.deferredPacketIds!.slice(0, 6).join(", ")}
+          {plan.deferredPacketIds!.length > 6
+            ? ` and ${plan.deferredPacketIds!.length - 6} more`
+            : ""}{" "}
+          — lowest-priority work whose dependents are also deferred.
+        </p>
+      ) : null}
 
       {plan.resources.length > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">

@@ -158,7 +158,7 @@ export function computeCapacityReport(
       const packet = plan.packets.find((p) => p.id === assignment.packetId);
       if (!packet) continue;
       const ramp = resource.profile.type === "intern" ? config.internEffortMultiplier : 1;
-      const hours = packet.effortHours.expected * assignment.share * plan.scopePct * ramp;
+      const hours = packet.effortHours.expected * assignment.share * ramp;
       assignedByLabel.set(
         resource.profile.label,
         (assignedByLabel.get(resource.profile.label) ?? 0) + hours,

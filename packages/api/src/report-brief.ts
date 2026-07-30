@@ -262,6 +262,15 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
       `Why this plan: the balanced pick across cost, schedule, and risk at your risk tolerance.` +
         (recommended.warnings.length > 0 ? ` ${recommended.warnings[0]}` : ""),
     );
+    if (recommended.scopePct < 1 && (recommended.deferredPacketIds?.length ?? 0) > 0) {
+      const deferred = recommended.deferredPacketIds!;
+      lines.push("");
+      lines.push(
+        `Deferred at this scope (${deferred.length} ${deferred.length === 1 ? "item" : "items"}): ${deferred
+          .slice(0, 8)
+          .join(", ")}${deferred.length > 8 ? ` and ${deferred.length - 8} more` : ""} — lowest-priority work whose dependents are also deferred.`,
+      );
+    }
     if (input.evidence) {
       lines.push("");
       lines.push(`Evidence: ${input.evidence.basis}`);

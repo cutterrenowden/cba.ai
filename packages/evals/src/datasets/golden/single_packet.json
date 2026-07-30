@@ -1,10 +1,10 @@
 {
-  "recommendedPlanId": "ai_heavy@0.7",
+  "recommendedPlanId": "ai_heavy@1",
   "named": {
-    "cheapest": "ai_heavy@0.7",
-    "fastest": "ai_heavy@0.7",
+    "cheapest": "ai_heavy@1",
+    "fastest": "ai_heavy@1",
     "lowest_risk": "engineer_only@1",
-    "balanced": "ai_heavy@0.7",
+    "balanced": "ai_heavy@1",
     "ai_heavy": "ai_heavy@1",
     "engineer_heavy": "engineer_only@1"
   },
@@ -24,10 +24,8 @@
       },
       "risk": 0.06,
       "confidence": 0.705,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "engineer_only@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
         "engineer_heavy",
@@ -48,13 +46,14 @@
       },
       "risk": 0.36,
       "confidence": 0.738,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "ai_heavy@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "ai_heavy"
+        "ai_heavy",
+        "balanced",
+        "cheapest",
+        "fastest"
       ]
     },
     {
@@ -71,69 +70,6 @@
       },
       "risk": 0.24,
       "confidence": 0.715,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "balanced_hybrid@0.7"
-      ],
-      "rejectionCodes": [],
-      "tags": []
-    },
-    {
-      "id": "engineer_only@0.7",
-      "costTotal": {
-        "optimistic": 2099.14,
-        "expected": 3526.6,
-        "pessimistic": 5924.69
-      },
-      "durationWeeks": {
-        "optimistic": 1.2,
-        "expected": 1.68,
-        "pessimistic": 2.35
-      },
-      "risk": 0.06,
-      "confidence": 0.705,
-      "paretoOptimal": true,
-      "dominatedBy": [],
-      "rejectionCodes": [],
-      "tags": []
-    },
-    {
-      "id": "ai_heavy@0.7",
-      "costTotal": {
-        "optimistic": 617.66,
-        "expected": 939.19,
-        "pessimistic": 1450.47
-      },
-      "durationWeeks": {
-        "optimistic": 0.54,
-        "expected": 0.76,
-        "pessimistic": 1.08
-      },
-      "risk": 0.36,
-      "confidence": 0.734,
-      "paretoOptimal": true,
-      "dominatedBy": [],
-      "rejectionCodes": [],
-      "tags": [
-        "balanced",
-        "cheapest",
-        "fastest"
-      ]
-    },
-    {
-      "id": "balanced_hybrid@0.7",
-      "costTotal": {
-        "optimistic": 1210.25,
-        "expected": 1974.15,
-        "pessimistic": 3244.38
-      },
-      "durationWeeks": {
-        "optimistic": 0.73,
-        "expected": 1.02,
-        "pessimistic": 1.45
-      },
-      "risk": 0.24,
-      "confidence": 0.711,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],

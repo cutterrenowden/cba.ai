@@ -12,6 +12,7 @@ export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
     templateId: plan.templateId,
     label: plan.label,
     scopePct: plan.scopePct,
+    deferredPacketIds: plan.deferredPacketIds ?? [],
     aiModelId: plan.aiModelId,
     resources: plan.resources.map((r) => ({
       ref: r.ref,

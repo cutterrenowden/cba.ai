@@ -36,14 +36,14 @@
     {
       "id": "engineer_only@0.7",
       "costTotal": {
-        "optimistic": 19439.94,
-        "expected": 32651.3,
-        "pessimistic": 54845.66
+        "optimistic": 20266.17,
+        "expected": 34038.95,
+        "pessimistic": 57176.35
       },
       "durationWeeks": {
-        "optimistic": 3.93,
-        "expected": 5.5,
-        "pessimistic": 7.69
+        "optimistic": 4.21,
+        "expected": 5.9,
+        "pessimistic": 8.26
       },
       "risk": 0.06,
       "confidence": 0.705,
@@ -107,21 +107,20 @@
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 5713.75,
-        "expected": 8687.51,
-        "pessimistic": 13319.2
+        "optimistic": 5956.41,
+        "expected": 9056.48,
+        "pessimistic": 13884.88
       },
       "durationWeeks": {
-        "optimistic": 4.17,
-        "expected": 5.83,
-        "pessimistic": 8.17
+        "optimistic": 4.55,
+        "expected": 6.37,
+        "pessimistic": 8.92
       },
       "risk": 0.66,
       "confidence": 0.74,
       "paretoOptimal": false,
       "dominatedBy": [],
       "rejectionCodes": [
-        "AI_ON_SECURITY_SENSITIVE",
         "AI_ON_SECURITY_SENSITIVE",
         "AI_ON_SECURITY_SENSITIVE"
       ],
@@ -130,21 +129,20 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 10245.96,
-        "expected": 16597.81,
-        "pessimistic": 27024
+        "optimistic": 11368.81,
+        "expected": 18503.27,
+        "pessimistic": 30252.04
       },
       "durationWeeks": {
-        "optimistic": 2.43,
-        "expected": 3.4,
-        "pessimistic": 4.77
+        "optimistic": 2.76,
+        "expected": 3.86,
+        "pessimistic": 5.41
       },
-      "risk": 0.472,
-      "confidence": 0.717,
+      "risk": 0.444,
+      "confidence": 0.715,
       "paretoOptimal": false,
       "dominatedBy": [],
       "rejectionCodes": [
-        "AI_ON_SECURITY_SENSITIVE",
         "AI_ON_SECURITY_SENSITIVE",
         "AI_ON_SECURITY_SENSITIVE"
       ],

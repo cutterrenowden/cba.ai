@@ -101,7 +101,7 @@
       "id": "ai_heavy@0.7",
       "costTotal": {
         "optimistic": 7720.24,
-        "expected": 11739.87,
+        "expected": 11739.88,
         "pessimistic": 17998.93
       },
       "durationWeeks": {

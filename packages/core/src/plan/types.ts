@@ -45,6 +45,11 @@ export interface WorkPacket {
    * computation.
    */
   effortProvenance?: "declared" | "story_points" | "default";
+  /**
+   * Work-item priority; drives which packets reduced-scope plans defer
+   * (lowest priority first, dependency-safe). Absent = "medium".
+   */
+  priority?: "critical" | "high" | "medium" | "low";
   requiredSkills: string[];
   securitySensitivity: SensitivityLevel;
   blastRadius?: "low" | "medium" | "high";
@@ -102,8 +107,19 @@ export interface ExecutionPlanInput {
   mentorships: MentorshipAllocation[];
   /** Pricing-table id of the AI model used by ai_agent resources. */
   aiModelId?: string;
-  /** 1 = full scope; < 1 models scope-cut scenarios. */
+  /**
+   * Declared scope of the plan (1 = full). Since the deferral model
+   * (trust cycle 3) this is a LABEL: reduced-scope plans contain only the
+   * kept packets at full effort, and the reduction lives in
+   * deferredPacketIds — nothing multiplies effort by scopePct anymore.
+   */
   scopePct: number;
+  /**
+   * Packet ids deferred by a reduced-scope plan: lowest-priority packets
+   * whose dependents are all deferred too, fitted to the (1 - scope)
+   * effort budget. Empty/absent for full-scope plans.
+   */
+  deferredPacketIds?: string[];
 }
 
 const SHARE_TOLERANCE = 1e-6;

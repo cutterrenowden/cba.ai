@@ -115,12 +115,12 @@ describe("deriveEvidence", () => {
     expect(deriveEvidence(args({ sensitivity: [] })).robustness).toBe("unknown");
   });
 
-  it("detects calibration from the historical_measurement provenance", () => {
+  it("detects calibration only from the effort-correction label, not other history facts", () => {
     const evidence = deriveEvidence(
       args({
         calibrationAssumptions: [
           {
-            text: "Effort correction ×1.12 from 5 logged outcomes (median of ratios).",
+            text: "Effort correction 1.12x calibrated from 5 logged outcome(s) (median of actual vs. predicted delivery hours).",
             provenance: "historical_measurement",
           },
         ],
@@ -128,6 +128,22 @@ describe("deriveEvidence", () => {
     );
     expect(evidence.calibration.calibrated).toBe(true);
     expect(evidence.basis).toContain("forecasts calibrated from logged outcomes");
+
+    // A rework rate taken from company history is a context fact, not
+    // predicted-vs-actual calibration.
+    const historyOnly = deriveEvidence(
+      args({
+        calibrationAssumptions: [
+          { text: "Rework probability 0.14 taken from company history.", provenance: "historical_measurement" },
+          {
+            text: "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.",
+            provenance: "configured_assumption",
+          },
+        ],
+      }),
+    );
+    expect(historyOnly.calibration.calibrated).toBe(false);
+    expect(historyOnly.basis).toContain("forecasts not yet calibrated (0 logged outcomes)");
   });
 
   it("treats packets stored before effort provenance existed as unknown, not defaulted", () => {

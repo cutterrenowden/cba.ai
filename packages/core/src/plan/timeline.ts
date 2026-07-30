@@ -162,7 +162,7 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
       const resource = resourceByRef.get(assignment.resourceRef);
       if (!resource) continue;
       const ramp = resource.profile.type === "intern" ? config.internEffortMultiplier : 1;
-      const work = packet.effortHours[pass] * assignment.share * plan.scopePct * ramp;
+      const work = packet.effortHours[pass] * assignment.share * ramp;
       const rate = weeklyCapacity.get(assignment.resourceRef) ?? 1e-9;
       executionWeeks = Math.max(executionWeeks, work / rate);
     }

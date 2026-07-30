@@ -191,26 +191,95 @@ function reviewStep(
   reviewer: ResourceProfile,
   packet: WorkPacket,
   minHours: Triplet,
-  scope: number,
   kind: ReviewStep["kind"] = "code_review",
 ): ReviewStep {
-  // Review effort: reviewFraction() of the packet's IN-SCOPE effort, floored
-  // at the policy minimum. Scope must scale review exactly like execution —
-  // a 70%-scope plan reviews 70% of the work (eval cycle: before this,
-  // reduced-scope plans carried full review load in both schedule and cost,
-  // so a 30% scope cut moved reviewer-bound durations by ~1%). The AI-review
-  // floor stays unscaled: it is a per-packet policy minimum.
+  // Review effort: reviewFraction() of packet effort, floored at the
+  // policy minimum. Under the deferral model, reduced scope reviews less
+  // because deferred packets have no review chain at all — kept packets
+  // are reviewed in full (the earlier scope-multiplier scaling is gone
+  // with the rest of the multiplier semantics, trust cycle 3).
   return {
     resourceRef: ref(reviewer),
-    hours: T.max(T.scale(packet.effortHours, reviewFraction(packet) * scope), minHours),
+    hours: T.max(T.scale(packet.effortHours, reviewFraction(packet)), minHours),
     kind,
   };
 }
 
 interface DraftContext {
   pool: ProfilePool;
+  /** The packets this draft plans (kept set under reduced scope). */
   packets: WorkPacket[];
+  /**
+   * The FULL backlog, for staffing decisions only (headcounts, intern
+   * counts). Reduced-scope drafts keep full-scope staffing so deferring
+   * work can never make a plan slower — under kept-set staffing, fewer
+   * packets shrank the workforce and 70%-scope plans came out LONGER than
+   * full scope (monotonicity violation caught by the eval suite).
+   */
+  staffingPackets: WorkPacket[];
   minAiReviewHours: Triplet;
+}
+
+const PRIORITY_RANK: Record<NonNullable<WorkPacket["priority"]>, number> = {
+  low: 0,
+  medium: 1,
+  high: 2,
+  critical: 3,
+};
+
+/**
+ * Reduced scope = deferring concrete work, not thinning every item.
+ * Deterministic: candidates ordered lowest priority first (then id), a
+ * packet is deferrable only when every packet depending on it is already
+ * deferred (DAG-safe, so cascades are handled by re-scanning), and
+ * deferrals stop at the (1 - scope) share of total expected effort —
+ * never overshooting, so a scope-0.7 plan keeps AT LEAST 70% of the
+ * estimated effort. Blind reviewers could not act on "70% scope" without
+ * knowing what the missing 30% was; now the plan names it.
+ */
+export function applyScope(
+  packets: WorkPacket[],
+  scope: number,
+): { kept: WorkPacket[]; deferredIds: string[] } {
+  if (scope >= 1 || packets.length === 0) return { kept: packets, deferredIds: [] };
+
+  const totalEffort = packets.reduce((sum, p) => sum + p.effortHours.expected, 0);
+  const budget = (1 - scope) * totalEffort;
+
+  const dependentsOf = new Map<string, string[]>();
+  const ids = new Set(packets.map((p) => p.id));
+  for (const packet of packets) {
+    for (const dep of packet.dependencies) {
+      if (!ids.has(dep)) continue;
+      dependentsOf.set(dep, [...(dependentsOf.get(dep) ?? []), packet.id]);
+    }
+  }
+
+  const order = [...packets].sort((a, b) => {
+    const rank = PRIORITY_RANK[a.priority ?? "medium"] - PRIORITY_RANK[b.priority ?? "medium"];
+    return rank !== 0 ? rank : a.id.localeCompare(b.id);
+  });
+
+  const deferred = new Set<string>();
+  let deferredEffort = 0;
+  let progress = true;
+  while (progress) {
+    progress = false;
+    for (const packet of order) {
+      if (deferred.has(packet.id)) continue;
+      const dependents = dependentsOf.get(packet.id) ?? [];
+      if (!dependents.every((d) => deferred.has(d))) continue;
+      if (deferredEffort + packet.effortHours.expected > budget) continue;
+      deferred.add(packet.id);
+      deferredEffort += packet.effortHours.expected;
+      progress = true;
+    }
+  }
+
+  return {
+    kept: packets.filter((p) => !deferred.has(p.id)),
+    deferredIds: order.filter((p) => deferred.has(p.id)).map((p) => p.id),
+  };
 }
 
 type TemplateBuilder = (ctx: DraftContext, scope: number) => ExecutionPlanInput | null;
@@ -223,14 +292,14 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
     build(ctx, scope) {
       const executor = ctx.pool.engineers[0];
       if (!executor) return null;
-      const resources = [{ ref: ref(executor), profile: executor, quantity: quantityFor(executor, ctx.packets.length) }];
+      const resources = [{ ref: ref(executor), profile: executor, quantity: quantityFor(executor, ctx.staffingPackets.length) }];
       const reviewChains: Record<string, ReviewStep[]> = {};
       if (ctx.pool.reviewer && ctx.pool.reviewer.label !== executor.label) {
         resources.push({ ref: ref(ctx.pool.reviewer), profile: ctx.pool.reviewer, quantity: reviewerQuantity(ctx.pool.reviewer) });
       }
       for (const packet of ctx.packets) {
         const reviewer = ctx.pool.reviewer ?? executor;
-        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero(), scope)];
+        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
       }
       return {
         id: `engineer_only@${scope}`,
@@ -256,10 +325,10 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       for (const packet of ctx.packets) {
         if (packet.aiSuitability >= 0.5) {
           assignments.push({ packetId: packet.id, resourceRef: ref(ai), share: 1, executionMode: "ai_generation" });
-          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours, scope)];
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours)];
         } else {
           assignments.push({ packetId: packet.id, resourceRef: ref(executor), share: 1, executionMode: "human" });
-          reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero(), scope)];
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
         }
       }
       if (!assignments.some((a) => a.executionMode === "ai_generation")) return null;
@@ -300,17 +369,17 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
         if (aiShare > 0 && aiShare < 1) hasSplit = true;
         if (aiShare > 0) {
           assignments.push({ packetId: packet.id, resourceRef: ref(ai), share: aiShare, executionMode: "ai_generation" });
-          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours, scope)];
+          reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours)];
         }
         if (aiShare < 1) {
           assignments.push({ packetId: packet.id, resourceRef: ref(executor), share: Math.round((1 - aiShare) * 10) / 10, executionMode: "human" });
-          reviewChains[packet.id] = reviewChains[packet.id] ?? [reviewStep(reviewer, packet, T.zero(), scope)];
+          reviewChains[packet.id] = reviewChains[packet.id] ?? [reviewStep(reviewer, packet, T.zero())];
         }
       }
       if (!hasSplit) return null;
       const resources = [
         { ref: ref(ai), profile: ai, quantity: Math.min(ai.headcount, 2) },
-        { ref: ref(executor), profile: executor, quantity: quantityFor(executor, ctx.packets.length) },
+        { ref: ref(executor), profile: executor, quantity: quantityFor(executor, ctx.staffingPackets.length) },
       ];
       if (reviewer.label !== executor.label) {
         resources.push({ ref: ref(reviewer), profile: reviewer, quantity: reviewerQuantity(reviewer) });
@@ -349,10 +418,19 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       for (const packet of ctx.packets) {
         // Structured engineering review on all intern work.
         reviewChains[packet.id] = [
-          reviewStep(effectiveReviewer, packet, suitableIds.has(packet.id) ? { optimistic: 1, expected: 2, pessimistic: 4 } : T.zero(), scope),
+          reviewStep(effectiveReviewer, packet, suitableIds.has(packet.id) ? { optimistic: 1, expected: 2, pessimistic: 4 } : T.zero()),
         ];
       }
-      const internCount = Math.min(interns.headcount, Math.max(1, Math.floor(suitable.length / 2)));
+      // Staffing from the FULL backlog's suitable count (see
+      // DraftContext.staffingPackets): reduced scope must never shrink the
+      // pod and slow the remaining work down.
+      const suitableForStaffing = ctx.staffingPackets.filter((p) =>
+        isInternSuitable(p, internSkills),
+      );
+      const internCount = Math.min(
+        interns.headcount,
+        Math.max(1, Math.floor(suitableForStaffing.length / 2)),
+      );
       const mentorships: MentorshipAllocation[] = [
         { menteeRef: ref(interns), mentorRef: ref(mentorCapable), hoursPerWeek: 4 * internCount },
       ];
@@ -400,14 +478,14 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       );
       const reviewChains: Record<string, ReviewStep[]> = {};
       for (const packet of ctx.packets) {
-        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero(), scope)];
+        reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
       }
       return {
         id: `contractor_boost@${scope}`,
         templateId: "contractor_boost",
         label: `Contractors plus internal engineers with internal review${scopeLabel(scope)}`,
         resources: dedupeResources([
-          { ref: ref(contractors), profile: contractors, quantity: quantityFor(contractors, ctx.packets.length) },
+          { ref: ref(contractors), profile: contractors, quantity: quantityFor(contractors, ctx.staffingPackets.length) },
           { ref: ref(executor), profile: executor, quantity: 1 },
           { ref: ref(reviewer), profile: reviewer, quantity: reviewerQuantity(reviewer) },
         ]),
@@ -433,13 +511,22 @@ function buildCandidateDrafts(inputs: ScenarioInputs): ExecutionPlanInput[] {
   const ctx: DraftContext = {
     pool: poolFrom(inputs.profiles),
     packets: inputs.packets,
+    staffingPackets: inputs.packets,
     minAiReviewHours: (inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG).minAiReviewHours,
   };
   const drafts: ExecutionPlanInput[] = [];
   for (const scope of [1, 0.7]) {
+    // Deferral model: reduced-scope drafts plan only the kept packets (at
+    // full effort) and carry the deferred ids. When nothing can be
+    // deferred (e.g. one indivisible packet), the reduced scope adds no
+    // information and is skipped rather than duplicating the @1 plan.
+    const scoped = applyScope(ctx.packets, scope);
+    if (scope < 1 && scoped.deferredIds.length === 0) continue;
+    const scopedCtx: DraftContext = { ...ctx, packets: scoped.kept };
     for (const template of templates) {
-      const draft = template.build(ctx, scope);
+      const draft = template.build(scopedCtx, scope);
       if (!draft) continue;
+      draft.deferredPacketIds = scoped.deferredIds;
       try {
         validateExecutionPlan(draft);
         drafts.push(draft);

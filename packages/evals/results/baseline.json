@@ -12,8 +12,8 @@
       "recommended": "balanced_hybrid@0.7"
     },
     "budget_bound": {
-      "candidates": 7,
-      "rejected": 3,
+      "candidates": 6,
+      "rejected": 4,
       "recommended": "balanced_hybrid@0.7"
     },
     "no_ai_org": {
@@ -37,9 +37,9 @@
       "recommended": null
     },
     "single_packet": {
-      "candidates": 6,
+      "candidates": 3,
       "rejected": 0,
-      "recommended": "ai_heavy@0.7"
+      "recommended": "ai_heavy@1"
     },
     "deep_chain": {
       "candidates": 6,

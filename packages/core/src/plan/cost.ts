@@ -114,7 +114,7 @@ export function computePlanCost(
     for (const assignment of plan.assignments.filter((a) => a.packetId === packet.id)) {
       const resource = resourceByRef.get(assignment.resourceRef);
       if (!resource) continue; // validateExecutionPlan guarantees existence
-      const shareHours = T.scale(packet.effortHours, assignment.share * plan.scopePct);
+      const shareHours = T.scale(packet.effortHours, assignment.share);
 
       if (assignment.executionMode === "ai_generation") {
         hasAiWork = true;

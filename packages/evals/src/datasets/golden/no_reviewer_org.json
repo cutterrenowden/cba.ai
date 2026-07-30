@@ -30,14 +30,14 @@
     {
       "id": "engineer_only@0.7",
       "costTotal": {
-        "optimistic": 50025.95,
-        "expected": 83992.37,
-        "pessimistic": 141041.34
+        "optimistic": 54915.22,
+        "expected": 92202.22,
+        "pessimistic": 154827.42
       },
       "durationWeeks": {
-        "optimistic": 5.1,
-        "expected": 7.14,
-        "pessimistic": 10
+        "optimistic": 5.6,
+        "expected": 7.84,
+        "pessimistic": 10.98
       },
       "risk": 0.06,
       "confidence": 0.705,

@@ -58,6 +58,7 @@ export function toWorkPacket(
     category: item.profiled?.category ?? item.labels[0] ?? "general",
     effortHours,
     effortProvenance,
+    priority: item.priority,
     aiSuitability,
     reviewIntensity: item.profiled?.reviewIntensity,
     profileProvenance: item.profiled ? "llm_inferred" : "default",
