@@ -10,12 +10,32 @@ comparisons are apples-to-apples by construction.
 
 | Bucket | Formula | Applies to |
 |---|---|---|
-| `labor` | consumed effort hours × the resource's fully-loaded hourly rate triplet (interns ×1.5 ramp) | Every human assignment: employees, contractors, interns |
+| `labor` | consumed effort hours × the resource's fully-loaded hourly rate triplet (interns ×1.5 ramp), **plus AI orchestration: 0.15 human hours per AI-executed effort-hour priced at the plan's average human rate** | Every human assignment, and the human steering cost of every `ai_generation` assignment |
 | `ai` | effort hours × token throughput (30k in / 15k out per effort-hour) × model $/1M × retry factor (1 / model reliability) | Every `ai_generation` assignment |
-| `reviewer` / `qa` / `securityReview` | review-chain hours × the reviewing resource's rate (floored at the AI-review policy minimum) | Every packet's review chain — the same chain shape regardless of who executed |
-| `mentor` | mentorship hours/week × duration × mentor rate | Plans that staff interns |
-| `coordination` | k·n(n−1)/2 × avg human rate × weeks (k = 0.05, n = human heads) | All humans on the plan |
-| `rework` | rework probability × 30% × (human labor cost + **AI-share hours repriced at the human fix rate**) | Every packet |
+| `reviewer` / `qa` / `securityReview` | review-chain hours × the reviewing resource's rate | Every packet's review chain — the same chain rules regardless of who executed |
+| `mentor` | mentorship hours/week × plan duration (weeks triplet) × mentor rate | Plans that staff interns |
+| `coordination` | k·n(n−1)/2 × avg human rate × duration weeks (k = 0.05, n = Σ human quantities; AI agents excluded) | All humans on the plan |
+| `rework` | rework probability × 30% × (the packet's human labor cost **including its orchestration share** + AI-share hours repriced at the human fix rate) | Every packet |
+
+**Average human rate** (used for orchestration and coordination) is the
+unweighted mean of the *expected* hourly rates across the plan's distinct
+rated human resources — not quantity-weighted — applied as one scalar to
+all three triplet components. If no human on the plan has a rate, the
+orchestration average falls back to $90/h, while the coordination average
+falls back to zero (unrated-labor plans get $0 coordination alongside their
+"unpriced labor" warnings).
+
+**Review floor for AI work.** The planner floors every AI-executed
+packet's human review chain component-wise at {1, 2, 4} hours
+(optimistic/expected/pessimistic), priced at the reviewing resource's own
+rate. The cost engine carries a second, normally dormant backstop for
+plans built outside the planner: if an AI-work packet still arrives with
+under 2 expected review hours, the shortfall is added at the $90/h
+fallback rate with a warning.
+
+**Deferred work costs nothing.** Scope-cut plans name the packets they
+defer (`deferredPacketIds`); deferred packets contribute no labor, AI,
+review, or rework cost, and totals cover only in-scope work.
 
 ## The accounting principles
 
@@ -23,38 +43,63 @@ comparisons are apples-to-apples by construction.
    people are already on payroll** (opportunity-cost basis). An
    engineer-led plan is not "free because we already pay them"; the hours
    it consumes are hours unavailable to everything else. This applies
-   identically to the human hours inside AI-heavy plans (their executor
-   path and all review hours).
-2. **Review is priced the same everywhere.** Review chains are attached
-   per packet, not per scenario — in the seeded demo every full-scope
-   scenario carries exactly the same $11,984 expected review cost.
+   identically to the human hours inside AI-heavy plans: orchestration,
+   review, and rework.
+2. **Review is priced by the same rules everywhere.** Review chains are
+   attached per packet under one rule set, not tuned per scenario. Dollar
+   amounts still differ between plans — AI-executed packets carry the
+   review floor, so AI-heavy plans typically pay *more* review than
+   engineer-led plans, never less.
 3. **Rework is performed by humans, priced at human rates.** The
    AI-generated share of a packet is repriced at the packet's reviewer
    rate (fallback $90/h) when computing rework — never at token rates.
-   Without this rule, AI-heavy plans would show near-zero rework cost
-   (reworking $0.32/effort-hour output is arithmetically free) while
-   human plans pay full price, which would understate AI-heavy plans.
-   This rule was added in the credibility audit; it moved the demo's
-   AI-heavy rework from $171 to $5,350.
-4. **AI compute is token-metered.** Model reliability below 1.0 adds a
-   retry factor to token spend (regeneration is cheap; the human cost of
-   unreliability is captured by rework and review, not tokens).
+   The packet's orchestration cost sits inside its labor cost and is
+   therefore part of the rework base too: redoing agent work includes
+   re-steering the agent. Without this rule, AI-heavy plans would show
+   near-zero rework cost while human plans pay full price.
+4. **AI compute is token-metered.** Model reliability below 1.0 (default
+   0.9 when unspecified) adds a retry factor to token spend — retries
+   always *increase* AI cost. The human cost of unreliability is captured
+   by rework and review, not tokens. When model pricing is unavailable,
+   AI work is priced at a $4/effort-hour blended fallback and the
+   analysis warns. Cached-token discounts are not modeled: at observed
+   usage, token spend is under 1% of plan totals, so a cache discount
+   moves totals by well under 1% — the simplification is disclosed on
+   every AI-priced analysis.
+5. **Rework probability** defaults to 0.15, can be set per work category
+   (`reworkProbabilityByCategory`), and is overridden by
+   `history.reworkRate` when provided. Logged outcomes calibrate the
+   *effort correction* (and report cost bias) — they do not yet feed the
+   rework probability. Every analysis labels which source applied.
 
-## Seeded demo, audited (expected values, full scope)
+## Rounding
 
-| Bucket | Engineer-led | AI-heavy | Balanced hybrid |
-|---|---:|---:|---:|
-| labor | $94,160 | $3,520 | $39,776 |
-| ai (tokens) | $0 | $288 | $173 |
-| reviewer | $11,984 | $11,984 | $11,984 |
-| coordination | $544 | $180 | $520 |
-| rework | $4,237 | $5,350 | $4,905 |
-| **total** | **$110,925** | **$21,322** | **$57,358** |
-| duration (expected) | 29 wks | 28.75 wks | 27.75 wks |
+Each bucket triplet is rounded to cents component-wise; the stored total
+is the sum of the already-rounded buckets. Customer-facing export tables
+round rows to whole dollars and redistribute at most $1 per row so the
+printed rows always sum exactly to the printed total.
 
-The AI-heavy plan is ~5x cheaper, not faster: all three plans take ~28-29
-weeks because the review rotation, not execution, sets the pace (see the
-absorption ceiling on the capacity board). That is the demo's point.
+## Audited example (synthetic pilot workspace, reconciled 2026-07-30)
+
+Independently recomputed from documented formulas (reference
+implementation, no engine code) and reconciled to within $0.01 per
+bucket. `payments-platform` workspace, expected values:
+
+| Bucket | engineer_only @0.7 (recommended) | ai_heavy @1.0 |
+|---|---:|---:|
+| labor | $84,656 | $32,479 (of which orchestration $18,751) |
+| ai (tokens) | $0 | $297 |
+| reviewer | $11,544 | $16,440 |
+| coordination | $1,788 | $553 |
+| rework | $3,556 | $7,422 |
+| **total** | **$101,543** | **$57,192** |
+
+The AI-heavy plan is cheaper but pays ~40% more review and ~2× the
+rework, and carries $18.7k of human orchestration that token pricing
+alone would hide. Those are the costs that make the comparison honest.
+(Rows above are independently rounded to whole dollars for readability, so
+they may drift $1 from the printed totals; the exact-sum guarantee applies
+to the product's export tables, which redistribute rounding.)
 
 ## Known simplifications (documented, deliberate)
 
@@ -63,13 +108,15 @@ absorption ceiling on the capacity board). That is the demo's point.
   `ai_agent` resource `hourlyCostUsd` (supported by the schema).
 - **Token throughput per effort-hour (30k/15k) is an asserted constant**,
   reported as an assumption string on every analysis; it is not yet
-  calibrated from usage data.
+  calibrated from usage data. Economically it is equivalent to the token
+  price, so the `ai_model_price` sensitivity probe bounds it.
+- **AI orchestration (0.15 human h per AI effort-hour) is an asserted
+  constant** — configurable, labeled "not yet calibrated" on every
+  AI-priced analysis, and probed 0.5×–2× by the `ai_orchestration`
+  sensitivity driver so each analysis reports whether its recommendation
+  survives the assumption being wrong by half or double.
 - **Coordination k = 0.05 is an asserted constant** (Brooks'-law-shaped
   pairwise term), also reported as an assumption.
 - **Triplet arithmetic is component-wise** (no correlation model); ranges
   are conservative. The `Triplet` interface reserves the slot for a
   Monte Carlo estimator.
-- **Rework probability** defaults to 0.15, is overridden by
-  `history.reworkRate` when provided, and calibrates from logged
-  outcomes (see `plan/calibration.ts`); every analysis labels which of
-  these applied.
