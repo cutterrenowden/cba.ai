@@ -11,7 +11,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { importCompanyContext } from "./context";
 import { IntegrationNotConnectedError, connectJira } from "./jira";
 import { syncJira } from "./jira-sync";
-import { createPlanningAnalysis } from "./planning";
+import { createPlanningAnalysis, recomputePlanningAnalysis } from "./planning";
 import type { SessionUser } from "./rbac";
 
 const pricing: PricingResult = {
@@ -209,6 +209,65 @@ describe("workItemSource analysis path", () => {
     expect(usage).toBeGreaterThan(0);
     // Evidence reflects the AI-drafted profiles.
     expect(profiled.evidence?.profileSources.llmInferred).toBe(inputs.packets.length);
+  });
+
+  it("stamps per-item source fingerprints and post-cutoff Jira edits cannot reach a recompute", async () => {
+    const analysis = await createPlanningAnalysis(
+      admin,
+      { goal: "Fingerprint cutoff", workItemSource: { provider: "jira" }, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+
+    // The analysis records which synced content it consumed.
+    const row = await prisma.planningAnalysis.findUniqueOrThrow({ where: { id: analysis.id } });
+    const meta = row.llmMetaJson as {
+      workItemSource: { items?: Array<{ externalKey: string; contentHash: string; title: string }> };
+    };
+    const fingerprints = meta.workItemSource.items ?? [];
+    expect(fingerprints.map((f) => f.externalKey).sort()).toEqual(["CBA-1", "CBA-2"]);
+    for (const fp of fingerprints) {
+      expect(fp.contentHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(fp.title.length).toBeGreaterThan(0);
+    }
+    const liveBefore = await prisma.externalWorkItem.findFirst({
+      where: { companyId, externalKey: "CBA-1" },
+    });
+    expect(fingerprints.find((f) => f.externalKey === "CBA-1")?.contentHash).toBe(
+      liveBefore?.contentHash,
+    );
+
+    // Post-cutoff mutation: the synced row is overwritten in place (as a
+    // real re-sync does). The stored forecast must not change, the
+    // recompute must not see the edit, and the drift must be DETECTABLE by
+    // comparing the stored fingerprint against the live row.
+    await prisma.externalWorkItem.update({
+      where: { id: liveBefore!.id },
+      data: {
+        title: "CBA-1 rewritten after planning cutoff",
+        contentHash: "f".repeat(64),
+        normalizedJson: {
+          ...(liveBefore!.normalizedJson as Record<string, unknown>),
+          title: "CBA-1 rewritten after planning cutoff",
+          effortHoursEstimate: 999,
+        } as object,
+      },
+    });
+
+    const replay = await recomputePlanningAnalysis(admin, analysis.id, {}, { pricing });
+    // Stored-vs-stored equality: Prisma/Postgres JSONB serializes floats to
+    // ~15 significant digits, so an in-memory engine result can differ from
+    // its own persisted record by one ulp (e.g. 1.2000000000000002 is
+    // stored as 1.2). The product claim is about the RECORD: the replay's
+    // persisted forecast must equal the original persisted forecast, even
+    // though the live Jira row was rewritten after the cutoff.
+    const replayRow = await prisma.planningAnalysis.findUniqueOrThrow({ where: { id: replay.id } });
+    expect(replayRow.scenarioSetJson).toEqual(row.scenarioSetJson);
+    const liveAfter = await prisma.externalWorkItem.findFirst({
+      where: { companyId, externalKey: "CBA-1" },
+    });
+    expect(liveAfter?.contentHash).not.toBe(
+      fingerprints.find((f) => f.externalKey === "CBA-1")?.contentHash,
+    );
   });
 
   it("filters by externalKeys and reports missing keys as NotFound", async () => {

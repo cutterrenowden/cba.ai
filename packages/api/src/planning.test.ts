@@ -9,7 +9,8 @@ import { prisma } from "@cba/db";
 import type { PricingResult } from "@cba/pricing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { logAnalysisOutcome, predictedEffortForSample } from "./calibration";
+import { logAnalysisOutcome, predictedEffortForSample, proposeEffortCorrection } from "./calibration";
+import { decideParameter } from "./calibration-parameters";
 import { getCompanyContext, importCompanyContext } from "./context";
 import {
   aiPricingFrom,
@@ -60,6 +61,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   // Clean up in dependency order; scoped to this test company only.
+  await prisma.calibrationParameter.deleteMany({ where: { companyId } });
   await prisma.outcomeRecord.deleteMany({ where: { analysisRun: { companyId } } });
   await prisma.planningAnalysis.deleteMany({ where: { companyId } });
   await prisma.reviewDecision.deleteMany({ where: { recommendation: { analysisRun: { companyId } } } });
@@ -354,63 +356,121 @@ describe("createPlanningAnalysis (pasted backlog via mock LLM)", () => {
 });
 
 describe("calibration (predicted vs actual)", () => {
-  it("labels defaults before samples exist, then calibrates after three logged outcomes", async () => {
+  it("observes bias, requires approval before applying, then applies the versioned parameter", async () => {
     const template = ContextImportSchema.parse(loadFixture("context-import-template"));
-    const base = await createPlanningAnalysis(
-      user,
-      { goal: "Calibration base", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
-      { pricing },
-    );
+    const makeAnalysis = (goal: string) =>
+      createPlanningAnalysis(
+        user,
+        { goal, workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+        { pricing },
+      );
+    const predictedFor = async (analysisId: string, set: { candidates: Array<{ id: string; deferredPacketIds?: string[] }>; recommendedPlanId: string | null }) => {
+      const row = await prisma.planningAnalysis.findUniqueOrThrow({ where: { id: analysisId } });
+      const stored = row.normalizedInputsJson as { packets: Array<{ id: string; effortHours: { expected: number } }> };
+      const recommendedPlan = set.candidates.find((c) => c.id === set.recommendedPlanId);
+      const deferred = new Set(recommendedPlan?.deferredPacketIds ?? []);
+      return stored.packets.reduce(
+        (sum, p) => sum + (deferred.has(p.id) ? 0 : p.effortHours.expected),
+        0,
+      );
+    };
+
+    const base = await makeAnalysis("Calibration base");
     expect(
       base.assumptions.some((a) => a.text.includes("uncalibrated defaults")),
     ).toBe(true);
 
-    // Predicted effort captured at analysis time: the scope the recommended
-    // plan actually covers (deferred packets excluded), matching how the
-    // calibration loader builds its samples.
-    const row = await prisma.planningAnalysis.findUniqueOrThrow({ where: { id: base.id } });
-    const stored = row.normalizedInputsJson as { packets: Array<{ id: string; effortHours: { expected: number } }> };
-    const recommendedPlan = base.scenarioSet.candidates.find((c) => c.id === base.scenarioSet.recommendedPlanId);
-    const deferred = new Set(recommendedPlan?.deferredPacketIds ?? []);
-    const predicted = stored.packets.reduce(
-      (sum, p) => sum + (deferred.has(p.id) ? 0 : p.effortHours.expected),
-      0,
-    );
-    expect(predicted).toBeGreaterThan(0);
-
-    // The work actually took 1.5x longer than predicted, three times over.
+    // Repeated logs of ONE analysis must not cross the sample bar: only the
+    // latest outcome per analysis counts (duplicates once owned the window).
+    const basePredicted = await predictedFor(base.id, base.scenarioSet);
+    expect(basePredicted).toBeGreaterThan(0);
     for (let i = 0; i < 3; i += 1) {
       await logAnalysisOutcome(user, base.id, {
+        actualCostUsd: 10_000,
+        actualTimeHours: basePredicted * 1.5,
+        deadlineMet: false,
+      });
+    }
+    const afterDuplicates = await makeAnalysis("Calibration after duplicate logs");
+    expect(
+      afterDuplicates.assumptions.some((a) => a.text.includes("1 of 3 required logged outcomes")),
+    ).toBe(true);
+
+    // Five DISTINCT analyses with 1.5x outcomes: observed, sign-consistent,
+    // proposable — but never silently applied.
+    const distinct = [base, afterDuplicates];
+    while (distinct.length < 5) {
+      distinct.push(await makeAnalysis(`Calibration distinct ${distinct.length}`));
+    }
+    for (const analysis of distinct.slice(1)) {
+      const predicted = await predictedFor(analysis.id, analysis.scenarioSet);
+      await logAnalysisOutcome(user, analysis.id, {
         actualCostUsd: 10_000,
         actualTimeHours: predicted * 1.5,
         deadlineMet: false,
       });
     }
 
-    const next = await createPlanningAnalysis(
-      user,
-      { goal: "Calibration next", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
-      { pricing },
-    );
-    const label = next.assumptions.find((a) => a.text.includes("calibrated from 3 logged outcome"));
-    expect(label).toBeDefined();
-    expect(label?.provenance).toBe("historical_measurement");
-    expect(label?.text).toContain("1.5x");
-    // Calibrated effort raises the recommended plan's expected cost.
-    expect(recommendedCost(next)).toBeGreaterThan(recommendedCost(base));
-
-    // Recompute of the calibrated analysis replays the stored calibration
-    // deterministically (labels and numbers survive the round trip).
-    const replay = await recomputePlanningAnalysis(user, next.id, {}, { pricing });
+    const observedOnly = await makeAnalysis("Calibration observed, unapproved");
     expect(
-      replay.assumptions.some((a) => a.text.includes("calibrated from 3 logged outcome")),
+      observedOnly.assumptions.some((a) =>
+        a.text.includes("Observed effort bias 1.5x"),
+      ),
     ).toBe(true);
-    expect(recommendedCost(replay)).toBe(recommendedCost(next));
+    expect(
+      observedOnly.assumptions.some((a) => a.text.includes("pending approval")),
+    ).toBe(true);
+    // No approved parameter -> estimates unchanged.
+    expect(recommendedCost(observedOnly)).toBe(recommendedCost(base));
+
+    // Propose (deterministic, evidence-carrying) and approve (versioned).
+    const proposal = await proposeEffortCorrection(user);
+    expect(proposal.status).toBe("proposed");
+    expect(proposal.proposedValue).toBeCloseTo(1.5, 2);
+    expect(proposal.sampleCount).toBe(5);
+    const approved = await decideParameter(user, { action: "approve", parameterId: proposal.id });
+    expect(approved.status).toBe("approved");
+    expect(approved.appliedValue).toBeCloseTo(1.5, 2);
+
+    const calibrated = await makeAnalysis("Calibration applied");
+    const appliedLabel = calibrated.assumptions.find((a) =>
+      a.text.includes("applied from approved company parameter v1"),
+    );
+    expect(appliedLabel).toBeDefined();
+    expect(appliedLabel?.provenance).toBe("historical_measurement");
+    expect(recommendedCost(calibrated)).toBeGreaterThan(recommendedCost(base));
+    // The applied factor is stored numerically, not just in prose.
+    const calibratedRow = await prisma.planningAnalysis.findUniqueOrThrow({
+      where: { id: calibrated.id },
+    });
+    const calibratedInputs = calibratedRow.normalizedInputsJson as {
+      calibrationApplied?: { effortCorrectionFactor: number; parameterVersion: number };
+    };
+    expect(calibratedInputs.calibrationApplied?.effortCorrectionFactor).toBeCloseTo(1.5, 2);
+    expect(calibratedInputs.calibrationApplied?.parameterVersion).toBe(1);
+
+    // Recompute replays the stored calibration deterministically.
+    const replay = await recomputePlanningAnalysis(user, calibrated.id, {}, { pricing });
+    expect(
+      replay.assumptions.some((a) => a.text.includes("applied from approved company parameter")),
+    ).toBe(true);
+    expect(recommendedCost(replay)).toBe(recommendedCost(calibrated));
+
+    // Rollback restores the uncorrected behavior for FUTURE analyses only.
+    await decideParameter(user, { action: "rollback" });
+    const afterRollback = await makeAnalysis("Calibration after rollback");
+    expect(recommendedCost(afterRollback)).toBe(recommendedCost(base));
+    const replayAfterRollback = await recomputePlanningAnalysis(user, calibrated.id, {}, { pricing });
+    expect(recommendedCost(replayAfterRollback)).toBe(recommendedCost(calibrated));
 
     const audit = await prisma.auditLog.findFirst({
       where: { companyId, eventType: "outcome.logged" },
     });
     expect(audit).not.toBeNull();
+    const paramAudit = await prisma.auditLog.findMany({
+      where: { companyId, eventType: "calibration.parameter_decided" },
+    });
+    expect(paramAudit.length).toBeGreaterThanOrEqual(2);
   });
 
   it("excludes deferred packets from predicted effort when the recommended plan cut scope", () => {

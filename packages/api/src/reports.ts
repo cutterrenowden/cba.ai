@@ -112,6 +112,8 @@ export async function exportReport(
         (analysis.normalizedInputsJson as { policy?: { deadlineWeeks?: number | null } } | null)
           ?.policy?.deadlineWeeks ?? null,
       evidence: deriveEvidenceFromStored(analysis),
+      pricingFetchedAt: analysis.pricingFetchedAt,
+      engineVersion: analysis.engineVersion,
     });
   } else {
     // Legacy task-intake recommendation without a planning analysis: keep

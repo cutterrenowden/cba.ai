@@ -25,12 +25,15 @@ import {
   type WorkItemSource,
   WorkItemInputSchema,
 } from "@cba/contracts";
+import { createHash } from "node:crypto";
+
 import {
   applyMultiplier,
   DEFAULT_PLAN_COST_CONFIG,
   detectMisuse,
   detectProhibitedData,
   generateScenarios,
+  PLAN_ENGINE_VERSION,
   runPlanSensitivity,
   T,
   type PlanCostConfig,
@@ -56,7 +59,7 @@ import { matchPricingModel, meteredComplete } from "./usage";
 import { toPublicScenarioSet } from "./planning-map";
 
 import { STORY_POINT_HOURS, toWorkPacket, type WorkItemWithProfile } from "./packets";
-import { calibrationAssumptions, loadCalibration } from "./calibration";
+import { loadCalibrationForPlanning } from "./calibration";
 import { deriveEvidence, deriveEvidenceFromStored, friendlyFactName } from "./evidence";
 
 export interface PlanningOptions {
@@ -73,8 +76,27 @@ interface NormalizedInputs {
   policy: PolicyContext;
   goal: string;
   constraints: { budgetUsd: number | null; deadlineWeeks: number | null };
-  /** Calibrated cost config (rework probability etc.); absent = defaults. */
+  /**
+   * Effective cost config, ALWAYS pinned at creation (defaults spread plus
+   * any calibrated overrides) so recompute replays the constants the
+   * analysis was priced with instead of whatever the current build ships.
+   * Absent only on legacy rows, which recompute with the live defaults and
+   * an explicit warning.
+   */
   costConfig?: PlanCostConfig;
+  /** PLAN_ENGINE_VERSION the engines ran under. Absent on legacy rows. */
+  engineVersion?: string;
+  /**
+   * Company-parameter effort correction applied to the packet triplets at
+   * creation (null = none). Stored numerically so calibration can recover
+   * the raw baseline — prose labels are for humans, not parsers.
+   */
+  calibrationApplied?: {
+    effortCorrectionFactor: number;
+    parameterId: string;
+    parameterVersion: number;
+    sampleCount: number;
+  } | null;
   /** Calibration provenance labels, replayed verbatim on recompute. */
   calibrationAssumptions?: AnalysisResponse["assumptions"];
   /**
@@ -143,7 +165,8 @@ export async function createPlanningAnalysis(
     // silently flipped recommendations between ingestion paths). Keyless
     // deployments keep the deterministic heuristics, labeled provenance
     // "default".
-    items = await loadSourcedWorkItems(user.companyId, request.workItemSource);
+    const sourced = await loadSourcedWorkItems(user.companyId, request.workItemSource);
+    items = sourced.items;
     const sourcedScan = detectProhibitedData(
       items.map((item) => `${item.title}\n${item.description}`).join("\n"),
     );
@@ -157,6 +180,11 @@ export async function createPlanningAnalysis(
       provider: request.workItemSource.provider,
       itemCount: items.length,
       externalKeys: request.workItemSource.externalKeys ?? null,
+      // Per-item source fingerprint: lets a later reader prove which synced
+      // content this forecast consumed and DETECT post-cutoff drift (the
+      // ExternalWorkItem row itself is overwritten in place on re-sync).
+      // Title restores human meaning months later; hash enables the diff.
+      items: sourced.fingerprints,
     };
     if (options.llmClient) {
       // Data-minimization record: what the prompts actually carry is work-item
@@ -208,20 +236,30 @@ export async function createPlanningAnalysis(
   // --- Deterministic packet construction ---
   const rawPackets = items.map((item) => toWorkPacket(item, clarifications));
 
-  // --- Calibration: predicted-vs-actual corrections, labeled either way ---
-  const calibration = await loadCalibration(user.companyId, context);
+  // --- Calibration: observed stats always; corrections applied ONLY from
+  // an approved, versioned company parameter (never straight from the
+  // rolling window — a median of a handful of ratios is evidence, not a
+  // mandate).
+  const planningCalibration = await loadCalibrationForPlanning(user.companyId, context);
+  const { calibration } = planningCalibration;
+  const appliedFactor = planningCalibration.appliedFactor;
   const packets =
-    calibration.effortCorrectionFactor !== null && calibration.effortCorrectionFactor !== 1
+    appliedFactor !== null && appliedFactor !== 1
       ? rawPackets.map((p) => ({
           ...p,
-          effortHours: T.scale(p.effortHours, calibration.effortCorrectionFactor as number),
+          effortHours: T.scale(p.effortHours, appliedFactor),
         }))
       : rawPackets;
-  const costConfig: PlanCostConfig | undefined =
-    calibration.reworkProbabilityDefault !== null
-      ? { ...DEFAULT_PLAN_COST_CONFIG, defaultReworkProbability: calibration.reworkProbabilityDefault }
-      : undefined;
-  const calibrationLabels = calibrationAssumptions(calibration);
+  // The effective cost config is ALWAYS pinned so recompute replays these
+  // constants (previously pinned only when a rework rate existed, which
+  // let a core-constant change silently move recomputed totals).
+  const costConfig: PlanCostConfig = {
+    ...DEFAULT_PLAN_COST_CONFIG,
+    ...(calibration.reworkProbabilityDefault !== null
+      ? { defaultReworkProbability: calibration.reworkProbabilityDefault }
+      : {}),
+  };
+  const calibrationLabels = planningCalibration.labels;
   // Input-provenance disclosure: story points become hours through a
   // configured conversion, and the rate must be visible wherever the
   // resulting estimates are.
@@ -283,6 +321,15 @@ export async function createPlanningAnalysis(
     goal: request.goal,
     constraints: { budgetUsd: request.constraints.budgetUsd, deadlineWeeks: request.constraints.deadlineWeeks },
     costConfig,
+    engineVersion: PLAN_ENGINE_VERSION,
+    calibrationApplied: planningCalibration.appliedParameter
+      ? {
+          effortCorrectionFactor: planningCalibration.appliedParameter.value,
+          parameterId: planningCalibration.appliedParameter.id,
+          parameterVersion: planningCalibration.appliedParameter.version,
+          sampleCount: planningCalibration.appliedParameter.sampleCount,
+        }
+      : null,
     calibrationAssumptions: calibrationLabels,
     aiPricing: scenarioInputs.aiPricing,
     pricingFetchedAt: pricing.available ? pricing.fetchedAt : null,
@@ -343,12 +390,24 @@ export async function recomputePlanningAnalysis(
     if (resolved.warning) warnings.push(resolved.warning);
   }
 
+  // Same pinning rule for engine constants: replay the stored cost config.
+  // Legacy rows (created before config pinning) fall back to the current
+  // build's defaults — and say so, because a constant change between then
+  // and now can move their recomputed totals.
+  let costConfig = stored.costConfig;
+  if (costConfig === undefined) {
+    costConfig = { ...DEFAULT_PLAN_COST_CONFIG };
+    warnings.push(
+      "This analysis predates cost-config pinning: engine cost constants were re-resolved from the current build, so recomputed totals may differ from the original run.",
+    );
+  }
+
   let scenarioInputs: ScenarioInputs = {
     packets: stored.packets,
     profiles: stored.profiles,
     aiPricing,
     policy: { ...stored.policy },
-    costConfig: stored.costConfig,
+    costConfig,
   };
   scenarioInputs = applyOverrides(scenarioInputs, overrides);
 
@@ -363,6 +422,11 @@ export async function recomputePlanningAnalysis(
       policy: scenarioInputs.policy,
       aiPricing: scenarioInputs.aiPricing,
       pricingFetchedAt,
+      // Pin what this recompute actually ran with: legacy rows get the
+      // resolved config stored (mirroring the pricing-pinning pattern) and
+      // the child row records the engine version that produced it.
+      costConfig: scenarioInputs.costConfig,
+      engineVersion: PLAN_ENGINE_VERSION,
     },
     clarifications: existing.clarificationsJson as AnalysisResponse["clarifications"],
     warnings,
@@ -531,10 +595,21 @@ async function meteredLlm<Result>(
  * IntegrationNotConnectedError when the provider is not connected and
  * NotFound when no (or not all requested) synced items exist.
  */
+export interface SourcedItemFingerprint {
+  externalKey: string;
+  title: string;
+  contentHash: string;
+  syncedAt: string;
+  remoteUpdatedAt: string | null;
+}
+
 async function loadSourcedWorkItems(
   companyId: string,
   source: WorkItemSource,
-): Promise<Array<WorkItemInput & { externalKey: string }>> {
+): Promise<{
+  items: Array<WorkItemInput & { externalKey: string }>;
+  fingerprints: SourcedItemFingerprint[];
+}> {
   const connection = await prisma.integrationConnection.findUnique({
     where: { companyId_provider: { companyId, provider: source.provider } },
   });
@@ -562,10 +637,18 @@ async function loadSourcedWorkItems(
     throw new Error("NotFound: no synced work items for this provider. Run a sync first.");
   }
 
-  return rows.map((row) => {
+  const items = rows.map((row) => {
     const item = WorkItemInputSchema.parse(row.normalizedJson);
     return { ...item, externalKey: item.externalKey ?? row.externalKey };
   });
+  const fingerprints: SourcedItemFingerprint[] = rows.map((row) => ({
+    externalKey: row.externalKey,
+    title: row.title,
+    contentHash: row.contentHash,
+    syncedAt: row.syncedAt.toISOString(),
+    remoteUpdatedAt: row.remoteUpdatedAt ? row.remoteUpdatedAt.toISOString() : null,
+  }));
+  return { items, fingerprints };
 }
 
 async function loadStoredContext(companyId: string, now: Date): Promise<CompanyContext> {
@@ -756,7 +839,7 @@ async function runEnginesAndPersist(args: {
         mode: "project_level",
         status: status === "failed" ? "failed" : status === "review_required" ? "review_required" : "complete",
         modelVersions: {
-          core: "plan-engine-v1",
+          core: PLAN_ENGINE_VERSION,
           llm: args.llmMeta,
         } as object,
         completedAt: now,
@@ -812,6 +895,15 @@ async function runEnginesAndPersist(args: {
         confidence,
         completenessScore: args.context.completenessScore,
         pricingFetchedAt: args.pricingFetchedAt ? new Date(args.pricingFetchedAt) : null,
+        engineVersion: PLAN_ENGINE_VERSION,
+        // Answerable later without recomputing: does today's engine still
+        // reproduce this row's outputs? Hashed over the in-memory engine
+        // result; JSONB persists floats at ~15 significant digits, so
+        // compare a candidate recompute's hash against this one (like for
+        // like), not a hash of the stored JSON.
+        outputHash: createHash("sha256")
+          .update(JSON.stringify({ scenarioSet: publicSet, sensitivity }))
+          .digest("hex"),
       },
     });
 

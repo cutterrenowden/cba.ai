@@ -105,6 +105,8 @@ model Company {
   externalWorkItems  ExternalWorkItem[]
   integrationSyncRuns IntegrationSyncRun[]
   invitations        Invitation[]
+  outcomes           OutcomeRecord[]
+  calibrationParameters CalibrationParameter[]
 }
 
 model Department {
@@ -135,6 +137,7 @@ model User {
   outcomes     OutcomeRecord[]
   passwordResetTokens PasswordResetToken[]
   invitationsSent Invitation[] @relation("InvitationCreator")
+  calibrationDecisions CalibrationParameter[]
 }
 
 /**
@@ -342,21 +345,79 @@ model ReviewDecision {
   reviewer           User               @relation(fields: [reviewerId], references: [id])
 }
 
+/// Logged actuals for a planning analysis. Append-only; calibration and
+/// accuracy reporting use the LATEST record per analysisRun so a re-log
+/// supersedes rather than duplicates. Optional fields stay NULL when the
+/// company cannot provide them — missing is never treated as zero.
 model OutcomeRecord {
   id                      String   @id @default(cuid())
+  companyId               String
   analysisRunId           String
   loggedById              String
+  /// delivered | partially_delivered | abandoned. Non-delivered outcomes
+  /// are excluded from ratio metrics but counted and disclosed.
+  status                  String   @default("delivered")
+  /// Stored candidate plan id the team actually executed; null = the
+  /// recommended/approved plan is assumed and disclosed as an assumption.
+  executedPlanId          String?
   actualCost              Float
   actualTimeHours         Float
-  actualQualityScore      Float
+  actualQualityScore      Float?
   actualReworkHours       Float?
   actualSupervisionHours  Float?
   actualReviewHours       Float?
-  deadlineMet             Boolean
+  /// Metered/billed AI provider spend for the delivery work, if known.
+  actualAiSpendUsd        Float?
+  /// Hours spent on work not in the planned scope (disclosed, subtracted
+  /// for effort-ratio comparisons).
+  unplannedHours          Float?
+  /// Packet ids from the plan that were NOT delivered (scope drift).
+  undeliveredPacketIdsJson Json?
+  /// True = met, false = missed, null = unknown/not tracked.
+  deadlineMet             Boolean?
   notes                   String?
   createdAt               DateTime @default(now())
+  company                 Company  @relation(fields: [companyId], references: [id])
   analysisRun             AnalysisRun @relation(fields: [analysisRunId], references: [id])
   loggedBy                User     @relation(fields: [loggedById], references: [id])
+
+  @@index([companyId, createdAt])
+  @@index([analysisRunId, createdAt])
+}
+
+/// Versioned, human-approved company-specific engine parameter (e.g. the
+/// effort-correction factor). Proposals are computed deterministically from
+/// eligible outcomes; only an approved row is ever applied to new analyses;
+/// rollback restores the previous approved version. Append-only lifecycle:
+/// proposed -> approved | rejected; approved -> superseded | rolled_back.
+model CalibrationParameter {
+  id                   String    @id @default(cuid())
+  companyId            String
+  /// Parameter key, e.g. "effort_correction_factor".
+  key                  String
+  /// Engine default this parameter overrides (1.0 for multipliers).
+  baselineValue        Float
+  proposedValue        Float
+  /// Value applied when approved (normally equals proposedValue).
+  appliedValue         Float?
+  /// Deterministic computation method id, e.g. "median_ratio_v1".
+  method               String
+  /// Distinct eligible analyses the proposal was computed from.
+  sampleCount          Int
+  sourceOutcomeIdsJson Json
+  /// Ratios, sign counts, clamp disclosure — the evidence behind the value.
+  evidenceJson         Json
+  status               String    @default("proposed")
+  version              Int
+  previousId           String?
+  proposedAt           DateTime  @default(now())
+  decidedById          String?
+  decidedAt            DateTime?
+  effectiveAt          DateTime?
+  company              Company   @relation(fields: [companyId], references: [id])
+  decidedBy            User?     @relation(fields: [decidedById], references: [id])
+
+  @@index([companyId, key, status])
 }
 
 model ReportExport {
@@ -599,6 +660,11 @@ model PlanningAnalysis {
   confidence                 Float
   completenessScore          Float
   pricingFetchedAt           DateTime?
+  /// PLAN_ENGINE_VERSION the engines ran under (null on legacy rows).
+  engineVersion              String?
+  /// sha256 of the stored scenario+sensitivity JSON: lets "does today's
+  /// engine reproduce this row?" be answered without recomputing on read.
+  outputHash                 String?
   createdAt                  DateTime  @default(now())
   company                    Company   @relation(fields: [companyId], references: [id])
   analysisRun                AnalysisRun @relation(fields: [analysisRunId], references: [id])

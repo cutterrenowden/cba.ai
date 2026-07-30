@@ -29,7 +29,13 @@ describe("deriveEvidence", () => {
     const evidence = deriveEvidence(args());
     expect(evidence.standing).toBe("grounded");
     expect(evidence.effortSources).toEqual({ declared: 1, storyPoints: 3, defaulted: 0, unknown: 0 });
-    expect(evidence.calibration).toEqual({ calibrated: false, loggedOutcomes: 0 });
+    expect(evidence.calibration).toEqual({
+      calibrated: false,
+      loggedOutcomes: 0,
+      appliedFactor: null,
+      parameterVersion: null,
+      sampleCount: null,
+    });
     expect(evidence.basis).toContain("forecasts not yet calibrated (0 logged outcomes)");
   });
 

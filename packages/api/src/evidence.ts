@@ -44,6 +44,12 @@ export interface DeriveEvidenceArgs {
   missingFacts: string[];
   /** Stored calibration assumption labels (from NormalizedInputs). */
   calibrationAssumptions: Array<{ text: string; provenance: string }>;
+  /** Structured applied-parameter record (from NormalizedInputs, 1.7.0+). */
+  calibrationApplied?: {
+    effortCorrectionFactor: number;
+    parameterVersion: number;
+    sampleCount: number;
+  } | null;
 }
 
 /** Share of items whose effort had to be defaulted before the analysis is provisional. */
@@ -66,6 +72,7 @@ export function deriveEvidenceFromStored(row: {
     packets?: DeriveEvidenceArgs["packets"];
     policy?: DeriveEvidenceArgs["policy"];
     calibrationAssumptions?: DeriveEvidenceArgs["calibrationAssumptions"];
+    calibrationApplied?: DeriveEvidenceArgs["calibrationApplied"];
   };
   const context = (row.contextSnapshotJson ?? {}) as { missingFacts?: string[] };
   return deriveEvidence({
@@ -75,6 +82,7 @@ export function deriveEvidenceFromStored(row: {
     completenessScore: row.completenessScore,
     missingFacts: context.missingFacts ?? [],
     calibrationAssumptions: inputs.calibrationAssumptions ?? [],
+    calibrationApplied: inputs.calibrationApplied ?? null,
   });
 }
 
@@ -111,17 +119,18 @@ export function deriveEvidence(args: DeriveEvidenceArgs): EvidenceSummary {
     }
   }
 
-  // Calibration status comes from the stored calibration labels. Only the
-  // EFFORT-correction label proves outcome calibration ("Effort correction
-  // ...x calibrated from N logged outcome(s)"); other
-  // historical_measurement labels (e.g. rework rate from company history)
-  // are context facts, not predicted-vs-actual calibration — counting them
-  // falsely reported fresh workspaces as calibrated.
-  const calibrated = args.calibrationAssumptions.some(
-    (assumption) =>
-      assumption.provenance === "historical_measurement" &&
-      /^Effort correction .*calibrated from \d+ logged outcome/.test(assumption.text),
-  );
+  // Calibration status: the structured record wins (analyses now store the
+  // applied company parameter numerically in calibrationApplied). The
+  // prose-label regex remains ONLY for legacy rows created before the
+  // structured field existed — those labels said "Effort correction ...x
+  // calibrated from N logged outcome(s)" and were the sole record.
+  const calibrated =
+    args.calibrationApplied != null ||
+    args.calibrationAssumptions.some(
+      (assumption) =>
+        assumption.provenance === "historical_measurement" &&
+        /^Effort correction .*calibrated from \d+ logged outcome/.test(assumption.text),
+    );
   let loggedOutcomes = calibrated ? null : 0;
   for (const assumption of args.calibrationAssumptions) {
     const match = assumption.text.match(/\((\d+) of (\d+) required logged outcomes\)/);
@@ -185,7 +194,13 @@ export function deriveEvidence(args: DeriveEvidenceArgs): EvidenceSummary {
     basis,
     effortSources: effort,
     profileSources: profiles,
-    calibration: { calibrated, loggedOutcomes },
+    calibration: {
+      calibrated,
+      loggedOutcomes,
+      appliedFactor: args.calibrationApplied?.effortCorrectionFactor ?? null,
+      parameterVersion: args.calibrationApplied?.parameterVersion ?? null,
+      sampleCount: args.calibrationApplied?.sampleCount ?? null,
+    },
     reviewCapacityDeclared,
     robustness,
     flipSummary,

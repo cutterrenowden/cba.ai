@@ -83,6 +83,7 @@ async function main() {
   await prisma.integrationConnection.deleteMany();
   await prisma.reportExport.deleteMany();
   await prisma.reviewDecision.deleteMany();
+  await prisma.calibrationParameter.deleteMany();
   await prisma.outcomeRecord.deleteMany();
   await prisma.recommendation.deleteMany();
   await prisma.analysisRun.deleteMany();

@@ -84,6 +84,12 @@ export const EvidenceSummarySchema = z.object({
     calibrated: z.boolean(),
     /** Logged outcomes counted toward calibration; null when calibrated. */
     loggedOutcomes: z.number().int().min(0).nullable(),
+    /** Applied company-parameter correction factor (additive 1.7.0). */
+    appliedFactor: z.number().nullable().optional(),
+    /** Version of the applied company parameter (additive 1.7.0). */
+    parameterVersion: z.number().int().nullable().optional(),
+    /** Distinct outcomes behind the applied factor (additive 1.7.0). */
+    sampleCount: z.number().int().nullable().optional(),
   }),
   reviewCapacityDeclared: z.boolean(),
   /** Whether the recommendation survives the tested sensitivity range. */

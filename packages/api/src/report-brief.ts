@@ -63,6 +63,10 @@ export interface DecisionBriefInput {
    * pre-1.6.0 callers keep rendering.
    */
   evidence?: EvidenceSummary | null;
+  /** Effective date of the AI pricing snapshot the analysis was priced with. */
+  pricingFetchedAt?: Date | string | null;
+  /** PLAN_ENGINE_VERSION stamped on the analysis (null on legacy rows). */
+  engineVersion?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -507,6 +511,14 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
     lines.push(`- Version: recomputed from ${parentLabel} ${overridesText}`);
   } else {
     lines.push("- Version: original analysis (no recompute overrides)");
+  }
+  if (input.pricingFetchedAt) {
+    lines.push(
+      `- AI token prices pinned from the pricing snapshot effective ${formatDate(input.pricingFetchedAt)}; recomputes replay these prices.`,
+    );
+  }
+  if (input.engineVersion) {
+    lines.push(`- Deterministic engine version ${input.engineVersion}.`);
   }
   lines.push(
     `- Inputs completeness ${Math.round(input.completenessScore * 100)}% (share of the weighted context facts the engine relies on that were provided).`,

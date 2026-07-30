@@ -68,9 +68,17 @@ review, or rework cost, and totals cover only in-scope work.
    every AI-priced analysis.
 5. **Rework probability** defaults to 0.15, can be set per work category
    (`reworkProbabilityByCategory`), and is overridden by
-   `history.reworkRate` when provided. Logged outcomes calibrate the
-   *effort correction* (and report cost bias) — they do not yet feed the
-   rework probability. Every analysis labels which source applied.
+   `history.reworkRate` when provided. Logged outcomes feed the *effort
+   correction* (and report cost bias) — they do not feed the rework
+   probability. Every analysis labels which source applied.
+6. **Effort corrections are approval-gated company parameters.** Logged
+   outcomes produce *observed* bias statistics (median of ratios against
+   the raw pre-correction baseline, deduped to the latest outcome per
+   analysis). A correction becomes *proposable* only at ≥5 distinct
+   comparable outcomes with directionally consistent ratios, and is
+   *applied* to future analyses only after human approval — versioned,
+   audited, and rollback-capable. Analyses stamp the parameter id +
+   version they used; historical analyses are never re-corrected.
 
 ## Rounding
 
