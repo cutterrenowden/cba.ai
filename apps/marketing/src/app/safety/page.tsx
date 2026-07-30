@@ -73,11 +73,9 @@ export default function SafetyPage() {
               How the product earns confidence.
             </h2>
             <ul className="mt-4 space-y-3 font-sans text-body-sm leading-relaxed text-on-surface-variant">
-              <li>Assumptions, confidence, and warnings stay visible.</li>
-              <li>Deterministic services recompute all math; no number comes from a language model.</li>
-              <li>Prompts sent to models are redacted to an allowlist, with included data categories recorded.</li>
-              <li>Material events are audit logged, append-only, per tenant.</li>
-              <li>Exports carry the full decision brief: assumptions, rejections, and attribution.</li>
+              <li>No number comes from a language model.</li>
+              <li>Prompts are redacted to an allowlist, with included data categories recorded.</li>
+              <li>Exports carry the full decision brief: assumptions, rejections, attribution.</li>
             </ul>
           </div>
           <div className="border border-outline-variant p-stack-md">

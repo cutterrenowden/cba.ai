@@ -33,7 +33,7 @@ export function AnimatedGradientText({
           ...style,
         } as CSSProperties
       }
-      className={cn("animated-gradient-text inline", className)}
+      className={cn("inline", className)}
       {...props}
     >
       {children}

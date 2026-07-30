@@ -228,23 +228,17 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       recommendedLabel: "Balanced hybrid — lands Dec 12",
       recommendedId: "balanced_hybrid",
       rationale:
-        "Review capacity supports 57% of proposed AI output (320 review h/wk sustained vs 560 needed), so the plan is built around the ceiling: a staffed review rotation, capped agent usage, security work kept human, and one initiative at 70% scope.",
+        "Review capacity — not agent speed — binds this quarter. The plan caps agents at the ceiling and ships one initiative at 70% scope.",
       stats: [
         { label: "Expected cost", value: "$3.9M" },
         { label: "Lands", value: "Dec 12 (±9d)" },
         { label: "Binding constraint", value: "Review capacity" },
       ],
       signals: [
-        { id: "normalize", label: "54 epics normalized; dependency graph mapped" },
+        { id: "normalize", label: "54 epics normalized, dependencies mapped" },
         { id: "suitability", label: "AI suitability high on 31 of 54 epics" },
-        {
-          id: "review-load",
-          label: "Proposed agent output needs 560 senior-review h/wk; 320 sustained",
-        },
-        {
-          id: "policy",
-          label: "2 security-sensitive initiatives held human-only per policy",
-        },
+        { id: "review-load", label: "Review demand 560 h/wk vs 320 sustained" },
+        { id: "policy", label: "2 security initiatives kept human per policy" },
       ],
       ceiling: {
         bindingLabel: "Reviewer-bound",
@@ -294,23 +288,17 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       recommendedLabel: "Balanced hybrid — $1.9M, under the cap",
       recommendedId: "balanced_hybrid",
       rationale:
-        "With no hard deadline the budget cap binds instead: the hybrid mix lands inside the $2.1M cap by putting agents on the mechanical migration work and keeping accuracy-critical reconciliation with engineers.",
+        "No hard deadline, so the $2.1M budget cap binds. Agents take the mechanical migration; engineers keep the accuracy-critical reconciliation.",
       stats: [
         { label: "Expected cost", value: "$1.9M" },
         { label: "Lands", value: "May 22 (±2 wk)" },
         { label: "Binding constraint", value: "Budget cap" },
       ],
       signals: [
-        { id: "normalize", label: "38 epics normalized; dependency graph mapped" },
+        { id: "normalize", label: "38 epics normalized, dependencies mapped" },
         { id: "suitability", label: "AI suitability high on 22 of 38 epics" },
-        {
-          id: "budget",
-          label: "Budget cap $2.1M; engineer-led mix prices at $2.6M",
-        },
-        {
-          id: "review-load",
-          label: "Review load fits: 180 review h/wk needed vs 210 sustained",
-        },
+        { id: "budget", label: "Engineer-led mix prices $500k over the cap" },
+        { id: "review-load", label: "Review demand 180 h/wk vs 210 sustained" },
       ],
       ceiling: {
         bindingLabel: "Budget-bound",
@@ -425,23 +413,17 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       recommendedLabel: "Engineer-led — the policy-clean plan",
       recommendedId: "engineer_only",
       rationale:
-        "The org's AI-usage policy keeps agents off security-sensitive work, which is most of this quarter. Agent-heavy mixes are rejected by policy, not preference — the engineer-led plan is the one that clears every gate before the audit date.",
+        "Policy keeps agents off security-sensitive work — most of this quarter. Engineer-led is the plan that clears every gate before the audit.",
       stats: [
         { label: "Expected cost", value: "$1.4M" },
         { label: "Lands", value: "Sep 18 (±1 wk)" },
         { label: "Binding constraint", value: "AI-usage policy" },
       ],
       signals: [
-        { id: "normalize", label: "26 epics normalized; dependency graph mapped" },
-        {
-          id: "policy",
-          label: "19 of 26 epics security-sensitive — human-only per policy",
-        },
+        { id: "normalize", label: "26 epics normalized, dependencies mapped" },
+        { id: "policy", label: "19 of 26 epics human-only per policy" },
         { id: "suitability", label: "AI suitability high on 5 of 26 epics" },
-        {
-          id: "review-load",
-          label: "Remaining agent-eligible work fits well under review capacity",
-        },
+        { id: "review-load", label: "Agent-eligible work fits review capacity" },
       ],
       ceiling: {
         bindingLabel: "Policy-bound",

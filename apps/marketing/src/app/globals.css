@@ -95,12 +95,3 @@ body {
     background-position: 200% 0;
   }
 }
-
-/* Accessibility: the gradient-text shimmer is decorative; stop it for
-   reduced-motion users. !important wins over the element's inline
-   animation style. */
-@media (prefers-reduced-motion: reduce) {
-  .animated-gradient-text {
-    animation: none !important;
-  }
-}

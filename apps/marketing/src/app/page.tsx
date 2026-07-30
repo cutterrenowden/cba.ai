@@ -153,9 +153,7 @@ export default function LandingPage() {
             ))}
           </ul>
           <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
-            Illustrative figures from a fictional organization. In the
-            product, every number is computed deterministically from your
-            context and backlog.{" "}
+            Illustrative figures from a fictional organization.{" "}
             <Link
               href="/methodology"
               className="text-gold underline-offset-4 hover:underline"
@@ -182,10 +180,9 @@ export default function LandingPage() {
             </h2>
             <p className="mb-stack-md font-sans text-body-md text-on-surface-variant">
               Connect Jira to sync your backlog read-only, or paste one
-              directly. Company context — teams, rates, review capacity, and
-              AI-usage policy — is imported once, confirmed by you, and
-              versioned with provenance. Every recommendation traces back to
-              it.
+              directly. Company context — teams, rates, review capacity,
+              AI-usage policy — is imported once and confirmed by you; every
+              recommendation traces back to it.
             </p>
             <div className="flex gap-stack-md">
               <Link

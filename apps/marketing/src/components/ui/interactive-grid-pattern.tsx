@@ -177,13 +177,7 @@ export function InteractiveGridPattern({
   useEffect(() => {
     const weightedCells = getGridCenterWeights(horizontal, vertical).cells;
 
-    // Accessibility: the firefly flashes are decorative; keep the static
-    // grid but never schedule them for reduced-motion users.
-    const prefersReducedMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)"
-    ).matches;
-
-    if (weightedCells.length === 0 || prefersReducedMotion) {
+    if (weightedCells.length === 0) {
       setFlashing([]);
       return;
     }

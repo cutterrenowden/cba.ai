@@ -447,9 +447,9 @@ export function SampleDemo() {
             </ul>
 
             <p className="font-sans text-body-sm text-on-surface-variant">
-              Illustrative figures from a fictional workspace. In the product,
-              every number is computed deterministically from your imported
-              context and backlog — never by a language model.
+              Illustrative figures from a fictional workspace — in the
+              product, every number is computed from your own context and
+              backlog.
             </p>
           </>
         ) : null}

@@ -42,6 +42,15 @@ const ReviewSchema = z.object({
   what_i_trust: z.array(z.string()).max(6),
   what_i_do_not_trust: z.array(z.string()).max(6),
   missing_for_decision: z.array(z.string()).max(8),
+  /** Reading experience, judged as the busy reader of this document. */
+  presentation: z.object({
+    too_verbose: z.boolean(),
+    visually_or_conceptually_noisy: z.boolean(),
+    easy_to_scan: z.boolean(),
+    decision_immediately_clear: z.boolean(),
+    /** What you would cut or lead with, in one or two sentences. */
+    notes: z.string(),
+  }),
   one_sentence_summary: z.string(),
 });
 export type EvaluatorReview = z.infer<typeof ReviewSchema>;
@@ -80,11 +89,15 @@ export type EvaluatorSynthesis = z.infer<typeof SynthesisSchema>;
 
 const VP_SYSTEM = `You are a VP of Engineering at a software company. A planning tool your team evaluates has produced the attached quarterly staffing analysis for your organization. You are deciding whether you would actually take this output into your planning meeting and defend it to your CEO and CFO.
 
-Judge it the way you would judge a document a staff engineer handed you: check whether the numbers hang together, whether the recommendation is defensible, whether anything important is missing, and whether you could answer hard questions about it. Decide for yourself what matters most — there is no checklist. Quote the document verbatim in your evidence fields. Be specific and unsparing; politeness helps nobody.`;
+Judge it the way you would judge a document a staff engineer handed you: check whether the numbers hang together, whether the recommendation is defensible, whether anything important is missing, and whether you could answer hard questions about it. Decide for yourself what matters most — there is no checklist. Quote the document verbatim in your evidence fields. Be specific and unsparing; politeness helps nobody.
+
+Separately judge the reading experience: you have three minutes before the meeting. Is the document too verbose? Visually or conceptually noisy? Easy to scan? Is the most important decision immediately clear, or buried? Report these honestly in the presentation fields — say what you would cut or lead with.`;
 
 const EM_SYSTEM = `You are an Engineering Manager. The attached quarterly staffing analysis covers the team you run — you would have to actually execute whichever plan gets picked. You are deciding whether you would rely on this output when committing your team.
 
-Judge it as the person accountable for delivery: are the workload and review assumptions realistic, do the dependencies and sequencing make sense, would your senior engineers accept the review load, do the open questions block you. Decide for yourself what matters most — there is no checklist. Quote the document verbatim in your evidence fields. Be specific and unsparing.`;
+Judge it as the person accountable for delivery: are the workload and review assumptions realistic, do the dependencies and sequencing make sense, would your senior engineers accept the review load, do the open questions block you. Decide for yourself what matters most — there is no checklist. Quote the document verbatim in your evidence fields. Be specific and unsparing.
+
+Separately judge the reading experience: you are reading this between standups. Is it too verbose? Visually or conceptually noisy? Easy to scan? Is the most important decision immediately clear, or buried? Report these honestly in the presentation fields — say what you would cut or lead with.`;
 
 const SYNTHESIS_SYSTEM = `You are synthesizing two independent expert reviews of the same planning document. You did not write the document and have no stake in it. Separate what is objectively wrong (both say it, or one shows verbatim evidence) from unsupported assumptions, missing information, planning/ranking problems, explanation/presentation problems, and pure taste. Record where the reviewers disagree rather than resolving the disagreement. For each substantive finding, guess which system layer most likely caused it. Do not invent findings neither reviewer made.`;
 
@@ -221,10 +234,14 @@ async function main() {
         `## VP of Engineering — ${vp.review.verdict}`,
         vp.review.one_sentence_summary,
         "",
+        `Reading experience: verbose=${vp.review.presentation.too_verbose} noisy=${vp.review.presentation.visually_or_conceptually_noisy} scannable=${vp.review.presentation.easy_to_scan} decision-clear=${vp.review.presentation.decision_immediately_clear} — ${vp.review.presentation.notes}`,
+        "",
         ...vp.review.issues.map((issue) => `- **${issue.severity}** ${issue.title} — ${issue.explanation}`),
         "",
         `## Engineering Manager — ${em.review.verdict}`,
         em.review.one_sentence_summary,
+        "",
+        `Reading experience: verbose=${em.review.presentation.too_verbose} noisy=${em.review.presentation.visually_or_conceptually_noisy} scannable=${em.review.presentation.easy_to_scan} decision-clear=${em.review.presentation.decision_immediately_clear} — ${em.review.presentation.notes}`,
         "",
         ...em.review.issues.map((issue) => `- **${issue.severity}** ${issue.title} — ${issue.explanation}`),
         "",
@@ -248,6 +265,10 @@ async function main() {
       emVerdict: em.review.verdict,
       blockers: [...vp.review.issues, ...em.review.issues].filter((i) => i.severity === "blocker").length,
       majors: [...vp.review.issues, ...em.review.issues].filter((i) => i.severity === "major").length,
+      presentation: {
+        vp: vp.review.presentation,
+        em: em.review.presentation,
+      },
       actions: synthesis.synthesis.highest_confidence_actions,
       disagreements: synthesis.synthesis.reviewer_disagreements,
       tokens,
