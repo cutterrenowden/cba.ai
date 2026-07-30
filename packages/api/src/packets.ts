@@ -33,11 +33,14 @@ export function toWorkPacket(
   clarifications: Clarification[],
 ): WorkPacket {
   let effortHours = item.estimatedHours;
+  let effortProvenance: WorkPacket["effortProvenance"] = "declared";
   if (!effortHours && item.storyPoints !== undefined) {
     effortHours = T.fromNumber(item.storyPoints * STORY_POINT_HOURS, 1.5);
+    effortProvenance = "story_points";
   }
   if (!effortHours) {
     effortHours = T.fromNumber(DEFAULT_EFFORT_HOURS, DEFAULT_UNCERTAINTY);
+    effortProvenance = "default";
     clarifications.push({
       question: `Estimate effort for "${item.title}" (${item.externalKey}).`,
       relatedPath: `work.items.${item.externalKey}`,
@@ -54,6 +57,7 @@ export function toWorkPacket(
     taskRefs: [item.externalKey],
     category: item.profiled?.category ?? item.labels[0] ?? "general",
     effortHours,
+    effortProvenance,
     aiSuitability,
     reviewIntensity: item.profiled?.reviewIntensity,
     profileProvenance: item.profiled ? "llm_inferred" : "default",

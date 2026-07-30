@@ -4,7 +4,6 @@ import { scenarioDisplayName } from "@cba/contracts";
 
 import {
   Banner,
-  ConfidenceBadge,
   DataTable,
   EmptyState,
   ErrorBanner,
@@ -265,18 +264,24 @@ export default async function AnalysisDetailPage({
           <div className="grid grid-cols-1 gap-stack-md md:grid-cols-2 xl:grid-cols-3">
             <div>
               <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                Overall confidence
+                Evidence
               </p>
-              <div className="mt-2">
-                <ConfidenceBadge value={analysis.confidence} label="Overall confidence" />
-              </div>
-              <p
-                className="mt-2 font-plan-sans text-body-sm text-on-surface-variant"
-                title="Bands: Strong ≥ 0.85 · Moderate ≥ 0.70 · Low ≥ 0.50 · Insufficient below 0.50."
-              >
-                {recommendedPlan
-                  ? `Blend: 40% × inputs completeness (${analysis.completenessScore.toFixed(2)}) + 60% × plan confidence of the recommended option (${recommendedPlan.confidence.toFixed(2)}).`
-                  : "Fixed low value — no viable plan to take confidence from."}
+              {/* Where the numbers come from, in words. The old cell showed
+                  the internal review-gating heuristic as "Overall confidence
+                  0.77" — a decimal with no statistical meaning (trust
+                  cycle: no probability-like scores without calibration).
+                  The heuristic still gates review internally and stays in
+                  the exported brief's provenance. */}
+              <p className="mt-2 font-plan-sans text-body-md text-on-surface">
+                {analysis.evidence?.standing === "provisional"
+                  ? "Provisional"
+                  : analysis.evidence
+                    ? "Grounded inputs"
+                    : "—"}
+              </p>
+              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                {analysis.evidence?.basis ??
+                  "Evidence summary unavailable for this analysis version."}
               </p>
             </div>
             <div>
@@ -494,6 +499,11 @@ export default async function AnalysisDetailPage({
             reviewStatus={analysis.reviewStatus}
             latestDecision={latestDecision}
             scenarioOptions={scenarioOptions}
+            confirmBeforeApproval={
+              analysis.evidence?.standing === "provisional"
+                ? analysis.evidence.confirmBeforeApproval
+                : []
+            }
           />
         ) : analysis.requiresHumanReview ? (
           <Panel title="Review">

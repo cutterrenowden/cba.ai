@@ -54,6 +54,46 @@ export type CreateAnalysisRequest = z.infer<typeof CreateAnalysisRequestSchema>;
 
 export const AnalysisStatusSchema = z.enum(["complete", "review_required", "failed"]);
 
+/**
+ * Evidence summary (added in 1.6.0): what actually supports the analysis,
+ * derived deterministically from stored state. This is the honest
+ * replacement for presenting the internal confidence heuristic as a
+ * probability-like decimal: it says where estimates came from, whether
+ * forecasts are calibrated by real outcomes, whether the recommendation
+ * survives the tested sensitivity range, and what to confirm before
+ * approval. Presentation metadata only — nothing here feeds a computation.
+ */
+export const EvidenceSummarySchema = z.object({
+  /** "provisional" when material inputs are defaulted or missing. */
+  standing: z.enum(["grounded", "provisional"]),
+  /** One-sentence basis statement for the primary surface. */
+  basis: z.string(),
+  effortSources: z.object({
+    declared: z.number().int().min(0),
+    storyPoints: z.number().int().min(0),
+    defaulted: z.number().int().min(0),
+    /** Analyses stored before effort provenance existed. */
+    unknown: z.number().int().min(0),
+  }),
+  profileSources: z.object({
+    llmInferred: z.number().int().min(0),
+    declared: z.number().int().min(0),
+    defaulted: z.number().int().min(0),
+  }),
+  calibration: z.object({
+    calibrated: z.boolean(),
+    /** Logged outcomes counted toward calibration; null when calibrated. */
+    loggedOutcomes: z.number().int().min(0).nullable(),
+  }),
+  reviewCapacityDeclared: z.boolean(),
+  /** Whether the recommendation survives the tested sensitivity range. */
+  robustness: z.enum(["holds", "flips", "unknown"]),
+  flipSummary: z.string().nullable(),
+  /** At most three actions that would most change the numbers. */
+  confirmBeforeApproval: z.array(z.string()).max(3),
+});
+export type EvidenceSummary = z.infer<typeof EvidenceSummarySchema>;
+
 export const AnalysisResponseSchema = z.object({
   id: z.string(),
   goal: z.string(),
@@ -98,6 +138,12 @@ export const AnalysisResponseSchema = z.object({
    * Null when no decision has been recorded yet.
    */
   latestReviewDecision: ReviewDecisionSummarySchema.nullable().optional(),
+  /**
+   * Evidence summary (added in 1.6.0). Optional so pre-1.6.0 payloads
+   * remain valid; readers must treat absence as "derive it or omit the
+   * evidence panel", never as "grounded".
+   */
+  evidence: EvidenceSummarySchema.optional(),
 });
 export type AnalysisResponse = z.infer<typeof AnalysisResponseSchema>;
 

@@ -28,7 +28,7 @@ import {
   syncJira,
   type SessionUser,
 } from "@cba/api";
-import type { AnalysisResponse } from "@cba/contracts";
+import { scenarioDisplayName, type AnalysisResponse } from "@cba/contracts";
 import { prisma } from "@cba/db";
 import { loadPricingTable, type PricingResult } from "@cba/pricing";
 
@@ -507,7 +507,9 @@ export function buildEvaluatorPacket(args: {
       lines.push("What was evaluated and rejected:");
       for (const plan of rejected) {
         const reasons = (plan.rejectionReasons ?? []).map((reason) => reason.message).join(" ");
-        lines.push(`- ${plan.id}: ${reasons || "rejected by policy"}`);
+        // Display names, not engine ids ("engineer_only@0.7" meant nothing
+        // to the cycle-2 simulated reviewers).
+        lines.push(`- ${scenarioDisplayName(plan.id)}: ${reasons || "rejected by policy"}`);
       }
     }
     lines.push("");

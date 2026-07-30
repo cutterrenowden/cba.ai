@@ -38,6 +38,13 @@ export interface WorkPacket {
   reviewIntensity?: number;
   /** Where aiSuitability/category/reviewIntensity came from. */
   profileProvenance?: "declared" | "llm_inferred" | "default";
+  /**
+   * Where effortHours came from: an explicit estimate, story points x the
+   * configured hours-per-point, or the engine default (with widened
+   * uncertainty). Presentation-and-evidence metadata only; never feeds a
+   * computation.
+   */
+  effortProvenance?: "declared" | "story_points" | "default";
   requiredSkills: string[];
   securitySensitivity: SensitivityLevel;
   blastRadius?: "low" | "medium" | "high";

@@ -25,6 +25,17 @@ export interface PolicyContext {
   mentorHoursPerWeekAvailable: number;
   /** Reviewer hours/week actually available. */
   reviewerHoursPerWeekAvailable: number;
+  /**
+   * Whether ANY review capacity was actually declared (a profile
+   * reviewHoursPerWeek or the team aggregate). When explicitly false, a
+   * zero reviewerHoursPerWeekAvailable means "not configured", not "the
+   * org truly has no review time": the reviewer-capacity gate is skipped,
+   * plans stay schedulable (reviews consume execution capacity in the
+   * timeline), and the caller is expected to mark the analysis
+   * provisional and ask for the number instead of rejecting everything.
+   * Absent (undefined) preserves the historical strict behavior.
+   */
+  reviewCapacityDeclared?: boolean;
   /** Max interns supported (from the capacity engine). */
   maxSupportedInterns: number;
   prohibitedDataDetected: boolean;
@@ -143,7 +154,15 @@ export function evaluatePlanPolicy(
     });
   }
 
-  if (facts.reviewHoursPerWeekRequired > context.reviewerHoursPerWeekAvailable) {
+  // Skip the reviewer gate when capacity was never configured: rejecting
+  // every plan against an unconfigured zero punished missing input as if
+  // it were fact (eval finding: a two-founder org with undeclared review
+  // capacity got "no viable plan" instead of a provisional plan plus a
+  // question).
+  if (
+    context.reviewCapacityDeclared !== false &&
+    facts.reviewHoursPerWeekRequired > context.reviewerHoursPerWeekAvailable
+  ) {
     const sustainablePct =
       facts.reviewHoursPerWeekRequired > 0
         ? Math.round((context.reviewerHoursPerWeekAvailable / facts.reviewHoursPerWeekRequired) * 100)

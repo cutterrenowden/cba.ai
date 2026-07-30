@@ -19,6 +19,7 @@ export * from "./planning-map";
 export * from "./calibration";
 export * from "./context";
 export * from "./capacity";
+export * from "./evidence";
 
 // Public contracts (and the pricing adapter) re-exported so apps/client
 // route handlers can consume them without adding direct dependencies

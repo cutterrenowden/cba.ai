@@ -151,6 +151,45 @@ describe("B: dedicated review budgets do not block execution", () => {
   });
 });
 
+describe("undeclared review capacity is a question, not a rejection (trust cycle 1)", () => {
+  it("keeps plans viable when capacity was never declared, but still rejects on a declared zero", () => {
+    const packets = [packet("u1", 60), packet("u2", 80)];
+    const profiles = [
+      engineerProfile({ label: "Founders", headcount: 2, reviewHoursPerWeek: undefined, mentorHoursPerWeek: 0 }),
+    ];
+
+    // Declared zero (historical strict behavior, e.g. the no_reviewer_org
+    // dev case): reviewer gate applies.
+    const declaredZero = generateScenarios({
+      packets,
+      profiles,
+      aiPricing: DEFAULT_AI_PRICING,
+      policy: policyContext({ reviewerHoursPerWeekAvailable: 0 }),
+    });
+    expect(declaredZero.candidates).toHaveLength(0);
+    expect(
+      declaredZero.rejected.some((e) =>
+        e.policy.rejections.some((r) => r.code === "REVIEWER_CAPACITY_EXCEEDED"),
+      ),
+    ).toBe(true);
+
+    // Undeclared: the same numbers, but the gate is skipped — plans stay
+    // schedulable (reviews consume execution capacity in the timeline).
+    const undeclared = generateScenarios({
+      packets,
+      profiles,
+      aiPricing: DEFAULT_AI_PRICING,
+      policy: policyContext({ reviewerHoursPerWeekAvailable: 0, reviewCapacityDeclared: false }),
+    });
+    expect(undeclared.candidates.length).toBeGreaterThan(0);
+    expect(
+      [...undeclared.candidates, ...undeclared.rejected].every((e) =>
+        e.policy.rejections.every((r) => r.code !== "REVIEWER_CAPACITY_EXCEEDED"),
+      ),
+    ).toBe(true);
+  });
+});
+
 describe("C: dependency cycles are named, not masked", () => {
   it("returns a cycle warning naming the offending packets", () => {
     const inputs = reviewerBoundInputs({

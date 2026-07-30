@@ -2,7 +2,7 @@ import { allocateWholeDollars, deadlineRiskSentence } from "@cba/api";
 import type { PublicExecutionPlan, PublicScenarioSet } from "@cba/contracts";
 import { scenarioDisplayName } from "@cba/contracts";
 
-import { ConfidenceBadge, Panel, TripletBar } from "@/components/planning/ui";
+import { Panel, TripletBar } from "@/components/planning/ui";
 import { AlertIcon } from "@/components/planning/ui/icons";
 import { formatUsd, formatWeeks } from "../format";
 import { capacityWaitNotice } from "./scenario-notices";
@@ -224,9 +224,15 @@ export function ScenarioCandidateCard({
       </div>
 
       <div className="mt-stack-md flex flex-wrap items-center gap-stack-md">
-        <ConfidenceBadge value={plan.confidence} label="Plan confidence" />
-        <span className="font-plan-sans text-body-sm text-on-surface-variant">
-          Risk: {plan.risk.toFixed(2)} ({riskLabel(plan.risk)})
+        {/* Banded words only: the underlying risk value is a composite
+            index, and "plan confidence" was estimate-range tightness —
+            neither is a probability, so neither renders as a decimal here
+            (trust cycle). The raw indices stay in Technical details. */}
+        <span
+          className="font-plan-sans text-body-sm text-on-surface-variant"
+          title="Composite of AI/intern effort share, security-sensitive assignment, and schedule spread — raw index in Technical details."
+        >
+          Risk: {riskLabel(plan.risk)}
         </span>
         <span className="font-plan-sans text-body-sm text-on-surface-variant">
           Scope: {Math.round(plan.scopePct * 100)}%
@@ -254,6 +260,14 @@ export function ScenarioCandidateCard({
           <div className="flex flex-wrap gap-x-2">
             <dt>Template</dt>
             <dd className="break-all text-on-surface">{plan.templateId}</dd>
+          </div>
+          <div className="flex flex-wrap gap-x-2">
+            <dt>Risk index (composite, 0-1)</dt>
+            <dd className="text-on-surface">{plan.risk.toFixed(2)}</dd>
+          </div>
+          <div className="flex flex-wrap gap-x-2">
+            <dt>Estimate-tightness index (0-1, uncalibrated heuristic)</dt>
+            <dd className="text-on-surface">{plan.confidence.toFixed(2)}</dd>
           </div>
           {plan.aiModelId ? (
             <div className="flex flex-wrap gap-x-2">

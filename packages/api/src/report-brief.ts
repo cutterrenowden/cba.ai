@@ -11,6 +11,7 @@ import { groupAssumptions } from "./assumption-presentation";
 import {
   scenarioDisplayName,
   type AssumptionSchema,
+  type EvidenceSummary,
   type PublicExecutionPlan,
   type PublicScenarioSet,
   type RecomputeOverrides,
@@ -56,6 +57,12 @@ export interface DecisionBriefInput {
    * the recommendation (audit BL-51).
    */
   deadlineWeeks?: number | null;
+  /**
+   * Evidence summary (1.6.0): drives the basis line, the provisional
+   * standing, and the confirm-before-approval next action. Optional so
+   * pre-1.6.0 callers keep rendering.
+   */
+  evidence?: EvidenceSummary | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -81,11 +88,16 @@ function formatDate(value: Date | string): string {
   return new Intl.DateTimeFormat("en-US", { dateStyle: "medium" }).format(date);
 }
 
-function confidenceBand(value: number): string {
-  if (value >= 0.85) return "Strong";
-  if (value >= 0.7) return "Moderate";
-  if (value >= 0.5) return "Low";
-  return "Insufficient";
+/**
+ * Risk presented as a band, never a bare decimal: the underlying value is
+ * a documented composite index (AI/intern effort share, security-sensitive
+ * assignment, schedule spread), not a probability. Thresholds match the
+ * client's scenario cards so the vocabulary is identical everywhere.
+ */
+function riskBand(risk: number): string {
+  if (risk >= 0.5) return "High";
+  if (risk >= 0.25) return "Moderate";
+  return "Low";
 }
 
 const DECISION_LABEL: Record<string, string> = {
@@ -240,14 +252,25 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
   //     Everything below this block is supporting detail.
   lines.push("## Decision");
   if (recommended) {
+    const standingSuffix =
+      input.evidence?.standing === "provisional" ? " Provisional — see the confirmations below." : "";
     lines.push(
-      `**${scenarioDisplayName(recommended.id)}** — expected cost ${formatBriefUsd(recommended.cost.total.expected)}, expected duration ${formatWeeks(recommended.durationWeeks.expected)}. Overall confidence ${input.overallConfidence.toFixed(2)} (${confidenceBand(input.overallConfidence)}).`,
+      `**${scenarioDisplayName(recommended.id)}** — expected cost ${formatBriefUsd(recommended.cost.total.expected)}, expected duration ${formatWeeks(recommended.durationWeeks.expected)}.${standingSuffix}`,
     );
     lines.push("");
     lines.push(
       `Why this plan: the balanced pick across cost, schedule, and risk at your risk tolerance.` +
         (recommended.warnings.length > 0 ? ` ${recommended.warnings[0]}` : ""),
     );
+    if (input.evidence) {
+      lines.push("");
+      lines.push(`Evidence: ${input.evidence.basis}`);
+      if (input.evidence.robustness === "holds") {
+        lines.push("The recommendation holds across the tested sensitivity range.");
+      } else if (input.evidence.robustness === "flips" && input.evidence.flipSummary) {
+        lines.push(`Sensitivity: ${input.evidence.flipSummary}.`);
+      }
+    }
 
     // Primary tradeoff: name the strongest alternative and what you'd trade.
     const alternatives = scenarioSet.candidates.filter((plan) => plan.id !== recommended.id);
@@ -271,7 +294,7 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
           : `${formatWeeks(Math.abs(weeksDelta))} ${weeksDelta < 0 ? "faster" : "slower"}`;
       lines.push("");
       lines.push(
-        `Primary tradeoff: **${scenarioDisplayName(contrast.id)}** costs ${costText} and is ${weeksText}, at risk ${contrast.risk.toFixed(2)} vs ${recommended.risk.toFixed(2)}. Full comparison below.`,
+        `Primary tradeoff: **${scenarioDisplayName(contrast.id)}** costs ${costText} and is ${weeksText}, at ${riskBand(contrast.risk).toLowerCase()} risk vs ${riskBand(recommended.risk).toLowerCase()}. Full comparison below.`,
       );
     }
 
@@ -299,9 +322,18 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
       lines.push(`Adopted option: ${scenarioDisplayName(latest.selectedOption)}.`);
     }
   } else if (recommended) {
-    lines.push(
-      `Next action: review and approve, reject, or override this analysis (review status: ${input.reviewStatus}).`,
-    );
+    const confirmations = input.evidence?.confirmBeforeApproval ?? [];
+    if (input.evidence?.standing === "provisional" && confirmations.length > 0) {
+      lines.push("Next action: confirm before approval —");
+      for (const item of confirmations) lines.push(`- ${item}`);
+      lines.push(
+        `Then review and approve, reject, or override this analysis (review status: ${input.reviewStatus}).`,
+      );
+    } else {
+      lines.push(
+        `Next action: review and approve, reject, or override this analysis (review status: ${input.reviewStatus}).`,
+      );
+    }
   } else {
     lines.push(
       "Next action: relax the binding constraint (deadline, budget, capacity, or scope) and recompute.",
@@ -329,8 +361,8 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
         "Expected cost",
         "Cost range (optimistic–pessimistic)",
         "Expected duration",
+        "Duration range",
         "Risk",
-        "Plan confidence",
       ],
       ordered.map((plan, index) => [
         String(index + 1) + (plan.id === scenarioSet.recommendedPlanId ? " (recommended)" : ""),
@@ -338,8 +370,8 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
         formatBriefUsd(plan.cost.total.expected),
         `${formatBriefUsd(plan.cost.total.optimistic)} – ${formatBriefUsd(plan.cost.total.pessimistic)}`,
         formatWeeks(plan.durationWeeks.expected),
-        plan.risk.toFixed(2),
-        plan.confidence.toFixed(2),
+        `${formatWeeks(plan.durationWeeks.optimistic)} – ${formatWeeks(plan.durationWeeks.pessimistic)}`,
+        riskBand(plan.risk),
       ]),
     ),
   );
@@ -459,10 +491,10 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
     lines.push("- Version: original analysis (no recompute overrides)");
   }
   lines.push(
-    `- Overall confidence ${input.overallConfidence.toFixed(2)}` +
-      (recommended
-        ? ` blends inputs completeness (${input.completenessScore.toFixed(2)}, weighted 40%) with the recommended option's plan confidence (${recommended.confidence.toFixed(2)}, weighted 60%).`
-        : "."),
+    `- Inputs completeness ${Math.round(input.completenessScore * 100)}% (share of the weighted context facts the engine relies on that were provided).`,
+  );
+  lines.push(
+    `- Internal review-gating index ${input.overallConfidence.toFixed(2)} — a heuristic (input completeness blended with estimate-range tightness), not a calibrated probability; recorded here for auditability only.`,
   );
 
   return lines.join("\n").trimEnd() + "\n";

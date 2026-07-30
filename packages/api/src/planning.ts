@@ -58,6 +58,7 @@ import { toPublicScenarioSet } from "./planning-map";
 
 import { toWorkPacket, type WorkItemWithProfile } from "./packets";
 import { calibrationAssumptions, loadCalibration } from "./calibration";
+import { deriveEvidence, deriveEvidenceFromStored, friendlyFactName } from "./evidence";
 
 export interface PlanningOptions {
   /** Injected LLM client (tests use a scripted mock). */
@@ -112,7 +113,9 @@ export async function createPlanningAnalysis(
   const clarifications: Array<{ question: string; relatedPath?: string; reason: string }> = [];
   for (const path of context.missingFacts) {
     clarifications.push({
-      question: `Provide ${path} in company context.`,
+      // Human words first; the dotted fact path stays for auditability
+      // (eval finding: raw "work.items"-style paths read as jargon).
+      question: `Add ${friendlyFactName(path)} to company context (${path}).`,
       relatedPath: path,
       reason: "Missing context lowers plan confidence; it is never treated as fact.",
     });
@@ -245,8 +248,22 @@ export async function createPlanningAnalysis(
   }
   // Surface the absorption ceiling on the analysis itself when it binds:
   // the single most decision-relevant capacity fact for AI-heavy plans.
+  // When review capacity was never configured, the honest statement is
+  // "not configured", not "supports 0%" — plans proceed provisionally and
+  // the question is asked instead.
   const ceiling = scenarioInputs.absorptionCeiling;
-  if (ceiling.maxAiThroughputMultiplier !== null && ceiling.maxAiThroughputMultiplier < 1) {
+  if (scenarioInputs.policy.reviewCapacityDeclared === false) {
+    warnings.push(
+      "Review capacity is not configured, so the absorption ceiling cannot be computed. Plans assume reviews consume general engineering time; add weekly review capacity to check how much AI output your team can absorb.",
+    );
+    if (!clarifications.some((c) => c.relatedPath === "team.reviewCapacity")) {
+      clarifications.push({
+        question: "Confirm weekly review capacity (hours per week available for reviewing finished work).",
+        relatedPath: "team.reviewCapacity",
+        reason: "No review capacity is declared; the reviewer-capacity check and absorption ceiling are disabled until it is.",
+      });
+    }
+  } else if (ceiling.maxAiThroughputMultiplier !== null && ceiling.maxAiThroughputMultiplier < 1) {
     warnings.push(...ceiling.notes);
   }
 
@@ -555,6 +572,13 @@ function buildScenarioInputs(args: {
 
   const capacity = computeCapacityReport({ profiles, plans: [], packets, horizonWeeks: 12 });
 
+  // "Zero review capacity" and "review capacity never provided" are
+  // different facts. Only reject plans against the number when someone
+  // actually declared one (per-profile hours or the team aggregate).
+  const reviewCapacityDeclared =
+    profiles.some((profile) => (profile.reviewHoursPerWeek ?? 0) > 0) ||
+    context.team.reviewCapacityHoursPerWeek !== undefined;
+
   const policy: PolicyContext = {
     riskTolerance: constraints.riskTolerance ?? context.org.riskTolerance ?? "medium",
     allowAiOnSecuritySensitive:
@@ -565,6 +589,7 @@ function buildScenarioInputs(args: {
     deadlineWeeks: constraints.deadlineWeeks,
     mentorHoursPerWeekAvailable: capacity.internPlanning.mentorHoursPerWeekAvailable,
     reviewerHoursPerWeekAvailable: capacity.reviewer.availableHoursPerWeek,
+    reviewCapacityDeclared,
     maxSupportedInterns: capacity.internPlanning.recommendedInternRange[1],
     prohibitedDataDetected: args.prohibitedDataDetected,
   };
@@ -620,7 +645,7 @@ async function runEnginesAndPersist(args: {
       provenance: costAssumptionProvenance(text),
     })),
     ...args.context.missingFacts.map((path) => ({
-      text: `Missing context fact: ${path} (defaults applied, confidence lowered).`,
+      text: `No ${friendlyFactName(path)} in company context (${path}); defaults applied.`,
       provenance: "configured_assumption" as const,
     })),
   ];
@@ -707,6 +732,15 @@ async function runEnginesAndPersist(args: {
     },
   });
 
+  const evidence = deriveEvidence({
+    packets: args.normalizedInputs.packets,
+    policy: args.normalizedInputs.policy,
+    sensitivity,
+    completenessScore: args.context.completenessScore,
+    missingFacts: args.context.missingFacts,
+    calibrationAssumptions: args.normalizedInputs.calibrationAssumptions ?? [],
+  });
+
   return {
     id: planningAnalysis.id,
     goal: args.normalizedInputs.goal,
@@ -717,6 +751,7 @@ async function runEnginesAndPersist(args: {
     assumptions,
     warnings,
     confidence,
+    evidence,
     completenessScore: args.context.completenessScore,
     contextSnapshotAt: args.context.updatedAt,
     pricingFetchedAt: args.pricing.available ? args.pricing.fetchedAt : null,
@@ -806,7 +841,11 @@ function rowToResponse(row: {
 }): AnalysisResponse {
   const context = row.contextSnapshotJson as CompanyContext;
   const latestDecision = row.analysisRun.recommendation?.reviewDecisions?.[0] ?? null;
+  // Evidence derives from stored state, so re-reads (and analyses created
+  // before the field existed) get the same deterministic summary.
+  const evidence = deriveEvidenceFromStored(row);
   return {
+    evidence,
     id: row.id,
     goal: row.goal,
     status: row.status as AnalysisResponse["status"],

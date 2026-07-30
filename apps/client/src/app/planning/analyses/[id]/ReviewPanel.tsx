@@ -69,6 +69,7 @@ export function ReviewPanel({
   reviewStatus,
   latestDecision,
   scenarioOptions,
+  confirmBeforeApproval = [],
 }: {
   analysisId: string;
   reviewStatus: ReviewStatus;
@@ -76,6 +77,12 @@ export function ReviewPanel({
   latestDecision: ReviewDecisionSummary | null;
   /** This analysis's candidate plans, by display name (override picker). */
   scenarioOptions: Array<{ value: string; label: string }>;
+  /**
+   * Evidence-model confirmations (1.6.0): the few inputs whose absence
+   * makes the recommendation provisional. Shown to the person about to
+   * decide; empty for grounded analyses.
+   */
+  confirmBeforeApproval?: string[];
 }) {
   const [state, formAction, isPending] = useActionState(reviewAction, initialReviewActionState);
   const [decision, setDecision] = useState("approve");
@@ -107,6 +114,17 @@ export function ReviewPanel({
           <span className="font-plan-sans text-body-sm text-on-surface-variant">Current status:</span>
           <ReviewStatusChip status={currentStatus} />
         </div>
+
+        {!decided && confirmBeforeApproval.length > 0 ? (
+          <div className="mb-stack-md font-plan-sans text-body-sm text-on-surface-variant">
+            <p className="text-on-surface">Before approving, confirm:</p>
+            <ul className="mt-1 list-disc pl-5">
+              {confirmBeforeApproval.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ) : null}
 
         {latestDecision ? (
           <div className="mb-stack-md rounded-plan-lg border border-outline-variant bg-surface-container-low px-4 py-3">

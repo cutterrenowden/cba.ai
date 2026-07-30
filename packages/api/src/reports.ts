@@ -6,6 +6,7 @@ import type {
 import { requiresHumanReviewForExport } from "@cba/core";
 import { prisma } from "@cba/db";
 import { writeAuditLog } from "./audit";
+import { deriveEvidenceFromStored } from "./evidence";
 import { renderDecisionBrief } from "./report-brief";
 import type { SessionUser } from "./rbac";
 import { assertCan } from "./rbac";
@@ -110,6 +111,7 @@ export async function exportReport(
       deadlineWeeks:
         (analysis.normalizedInputsJson as { policy?: { deadlineWeeks?: number | null } } | null)
           ?.policy?.deadlineWeeks ?? null,
+      evidence: deriveEvidenceFromStored(analysis),
     });
   } else {
     // Legacy task-intake recommendation without a planning analysis: keep
