@@ -117,8 +117,8 @@ export default function LandingPage() {
           <div className="mb-stack-md grid grid-cols-1 gap-stack-sm border-y border-outline-variant py-stack-md sm:grid-cols-3">
             {[
               ["Expected cost", "$3.9M"],
-              ["Lands", "Dec 12"],
-              ["Vs. AI-heavy realistic cost", "-$412k"],
+              ["Lands", "Dec 12 (±9d)"],
+              ["Vs. AI-heavy realistic cost", "-$400k"],
             ].map(([label, value]) => (
               <div key={label} className="text-center sm:text-left">
                 <p className="font-display text-headline-md text-on-surface">

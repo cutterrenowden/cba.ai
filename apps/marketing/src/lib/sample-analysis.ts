@@ -132,7 +132,7 @@ export const SAMPLE_HEADLINE = {
   question:
     "We froze hiring and doubled the AI budget. Does the roadmap still land?",
   answer:
-    "Not as budgeted: review capacity supports 57% of proposed AI output. The recommended plan lands Dec 12 and costs $412k less than the naive plan's realistic cost.",
+    "Not as budgeted: review capacity supports 57% of proposed AI output. The recommended plan lands Dec 12 and costs $400k less than the naive plan's realistic cost.",
 };
 
 const MERIDIAN_ROWS: SampleScenarioRow[] = [
@@ -170,7 +170,7 @@ const MERIDIAN_ROWS: SampleScenarioRow[] = [
     costUsd: { optimistic: 2_950_000, expected: 3_400_000, pessimistic: 4_300_000 },
     durationWeeks: { optimistic: 11, expected: 14, pessimistic: 19 },
     oneLiner:
-      "Reviewer-bound: stretched to fit review capacity, it lands in February — past the Dec 19 deadline.",
+      "Reviewer-bound: stretched to fit review capacity, realistic cost rises to $4.3M and it lands in February — past the Dec 19 deadline.",
     bindingConstraint: "Senior review capacity",
   },
   {
@@ -228,7 +228,7 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       recommendedLabel: "Balanced hybrid — lands Dec 12",
       recommendedId: "balanced_hybrid",
       rationale:
-        "Review capacity — not agent speed — binds this quarter. The plan caps agents at the ceiling and ships one initiative at 70% scope.",
+        "Review capacity — not agent speed — binds this quarter. Balanced hybrid is the cheapest feasible plan that makes Dec 19 — at 70% scope on one initiative; Contractor boost buys that scope back for ~$610k more.",
       stats: [
         { label: "Expected cost", value: "$3.9M" },
         { label: "Lands", value: "Dec 12 (±9d)" },

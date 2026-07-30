@@ -133,6 +133,23 @@ describe("flagship sample consistency", () => {
     );
   });
 
+  it("keeps the headline savings figure derivable from the scenario triplets", () => {
+    const meridian = SAMPLE_WORKSPACES[0];
+    const recommended = meridian.result.rows.find(
+      (row) => row.id === meridian.result.recommendedId,
+    );
+    const aiHeavy = meridian.result.rows.find((row) => row.id === "ai_heavy");
+    expect(recommended).toBeDefined();
+    expect(aiHeavy).toBeDefined();
+    // The headline compares the AI-heavy plan's realistic (pessimistic) cost
+    // against the recommended plan's expected cost.
+    const savingsUsd =
+      aiHeavy!.costUsd.pessimistic - recommended!.costUsd.expected;
+    expect(savingsUsd).toBeGreaterThan(0);
+    expect(savingsUsd % 1_000).toBe(0);
+    expect(SAMPLE_HEADLINE.answer).toContain(`$${savingsUsd / 1_000}k`);
+  });
+
   it("labels the flagship organization fictional", () => {
     expect(SAMPLE_ORG.name.toLowerCase()).toContain("fictional");
   });
