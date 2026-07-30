@@ -120,8 +120,11 @@ jobs:
           NEXT_STANDALONE: "1"
           NEXT_TELEMETRY_DISABLED: "1"
 
+      # Path is derived from next.config.ts (distDir + tracing root) by the
+      # script, so this check cannot go stale when the build directory moves
+      # (production builds output to .next-build, not .next — distDir split).
       - name: Verify standalone output
-        run: test -f apps/client/.next/standalone/apps/client/server.js
+        run: pnpm --filter @cba/client verify:standalone
 
   marketing:
     runs-on: ubuntu-latest
