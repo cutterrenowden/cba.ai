@@ -1,0 +1,186 @@
+[
+  {
+    "agentName": "BacklogNormalizerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 1533,
+    "outputTokens": 5733,
+    "costUsd": 0.090594,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 632,
+    "outputTokens": 513,
+    "costUsd": 0.009591,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 636,
+    "outputTokens": 471,
+    "costUsd": 0.008973,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 647,
+    "outputTokens": 476,
+    "costUsd": 0.009081,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 661,
+    "outputTokens": 532,
+    "costUsd": 0.009963,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 639,
+    "outputTokens": 441,
+    "costUsd": 0.008532,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 625,
+    "outputTokens": 485,
+    "costUsd": 0.00915,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 622,
+    "outputTokens": 476,
+    "costUsd": 0.009006,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 635,
+    "outputTokens": 505,
+    "costUsd": 0.00948,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 621,
+    "outputTokens": 435,
+    "costUsd": 0.008388,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 633,
+    "outputTokens": 473,
+    "costUsd": 0.008994,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 618,
+    "outputTokens": 464,
+    "costUsd": 0.008814,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 627,
+    "outputTokens": 457,
+    "costUsd": 0.008736,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 632,
+    "outputTokens": 425,
+    "costUsd": 0.008271,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 632,
+    "outputTokens": 437,
+    "costUsd": 0.008451,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 630,
+    "outputTokens": 460,
+    "costUsd": 0.00879,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 622,
+    "outputTokens": 488,
+    "costUsd": 0.009186,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 638,
+    "outputTokens": 457,
+    "costUsd": 0.008769,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 621,
+    "outputTokens": 417,
+    "costUsd": 0.008118,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 635,
+    "outputTokens": 409,
+    "costUsd": 0.00804,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 614,
+    "outputTokens": 438,
+    "costUsd": 0.008412,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 619,
+    "outputTokens": 445,
+    "costUsd": 0.008532,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 619,
+    "outputTokens": 438,
+    "costUsd": 0.008427,
+    "success": true
+  }
+]

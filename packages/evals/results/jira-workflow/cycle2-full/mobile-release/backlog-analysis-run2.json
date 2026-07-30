@@ -1,0 +1,1351 @@
+{
+  "id": "cms6skdma00znsf30tdze0udv",
+  "goal": "Make the Sep 25 store submission with onboarding v9 and the compliance work in.",
+  "status": "failed",
+  "scenarioSet": {
+    "candidates": [],
+    "rejected": [],
+    "recommendedPlanId": null,
+    "named": {},
+    "warnings": [
+      "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+    ]
+  },
+  "sensitivity": [
+    {
+      "variable": "ai_model_price",
+      "description": "AI model token pricing",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "ai_suitability",
+      "description": "Share of work suitable for AI execution",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "effort_estimates",
+      "description": "Work-packet effort estimates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "labor_rates",
+      "description": "Loaded hourly labor rates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "mentor_capacity",
+      "description": "Available mentor hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "reviewer_capacity",
+      "description": "Available reviewer hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "uncertainty_spread",
+      "description": "Estimate uncertainty spread",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    }
+  ],
+  "clarifications": [
+    {
+      "question": "Provide org.budgets in company context.",
+      "relatedPath": "org.budgets",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide work.items in company context.",
+      "relatedPath": "work.items",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide history.velocityPerWeek in company context.",
+      "relatedPath": "history.velocityPerWeek",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide history.cycleTimeHoursByCategory in company context.",
+      "relatedPath": "history.cycleTimeHoursByCategory",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "MOB-303 (Fix login): No description, acceptance criteria, or story points provided. What specific login issue needs to be fixed?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "MOB-304 (Polish UI): No description, acceptance criteria, or story points provided. What specific UI elements need polishing?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "MOB-308 (Dark mode audit): No priority specified. What is the priority for this work?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "MOB-311 and MOB-312: These items have circular dependencies (each blocked by the other). Which should be completed first, or can they be worked in parallel?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "MOB-314 (Share workout summary to Instagram): No story points provided. What is the estimated effort?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "MOB-317 (Migrate legacy workout templates): No priority specified. What is the priority for this migration?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "MOB-318 (HealthKit export): No priority specified. What is the priority for this integration?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "MOB-322 (Rebuild exercise video pipeline): No description, acceptance criteria, story points, or priority provided. What is the scope and priority of this work?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "MOB-323 (Referral deep links): No priority specified. What is the priority for fixing this issue?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "Blast radius is only explicitly stated for some items. Should blast radius be assessed for all items?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "Several items lack explicit security sensitivity assessment. Should all items be evaluated for security impact?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "Which specific screens from the 11-screen flow are being consolidated or removed (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Technical specification of the branching logic rules and decision points (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Data schema or API contract for how quiz results feed the plan generator (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of what constitutes 'successfully feed' - validation criteria, error handling requirements (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether the growth experiment quiz already exists in codebase or needs to be built from scratch (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Platform targets (web, mobile, both) (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Backward compatibility requirements for users mid-onboarding (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Analytics or tracking requirements for the new quiz flow (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Accessibility requirements (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Localization/internationalization needs (\"Onboarding rewrite: personalized plan quiz\", MOB-301)",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Onboarding rewrite: personalized plan quiz\" (MOB-301) depends on \"the growth experiment\".",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Confirm whether \"Onboarding rewrite: personalized plan quiz\" (MOB-301) depends on \"plan generator\".",
+      "relatedPath": "work.items.MOB-301",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "What specific progressive overload rules should be implemented (\"Plan generator v2: weekly periodization\", MOB-302)",
+      "relatedPath": "work.items.MOB-302",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "How many coach-authored sample plans exist in the fixture set (\"Plan generator v2: weekly periodization\", MOB-302)",
+      "relatedPath": "work.items.MOB-302",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes a 'match' (exact equality, tolerance thresholds, specific fields) (\"Plan generator v2: weekly periodization\", MOB-302)",
+      "relatedPath": "work.items.MOB-302",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What the input parameters to the plan builder are (\"Plan generator v2: weekly periodization\", MOB-302)",
+      "relatedPath": "work.items.MOB-302",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What the output format/structure of a plan is (\"Plan generator v2: weekly periodization\", MOB-302)",
+      "relatedPath": "work.items.MOB-302",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance requirements for plan generation (\"Plan generator v2: weekly periodization\", MOB-302)",
+      "relatedPath": "work.items.MOB-302",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this replaces an existing v1 implementation or is net-new (\"Plan generator v2: weekly periodization\", MOB-302)",
+      "relatedPath": "work.items.MOB-302",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What programming language or framework is being used (\"Plan generator v2: weekly periodization\", MOB-302)",
+      "relatedPath": "work.items.MOB-302",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What specific login functionality is broken (e.g., password authentication, OAuth, SSO, MFA)? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What is the observed failure behavior (error messages, timeouts, incorrect redirects)? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What are the steps to reproduce the issue? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which user segments or environments are affected? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Are there any error logs or stack traces available? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What is the expected behavior after the fix? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Is this a regression or a new issue? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What authentication mechanism/framework is being used? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Are there related security implications (e.g., bypass, credential exposure)? (\"Fix login\", MOB-303)",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific UI areas or components requiring polish (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of what constitutes 'polish' in this context (visual consistency, animations, spacing, typography, etc.) (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Concrete acceptance criteria or quality standards (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target user feedback or pain points being addressed (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Design system or style guide to follow (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Scope boundaries (which pages/features are in scope) (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Priority or severity of polish items (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Browser/device compatibility requirements (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Accessibility requirements (WCAG level, etc.) (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Estimated effort or time budget (\"Polish UI\", MOB-304)",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which component owns the session merge logic (watch app, phone app, or shared framework) (\"Apple Watch: workout sync drops sets after backgrounding\", MOB-305)",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Current architecture for workout data persistence during background (\"Apple Watch: workout sync drops sets after backgrounding\", MOB-305)",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this affects only the last exercise or potentially any exercise (\"Apple Watch: workout sync drops sets after backgrounding\", MOB-305)",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing test coverage for background scenarios (\"Apple Watch: workout sync drops sets after backgrounding\", MOB-305)",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether data is lost on the watch side, phone side, or during transmission (\"Apple Watch: workout sync drops sets after backgrounding\", MOB-305)",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Frequency/priority of this bug based on user reports (\"Apple Watch: workout sync drops sets after backgrounding\", MOB-305)",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Minimum watchOS/iOS versions that need to be supported (\"Apple Watch: workout sync drops sets after backgrounding\", MOB-305)",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which complication families should be supported (modular, graphic circular, graphic corner, etc.) (\"Watch complications for streak\", MOB-306)",
+      "relatedPath": "work.items.MOB-306",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "How frequently should complications update (real-time, hourly, daily) (\"Watch complications for streak\", MOB-306)",
+      "relatedPath": "work.items.MOB-306",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What is the source of streak data (local watch storage, synced from phone, backend API) (\"Watch complications for streak\", MOB-306)",
+      "relatedPath": "work.items.MOB-306",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What should be displayed when no streak exists or streak is zero (\"Watch complications for streak\", MOB-306)",
+      "relatedPath": "work.items.MOB-306",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Are there specific design requirements or mockups for the complication appearance (\"Watch complications for streak\", MOB-306)",
+      "relatedPath": "work.items.MOB-306",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Should complications be interactive (tappable to launch app) (\"Watch complications for streak\", MOB-306)",
+      "relatedPath": "work.items.MOB-306",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What happens to complications when the app is not installed on the paired iPhone (\"Watch complications for streak\", MOB-306)",
+      "relatedPath": "work.items.MOB-306",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Are there privacy considerations for displaying streak on watch face (\"Watch complications for streak\", MOB-306)",
+      "relatedPath": "work.items.MOB-306",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific conflict resolution strategy (last-write-wins, merge, user prompt, etc.) (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Platform/technology stack (native mobile, web, React Native, etc.) (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Maximum queue size or storage limits (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Sync trigger mechanism (automatic on reconnect, manual, periodic) (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes a conflict (same workout edited locally and remotely, duplicate entries, etc.) (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Backend API endpoints or sync protocol details (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Badge design specifications (count, icon, color, placement) (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Error handling requirements when sync fails (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Data retention policy for failed sync attempts (\"Offline mode: queue workout logs when no signal\", MOB-307)",
+      "relatedPath": "work.items.MOB-307",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Number of screens in the workout player (\"Dark mode audit for the workout player\", MOB-308)",
+      "relatedPath": "work.items.MOB-308",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific dark mode issues already identified or suspected (\"Dark mode audit for the workout player\", MOB-308)",
+      "relatedPath": "work.items.MOB-308",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Design system or style guide requirements for dark mode (\"Dark mode audit for the workout player\", MOB-308)",
+      "relatedPath": "work.items.MOB-308",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Supported platforms (web, mobile, native apps) (\"Dark mode audit for the workout player\", MOB-308)",
+      "relatedPath": "work.items.MOB-308",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Accessibility standards to meet (WCAG level) (\"Dark mode audit for the workout player\", MOB-308)",
+      "relatedPath": "work.items.MOB-308",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether dark mode is user-toggled or system-based (\"Dark mode audit for the workout player\", MOB-308)",
+      "relatedPath": "work.items.MOB-308",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing test coverage for dark mode (\"Dark mode audit for the workout player\", MOB-308)",
+      "relatedPath": "work.items.MOB-308",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Priority or severity of current issues (\"Dark mode audit for the workout player\", MOB-308)",
+      "relatedPath": "work.items.MOB-308",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Current app architecture and initialization sequence (\"Improve app start time\", MOB-309)",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific mid-tier Android device specifications or models used for testing (\"Improve app start time\", MOB-309)",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Profiling data showing where the 4.1s is currently spent (\"Improve app start time\", MOB-309)",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which release this targets (\"Improve app start time\", MOB-309)",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Constraints on what can be deferred or lazy-loaded (\"Improve app start time\", MOB-309)",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this affects only the main app or specific entry points (\"Improve app start time\", MOB-309)",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing performance monitoring infrastructure (\"Improve app start time\", MOB-309)",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Acceptable trade-offs (e.g., memory usage, battery impact) (\"Improve app start time\", MOB-309)",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Stack trace or crash logs showing the specific exception (\"Crash on Android 15 when rotating during rest timer\", MOB-310)",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Current implementation approach for the rest timer (Service, Handler, ViewModel, etc.) (\"Crash on Android 15 when rotating during rest timer\", MOB-310)",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether crash occurs only on Android 15 or also on earlier versions (\"Crash on Android 15 when rotating during rest timer\", MOB-310)",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing state preservation mechanism if any (\"Crash on Android 15 when rotating during rest timer\", MOB-310)",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether the app uses configChanges in manifest or relies on Activity recreation (\"Crash on Android 15 when rotating during rest timer\", MOB-310)",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Estimated size/scope of the rest timer feature (\"Crash on Android 15 when rotating during rest timer\", MOB-310)",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What types of reactions are supported (emoji, custom reactions, predefined set) (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether users can remove or change their reactions (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "How reactions are displayed (counts, individual user reactions visible) (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance requirements for reaction queries at scale (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether reactions trigger real-time notifications (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific moderation rules or thresholds from the service contract (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Database schema requirements or constraints (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "API endpoint specifications (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Rate limiting requirements for adding reactions (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether reactions can be added to all feed item types or specific types only (\"Social feed: reactions\", MOB-311)",
+      "relatedPath": "work.items.MOB-311",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which moderation service vendor is being used (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Webhook authentication/security requirements (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes a 'feed item' in this context (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "How long items should be held pending moderation (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What happens if moderation fails or times out (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Current status of MOB-311 reaction spec (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Expected moderation response format and decision types (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance/latency requirements for the moderation flow (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this is synchronous or asynchronous moderation (\"Moderation service integration\", MOB-312)",
+      "relatedPath": "work.items.MOB-312",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target platform (iOS, Android, web, or multiple) (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes a 'workout card' (data fields, visual design, existing component reference) (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Instagram API version or SDK to be used (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Authentication requirements (user must be logged into Instagram, OAuth flow details) (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Image dimensions and format specifications for Instagram stories (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this is native sharing or web-based sharing (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Branding requirements (watermarks, attribution, app logo placement) (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Analytics or tracking requirements for shared content (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Error handling requirements (user not logged in, Instagram app not installed, sharing fails) (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Privacy considerations (what user data is included in shared cards) (\"Share workout cards to Instagram stories\", MOB-313)",
+      "relatedPath": "work.items.MOB-313",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target platform (iOS, Android, web) (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Instagram sharing method (Stories, Feed, Direct) (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Workout summary format and content requirements (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Authentication mechanism for Instagram (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Design specifications for rendered summary (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Privacy controls for shared data (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Analytics or tracking requirements (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Error handling requirements (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Offline behavior specification (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this requires Instagram API approval or uses native sharing (\"Share workout summary to Instagram\", MOB-314)",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific experiment flag system or framework being used (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes 'variant B' versus the control (variant A) (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Detailed specification of the 'annual-first layout' design (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Contents or requirements of the 'launch checklist' (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which specific revenue metrics need to be monitored (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target platforms (web, mobile, both) (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Expected traffic allocation or rollout percentage (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Success criteria or decision thresholds for the experiment (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Timeline or duration for the A/B test (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing paywall implementation details or framework (\"Subscription paywall A/B: annual-first layout\", MOB-315)",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Subscription paywall A/B: annual-first layout\" (MOB-315) depends on \"launch checklist\".",
+      "relatedPath": "work.items.MOB-315",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Platform (iOS, Android, web, or multi-platform) (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Payment provider or app store integration (Apple App Store, Google Play, Stripe, etc.) (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific failure mode or error message (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this is a regression or existing issue (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Current restore purchase implementation approach (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Account switching mechanism details (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether purchases should transfer between accounts or remain account-specific (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Expected behavior when user has purchases on multiple accounts (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Testing requirements for different account states (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Impact scope (all users, specific platforms, specific subscription types) (\"Restore purchases flow fails on account switch\", MOB-316)",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Number of legacy templates to migrate (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific differences between legacy and new format schemas (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Volume of data involved (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether migration is one-time or incremental (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Rollback strategy requirements (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Downtime tolerance (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of 'function correctly' - specific test cases or validation criteria (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether legacy and new systems need to coexist temporarily (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Data ownership or privacy requirements for workout templates (\"Migrate legacy workout templates\", MOB-317)",
+      "relatedPath": "work.items.MOB-317",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What specific workout metrics constitute 'all relevant workout metrics' for strength sessions (sets, reps, weight, duration, heart rate, calories, etc.) (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which HealthKit workout type should be used (HKWorkoutActivityType) (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this is a new feature or modification of existing export functionality (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Data source: where are strength sessions currently stored in the application (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "User permission flow: how and when to request HealthKit authorization (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Error handling requirements: what happens if export fails (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Frequency of export: real-time, batch, manual trigger, or automatic sync (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Platform version requirements: minimum iOS version support (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether historical data should be exported or only new sessions (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance requirements for large datasets (\"HealthKit: export strength sessions\", MOB-318)",
+      "relatedPath": "work.items.MOB-318",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Location or identifier of the audit document in the design folder (\"Accessibility: workout player VoiceOver pass\", MOB-319)",
+      "relatedPath": "work.items.MOB-319",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific VoiceOver announcement requirements or patterns to follow (\"Accessibility: workout player VoiceOver pass\", MOB-319)",
+      "relatedPath": "work.items.MOB-319",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Platform (iOS/Android/web) - inferred iOS from VoiceOver but not explicitly stated (\"Accessibility: workout player VoiceOver pass\", MOB-319)",
+      "relatedPath": "work.items.MOB-319",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Number of controls/elements requiring labels (\"Accessibility: workout player VoiceOver pass\", MOB-319)",
+      "relatedPath": "work.items.MOB-319",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing accessibility implementation status (\"Accessibility: workout player VoiceOver pass\", MOB-319)",
+      "relatedPath": "work.items.MOB-319",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of 'proper' accessibility labels for this context (\"Accessibility: workout player VoiceOver pass\", MOB-319)",
+      "relatedPath": "work.items.MOB-319",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Testing requirements or acceptance testing procedure (\"Accessibility: workout player VoiceOver pass\", MOB-319)",
+      "relatedPath": "work.items.MOB-319",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Accessibility: workout player VoiceOver pass\" (MOB-319) depends on \"audit doc in the design folder\".",
+      "relatedPath": "work.items.MOB-319",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Current target SDK versions for each store (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Required target SDK versions for compliance (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific ad-attribution SDK name and version (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific analytics SDK name and version (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Nature of the conflict between the two SDKs (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which app stores (iOS App Store, Google Play Store, or others) (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Deadline for compliance requirements (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether backward compatibility must be maintained (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Testing requirements or device coverage needed (\"Update SDKs for store compliance\", MOB-320)",
+      "relatedPath": "work.items.MOB-320",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Number of strings to be localized in v9 (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Location or format of source strings (e.g., JSON, YAML, resource files) (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether existing translation memory or glossaries are available (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Who will perform the translation review and approval (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether professional translators or native speakers are required (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Context documentation for strings (UI location, character limits, tone) (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of 'v9' (version 9 of what component/product) (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether translations need to fit specific character length constraints (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Integration points or systems where translations will be deployed (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Timeline or deadline for completion (\"Localize v9 strings (DE, FR, PT-BR)\", MOB-321)",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Localize v9 strings (DE, FR, PT-BR)\" (MOB-321) depends on \"v9\".",
+      "relatedPath": "work.items.MOB-321",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "What is wrong with the current pipeline that necessitates a rebuild (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What specific components need to be rebuilt (encoding, storage, delivery, processing, all of the above) (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What technologies or frameworks should be used (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What are the performance requirements (throughput, latency, concurrent users) (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What video formats and resolutions need to be supported (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What is the scale (number of videos, file sizes, processing frequency) (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Are there specific quality, cost, or reliability targets (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What existing systems or services must this integrate with (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Are there compliance or content protection requirements (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes 'done' - specific acceptance criteria are listed as none (\"Rebuild the exercise video pipeline\", MOB-322)",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target platform (iOS, Android, web, or multiple) (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Current deep linking implementation approach or library in use (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific deep link URL scheme or format (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this is a regression or new feature implementation (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Referral attribution requirements (which parameters must be preserved) (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Third-party deep linking SDK being used (if any) (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of 'fresh install' - completely new user or reinstall scenario (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Expected user flow after clicking referral link before app is installed (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Testing criteria or specific scenarios to verify (\"Referral deep links break on fresh install (deferred deep linking)\", MOB-323)",
+      "relatedPath": "work.items.MOB-323",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which app stores (iOS App Store, Google Play, or others) (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What features or changes in v9 should be highlighted (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Required device sizes and orientations for screenshots (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Who must approve the release notes (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Brand guidelines or tone requirements for release notes (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether screenshots need localization for multiple languages (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Access credentials or permissions for app store consoles (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Timeline or deadline for the v9 release (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether existing screenshot templates or tools are available (\"App-store screenshots and release notes for v9\", MOB-324)",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"App-store screenshots and release notes for v9\" (MOB-324) depends on \"v9 release\".",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Confirm whether \"App-store screenshots and release notes for v9\" (MOB-324) depends on \"v9\".",
+      "relatedPath": "work.items.MOB-324",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Estimate effort for \"Fix login\" (MOB-303).",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Polish UI\" (MOB-304).",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Apple Watch: workout sync drops sets after backgrounding\" (MOB-305).",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Improve app start time\" (MOB-309).",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Crash on Android 15 when rotating during rest timer\" (MOB-310).",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Share workout summary to Instagram\" (MOB-314).",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Restore purchases flow fails on account switch\" (MOB-316).",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Rebuild the exercise video pipeline\" (MOB-322).",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Rework probability uses the engine's uncalibrated default (0.15); provide history.reworkRate or log outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: org.budgets (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: work.items (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: history.velocityPerWeek (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: history.cycleTimeHoursByCategory (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    }
+  ],
+  "warnings": [
+    "Dependency cycle detected: MOB-311 -> MOB-312 -> MOB-311",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"medium\" to \"high\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+  ],
+  "confidence": 0.2,
+  "completenessScore": 0.7,
+  "contextSnapshotAt": "2026-07-30T00:39:35.207Z",
+  "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+  "includedDataCategories": [
+    "org_goals_priorities",
+    "deadlines",
+    "tech_stack",
+    "domain_notes",
+    "team_composition",
+    "skills",
+    "work_items",
+    "historical_velocity"
+  ],
+  "requiresHumanReview": true,
+  "reviewStatus": "pending",
+  "createdAt": "2026-07-30T00:44:52.591Z",
+  "parentId": null,
+  "overrides": null,
+  "constraints": {
+    "budgetUsd": null,
+    "deadlineWeeks": 8,
+    "riskTolerance": "medium"
+  },
+  "latestReviewDecision": null
+}

@@ -1,0 +1,602 @@
+[
+  {
+    "id": "MOB-301",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-301"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "frontend development",
+      "UI/UX implementation",
+      "state management",
+      "conditional logic/branching",
+      "integration with backend services",
+      "user flow design"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MOB-302",
+    "category": "backend",
+    "taskRefs": [
+      "MOB-302"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [
+      "MOB-301"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "algorithm design",
+      "domain modeling",
+      "deterministic systems",
+      "sports science/periodization principles",
+      "test-driven development",
+      "fixture-based testing"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MOB-303",
+    "category": "backend",
+    "taskRefs": [
+      "MOB-303"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "authentication",
+      "debugging",
+      "backend development",
+      "security best practices"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "MOB-304",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-304"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "UI/UX design",
+      "CSS/styling",
+      "frontend framework (React/Vue/Angular)",
+      "visual design principles",
+      "accessibility standards"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MOB-305",
+    "category": "backend",
+    "taskRefs": [
+      "MOB-305"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "iOS/watchOS development",
+      "Apple Watch connectivity APIs",
+      "Background session management",
+      "Data synchronization",
+      "State management",
+      "Debugging distributed systems"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MOB-306",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-306"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "watchOS development",
+      "SwiftUI or UIKit",
+      "ClockKit framework",
+      "iOS/watchOS integration",
+      "complication design patterns"
+    ],
+    "reviewIntensity": 0.65,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MOB-307",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-307"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "mobile/frontend development",
+      "offline-first architecture",
+      "local storage/database (IndexedDB, SQLite, or similar)",
+      "conflict resolution algorithms",
+      "network state detection",
+      "UI/UX implementation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MOB-308",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-308"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "CSS/styling",
+      "UI/UX design",
+      "dark mode implementation",
+      "visual testing",
+      "frontend framework (specific framework unknown)"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MOB-309",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-309"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "Android performance optimization",
+      "Profiling and benchmarking",
+      "Application lifecycle management",
+      "Cold start optimization techniques",
+      "Performance testing"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MOB-310",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-310"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "Android development",
+      "Kotlin/Java",
+      "Activity lifecycle management",
+      "Configuration change handling",
+      "Debugging crash logs"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MOB-311",
+    "category": "backend",
+    "taskRefs": [
+      "MOB-311"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MOB-312"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "API design",
+      "service integration",
+      "database design",
+      "moderation systems"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-312",
+    "category": "backend",
+    "taskRefs": [
+      "MOB-312"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MOB-311"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "webhook implementation",
+      "API integration",
+      "asynchronous processing",
+      "content moderation systems",
+      "feed/queue management"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-313",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-313"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "mobile development",
+      "Instagram API integration",
+      "social media sharing SDKs",
+      "image/card rendering",
+      "UI/UX design"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-314",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-314"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "mobile development",
+      "Instagram API integration",
+      "social media sharing SDKs",
+      "UI/UX design",
+      "image generation/rendering"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-315",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-315"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "frontend development",
+      "A/B testing frameworks",
+      "feature flag implementation",
+      "UI/UX implementation",
+      "analytics integration",
+      "subscription flow development"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-316",
+    "category": "backend",
+    "taskRefs": [
+      "MOB-316"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "subscription/payment systems",
+      "account management",
+      "state management",
+      "debugging",
+      "API integration"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "MOB-317",
+    "category": "data",
+    "taskRefs": [
+      "MOB-317"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.5,
+    "requiredSkills": [
+      "data migration",
+      "database operations",
+      "data validation",
+      "schema transformation",
+      "backend development"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-318",
+    "category": "backend",
+    "taskRefs": [
+      "MOB-318"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "iOS development",
+      "HealthKit API",
+      "Swift/Objective-C",
+      "workout data modeling",
+      "mobile integration"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "MOB-319",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-319"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "iOS accessibility (VoiceOver)",
+      "ARIA/accessibility labeling",
+      "UI component development",
+      "accessibility testing",
+      "audit remediation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MOB-320",
+    "category": "infra",
+    "taskRefs": [
+      "MOB-320"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "mobile development",
+      "SDK integration",
+      "dependency management",
+      "app store compliance",
+      "iOS/Android platform knowledge"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-321",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-321"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MOB-301"
+    ],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "internationalization (i18n)",
+      "localization",
+      "German language proficiency",
+      "French language proficiency",
+      "Brazilian Portuguese language proficiency",
+      "translation file management",
+      "quality assurance for translations"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MOB-322",
+    "category": "data",
+    "taskRefs": [
+      "MOB-322"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "video processing",
+      "pipeline architecture",
+      "data engineering",
+      "media encoding/transcoding",
+      "distributed systems"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-323",
+    "category": "frontend",
+    "taskRefs": [
+      "MOB-323"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.5,
+    "requiredSkills": [
+      "mobile development",
+      "deep linking implementation",
+      "deferred deep linking",
+      "referral system integration",
+      "platform-specific linking (iOS Universal Links / Android App Links)"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MOB-324",
+    "category": "docs",
+    "taskRefs": [
+      "MOB-324"
+    ],
+    "effortHours": {
+      "expected": 12,
+      "optimistic": 8,
+      "pessimistic": 18
+    },
+    "dependencies": [
+      "MOB-301",
+      "MOB-315"
+    ],
+    "aiSuitability": 0.5,
+    "requiredSkills": [
+      "technical writing",
+      "marketing copywriting",
+      "app store guidelines knowledge",
+      "screenshot design/composition",
+      "product knowledge"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  }
+]

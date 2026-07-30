@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document provides no actionable recommendation and buries the critical failure reason (zero review capacity configured) in verbose JSON. I cannot defend 'the tool says we have no plan' to executives when the root cause is missing configuration data, not an actual planning constraint.",
+  "issues": [
+    {
+      "title": "No recommendation provided despite being the document's purpose",
+      "severity": "blocker",
+      "explanation": "The document header promises a planning analysis but immediately states 'Status: failed' and 'recommendedPlanId: null'. A VP cannot walk into a meeting with 'the tool produced no output'.",
+      "evidence": "## Raw analysis (no exportable recommendation)\n\nStatus: failed\n\n\"recommendedPlanId\": null"
+    },
+    {
+      "title": "Failure is due to missing input data, not actual constraint violation",
+      "severity": "blocker",
+      "explanation": "Both rejected plans fail because 'the org sustains 0' review capacity. This is a configuration error (the tool doesn't know our review capacity), not a real planning problem. The document treats this as a hard constraint failure rather than flagging missing data.",
+      "evidence": "Plan needs 6.55 review h/wk but the org sustains 0 (review capacity supports 0% of the plan's demand)"
+    },
+    {
+      "title": "Critical information buried in nested JSON",
+      "severity": "blocker",
+      "explanation": "The actual reason for failure appears only inside 'rejectionReasons' arrays within rejected plan objects, requiring parsing deeply nested JSON. A three-minute scan cannot extract this.",
+      "evidence": "\"rejectionReasons\": [\n        {\n          \"code\": \"REVIEWER_CAPACITY_EXCEEDED\",\n          \"message\": \"Plan needs 6.55 review h/wk but the org sustains 0...\""
+    },
+    {
+      "title": "Contradictory warnings about AI agent usage",
+      "severity": "major",
+      "explanation": "The top warning says 'Review capacity supports 0% of the proposed AI output' and 'full agent execution of this backlog needs 2.43 review h/wk', but all assignments show 'executionMode: human' with no AI agents used. The warning describes a problem that doesn't exist in the plan.",
+      "evidence": "Review capacity supports 0% of the proposed AI output: full agent execution of this backlog needs 2.43 review h/wk\n\n\"executionMode\": \"human\" (repeated for all 16 assignments)"
+    },
+    {
+      "title": "Cost estimates provided for rejected, unexecutable plans",
+      "severity": "major",
+      "explanation": "The document provides detailed cost breakdowns ($23k-$135k optimistic-pessimistic) for plans it has already rejected as infeasible. These numbers are meaningless and create confusion about what is actually being proposed.",
+      "evidence": "\"total\": {\n          \"optimistic\": 23468.17,\n          \"expected\": 55729.95,\n          \"pessimistic\": 134909.49\n        }\n\n\"rejectionReasons\": [{\"code\": \"REVIEWER_CAPACITY_EXCEEDED\"...}]"
+    },
+    {
+      "title": "Timeline estimates for impossible plans",
+      "severity": "major",
+      "explanation": "The document provides 'durationWeeks' (3.91-15.64 weeks) and detailed Gantt-style schedules for plans it has rejected. This wastes cognitive load on numbers that cannot be acted upon.",
+      "evidence": "\"durationWeeks\": {\n        \"optimistic\": 3.91,\n        \"expected\": 7.82,\n        \"pessimistic\": 15.64\n      }\n\n\"rejectionReasons\": [{\"code\": \"REVIEWER_CAPACITY_EXCEEDED\"...}]"
+    },
+    {
+      "title": "No guidance on how to fix the problem",
+      "severity": "major",
+      "explanation": "The document identifies that review capacity is the binding constraint but provides no recommendation on how much capacity is needed, who should provide it, or what the cost/timeline tradeoff would be.",
+      "evidence": "This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity."
+    },
+    {
+      "title": "Synthetic fixture data makes validation impossible",
+      "severity": "major",
+      "explanation": "All 16 work packets have identical effort estimates (16/32/64 hours) and are labeled 'synthetic-fixture'. I cannot verify whether these represent real work or placeholder data, making the entire analysis untrustworthy.",
+      "evidence": "\"category\": \"synthetic-fixture\",\n          \"effortHours\": {\n            \"optimistic\": 16,\n            \"expected\": 32,\n            \"pessimistic\": 64\n          } (repeated 16 times)"
+    },
+    {
+      "title": "Confidence score without explanation",
+      "severity": "minor",
+      "explanation": "Both plans show 'confidence: 0.417' but there is no explanation of what this means, how it was calculated, or why it's the same for both 100% and 70% scope plans.",
+      "evidence": "\"confidence\": 0.417"
+    },
+    {
+      "title": "Open questions list is not actionable",
+      "severity": "minor",
+      "explanation": "The document lists 22 open clarification questions but provides no prioritization, no indication of which are blocking, and no way to answer them within the tool. This is a data collection TODO list, not planning output.",
+      "evidence": "## Open clarification questions the product surfaced\n- Provide org.deadlines in company context.\n- Provide team.mentorCapacity in company context.\n(20 more items)"
+    }
+  ],
+  "what_i_trust": [
+    "The tool correctly identified that it lacks necessary input data (review capacity, deadlines, historical velocity)",
+    "The cost calculation methodology appears internally consistent (labor + reviewer + coordination + rework)",
+    "The tool is honest about requiring human review for personnel decisions",
+    "The identification of a security-sensitive task (PROTO-610) with low AI suitability shows appropriate risk awareness"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the cost or timeline numbers, since they're for rejected plans that cannot be executed",
+    "The 'synthetic-fixture' effort estimates - unclear if these are real or placeholder data",
+    "The confidence score of 0.417 without any explanation of its meaning",
+    "The warning about AI agent review capacity when no AI agents are actually used in the plans",
+    "The claim that 70% scope would solve the problem when both plans fail for the same reason",
+    "The schedule showing 'waitedForResources: true' for 15 of 16 tasks with only 2 engineers"
+  ],
+  "missing_for_decision": [
+    "An actual executable plan, or clear statement that one cannot be generated with current inputs",
+    "Specific recommendation: 'Add X hours/week of review capacity' or 'Cut scope to Y items'",
+    "Which of the 22 open questions are blocking vs. nice-to-have",
+    "Validation that the 16 work items and their effort estimates are real, not synthetic test data",
+    "Explanation of what 'confidence: 0.417' means and why I should care",
+    "Comparison to baseline: how does this compare to our typical project of this size?",
+    "Risk analysis: what happens if we proceed without review capacity configured?",
+    "Alternative approaches: can we phase the work, reduce scope strategically, or change the constraint?"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The document leads with 'Status: failed' but then dumps 500+ lines of JSON for rejected plans. The critical insight (missing review capacity configuration) is buried in nested rejection reasons. A three-minute scan reveals no recommendation and no path forward. The 'Open clarification questions' section should be at the top with clear prioritization. All the cost/timeline detail for rejected plans should be cut entirely. The document needs an executive summary: 'Cannot generate plan. Missing input: review capacity. Next step: provide team.reviewCapacity in company context.'"
+  },
+  "one_sentence_summary": "The tool failed to produce any recommendation because review capacity is not configured (a data problem, not a planning problem), then buried this fact in 500 lines of JSON describing impossible plans with synthetic effort estimates."
+}

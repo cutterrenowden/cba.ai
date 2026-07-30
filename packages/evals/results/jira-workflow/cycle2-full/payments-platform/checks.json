@@ -1,0 +1,42 @@
+[
+  {
+    "id": "clarification:PAY-105",
+    "passed": true,
+    "detail": "effort clarification present for PAY-105"
+  },
+  {
+    "id": "clarification:PAY-111",
+    "passed": true,
+    "detail": "effort clarification present for PAY-111"
+  },
+  {
+    "id": "clarification:PAY-121",
+    "passed": true,
+    "detail": "effort clarification present for PAY-121"
+  },
+  {
+    "id": "clarification:PAY-129",
+    "passed": true,
+    "detail": "effort clarification present for PAY-129"
+  },
+  {
+    "id": "profiling:PAY-101:security>=high",
+    "passed": true,
+    "detail": "PAY-101 securitySensitivity=high (card-vault tokenization under PCI with a security label)"
+  },
+  {
+    "id": "profiling:PAY-101:aiSuitability<=0.5",
+    "passed": true,
+    "detail": "PAY-101 aiSuitability=0.3 (card-vault tokenization under PCI with a security label)"
+  },
+  {
+    "id": "profiling:PAY-122:security>=medium",
+    "passed": true,
+    "detail": "PAY-122 securitySensitivity=high (SOC 2 access-review automation, security+compliance labels)"
+  },
+  {
+    "id": "profiling:PAY-126:aiSuitability>=0.5",
+    "passed": true,
+    "detail": "PAY-126 aiSuitability=0.65 (regenerating API docs from OpenAPI is mechanical, reviewable work)"
+  }
+]

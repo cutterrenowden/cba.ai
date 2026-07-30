@@ -489,17 +489,31 @@ export function buildEvaluatorPacket(args: {
   if (result.reportMarkdown) {
     lines.push(result.reportMarkdown);
   } else {
-    lines.push("## Raw analysis (no exportable recommendation)");
+    // No exportable recommendation: render the failure the way a customer
+    // should read it — what happened, why, what to do — never raw JSON
+    // (cycle-2 simulated reviewers unanimously flagged the JSON dump).
+    lines.push("## Decision");
     lines.push("");
-    lines.push("Status: " + analysis.status);
+    lines.push("No plan is recommended: no candidate cleared every constraint and policy gate.");
     lines.push("");
-    lines.push("Warnings:");
+    lines.push("Why:");
     for (const warning of analysis.warnings) lines.push(`- ${warning}`);
+    const rejected = (analysis.scenarioSet.rejected ?? []) as Array<{
+      id: string;
+      rejectionReasons?: Array<{ message: string }>;
+    }>;
+    if (rejected.length > 0) {
+      lines.push("");
+      lines.push("What was evaluated and rejected:");
+      for (const plan of rejected) {
+        const reasons = (plan.rejectionReasons ?? []).map((reason) => reason.message).join(" ");
+        lines.push(`- ${plan.id}: ${reasons || "rejected by policy"}`);
+      }
+    }
     lines.push("");
-    lines.push("Scenario set (verbatim JSON):");
-    lines.push("```json");
-    lines.push(JSON.stringify(analysis.scenarioSet, null, 2));
-    lines.push("```");
+    lines.push(
+      "Next action: resolve the blockers above (or relax the binding deadline, budget, capacity, or policy) and run the analysis again.",
+    );
   }
   lines.push("");
   lines.push("## Open clarification questions the product surfaced");

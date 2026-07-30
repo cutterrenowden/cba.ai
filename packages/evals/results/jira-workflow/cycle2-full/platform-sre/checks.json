@@ -1,0 +1,27 @@
+[
+  {
+    "id": "clarification:SRE-409",
+    "passed": true,
+    "detail": "effort clarification present for SRE-409"
+  },
+  {
+    "id": "clarification:SRE-417",
+    "passed": true,
+    "detail": "effort clarification present for SRE-417"
+  },
+  {
+    "id": "profiling:SRE-413:security>=high",
+    "passed": true,
+    "detail": "SRE-413 securitySensitivity=high (rotating cloud credentials is security-labeled remediation)"
+  },
+  {
+    "id": "profiling:SRE-407:aiSuitability>=0.5",
+    "passed": true,
+    "detail": "SRE-407 aiSuitability=0.75 (generating dashboards from a golden template repo is mechanical)"
+  },
+  {
+    "id": "profiling:SRE-419:aiSuitability<=0.5",
+    "passed": true,
+    "detail": "SRE-419 aiSuitability=0.3 (incident postmortem facilitation is human judgment work)"
+  }
+]

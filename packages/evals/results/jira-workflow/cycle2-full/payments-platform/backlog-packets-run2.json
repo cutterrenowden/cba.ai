@@ -1,0 +1,898 @@
+[
+  {
+    "id": "PAY-101",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-101"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "cryptography",
+      "key management systems (KMS)",
+      "database migration",
+      "payment card industry (PCI) compliance",
+      "distributed systems",
+      "data backfill strategies",
+      "runbook development",
+      "rollback procedures"
+    ],
+    "reviewIntensity": 0.95,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-102",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-102"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-101"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "cryptography",
+      "key management",
+      "webhook systems",
+      "database schema design",
+      "security best practices"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-103",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-103"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "double-entry accounting",
+      "database migrations",
+      "data backfill strategies",
+      "financial systems integration",
+      "backward compatibility design",
+      "SQL/database query optimization"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-104",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-104"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-103"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "financial data processing",
+      "ISO 4217 currency standards",
+      "file format specification implementation",
+      "settlement/reconciliation systems",
+      "data export/ETL"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-105",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-105"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "backend development",
+      "financial systems",
+      "data analysis",
+      "debugging",
+      "SQL/database querying",
+      "timezone handling",
+      "monitoring/observability"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-106",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-106"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "risk management systems",
+      "real-time data processing",
+      "rules engine design",
+      "API integration",
+      "logging and audit systems",
+      "database design",
+      "security best practices"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-107",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-107"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-106"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "API integration",
+      "Payment systems",
+      "Financial services domain knowledge",
+      "Security best practices",
+      "Authentication/credentials management",
+      "Sandbox testing",
+      "Error handling and retry logic"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-108",
+    "category": "frontend",
+    "taskRefs": [
+      "PAY-108"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "PAY-107"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "frontend development",
+      "UI/UX implementation",
+      "API integration",
+      "webhook systems",
+      "state management",
+      "timeline visualization"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-109",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-109"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "API design and versioning",
+      "HTTP headers and status codes",
+      "Technical documentation writing",
+      "Deployment and traffic management",
+      "Stakeholder communication",
+      "Monitoring and observability"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-110",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-110"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "backend development",
+      "email systems/transactional email",
+      "scheduling/job queuing",
+      "business logic implementation",
+      "copywriting or content collaboration",
+      "database queries"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-111",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-111"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "backend development",
+      "webhook systems",
+      "distributed systems debugging",
+      "event-driven architecture",
+      "monitoring and observability",
+      "database transactions",
+      "idempotency patterns"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-112",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-112"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "API design",
+      "idempotency patterns",
+      "database transactions",
+      "HTTP status codes",
+      "conflict detection"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-113",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-113"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "regex",
+      "internationalization",
+      "payment processing",
+      "Japanese character encoding",
+      "validation logic"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-114",
+    "category": "infra",
+    "taskRefs": [
+      "PAY-114"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.25,
+    "requiredSkills": [
+      "PostgreSQL administration",
+      "Database migration",
+      "Failover procedures",
+      "Connection pooling (pgBouncer or similar)",
+      "Production operations",
+      "Documentation"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-115",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-115"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "payment gateway integration",
+      "Apple Pay API",
+      "recurring payment systems",
+      "backend development",
+      "cross-browser testing",
+      "mobile payment protocols"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-116",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-116"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "Payment processing systems",
+      "PSD2/SCA regulatory compliance",
+      "3DS2 protocol implementation",
+      "Transaction risk analysis",
+      "Financial services domain knowledge",
+      "Backend development",
+      "Integration with payment acquirers"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-117",
+    "category": "frontend",
+    "taskRefs": [
+      "PAY-117"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.75,
+    "requiredSkills": [
+      "CSS",
+      "HTML",
+      "JavaScript",
+      "UI/UX design",
+      "theme implementation",
+      "browser APIs (prefers-color-scheme)"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "PAY-118",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-118"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "payment processing",
+      "card payment systems",
+      "BIN (Bank Identification Number) handling",
+      "library evaluation and migration",
+      "debit card routing logic",
+      "integration testing"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-119",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-119"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "Domain-Specific Languages (DSL)",
+      "Code transpilation",
+      "Fraud detection systems",
+      "Data replay and testing",
+      "Production migration strategy",
+      "Backend systems engineering"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-120",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-120"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-119"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "Backend development",
+      "Data processing and ETL",
+      "Fraud detection systems",
+      "DSL (Domain-Specific Language) implementation",
+      "Diff/comparison algorithms",
+      "Data anonymization techniques",
+      "Testing and validation frameworks"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-121",
+    "category": "frontend",
+    "taskRefs": [
+      "PAY-121"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "JavaScript/TypeScript",
+      "Frontend state management",
+      "Browser storage APIs (localStorage/IndexedDB)",
+      "Debugging",
+      "User interface development"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "PAY-122",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-122"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "Identity Provider (IdP) API integration",
+      "Access control systems",
+      "Compliance automation",
+      "Task/workflow automation",
+      "Scheduled job configuration",
+      "Data diffing algorithms",
+      "SOC 2 compliance knowledge"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-123",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-123"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "Backend development",
+      "AWS S3 integration",
+      "Cryptographic signing",
+      "JSONL data formatting",
+      "Scheduled job/cron implementation",
+      "Compliance requirements understanding",
+      "Data retention policies"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-124",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-124"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "payment systems",
+      "ACH processing",
+      "error handling",
+      "technical writing"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-125",
+    "category": "data",
+    "taskRefs": [
+      "PAY-125"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "data modeling",
+      "scripting/programming",
+      "partner domain knowledge",
+      "documentation writing"
+    ],
+    "reviewIntensity": 0.6,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-126",
+    "category": "docs",
+    "taskRefs": [
+      "PAY-126"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "OpenAPI/Swagger",
+      "API documentation tooling",
+      "Contract testing",
+      "API design understanding",
+      "Technical writing"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "PAY-127",
+    "category": "docs",
+    "taskRefs": [
+      "PAY-127"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "technical writing",
+      "operations knowledge",
+      "incident response",
+      "knowledge management",
+      "training facilitation"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-128",
+    "category": "infra",
+    "taskRefs": [
+      "PAY-128"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "backend development",
+      "performance optimization",
+      "memory profiling",
+      "streaming data processing",
+      "batch job architecture"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "PAY-129",
+    "category": "infra",
+    "taskRefs": [
+      "PAY-129"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.25,
+    "requiredSkills": [
+      "CDN/edge networking",
+      "deployment pipelines",
+      "load balancing",
+      "distributed systems debugging",
+      "observability/monitoring",
+      "HTTP protocol"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-130",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-130"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "backend development",
+      "API integration",
+      "workflow orchestration",
+      "notification systems",
+      "compliance/KYB domain knowledge",
+      "third-party vendor integration"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-131",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-131"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.7,
+    "requiredSkills": [
+      "backend development",
+      "API design",
+      "HTTP headers",
+      "rate limiting implementation",
+      "technical documentation"
+    ],
+    "reviewIntensity": 0.65,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-132",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-132"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "contract testing",
+      "API testing",
+      "CI/CD pipeline configuration",
+      "acquirer integration knowledge",
+      "test automation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-133",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-133"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.5,
+    "requiredSkills": [
+      "codebase navigation",
+      "feature flag systems",
+      "version control",
+      "code refactoring",
+      "testing"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PAY-134",
+    "category": "backend",
+    "taskRefs": [
+      "PAY-134"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-107"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "payment processing",
+      "ACH return codes",
+      "financial transaction handling",
+      "balance management",
+      "error handling",
+      "database transactions"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  }
+]

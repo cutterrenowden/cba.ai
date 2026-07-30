@@ -1,0 +1,97 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommendation ($11,916 for 70% scope) is absurdly disconnected from the stated $300k budget constraint, the cost breakdown shows zero engineering labor for an engineering extraction project, and critical assumptions are missing or uncalibrated. The numbers don't hang together and I cannot defend this to executives.",
+  "issues": [
+    {
+      "title": "Recommended cost is 96% below budget with no explanation",
+      "severity": "blocker",
+      "explanation": "The goal is to 'Finish the extraction inside the $300k program budget' but the recommendation is $11,916 (4% of budget). Either the budget is wildly wrong, the estimate is wildly wrong, or there's a massive scope mismatch. No explanation is provided for this 25x gap.",
+      "evidence": "Goal: Finish the extraction inside the $300k program budget... Recommendation **AI-heavy — 70% scope** — Expected cost $11,916"
+    },
+    {
+      "title": "Zero engineering labor for an engineering project",
+      "severity": "blocker",
+      "explanation": "The cost breakdown shows $0 engineering labor for extracting an order platform. This is either a catastrophic calculation error or means we're not actually doing the work. An extraction project cannot have zero engineering cost.",
+      "evidence": "Engineering labor | $0 | $0 | $0"
+    },
+    {
+      "title": "Recommending 70% scope with no justification",
+      "severity": "blocker",
+      "explanation": "The recommendation cuts 30% of scope but provides no explanation of what gets cut, why, or whether this satisfies the business goal. The goal says 'finish the extraction' not 'finish 70% of the extraction.'",
+      "evidence": "AI-heavy — 70% scope — AI implementation with human review (scope 70%, lowest-priority work deferred)"
+    },
+    {
+      "title": "Effort estimates are completely uncalibrated",
+      "severity": "blocker",
+      "explanation": "The document explicitly states effort estimates are uncalibrated defaults with 0 of 3 required logged outcomes. This means all cost and duration numbers are based on guesses, not data.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Missing critical work breakdown",
+      "severity": "blocker",
+      "explanation": "The analysis references '26 work items' but provides no detail on what they are, their size, or their priority. I cannot defend a plan without knowing what work is included or excluded.",
+      "evidence": "AI cost for 26 work items: 30k in / 15k out tokens per effort hour... Missing context fact: work.items (defaults applied, confidence lowered)"
+    },
+    {
+      "title": "Low confidence (0.62) on recommended option",
+      "severity": "major",
+      "explanation": "The tool itself rates the recommended plan confidence as 0.62 (Low). I cannot walk into an executive meeting with a plan the tool itself doesn't trust.",
+      "evidence": "Plan confidence 0.62 (Low)... Overall confidence: 0.69 (Low)"
+    },
+    {
+      "title": "Reviewer time dominates cost but capacity is fragile",
+      "severity": "major",
+      "explanation": "Reviewer time is $8,780 of the $11,916 cost (74%), yet sensitivity shows at 0.5x reviewer capacity the recommendation flips entirely and cost could increase 516%. This is a house of cards.",
+      "evidence": "Reviewer time | $4,929 | $8,780 | $16,925... reviewer capacity | Available reviewer hours per week | ×0.50 | 516% | 85%"
+    },
+    {
+      "title": "AI suitability assumption is unvalidated",
+      "severity": "major",
+      "explanation": "The plan assumes a certain share of work is suitable for AI execution, but at 0.5x that assumption the recommendation flips and cost increases 510%. We have no validation this assumption is correct for order platform extraction.",
+      "evidence": "ai suitability | Share of work suitable for AI execution | ×0.50 | 510% | 4%"
+    },
+    {
+      "title": "Synthetic/fake approval in production export",
+      "severity": "major",
+      "explanation": "The document shows a synthetic evaluation approval with a test email address, suggesting this is test data or the approval workflow is not real. I cannot present fake approvals to executives.",
+      "evidence": "Exported: Jul 29, 2026 by Eval Admin (eval-data-migration-1785371030605@eval.local)... Decision: Approved by Eval Admin on Jul 29, 2026 — reason code: capacity_confirmed. Rationale: Synthetic evaluation approval to exercise the review-gated export path."
+    },
+    {
+      "title": "No actual deadline despite 'date can flex' framing",
+      "severity": "minor",
+      "explanation": "The goal says 'the date can flex' but there's no baseline date to flex from. Missing org.deadlines context means we don't know if 5.69 weeks is acceptable.",
+      "evidence": "Goal: Finish the extraction inside the $300k program budget; the date can flex. Constraints: budget $300,000, deadline none... Missing context fact: org.deadlines (defaults applied, confidence lowered)"
+    }
+  ],
+  "what_i_trust": [
+    "The sensitivity analysis methodology appears sound and identifies real fragility points",
+    "The rework probability (0.11) is based on actual company history rather than assumptions",
+    "The coordination overhead calculation (k=0.05 across 4 people) is transparent and checkable"
+  ],
+  "what_i_do_not_trust": [
+    "The $11,916 cost estimate — it's 96% below the stated budget with no explanation",
+    "The zero engineering labor cost for an engineering extraction project",
+    "The effort estimates — explicitly uncalibrated with 0 logged outcomes",
+    "The 70% scope recommendation — no justification for what's cut or why",
+    "The AI suitability assumptions — unvalidated and highly sensitive",
+    "The overall recommendation — low confidence (0.62) and built on missing context"
+  ],
+  "missing_for_decision": [
+    "Explanation for the 25x gap between $300k budget and $12k recommendation",
+    "Actual work breakdown showing the 26 work items and their priorities",
+    "Justification for which 30% of scope gets deferred and business impact",
+    "Why engineering labor is $0 for an engineering project",
+    "Validation that order platform extraction is suitable for AI-heavy approach",
+    "Baseline timeline/deadline to understand if 5.69 weeks is acceptable",
+    "Calibration data or validation for the effort estimates",
+    "Confirmation this isn't test data (synthetic approval, eval.local email)"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The recommendation is buried after metadata, disclaimers, and confidence scores. The critical issue (recommending $12k for a $300k project) is never highlighted. The 8-option comparison table is noise when only one is recommended. The cost breakdown should lead, not follow. Multiple redundant headers ('Finish the extraction...' appears twice). The sensitivity table is detailed but I need to hunt for what matters. Cut 60% of this and lead with: recommended approach, total cost vs budget, what's included/excluded, and top 3 risks."
+  },
+  "one_sentence_summary": "This analysis recommends spending $12k (4% of budget) on 70% scope with zero engineering labor and uncalibrated estimates — the numbers are incoherent and I cannot defend this to executives."
+}

@@ -1,0 +1,133 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Cost breakdown shows $0 engineering labor across all scenarios (optimistic, expected, pessimistic) for a platform extraction project",
+      "agreed_by_both": true,
+      "evidence": "Engineering labor | $0 | $0 | $0"
+    },
+    {
+      "finding": "Effort estimates are explicitly uncalibrated with 0 of 3 required logged outcomes",
+      "agreed_by_both": true,
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "finding": "Missing critical context: work.items (the 26 work items are referenced but not detailed)",
+      "agreed_by_both": true,
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption"
+    },
+    {
+      "finding": "Missing critical context: org.deadlines (no baseline timeline to evaluate 5.69 weeks against)",
+      "agreed_by_both": true,
+      "evidence": "Missing context fact: org.deadlines (defaults applied, confidence lowered). — configured assumption"
+    },
+    {
+      "finding": "Document contains synthetic/test approval data in production export",
+      "agreed_by_both": true,
+      "evidence": "Exported: Jul 29, 2026 by Eval Admin (eval-data-migration-1785371030605@eval.local)... Synthetic evaluation approval to exercise the review-gated export path."
+    },
+    {
+      "finding": "Plan confidence is 0.62 (Low) and overall confidence is 0.69 (Low)",
+      "agreed_by_both": true,
+      "evidence": "Plan confidence 0.62 (Low)... Overall confidence: 0.69 (Low)"
+    },
+    {
+      "finding": "Recommended cost ($11,916) is 96% below stated budget ($300k) with no explanation for the 25x gap",
+      "agreed_by_both": true,
+      "evidence": "Goal: Finish the extraction inside the $300k program budget... Recommendation **AI-heavy — 70% scope** — Expected cost $11,916"
+    }
+  ],
+  "unsupported_assumptions": [
+    "AI suitability assumption: at 0.5x current value the recommendation flips entirely (510% cost impact), but no validation provided that order platform extraction work is suitable for AI execution",
+    "Reviewer capacity assumption: at 0.5x current value the recommendation flips entirely (516% cost impact), but no validation of actual reviewer availability or team capacity",
+    "The 30% scope reduction assumes 'lowest-priority work' can be deferred without specifying what work or validating business impact",
+    "Rework cost of $2,790 (23% of total) seems optimistic for AI-generated platform extraction code given 0.88 model reliability",
+    "AI token usage assumptions (30k in / 15k out tokens per effort hour, retry factor 1.14) are not validated against actual platform extraction work"
+  ],
+  "missing_information": [
+    "Breakdown of the 26 work items: what specific work is included (API endpoints, migrations, configurations, etc.)",
+    "Which 30% of scope is being deferred and the business impact of that deferral",
+    "Which specific engineers would perform the review work and their actual available hours",
+    "Dependency graph or sequencing logic showing critical path for platform extraction",
+    "Integration and end-to-end testing plan and who performs this work",
+    "Calibration data or similar past projects to validate effort estimates",
+    "Rollback and risk mitigation plan for the extraction",
+    "Baseline timeline/deadline to evaluate whether 5.69 weeks is acceptable"
+  ],
+  "planning_or_ranking_problems": [
+    "Recommending 70% scope when goal states 'finish the extraction' (not 'finish 70% of the extraction')",
+    "No explanation for why the recommended cost is 4% of the stated budget constraint",
+    "Reviewer time dominates cost (74% of total) but reviewer capacity is highly fragile (flips at 0.5x)",
+    "No dependency sequencing visible despite platform extractions having critical path dependencies",
+    "Cost range is extremely wide (pessimistic 3.3x optimistic), indicating high uncertainty combined with low confidence"
+  ],
+  "explanation_or_ux_problems": [
+    "Recommendation buried after metadata, disclaimers, and confidence scores rather than leading",
+    "Duplicate header: 'Finish the extraction inside the $300k program budget; the date can flex.' appears twice",
+    "8-option comparison table creates noise when only one option is recommended (reviewers suggest top 3 only)",
+    "Critical issue (recommending $12k for $300k project) is never highlighted or explained",
+    "Metadata clutter: export timestamps, user IDs, version info, decision history distract from decision",
+    "Sensitivity table is conceptually noisy with flip multipliers and max impacts when users need 'what assumptions matter most'",
+    "Assumptions section mixes critical gaps (missing work items) with technical details (token counts, retry factors)",
+    "Cost breakdown follows rather than leads the recommendation"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants 60% of content cut and reorganized to lead with: recommended approach, total cost vs budget, what's included/excluded, top 3 risks",
+    "Reviewer B wants to lead with: recommendation, cost/duration, what's being cut (30% scope), top 3 risks",
+    "Both reviewers prefer consolidating warnings/assumptions into one 'risks' section",
+    "Reviewer B suggests footnoting technical details like token counts and retry factors"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A says 'decision_immediately_clear: false' while Reviewer B says 'decision_immediately_clear: true'",
+    "Reviewer A frames the core issue as budget-estimate mismatch; Reviewer B frames it as zero engineering labor implausibility",
+    "Reviewer A emphasizes executive defensibility; Reviewer B emphasizes team commitment and execution feasibility"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "$0 engineering labor cost for platform extraction",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Effort estimates uncalibrated with 0 logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Missing work.items and org.deadlines context",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "AI suitability and reviewer capacity assumptions unvalidated",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "Recommending 70% scope when goal says 'finish the extraction'",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "No explanation for 96% budget underspend",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Synthetic approval data in production export",
+      "layer": "not_a_product_issue"
+    },
+    {
+      "finding": "Presentation: recommendation buried, duplicate headers, metadata clutter",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Low plan confidence (0.62) and overall confidence (0.69)",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "No dependency sequencing or critical path visible",
+      "layer": "deterministic_planning"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Investigate why engineering labor cost is $0 in the deterministic planning layer for AI-heavy options",
+    "Require work.items context before generating recommendations (missing_info_handling should block or use better defaults)",
+    "Add explanation logic to flag and explain large budget-estimate gaps (>50% variance)",
+    "Redesign product presentation to lead with recommendation, cost vs budget, scope decisions, and top risks",
+    "Implement calibration requirements: block low-confidence recommendations or require explicit override when effort estimates have 0 logged outcomes"
+  ]
+}

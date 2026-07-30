@@ -101,6 +101,20 @@ Separately judge the reading experience: you are reading this between standups. 
 
 const SYNTHESIS_SYSTEM = `You are synthesizing two independent expert reviews of the same planning document. You did not write the document and have no stake in it. Separate what is objectively wrong (both say it, or one shows verbatim evidence) from unsupported assumptions, missing information, planning/ranking problems, explanation/presentation problems, and pure taste. Record where the reviewers disagree rather than resolving the disagreement. For each substantive finding, guess which system layer most likely caused it. Do not invent findings neither reviewer made.`;
 
+const REVIEW_SHAPE = [
+  "Return ONLY a JSON object with exactly this shape:",
+  "{",
+  '  "verdict": "would_use" | "would_use_with_changes" | "would_not_use",',
+  '  "verdict_reason": string,',
+  '  "issues": [{"title": string, "severity": "blocker" | "major" | "minor", "explanation": string, "evidence": string (verbatim quote)}]  (max 10),',
+  '  "what_i_trust": [string] (max 6),',
+  '  "what_i_do_not_trust": [string] (max 6),',
+  '  "missing_for_decision": [string] (max 8),',
+  '  "presentation": {"too_verbose": boolean, "visually_or_conceptually_noisy": boolean, "easy_to_scan": boolean, "decision_immediately_clear": boolean, "notes": string},',
+  '  "one_sentence_summary": string',
+  "}",
+].join("\n");
+
 async function reviewOnce(
   client: LlmClient,
   system: string,
@@ -113,7 +127,7 @@ async function reviewOnce(
       "-----BEGIN DOCUMENT-----\n" +
       packet +
       "\n-----END DOCUMENT-----\n\n" +
-      "Give your review as JSON.",
+      REVIEW_SHAPE,
     schema: ReviewSchema,
     maxTokens: 3000,
     timeoutMs: 120_000,
@@ -137,7 +151,18 @@ async function synthesize(
       JSON.stringify(vp, null, 2) +
       "\n\nReviewer B (delivery-execution perspective):\n" +
       JSON.stringify(em, null, 2) +
-      "\n\nSynthesize as JSON.",
+      "\n\nReturn ONLY a JSON object with exactly this shape:\n" +
+      "{\n" +
+      '  "objective_defects": [{"finding": string, "agreed_by_both": boolean, "evidence": string}] (max 10),\n' +
+      '  "unsupported_assumptions": [string] (max 8),\n' +
+      '  "missing_information": [string] (max 8),\n' +
+      '  "planning_or_ranking_problems": [string] (max 8),\n' +
+      '  "explanation_or_ux_problems": [string] (max 8),\n' +
+      '  "subjective_preferences": [string] (max 8),\n' +
+      '  "reviewer_disagreements": [string] (max 6),\n' +
+      '  "layer_attribution": [{"finding": string, "layer": "jira_normalization" | "ai_profiling" | "missing_info_handling" | "deterministic_planning" | "constraints_policies" | "scenario_ranking" | "calibration" | "explanation" | "product_presentation" | "not_a_product_issue"}] (max 10),\n' +
+      '  "highest_confidence_actions": [string] (max 5)\n' +
+      "}",
     schema: SynthesisSchema,
     maxTokens: 3500,
     timeoutMs: 120_000,

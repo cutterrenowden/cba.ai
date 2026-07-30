@@ -1,0 +1,140 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Four work items (PAY-105, PAY-111, PAY-121, PAY-129) have no effort estimates, making cost and duration calculations incomplete",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Estimate effort for \"Fix drift between ledger totals and settlement reports\" (PAY-105). Estimate effort for \"Refund webhooks intermittently duplicated\" (PAY-111). Estimate effort for \"Rule editor autosave loses drafts\" (PAY-121). Estimate effort for \"Investigate intermittent 502s at the edge during deploys\" (PAY-129).'"
+    },
+    {
+      "finding": "Effort estimates are explicitly uncalibrated with 0 of 3 required logged outcomes, yet produce precise cost figures",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption'"
+    },
+    {
+      "finding": "Missing context fact work.items with defaults applied, undermining scope accuracy",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption'"
+    },
+    {
+      "finding": "AI-heavy option shows $0 AI token costs despite being labeled 'AI-heavy'",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The 'AI-heavy' option shows $0 AI token costs in all scenarios.' Document shows: 'AI usage (tokens) | $0 | $0 | $0' for AI-heavy option"
+    },
+    {
+      "finding": "Plan confidence is 0.65 and labeled 'Low' yet this is the recommended option",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Plan confidence 0.65 (Low).' Reviewer B: 'The system itself rates the recommended plan's confidence as 'Low' (0.65).'"
+    },
+    {
+      "finding": "The 70% scope recommendation provides no specification of what 30% of work is deferred",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Engineer-led — 70% scope — Engineer-led delivery (scope 70%, lowest-priority work deferred).' with no further detail on what is deferred"
+    },
+    {
+      "finding": "Stated budget constraint of $520k has no relationship to any option cost (max $256k pessimistic)",
+      "agreed_by_both": false,
+      "evidence": "Reviewer A only: 'Constraints: budget $520,000' vs 'Rank 6 | Engineer-led | $143,207 | $79,922 – $256,409'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "Reviewer capacity assumptions are not validated against actual senior engineer availability",
+    "The 11 people in coordination overhead calculation are assumed available but not verified",
+    "Default work.items applied without validation they match actual scope",
+    "Risk tolerance 'low' is stated but not operationalized in the ranking logic",
+    "The 70% scope cut assumes 'lowest-priority work' can be objectively identified without stakeholder input",
+    "Rework probability 0.14 from company history may not apply to this specific project type",
+    "The recommendation assumes 1.8 weeks time difference is immaterial for a 14-week deadline without business justification"
+  ],
+  "missing_information": [
+    "Explicit list of which work items are in the 70% scope vs the deferred 30%",
+    "Definition and operational meaning of the risk metric (0.08 vs 0.35)",
+    "Business value justification for spending $73k more to save 1.8 weeks",
+    "Breakdown of where resource waits occur in the timeline and how much slack exists",
+    "Dependency graph showing work sequencing and critical path",
+    "Validation that 'payouts launch and audit work' goals are achievable with 70% scope",
+    "Explanation of what 'AI-heavy' means if AI token costs are $0",
+    "Actual available hours per week for reviewers to validate capacity assumptions"
+  ],
+  "planning_or_ranking_problems": [
+    "Recommended option costs $100k when option 2 delivers identical 70% scope for $27k (73% savings) with only 1.8 weeks additional duration",
+    "No justification provided for why the ranking algorithm chose the more expensive option over the cheaper one with same scope",
+    "Sensitivity analysis shows 100% cost and duration impact from effort estimates but claims no variable flips the recommendation",
+    "The ranking appears to heavily weight risk (0.08 vs 0.35) but provides no explanation of what risk means or why it justifies 4x cost",
+    "Resource contention delays are hidden in the timeline rather than explicitly modeled in the plan",
+    "The stated 'low risk tolerance' constraint doesn't clearly map to how options are ranked"
+  ],
+  "explanation_or_ux_problems": [
+    "Critical blockers (missing estimates, uncalibrated defaults, unknown scope cuts) are buried in 'Assumptions' and 'Open clarification questions' at the bottom instead of surfaced as blockers",
+    "The recommendation appears before any explanation of data quality issues that undermine it",
+    "Confidence scores use both numeric (0.65) and verbal (Low) labels that appear contradictory (65% vs 'Low')",
+    "The document leads with metadata (export date, version IDs, approval workflow) that doesn't inform the decision",
+    "Risk metric is presented as a number (0.08, 0.35) with no definition of what it measures or predicts",
+    "Reviewer time is 11% of total cost but has no breakdown of what's being reviewed or by whom",
+    "The sensitivity table shows technical details ('flip multiplier', 'max impact') without explaining what 'no flip' means for the decision",
+    "Overall confidence (0.73 'Moderate') vs plan confidence (0.65 'Low') distinction is unexplained"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants everything before 'Recommendation' cut and decision-first presentation",
+    "Reviewer A wants assumptions and warnings elevated to invalidate the analysis up front",
+    "Reviewer B wants a 'Blockers' section right after the recommendation",
+    "Reviewer B considers the sensitivity table 'noise' and wants it collapsed or removed",
+    "Reviewer A wants one-sentence decision followed by options table",
+    "Both reviewers prefer critical issues surfaced earlier, but disagree on whether document is too verbose (A: yes, B: no)"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A says document is 'too verbose', Reviewer B says it is not",
+    "Reviewer A focuses on economic indefensibility of the recommendation, Reviewer B focuses on execution impossibility due to missing estimates",
+    "Reviewer A rates 'decision_immediately_clear: false', Reviewer B rates it 'true'",
+    "Reviewer A emphasizes the budget constraint mismatch as a blocker, Reviewer B does not mention it",
+    "Reviewer A calls sensitivity analysis 'uninformative', Reviewer B calls it trustworthy for showing 'no flip' conclusion"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Four work items have no effort estimates",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Effort estimates are uncalibrated defaults with 0 logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "AI-heavy option shows $0 AI token costs",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "70% scope recommendation provides no detail on what 30% is deferred",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Recommended option costs 4x more than alternative with same scope and no justification",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Risk metric (0.08 vs 0.35) has no definition or operational meaning",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Critical blockers buried in Assumptions and Open Questions sections",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Budget constraint ($520k) has no relationship to option costs (max $256k)",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "Plan confidence 0.65 labeled 'Low' yet recommended",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Missing work.items context fact with defaults applied",
+      "layer": "missing_info_handling"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Block analysis from running when required effort estimates are missing (4 work items have no estimates)",
+    "Surface data quality issues (uncalibrated estimates, missing context, low confidence) as blockers before the recommendation, not in assumptions footer",
+    "Require explicit scope specification when recommending partial scope (what is in the 70% vs deferred 30%)",
+    "Provide definition and operational meaning for risk metric, or remove it from ranking criteria if unexplainable",
+    "Fix AI cost model to show non-zero costs for AI-heavy options, or rename options to reflect actual execution model"
+  ]
+}
