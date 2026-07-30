@@ -192,7 +192,7 @@ npx pnpm dev:client       # authenticated app → http://localhost:3000
 npx pnpm dev:marketing    # public site → http://localhost:3001
 ```
 
-### Seeded users (local seed only — password: `password123`)
+### Seeded users (local seed only — password printed by `pnpm db:seed`, or set `SEED_DEMO_PASSWORD`)
 
 | Email | Role |
 |---|---|

@@ -345,7 +345,7 @@ pnpm --filter @cba/evals run jira:report -- --run=results/jira-workflow/<runId>
 pnpm --filter @cba/marketing test && pnpm --filter @cba/marketing build
 pnpm dev:marketing                     # http://localhost:3001
 
-# Client (seeded demo tenant: admin@acme.test / password123 etc.)
+# Client (seeded demo tenant: admin@acme.test etc.; password printed by db:seed or SEED_DEMO_PASSWORD)
 pnpm db:seed && pnpm dev:client        # http://localhost:3000
 ```
 

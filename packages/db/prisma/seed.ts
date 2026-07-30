@@ -1,6 +1,6 @@
 import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -108,7 +108,15 @@ async function main() {
     data: { companyId: company.id, name: "Engineering" },
   });
 
-  const passwordHash = await bcrypt.hash("password123", 10);
+  // Demo credential: SEED_DEMO_PASSWORD when explicitly configured, else a
+  // random per-seed value printed once below. Never a fixed string: a
+  // shared well-known password trips browser breached-password warnings
+  // and leaks into docs and screenshots.
+  const demoPassword = process.env.SEED_DEMO_PASSWORD ?? randomBytes(12).toString("base64url");
+  const demoPasswordSource = process.env.SEED_DEMO_PASSWORD
+    ? "from SEED_DEMO_PASSWORD"
+    : "generated for this seed";
+  const passwordHash = await bcrypt.hash(demoPassword, 10);
 
   const [admin] = await Promise.all([
     prisma.user.create({
@@ -280,7 +288,9 @@ async function main() {
   });
 
   console.log("Seeded company:", company.name);
-  console.log("Users (password: password123):");
+  console.log(
+    `Users (password ${demoPasswordSource}: ${process.env.SEED_DEMO_PASSWORD ? "<your configured value>" : demoPassword}):`,
+  );
   console.log("- admin@acme.test (admin)");
   console.log("- manager@acme.test (manager)");
   console.log("- finance@acme.test (finance_analyst)");

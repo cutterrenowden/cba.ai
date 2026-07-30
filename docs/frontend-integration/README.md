@@ -88,7 +88,7 @@ existing review machinery): staffing-affecting plans get
   - `npx pnpm --filter @cba/db generate`
   - `npx pnpm db:migrate:deploy`
   - `npx pnpm --filter @cba/db seed` (seeds Acme tenant, users
-    `admin|manager|finance|reviewer@acme.test` / `password123`, demo context,
+    `admin|manager|finance|reviewer@acme.test` / the seed-printed password, demo context,
     resource profiles)
 - Backend dev server: `npx pnpm dev:client` → `/api/v1/*` on
   [http://localhost:3000](http://localhost:3000)

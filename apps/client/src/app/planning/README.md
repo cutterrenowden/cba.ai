@@ -109,7 +109,7 @@ npx pnpm dev:client
 # → http://localhost:3000
 ```
 
-Seeded logins (password `password123`):
+Seeded logins (password printed by `pnpm db:seed`, or `SEED_DEMO_PASSWORD`):
 
 | Email | Role | What you can do in Planning |
 |---|---|---|

@@ -51,17 +51,17 @@ npx pnpm --filter @cba/db seed
 You should see output listing:
 
 - Company: Acme Pilot Co
-- Users with password `password123`
+- Users with the demo password (printed in the seed output; set `SEED_DEMO_PASSWORD` to choose it)
 - Example recommendation id
 
 ### 1.3 Seeded accounts
 
 | Email | Role | Password |
 |---|---|---|
-| `admin@acme.test` | admin | `password123` |
-| `manager@acme.test` | manager | `password123` |
-| `finance@acme.test` | finance_analyst | `password123` |
-| `reviewer@acme.test` | reviewer | `password123` |
+| `admin@acme.test` | admin | printed by seed |
+| `manager@acme.test` | manager | printed by seed |
+| `finance@acme.test` | finance_analyst | printed by seed |
+| `reviewer@acme.test` | reviewer | printed by seed |
 
 ### 1.4 Optional: browse data
 
@@ -177,7 +177,7 @@ Local: http://localhost:3000
 | Step | Action | Expected |
 |---:|---|---|
 | 1 | Open http://localhost:3000/ | Redirect to `/login` if logged out |
-| 2 | Login `manager@acme.test` / `password123` | Redirect to `/dashboard` |
+| 2 | Login `manager@acme.test` with the seed-printed password | Redirect to `/dashboard` |
 | 3 | Confirm header shows **Morgan Manager** and role **manager** | Session works |
 | 4 | Click **Sign out** | Back to `/login` |
 | 5 | Login with wrong password | Redirect to `/login?error=invalid` |
@@ -209,7 +209,7 @@ The product UI talks to the real `/api/v1/**` routes and Postgres — nothing
 here is mocked (see
 [`apps/client/src/app/planning/README.md`](./apps/client/src/app/planning/README.md)).
 
-**Golden path** — login as `manager@acme.test` / `password123`:
+**Golden path** — login as `manager@acme.test` with the seed-printed password:
 
 | Step | URL / action | Expected |
 |---:|---|---|
@@ -221,7 +221,7 @@ here is mocked (see
 | 6 | Redirected to `/planning/analyses/[id]` | Ranked candidates, rejected candidates (if any) with rejection reasons, sensitivity drivers, assumptions, warnings, confidence; **Recompute** and **Export** panels visible; **Review** panel is *not* visible (manager lacks `reviewRecommendations`) |
 | 7 | Try **Export report** as manager | Blocked with an inline error linking to review (staffing recommendations require human review first) |
 
-Continue as `reviewer@acme.test` / `password123`:
+Continue as `reviewer@acme.test` (same demo password):
 
 | Step | URL / action | Expected |
 |---:|---|---|
@@ -237,7 +237,7 @@ Recompute and soft-fail check (any role with `runAnalysis`):
 |---:|---|---|
 | 13 | On an analysis detail page, **Recompute** with a very tight `deadlineWeeks` (e.g. `1`) and a low `budgetUsd` | New version may come back with `status: "failed"` (no candidates survive the constraints) — rendered as a "no viable plan" empty state, **not** an error banner |
 
-Admin-only sections — login as `admin@acme.test` / `password123`:
+Admin-only sections — login as `admin@acme.test` with the seed-printed password:
 
 | Step | URL / action | Expected |
 |---:|---|---|
@@ -335,7 +335,7 @@ Use this if you only have a few minutes:
 2. `docker compose up -d postgres` + set `DATABASE_URL`, then `npx pnpm db:migrate:deploy`
 3. `npx pnpm --filter @cba/db seed`
 4. Start marketing → open http://localhost:3001/sample-analysis → run the sample walkthrough
-5. Start client → login `manager@acme.test` / `password123`
+5. Start client → login `manager@acme.test` with the seed-printed password
 6. Dashboard → **Load demo project** → open the Scenario Simulator; check `/planning/capacity` for the absorption ceiling
 7. Login `reviewer@acme.test` → approve the demo analysis → export → confirm it appears in `/planning/reports`
 8. Run package tests from section 5

@@ -45,7 +45,7 @@ export DATABASE_URL="postgresql://cba:cba@localhost:5432/cba?schema=public"
 npx pnpm db:migrate:deploy
 npx pnpm --filter @cba/db seed
 npx pnpm dev:client
-# → http://localhost:3000 - login e.g. manager@acme.test / password123
+# → http://localhost:3000 - login e.g. manager@acme.test / <password printed by pnpm db:seed>
 ```
 
 Or from this package:

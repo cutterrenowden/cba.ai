@@ -91,7 +91,6 @@ export default async function LoginPage({
                 name="password"
                 type="password"
                 autoComplete="current-password"
-                defaultValue={isProduction ? undefined : "password123"}
                 aria-invalid={hasError ? true : undefined}
                 aria-describedby={hasError ? "login-error" : undefined}
                 required
@@ -106,9 +105,9 @@ export default async function LoginPage({
           </form>
           {!isProduction ? (
             <p className="mt-4 font-plan-sans text-xs text-on-surface-variant">
-              Local demo accounts (password <code>password123</code>):
-              admin@acme.test, manager@acme.test, finance@acme.test,
-              reviewer@acme.test
+              Local demo accounts: admin@acme.test, manager@acme.test,
+              finance@acme.test, reviewer@acme.test — password printed by{" "}
+              <code>pnpm db:seed</code> (or your <code>SEED_DEMO_PASSWORD</code>).
             </p>
           ) : null}
         </div>
