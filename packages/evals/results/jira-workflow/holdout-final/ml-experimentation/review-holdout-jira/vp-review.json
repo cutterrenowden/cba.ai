@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document recommends a $9,271 plan with zero engineering labor cost, which is arithmetically impossible for software development work. The cost breakdown shows only AI tokens ($116), reviewer time ($5,763), and overhead, but no actual engineering execution. This fundamental incoherence makes the entire recommendation undefendable to executive leadership.",
+  "issues": [
+    {
+      "title": "Zero engineering labor cost is impossible",
+      "severity": "blocker",
+      "explanation": "The recommended plan shows $0 engineering labor in all scenarios (optimistic, expected, pessimistic). Software cannot be written with zero engineering time—even AI-generated code requires engineering oversight, integration, testing, and deployment. This makes the cost estimate meaningless.",
+      "evidence": "Engineering labor | $0 | $0 | $0"
+    },
+    {
+      "title": "Reviewer time exceeds total cost by implausible ratio",
+      "severity": "blocker",
+      "explanation": "Reviewer time is $5,763 (62% of total cost) while engineering labor is $0. This implies reviewers spend 5.89 weeks reviewing code that nobody wrote. The model appears to have confused 'AI-heavy' with 'no humans needed for execution.'",
+      "evidence": "Reviewer time | $3,044 | $5,763 | $11,574"
+    },
+    {
+      "title": "Missing actual work breakdown",
+      "severity": "blocker",
+      "explanation": "The document never explains what work will be done, by whom, or how. It mentions '18 work items' in assumptions but provides no task list, no assignment plan, no dependencies. I cannot defend a staffing plan that doesn't specify what staff will do.",
+      "evidence": "AI cost for 18 work items: 30k in / 15k out tokens per effort hour"
+    },
+    {
+      "title": "Uncalibrated estimates admitted upfront",
+      "severity": "blocker",
+      "explanation": "The tool explicitly states its effort estimates are 'uncalibrated defaults' with 0 of 3 required logged outcomes. This means the entire cost and duration analysis is based on guesswork, not historical data. No executive should approve plans built on uncalibrated models.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Risk metric is undefined and uninterpretable",
+      "severity": "major",
+      "explanation": "The document shows 'risk 0.39' for the recommended option but never defines what this number means. Is it probability of failure? Schedule slip? Cost overrun? Without definition, I cannot explain to the CFO why 0.39 is acceptable but 0.27 costs $16k more.",
+      "evidence": "AI-heavy — 70% scope | $9,271 | $4,973 – $17,983 | 5.89w | 0.39 | 0.58"
+    },
+    {
+      "title": "Scope reduction unexplained",
+      "severity": "major",
+      "explanation": "The recommendation is for '70% scope' but the document never states what 30% is being cut, why, or what impact that has on the stated goal. The CEO will immediately ask 'what are we not doing?' and I have no answer.",
+      "evidence": "AI-heavy — 70% scope — expected cost $9,271, expected duration 5.89w"
+    },
+    {
+      "title": "Confidence scores lack context",
+      "severity": "major",
+      "explanation": "Multiple confidence metrics appear (0.69 overall, 0.58 plan confidence) with no explanation of what makes confidence high vs low, or what threshold is acceptable. The document calls 0.69 'Low' in parentheses but recommends proceeding anyway.",
+      "evidence": "Overall confidence 0.69 (Low)."
+    },
+    {
+      "title": "Sensitivity analysis shows extreme fragility",
+      "severity": "major",
+      "explanation": "Three variables flip the recommendation at 0.5x multiplier, and reviewer capacity changes cause 435% cost impact. This means the plan is extremely sensitive to assumptions, yet those assumptions are admittedly uncalibrated. The plan could easily be off by 4-5x.",
+      "evidence": "reviewer capacity | Available reviewer hours per week | ×0.50 | 435% | 91%"
+    },
+    {
+      "title": "Goal-to-plan connection unclear",
+      "severity": "major",
+      "explanation": "The goal is 'Have v4 candidates in shadow with the platform pieces landed before the Q1 review' but the document never confirms this plan achieves that goal, especially at 70% scope. Does 70% scope include the platform pieces? The shadow deployment? Unclear.",
+      "evidence": "Goal: Have v4 candidates in shadow with the platform pieces landed before the Q1 review."
+    },
+    {
+      "title": "Open questions undermine completeness",
+      "severity": "major",
+      "explanation": "The tool lists 4 open clarification questions including missing work items and unestimated efforts. If the tool doesn't have effort estimates for key work items, how did it produce a cost estimate? This suggests the numbers are fabricated.",
+      "evidence": "Estimate effort for 'ETA model v4: error analysis on cold-chain lanes' (MLX-801). Estimate effort for 'Try gradient-boosted quantile heads vs the current point estimate' (MLX-803)."
+    }
+  ],
+  "what_i_trust": [
+    "The document correctly identifies that this is decision support requiring human review",
+    "The sensitivity analysis methodology appears sound (testing multipliers on key variables)",
+    "The provenance section provides clear audit trail",
+    "The warning about reviewer-bound timeline is a useful insight if the underlying model were valid"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the cost numbers—zero engineering labor invalidates the entire financial model",
+    "The duration estimate of 5.89 weeks with no engineering work specified",
+    "The risk scores (0.39, 0.27, 0.09) without definitions or validation",
+    "The confidence scores (0.69, 0.58) given admitted uncalibrated inputs",
+    "The claim that AI can execute 70% of scope with only $116 in token costs",
+    "The comparison between options when the baseline numbers are incoherent"
+  ],
+  "missing_for_decision": [
+    "Actual engineering headcount and allocation (FTEs, names, or roles)",
+    "Breakdown of the 18 work items with effort estimates per item",
+    "Definition of what 30% scope is being cut and impact on goal",
+    "Definition of risk metric and acceptable thresholds",
+    "Validation that 70% scope achieves the stated goal",
+    "Historical data showing similar AI-heavy projects succeeded at this cost",
+    "Explanation of how code gets written with $0 engineering labor",
+    "Dependencies and critical path analysis"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The decision is stated early but buried in qualifiers. The cost breakdown table is scannable but the zero engineering labor should trigger immediate visual alarm (red flag, warning icon). Too much space given to provenance and assumptions before critical information. The sensitivity table is conceptually noisy—I need to understand what 'flip multiplier' means under time pressure. Would cut: entire provenance section, half the assumptions, the review history. Would lead with: recommended option, actual work breakdown (missing), headcount required (missing), and scope tradeoff explanation (missing)."
+  },
+  "one_sentence_summary": "This planning tool recommends a $9,271 plan with zero engineering labor cost to deliver software work, which is arithmetically impossible and makes the entire analysis undefendable to executive leadership."
+}

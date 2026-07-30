@@ -1,0 +1,91 @@
+{
+  "runId": "2026-07-30T01-32-43",
+  "args": {
+    "sets": [
+      "holdout"
+    ],
+    "workspaces": null,
+    "paths": [
+      "jira",
+      "backlog"
+    ],
+    "consistency": 1,
+    "out": "results/jira-workflow/holdout-final"
+  },
+  "provenance": {
+    "fixturesVersion": "1.0.0",
+    "promptVersion": "planning-v3",
+    "engineVersion": "plan-engine-v1",
+    "llmModel": "claude-sonnet-4-5",
+    "llmProvider": "anthropic",
+    "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+    "gitCommit": "bdd2b6c",
+    "generatedAt": "2026-07-30T01:44:18.837Z",
+    "synthetic": true,
+    "disclaimer": "Synthetic fixtures and simulated reviewers. Does not establish production Jira integration quality, real customer validation, or real-world forecasting accuracy."
+  },
+  "workspaces": [
+    {
+      "workspaceId": "ecommerce-replatform",
+      "set": "holdout",
+      "jira": {
+        "status": "review_required",
+        "candidates": 7,
+        "rejected": 1,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 1,
+        "confidence": 0.74,
+        "durationMs": 205
+      },
+      "backlog": {
+        "status": "review_required",
+        "packets": 30,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 329,
+        "confidence": 0.74,
+        "llmCalls": 31,
+        "llmTokens": 48834,
+        "llmCostUsd": 0.4614,
+        "durationMs": 454036
+      },
+      "consistency": [],
+      "checks": {
+        "passed": 1,
+        "total": 1,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "ml-experimentation",
+      "set": "holdout",
+      "jira": {
+        "status": "review_required",
+        "candidates": 6,
+        "rejected": 0,
+        "recommended": "ai_heavy@0.7",
+        "clarifications": 4,
+        "confidence": 0.689,
+        "durationMs": 92
+      },
+      "backlog": {
+        "status": "review_required",
+        "packets": 18,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 182,
+        "confidence": 0.719,
+        "llmCalls": 19,
+        "llmTokens": 26292,
+        "llmCostUsd": 0.2418,
+        "durationMs": 239976
+      },
+      "consistency": [],
+      "checks": {
+        "passed": 4,
+        "total": 5,
+        "failing": [
+          "profiling:MLX-801:aiSuitability<=0.5"
+        ]
+      }
+    }
+  ]
+}

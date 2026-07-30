@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The numbers don't hang together—the recommended option costs $89k but the goal mentions a $430k budget, suggesting massive scope reduction without explanation. The 'AI-heavy' option costs $17k vs $90k for 'Engineer-led' with nearly identical timelines, yet we're told to pick the expensive one based on 'risk 0.07 vs 0.37' with no definition of what that metric means. Critical information is missing: what are we actually building, who's on the team, and why does cutting 30% of scope only save 2 weeks? I cannot defend recommendations where a 5x cost difference hinges on undefined risk scores.",
+  "issues": [
+    {
+      "title": "Unexplained massive budget underspend",
+      "severity": "blocker",
+      "explanation": "The goal states a $430k program budget, but the most expensive option costs $223k (pessimistic case for Engineer-led full scope). Either the budget is wrong, major costs are missing, or we're looking at a fraction of the program. No explanation provided.",
+      "evidence": "Goal: Cut over the storefront before the Nov 13 freeze without blowing the $430k program budget. [...] Expected cost $89,883 [...] Cost range (optimistic–pessimistic) $51,551 – $156,726"
+    },
+    {
+      "title": "Risk metric completely undefined",
+      "severity": "blocker",
+      "explanation": "The entire recommendation pivots on 'risk 0.07 vs 0.37' but nowhere does the document define what this number means. Is it probability of failure? Schedule slip? Quality issues? I cannot justify paying 5x more for undefined risk reduction.",
+      "evidence": "Primary tradeoff: **AI-heavy — 70% scope** costs $72,898 less and is 0.33w slower, at risk 0.37 vs 0.07."
+    },
+    {
+      "title": "No description of what we're building",
+      "severity": "blocker",
+      "explanation": "The document never describes the actual work. What is 'storefront replatform'? What technology? What's in scope vs out? I need this to assess whether the estimates are reasonable.",
+      "evidence": "# Planning analysis — SYNTHETIC — Marlowe & Finch — storefront replatform"
+    },
+    {
+      "title": "No team composition or availability",
+      "severity": "blocker",
+      "explanation": "The document mentions '9 people' in coordination overhead but never says who they are, their roles, their availability, or whether we actually have these people. Can't staff a project without knowing the team.",
+      "evidence": "Coordination overhead: k=0.05 across 9 people at avg $100/h. — calculated"
+    },
+    {
+      "title": "Scope reduction impact unexplained",
+      "severity": "blocker",
+      "explanation": "Cutting 30% of scope (100% to 70%) only reduces timeline from 8.79w to 6.16w (30% reduction) but costs drop from $128k to $90k (only 30% reduction). This suggests the cut scope was cheap/fast work, but no explanation of what was cut or why it matters so little.",
+      "evidence": "Engineer-led — 70% scope | $89,883 | $51,551 – $156,726 | 6.16w [...] Engineer-led | $128,403 | $73,645 – $223,895 | 8.79w"
+    },
+    {
+      "title": "AI cost savings don't make sense",
+      "severity": "major",
+      "explanation": "AI-heavy option costs $17k vs $90k for Engineer-led (5.3x difference) but takes only 0.33w longer. If AI is that much cheaper and nearly as fast, why isn't everyone using it? The risk number is the only differentiator but it's undefined. Also, AI usage shows $0 in the cost breakdown for Engineer-led, suggesting the comparison is between human work and AI work, but this isn't explained.",
+      "evidence": "AI-heavy — 70% scope | $16,985 | $9,697 – $30,900 | 6.49w | 0.37 | 0.63 [...] Engineer-led — 70% scope | $89,883 | $51,551 – $156,726 | 6.16w | 0.07 | 0.67 [...] AI usage (tokens) | $0 | $0 | $0"
+    },
+    {
+      "title": "Uncalibrated estimates admitted",
+      "severity": "major",
+      "explanation": "The document explicitly states effort estimates are 'uncalibrated defaults' with 0 logged outcomes. This means the numbers are guesses. Combined with sensitivity showing a 1.25x multiplier flips the recommendation, this is highly unstable.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption [...] Work-packet effort estimates: at ×1.25 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Resource contention mentioned but not quantified",
+      "severity": "major",
+      "explanation": "The document warns that 'some packets are delayed by resource contention' but doesn't say which resources, how much delay, or whether this affects the recommendation. This could be hiding significant schedule risk.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Missing work items context",
+      "severity": "major",
+      "explanation": "The assumptions section says work.items context is missing and defaults were applied, lowering confidence. This suggests the tool doesn't know what work needs to be done, which undermines all estimates.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption [...] Provide work.items in company context."
+    },
+    {
+      "title": "Contractor option is slower and more expensive",
+      "severity": "minor",
+      "explanation": "The 'Contractor boost — 70% scope' option costs $127k and takes 12.28w, making it both more expensive and slower than Engineer-led at 6.16w. This suggests contractors aren't actually boosting anything, which is counterintuitive and unexplained.",
+      "evidence": "Contractor boost — 70% scope | $127,356 | $75,478 – $217,688 | 12.28w | 0.07"
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is clear and includes reasonable categories (labor, review, rework, coordination)",
+    "The sensitivity analysis methodology appears sound—testing multipliers to find flip points is the right approach",
+    "The provenance tracking and version information is thorough",
+    "The disclaimer that this is decision support requiring human review is appropriate",
+    "The historical rework probability (0.13) being based on company data is good practice"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the cost or duration numbers—they're based on uncalibrated defaults with 0 logged outcomes",
+    "The risk scores (0.07, 0.25, 0.37)—completely undefined and yet driving the entire recommendation",
+    "The recommendation itself—it's unstable (flips at 1.25x effort) and based on undefined risk metrics",
+    "The scope reduction analysis—no explanation of what was cut or impact",
+    "The AI vs Engineer cost comparison—5x difference with no explanation of capability tradeoffs beyond undefined risk",
+    "The team composition and availability—mentioned but not detailed"
+  ],
+  "missing_for_decision": [
+    "Definition of the risk metric and how it's calculated",
+    "Explanation of the $430k budget vs $90k-$223k cost range discrepancy",
+    "Description of what work is in scope vs cut in the 70% options",
+    "Team composition: who are the 9 people, what are their roles and availability",
+    "What 'storefront replatform' actually entails—technology stack, integration points, scale",
+    "Quantification of resource contention delays mentioned in warnings",
+    "Explanation of why AI-heavy is so much cheaper but considered higher risk",
+    "Calibration data or at least ranges based on similar past projects"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": true,
+    "notes": "The decision is clear (Engineer-led 70% scope, $90k, 6 weeks) but I had to wade through duplicate goal statements, synthetic evaluation metadata, provenance details, and assumption lists to understand the tradeoffs. The ranked options table is good but the 'risk' column is meaningless without definition. The sensitivity table is conceptually noisy—I don't care about 'uncertainty spread' or 'mentor capacity' that show no impact. Cut everything below the ranked options table except a brief 'key assumptions and risks' section. Lead with: decision, cost/timeline, what we're cutting (70% scope means what?), and the one real tradeoff (AI-heavy is $73k cheaper but risk 0.37 vs 0.07—then define risk)."
+  },
+  "one_sentence_summary": "This analysis recommends spending $90k over 6 weeks but relies on uncalibrated estimates, undefined risk metrics, unexplained scope cuts, and doesn't describe the actual work or team—I cannot defend it to executives."
+}

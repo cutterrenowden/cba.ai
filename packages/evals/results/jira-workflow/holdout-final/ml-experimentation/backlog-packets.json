@@ -1,0 +1,470 @@
+[
+  {
+    "id": "MLX-801",
+    "category": "data",
+    "taskRefs": [
+      "MLX-801"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "data analysis",
+      "statistical analysis",
+      "Python/R",
+      "error analysis",
+      "domain knowledge (logistics/cold-chain)",
+      "data visualization"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MLX-802",
+    "category": "data",
+    "taskRefs": [
+      "MLX-802"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "data engineering",
+      "SQL or distributed query frameworks",
+      "data pipeline orchestration",
+      "data quality validation",
+      "working with geospatial/weather data",
+      "performance optimization for large-scale joins"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MLX-803",
+    "category": "data",
+    "taskRefs": [
+      "MLX-803"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [
+      "MLX-801"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "machine learning",
+      "gradient boosting algorithms",
+      "quantile regression",
+      "statistical modeling",
+      "Python/R data science libraries",
+      "experimental design",
+      "model evaluation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MLX-804",
+    "category": "infra",
+    "taskRefs": [
+      "MLX-804"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "workflow orchestration platforms",
+      "DAG design and implementation",
+      "pipeline migration",
+      "Python or scripting languages",
+      "cron/scheduling systems",
+      "artifact management",
+      "retry/error handling patterns"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MLX-805",
+    "category": "data",
+    "taskRefs": [
+      "MLX-805"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "feature store architecture",
+      "data engineering",
+      "test automation",
+      "CI/CD pipeline integration",
+      "Python or similar data testing frameworks"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MLX-806",
+    "category": "backend",
+    "taskRefs": [
+      "MLX-806"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "workflow orchestration",
+      "database design",
+      "API design",
+      "audit logging",
+      "model registry systems",
+      "approval/authorization patterns"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "MLX-807",
+    "category": "data",
+    "taskRefs": [
+      "MLX-807"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MLX-805"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "statistical analysis",
+      "data monitoring",
+      "alerting systems",
+      "ML operations",
+      "data quality engineering",
+      "threshold tuning"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MLX-808",
+    "category": "infra",
+    "taskRefs": [
+      "MLX-808"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MLX-806"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "deployment infrastructure",
+      "traffic routing/mirroring",
+      "observability/metrics collection",
+      "production systems engineering",
+      "model serving infrastructure"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MLX-809",
+    "category": "data",
+    "taskRefs": [
+      "MLX-809"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "Python",
+      "statistical analysis",
+      "metrics computation",
+      "data pipeline design",
+      "confidence interval calculation",
+      "deterministic hashing",
+      "evaluation framework design"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MLX-810",
+    "category": "data",
+    "taskRefs": [
+      "MLX-810"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "data analysis",
+      "statistical analysis",
+      "SQL or data querying",
+      "data quality assessment",
+      "domain knowledge of logistics/delivery systems"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MLX-811",
+    "category": "backend",
+    "taskRefs": [
+      "MLX-811"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "performance engineering",
+      "API design",
+      "monitoring and observability",
+      "SLO/SLA definition",
+      "alerting systems",
+      "latency optimization",
+      "distributed systems"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MLX-812",
+    "category": "data",
+    "taskRefs": [
+      "MLX-812"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "Python",
+      "Data pipeline development",
+      "Workflow orchestration (Airflow/Prefect/similar)",
+      "Jupyter notebook",
+      "Data engineering",
+      "Testing and validation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MLX-813",
+    "category": "data",
+    "taskRefs": [
+      "MLX-813"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "data modeling",
+      "schema design",
+      "data contracts",
+      "API/data integration",
+      "validation logic",
+      "monitoring and alerting"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MLX-814",
+    "category": "infra",
+    "taskRefs": [
+      "MLX-814"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "cloud infrastructure",
+      "monitoring and alerting systems",
+      "GPU resource management",
+      "cost tracking and reporting",
+      "data visualization or reporting tools"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MLX-815",
+    "category": "backend",
+    "taskRefs": [
+      "MLX-815"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "API design",
+      "backend development",
+      "deprecation strategy",
+      "stakeholder communication",
+      "migration planning",
+      "version management"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MLX-816",
+    "category": "data",
+    "taskRefs": [
+      "MLX-816"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "experiment tracking systems (MLflow, Weights & Biases, or similar)",
+      "data validation",
+      "Python",
+      "metadata schema design",
+      "documentation"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MLX-817",
+    "category": "frontend",
+    "taskRefs": [
+      "MLX-817"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MLX-803"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "Frontend development",
+      "UI/UX implementation",
+      "Data visualization",
+      "Statistical concepts (quantiles/confidence intervals)",
+      "API integration",
+      "Product collaboration"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MLX-818",
+    "category": "data",
+    "taskRefs": [
+      "MLX-818"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MLX-804",
+      "MLX-807"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "MLOps",
+      "workflow automation",
+      "model monitoring",
+      "policy documentation",
+      "drift detection",
+      "scheduling systems"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  }
+]

@@ -1,0 +1,100 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan has zero engineering labor cost, relies entirely on AI execution with uncalibrated effort estimates, and lacks critical information about what work is actually being done. The 'AI-heavy — 70% scope' option shows $0 engineering labor but $5,763 expected reviewer time, creating an impossible scenario where my senior engineers review AI output full-time but write no code. The open questions list missing effort estimates for specific tickets, yet the analysis claims to produce a staffing plan. I cannot commit my team to a plan built on defaults with 0.58 confidence when I don't know what 70% scope means or which 30% we're cutting.",
+  "issues": [
+    {
+      "title": "Zero engineering labor in recommended plan",
+      "severity": "blocker",
+      "explanation": "The cost breakdown shows $0 engineering labor but $5,763 reviewer time. My engineers cannot review AI output without also writing code themselves. This suggests the model assumes pure AI execution, which is not realistic for ML platform work.",
+      "evidence": "Engineering labor | $0 | $0 | $0"
+    },
+    {
+      "title": "Uncalibrated effort estimates used for decision",
+      "severity": "blocker",
+      "explanation": "The analysis explicitly states estimates are defaults with zero historical validation, yet produces specific cost and duration numbers. I cannot commit to 5.89 weeks based on made-up numbers.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Missing work item definitions",
+      "severity": "blocker",
+      "explanation": "The analysis lists missing effort estimates for specific tickets (MLX-801, MLX-803, MLX-810) but still produces a plan. I don't know what work is included in the 70% scope or what we're cutting.",
+      "evidence": "Estimate effort for \"ETA model v4: error analysis on cold-chain lanes\" (MLX-801). Estimate effort for \"Try gradient-boosted quantile heads vs the current point estimate\" (MLX-803). Estimate effort for \"Label quality: audit late-delivery ground truth\" (MLX-810)."
+    },
+    {
+      "title": "Undefined scope reduction",
+      "severity": "blocker",
+      "explanation": "The plan is '70% scope' but nowhere does it say which 30% of work is cut. I cannot tell stakeholders what we're not delivering.",
+      "evidence": "AI-heavy — 70% scope | $9,271 | $4,973 – $17,983 | 5.89w | 0.39 | 0.58"
+    },
+    {
+      "title": "Reviewer capacity assumption not validated",
+      "severity": "blocker",
+      "explanation": "The sensitivity analysis shows the recommendation flips at 0.5× reviewer capacity, and the plan is 'reviewer-bound', but I see no data on actual available reviewer hours. My senior engineers have existing commitments.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Low plan confidence treated as acceptable",
+      "severity": "major",
+      "explanation": "The recommended option has 0.58 plan confidence (marked 'Low' in overall confidence 0.69), yet it's presented as the decision. I would not commit my team to a plan the system itself rates as low confidence.",
+      "evidence": "Overall confidence 0.69 (Low). ... AI-heavy — 70% scope ... Plan confidence ... 0.58"
+    },
+    {
+      "title": "Missing dependency and sequencing information",
+      "severity": "major",
+      "explanation": "ML platform work has critical path dependencies (data pipeline before model training, platform pieces before shadow deployment). The document provides no sequencing or dependency information.",
+      "evidence": "Goal: Have v4 candidates in shadow with the platform pieces landed before the Q1 review."
+    },
+    {
+      "title": "Rework cost model unclear for AI execution",
+      "severity": "major",
+      "explanation": "The plan shows $3,301 expected rework cost but states 'humans diagnose and fix agent output' at reviewer rates. This means my senior engineers spend time fixing AI mistakes, but that's not budgeted in engineering labor—it's hidden in rework.",
+      "evidence": "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output. — configured assumption"
+    },
+    {
+      "title": "Risk metric not explained",
+      "severity": "minor",
+      "explanation": "The plan shows risk 0.39 vs 0.27 for balanced hybrid, but I don't know what this number means. Is it probability of failure? Schedule slip? Quality issues?",
+      "evidence": "AI-heavy — 70% scope | $9,271 | $4,973 – $17,983 | 5.89w | 0.39 | 0.58"
+    },
+    {
+      "title": "Token usage assumptions not validated for ML work",
+      "severity": "minor",
+      "explanation": "The AI cost assumes 30k in/15k out tokens per effort hour with 1.19 retry factor. ML platform code (data pipelines, model serving, monitoring) may not fit these assumptions, but there's no validation.",
+      "evidence": "AI cost for 18 work items: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84. — configured assumption"
+    }
+  ],
+  "what_i_trust": [
+    "The sensitivity analysis showing reviewer capacity as the critical constraint—that matches my experience",
+    "The warning that 'Timeline is reviewer-bound, not effort-bound'—this is realistic for code review bottlenecks",
+    "The rework probability of 0.2 from company history—if that's actually measured",
+    "The coordination overhead calculation across 3 people—seems reasonable for a small team",
+    "The cost range spread (optimistic to pessimistic)—shows uncertainty honestly",
+    "The comparison table format—makes tradeoffs visible"
+  ],
+  "what_i_do_not_trust": [
+    "The $0 engineering labor cost in the recommended plan",
+    "Any duration or cost number derived from uncalibrated defaults",
+    "The 70% scope reduction without knowing what's cut",
+    "The plan confidence of 0.58 being acceptable for commitment",
+    "The AI suitability assumption for ML platform work",
+    "The recommendation itself given the missing work item definitions"
+  ],
+  "missing_for_decision": [
+    "Which specific work items are in the 70% scope and which 30% are cut",
+    "Actual available reviewer hours per week from my senior engineers",
+    "Dependency graph showing critical path and sequencing constraints",
+    "Effort estimates for the three named tickets (MLX-801, MLX-803, MLX-810)",
+    "Definition of what 'AI-heavy' execution means for ML platform code",
+    "Historical data on AI-generated code quality for similar work",
+    "Breakdown of the $5,763 reviewer time by engineer and week",
+    "What 'platform pieces' specifically need to land before Q1 review"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision section is clear and front-loaded, which is good. The table format scans well. However, the document is conceptually noisy: it mixes staffing strategy (AI-heavy vs engineer-led), scope decisions (70% vs 100%), and execution details (token costs, coordination overhead) without clear separation. The 'why this plan' explanation is too abstract—'balanced pick across cost, schedule, and risk' doesn't tell me what I'm actually committing to. The assumptions section dumps configuration details that obscure the critical missing inputs. I'd cut the provenance section entirely and move open questions to the top. The sensitivity table is useful but the 'flip multiplier' concept requires too much interpretation between meetings."
+  },
+  "one_sentence_summary": "This analysis recommends a plan with zero engineering labor, uncalibrated effort estimates, and undefined scope cuts, making it unusable for team commitment despite clear presentation of the flawed recommendation."
+}

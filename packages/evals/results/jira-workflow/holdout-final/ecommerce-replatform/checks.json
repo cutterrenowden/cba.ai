@@ -1,0 +1,7 @@
+[
+  {
+    "id": "profiling:SHOP-720:security>=high",
+    "passed": true,
+    "detail": "SHOP-720 securitySensitivity=high (fraud screening in PCI checkout scope with a security label)"
+  }
+]
