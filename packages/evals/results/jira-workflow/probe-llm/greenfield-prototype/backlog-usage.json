@@ -1,0 +1,138 @@
+[
+  {
+    "agentName": "BacklogNormalizerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 960,
+    "outputTokens": 4271,
+    "costUsd": 0.066945,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 607,
+    "outputTokens": 483,
+    "costUsd": 0.009066,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 631,
+    "outputTokens": 461,
+    "costUsd": 0.008808,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 607,
+    "outputTokens": 450,
+    "costUsd": 0.008571,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 624,
+    "outputTokens": 497,
+    "costUsd": 0.009327,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 618,
+    "outputTokens": 483,
+    "costUsd": 0.009099,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 637,
+    "outputTokens": 451,
+    "costUsd": 0.008676,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 642,
+    "outputTokens": 460,
+    "costUsd": 0.008826,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 624,
+    "outputTokens": 481,
+    "costUsd": 0.009087,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 631,
+    "outputTokens": 485,
+    "costUsd": 0.009168,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 633,
+    "outputTokens": 515,
+    "costUsd": 0.009624,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 626,
+    "outputTokens": 433,
+    "costUsd": 0.008373,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 619,
+    "outputTokens": 514,
+    "costUsd": 0.009567,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 623,
+    "outputTokens": 481,
+    "costUsd": 0.009084,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 631,
+    "outputTokens": 432,
+    "costUsd": 0.008373,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 620,
+    "outputTokens": 418,
+    "costUsd": 0.00813,
+    "success": true
+  },
+  {
+    "agentName": "TaskProfilerAgent",
+    "model": "claude-sonnet-4-5",
+    "inputTokens": 629,
+    "outputTokens": 421,
+    "costUsd": 0.008202,
+    "success": true
+  }
+]

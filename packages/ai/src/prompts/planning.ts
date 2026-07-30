@@ -6,7 +6,12 @@
  * llm/redact.ts). They must never be given rates, salaries, budgets
  * (without opt-in), credentials, or personal data.
  */
-export const PROMPT_VERSION = "planning-v2";
+// planning-v3: prompts now state the exact JSON wire shape. Until this,
+// "matching the requested schema" referenced a schema the model was never
+// shown — the scripted mock provider knew the shape, so the gap only
+// surfaced on the first real-model evaluation run, where every
+// backlog-normalizer call failed schema validation (jira-eval cycle 2).
+export const PROMPT_VERSION = "planning-v3";
 
 export const PLANNING_SYSTEM_PROMPT = [
   "You are a planning analysis agent inside a decision-support system.",
@@ -25,7 +30,33 @@ export function buildBacklogPrompt(rawBacklog: string): string {
     "For each item extract: title, description, acceptanceCriteria, labels,",
     "dependencies (externalKeys of other items), priority (critical|high|medium|low),",
     "securitySensitivity (none|low|medium|high), and blastRadius (low|medium|high) when stated.",
+    "Carry over story points or hour estimates when the text states them; never invent them.",
     "Merge obvious duplicates (report them). List unresolved questions as clarifications.",
+    "",
+    "Return ONLY a JSON object with exactly this shape (no other top-level keys):",
+    "{",
+    '  "items": [{',
+    '    "externalKey": string (optional; echo the source key like "PAY-101" when present),',
+    '    "title": string (required),',
+    '    "description": string,',
+    '    "acceptanceCriteria": [string],',
+    '    "labels": [string],',
+    '    "dependencies": [string],',
+    '    "blockers": [string],',
+    '    "storyPoints": number (optional; only when stated),',
+    '    "estimatedHours": {"optimistic": number, "expected": number, "pessimistic": number} (optional; only when stated),',
+    '    "status": string (optional),',
+    '    "priority": "critical" | "high" | "medium" | "low" (optional),',
+    '    "securitySensitivity": "none" | "low" | "medium" | "high",',
+    '    "blastRadius": "low" | "medium" | "high" (optional),',
+    '    "epic": string (optional)',
+    "  }],",
+    '  "duplicates": [{"keptTitle": string, "droppedTitle": string, "reason": string}],',
+    '  "clarifications": [string],',
+    '  "facts": [{"path": string, "value": any, "evidence": [string]}]  (evidence: 1+ verbatim quotes),',
+    '  "inferences": [{"path": string, "value": any, "rationale": string, "confidence": number 0-1}],',
+    '  "confidence": number 0-1 (required)',
+    "}",
     "",
     "Raw backlog:",
     "---",
@@ -61,6 +92,22 @@ export function buildTaskProfilePrompt(item: { title: string; description: strin
     "missingInformation (specific facts you needed but the item does not state - never invent them),",
     "and dependencyHints (identifiers or titles of other work this item appears to depend on,",
     "quoted from the text; these are hints for humans, they do not change the plan).",
+    "",
+    "Return ONLY a JSON object with exactly this shape (no other top-level keys):",
+    "{",
+    '  "category": string,',
+    '  "requiredSkills": [string],',
+    '  "aiSuitability": number 0-1,',
+    '  "aiSuitabilityRationale": string,',
+    '  "reviewIntensity": number 0-1,',
+    '  "complexity": number 0-1,',
+    '  "ambiguity": number 0-1,',
+    '  "securitySensitivityGuess": "none" | "low" | "medium" | "high",',
+    '  "evidence": [string]  (verbatim quotes from the item),',
+    '  "missingInformation": [string],',
+    '  "dependencyHints": [string],',
+    '  "confidence": number 0-1',
+    "}",
     "",
     `Title: ${item.title}`,
     `Description: ${item.description}`,
