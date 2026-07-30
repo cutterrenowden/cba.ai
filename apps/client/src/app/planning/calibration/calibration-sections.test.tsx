@@ -111,6 +111,55 @@ describe("AccuracySection", () => {
     render(<AccuracySection report={REPORT} analysesWithoutOutcome={3} />);
     expect(document.body.textContent).not.toMatch(/confidence/i);
   });
+
+  it("labels the 10+ standing modestly, never as flatly established", () => {
+    render(
+      <AccuracySection
+        report={{ ...REPORT, standing: "established" }}
+        analysesWithoutOutcome={0}
+      />,
+    );
+    expect(
+      screen.getByText(/Standing: Better-established \(10\+ outcomes\)\./),
+    ).toBeInTheDocument();
+  });
+
+  it("renders cost diagnostics only when the optional factors are present", () => {
+    const { unmount } = render(
+      <AccuracySection
+        report={REPORT}
+        analysesWithoutOutcome={0}
+        costBiasFactor={1.3}
+        costResidualFactor={1.12}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /Cost diagnostics: observed cost bias 1\.30x \(shown for transparency, not applied\); actual costs deviate 1\.12x from what effort error explains — review configured rates and AI spend\./,
+      ),
+    ).toBeInTheDocument();
+    unmount();
+
+    // Bias without residual: the deviation clause is dropped, not zeroed.
+    const second = render(
+      <AccuracySection
+        report={REPORT}
+        analysesWithoutOutcome={0}
+        costBiasFactor={1.3}
+        costResidualFactor={null}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /Cost diagnostics: observed cost bias 1\.30x \(shown for transparency, not applied\)\./,
+      ),
+    ).toBeInTheDocument();
+    second.unmount();
+
+    // Absent fields (legacy overview): the line renders nothing at all.
+    render(<AccuracySection report={REPORT} analysesWithoutOutcome={0} />);
+    expect(screen.queryByText(/Cost diagnostics/)).not.toBeInTheDocument();
+  });
 });
 
 describe("format helpers", () => {

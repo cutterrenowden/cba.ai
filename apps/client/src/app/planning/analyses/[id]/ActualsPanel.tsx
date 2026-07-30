@@ -116,7 +116,7 @@ export function ActualsPanel({
             <FormField
               label="Actual cost (USD)"
               htmlFor="actualCostUsd"
-              hint="All-in: labor + AI/provider spend + contractors"
+              hint="All-in: labor + AI/provider spend + contractors. Leave blank if unknown — an unknown cost is honest; an invented one corrupts calibration."
               error={fieldErrors?.actualCostUsd}
             >
               <Input
@@ -125,7 +125,6 @@ export function ActualsPanel({
                 type="number"
                 min="0"
                 step="any"
-                required
                 aria-invalid={fieldErrors?.actualCostUsd ? true : undefined}
               />
             </FormField>
@@ -133,6 +132,7 @@ export function ActualsPanel({
             <FormField
               label="Actual delivery hours"
               htmlFor="actualTimeHours"
+              hint="Total person-hours across everyone who worked on it — including AI supervision and review time — not elapsed calendar time."
               error={fieldErrors?.actualTimeHours}
             >
               <Input

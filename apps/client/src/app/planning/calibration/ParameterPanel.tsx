@@ -8,6 +8,7 @@ import {
   Button,
   DataTable,
   ErrorBanner,
+  Input,
   Panel,
   type DataTableColumn,
 } from "@/components/planning/ui";
@@ -42,6 +43,16 @@ function formatDate(iso: string | null): string {
   } catch {
     return iso;
   }
+}
+
+/**
+ * Attribution for who recorded the proposal. `proposedBy` is an additive
+ * contract field landing in parallel; the safe access keeps this compiling
+ * either way, and legacy rows (no field) render nothing.
+ */
+function proposedByName(parameter: CalibrationParameterView): string | null {
+  const proposedBy = (parameter as { proposedBy?: { name?: unknown } | null }).proposedBy;
+  return proposedBy && typeof proposedBy.name === "string" ? proposedBy.name : null;
 }
 
 function evidenceLine(parameter: CalibrationParameterView): string {
@@ -90,6 +101,11 @@ export function ParameterPanel({
     { header: "Status", cell: (row) => STATUS_LABELS[row.status] },
     { header: "Samples", cell: (row) => row.sampleCount },
     {
+      // Empty (not an em dash) for legacy rows stored before attribution.
+      header: "Proposed by",
+      cell: (row) => proposedByName(row),
+    },
+    {
       header: "Decided by / at",
       cell: (row) =>
         row.decidedBy ? `${row.decidedBy.name} · ${formatDate(row.decidedAt)}` : "—",
@@ -125,8 +141,15 @@ export function ParameterPanel({
               .
             </p>
             {canDecide ? (
-              <form action={decideFormAction}>
+              <form action={decideFormAction} className="flex flex-wrap items-center gap-stack-sm">
                 <input type="hidden" name="action" value="rollback" />
+                <Input
+                  name="reason"
+                  aria-label="Rollback reason (optional)"
+                  placeholder="Reason (optional)"
+                  maxLength={2000}
+                  className="max-w-xs"
+                />
                 <Button type="submit" variant="danger" pending={decidePending}>
                   Roll back
                 </Button>
@@ -148,13 +171,17 @@ export function ParameterPanel({
           <p className="mt-1 font-plan-sans text-body-md text-on-surface">
             {formatFactor(pendingProposal.proposedValue)} (v{pendingProposal.version}), computed
             from {pendingProposal.sampleCount} logged outcome(s), proposed{" "}
-            {formatDate(pendingProposal.proposedAt)}.
+            {formatDate(pendingProposal.proposedAt)}
+            {proposedByName(pendingProposal)
+              ? ` by ${proposedByName(pendingProposal)}`
+              : ""}
+            .
           </p>
           <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
             {evidenceLine(pendingProposal)}
           </p>
           {canDecide ? (
-            <div className="mt-stack-sm flex items-center gap-stack-sm">
+            <div className="mt-stack-sm flex flex-wrap items-center gap-stack-sm">
               <form action={decideFormAction}>
                 <input type="hidden" name="action" value="approve" />
                 <input type="hidden" name="parameterId" value={pendingProposal.id} />
@@ -162,9 +189,16 @@ export function ParameterPanel({
                   Approve
                 </Button>
               </form>
-              <form action={decideFormAction}>
+              <form action={decideFormAction} className="flex flex-wrap items-center gap-stack-sm">
                 <input type="hidden" name="action" value="reject" />
                 <input type="hidden" name="parameterId" value={pendingProposal.id} />
+                <Input
+                  name="reason"
+                  aria-label="Rejection reason (optional)"
+                  placeholder="Reason (optional)"
+                  maxLength={2000}
+                  className="max-w-xs"
+                />
                 <Button type="submit" variant="danger" pending={decidePending}>
                   Reject
                 </Button>

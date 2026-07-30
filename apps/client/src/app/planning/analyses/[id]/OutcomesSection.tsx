@@ -22,6 +22,16 @@ function formatHours(value: number): string {
   return `${rounded}h`;
 }
 
+/**
+ * Cost is optional on newer records (unknown stays unknown, never 0). The
+ * local `number | null` widening keeps this compiling on both sides of the
+ * contract change that makes actualCostUsd nullable.
+ */
+function costLabel(outcome: OutcomeRecordView): string {
+  const cost = outcome.actualCostUsd as number | null;
+  return cost === null ? "Cost: not provided" : formatUsd(cost);
+}
+
 /** Optional-hours fragments; blank fields stay blank — never rendered as 0. */
 function optionalParts(outcome: OutcomeRecordView): string[] {
   const parts: string[] = [];
@@ -86,7 +96,7 @@ export function OutcomesSection({
                 {outcome.executedPlanId
                   ? `Executed plan: ${scenarioDisplayName(outcome.executedPlanId)}`
                   : "Executed plan: adopted plan (not overridden)"}{" "}
-                · {formatUsd(outcome.actualCostUsd)} · {formatHours(outcome.actualTimeHours)}
+                · {costLabel(outcome)} · {formatHours(outcome.actualTimeHours)}
               </p>
               {optionalParts(outcome).length > 0 ? (
                 <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">

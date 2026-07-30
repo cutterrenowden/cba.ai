@@ -27,6 +27,8 @@ const EVENT_LABELS: Record<string, string> = {
   "context.imported": "Context imported",
   "company.seeded": "Company seeded",
   "outcome.logged": "Outcome logged",
+  "calibration.parameter_proposed": "Calibration parameter proposed",
+  "calibration.parameter_decided": "Calibration parameter decided",
   "misuse.automated_hiring_attempt": "Misuse blocked: automated hiring attempt",
 };
 
@@ -189,6 +191,21 @@ export default async function AuditLogPage() {
       return outcomeAnalysis
         ? { label: `Analysis: ${outcomeAnalysis.goal}`, href: `/planning/analyses/${outcomeAnalysis.id}` }
         : { label: "Outcome record" };
+    }
+    if (
+      log.eventType === "calibration.parameter_proposed" ||
+      log.eventType === "calibration.parameter_decided"
+    ) {
+      // The target is a CalibrationParameter CUID; the payload's key is the
+      // friendly identity, and the parameter page shows the full history.
+      const key = (log.eventPayload as { key?: unknown } | null)?.key;
+      return {
+        label:
+          typeof key === "string"
+            ? `Calibration parameter: ${key.replaceAll("_", " ")}`
+            : "Calibration parameter",
+        href: "/planning/calibration",
+      };
     }
     if (company && log.targetId === company.id) {
       return { label: `Company: ${company.name}` };

@@ -45,13 +45,19 @@ export async function listParameters(
 ): Promise<CalibrationParameter[]> {
   return prisma.calibrationParameter.findMany({
     where: { companyId, ...(key ? { key } : {}) },
-    include: { decidedBy: { select: { name: true, email: true } } },
+    include: {
+      decidedBy: { select: { name: true, email: true } },
+      proposedBy: { select: { name: true, email: true } },
+    },
     orderBy: [{ key: "asc" }, { version: "desc" }],
   });
 }
 
 export function viewOf(
-  row: CalibrationParameter & { decidedBy?: { name: string; email: string } | null },
+  row: CalibrationParameter & {
+    decidedBy?: { name: string; email: string } | null;
+    proposedBy?: { name: string; email: string } | null;
+  },
 ): CalibrationParameterView {
   return {
     id: row.id,
@@ -65,6 +71,7 @@ export function viewOf(
     version: row.version,
     previousId: row.previousId,
     proposedAt: row.proposedAt.toISOString(),
+    proposedBy: row.proposedBy ?? null,
     decidedAt: row.decidedAt ? row.decidedAt.toISOString() : null,
     decidedBy: row.decidedBy ?? null,
     effectiveAt: row.effectiveAt ? row.effectiveAt.toISOString() : null,
@@ -111,21 +118,36 @@ export async function createProposal(
   });
   const previous = await getAppliedParameter(user.companyId, args.key);
 
-  const row = await prisma.calibrationParameter.create({
-    data: {
-      companyId: user.companyId,
-      key: args.key,
-      baselineValue: args.baselineValue,
-      proposedValue: args.proposedValue,
-      method: args.method,
-      sampleCount: args.sampleCount,
-      sourceOutcomeIdsJson: args.sourceOutcomeIds,
-      evidenceJson: args.evidence as unknown as Prisma.InputJsonValue,
-      status: "proposed",
-      version: (maxVersion._max.version ?? 0) + 1,
-      previousId: previous?.id ?? null,
-    },
-  });
+  let row: CalibrationParameter;
+  try {
+    row = await prisma.calibrationParameter.create({
+      data: {
+        companyId: user.companyId,
+        key: args.key,
+        baselineValue: args.baselineValue,
+        proposedValue: args.proposedValue,
+        method: args.method,
+        sampleCount: args.sampleCount,
+        sourceOutcomeIdsJson: args.sourceOutcomeIds,
+        evidenceJson: args.evidence as unknown as Prisma.InputJsonValue,
+        status: "proposed",
+        version: (maxVersion._max.version ?? 0) + 1,
+        previousId: previous?.id ?? null,
+        proposedById: user.id,
+      },
+    });
+  } catch (err) {
+    // DB backstop for the check-then-create race: the partial unique index
+    // (one open proposal per company+key) and the (company, key, version)
+    // unique both surface as P2002 — the concurrent winner's proposal
+    // stands; tell the loser what happened instead of leaking INTERNAL.
+    if ((err as { code?: string }).code === "P2002") {
+      throw new Error(
+        "Conflict: a concurrent proposal for this parameter was just created — review that one instead.",
+      );
+    }
+    throw err;
+  }
 
   await writeAuditLog({
     companyId: user.companyId,
@@ -151,14 +173,23 @@ export async function createProposal(
  */
 export async function decideParameter(
   user: SessionUser,
-  args: { action: "approve" | "reject" | "rollback"; parameterId?: string; reason?: string },
+  args: {
+    action: "approve" | "reject" | "rollback";
+    parameterId?: string;
+    reason?: string;
+    /** Parameter key the rollback targets; defaults to the effort correction. */
+    key?: string;
+  },
 ): Promise<CalibrationParameterView> {
   assertCan(user, "adminSettings");
   const now = new Date();
 
   if (args.action === "rollback") {
+    // Key-scoped: an unscoped "newest approved row" once rolled back a
+    // DIFFERENT parameter when more than one key had an approved value.
+    const key = args.key ?? EFFORT_CORRECTION_KEY;
     const current = await prisma.calibrationParameter.findFirst({
-      where: { companyId: user.companyId, status: "approved" },
+      where: { companyId: user.companyId, key, status: "approved" },
       orderBy: { version: "desc" },
     });
     if (!current) throw new Error("NotFound: no approved parameter to roll back");

@@ -44,10 +44,17 @@ export function outcomeInputFromForm(formData: FormData): OutcomeFormResult {
     ? (statusRaw as FormOutcomeStatus)
     : "delivered";
 
+  // Cost is optional: an unknown cost stays unknown — never invented,
+  // never coerced to 0 — so a blank field is omitted like other optionals.
   const costRaw = text(formData, "actualCostUsd");
-  const actualCostUsd = Number(costRaw);
-  if (costRaw === "" || !Number.isFinite(actualCostUsd) || actualCostUsd < 0) {
-    fieldErrors.actualCostUsd = "Actual cost is required (0 or more).";
+  let actualCostUsd: number | undefined;
+  if (costRaw !== "") {
+    const n = Number(costRaw);
+    if (!Number.isFinite(n) || n < 0) {
+      fieldErrors.actualCostUsd = "Enter a cost of 0 or more, or leave blank if unknown.";
+    } else {
+      actualCostUsd = n;
+    }
   }
 
   const hoursRaw = text(formData, "actualTimeHours");
@@ -86,10 +93,10 @@ export function outcomeInputFromForm(formData: FormData): OutcomeFormResult {
   return {
     ok: true,
     input: {
-      actualCostUsd,
       actualTimeHours,
       status,
       deadlineMet,
+      ...(actualCostUsd === undefined ? {} : { actualCostUsd }),
       ...(executedPlanRaw === "" ? {} : { executedPlanId: executedPlanRaw }),
       ...(actualSupervisionHours === undefined ? {} : { actualSupervisionHours }),
       ...(actualReworkHours === undefined ? {} : { actualReworkHours }),

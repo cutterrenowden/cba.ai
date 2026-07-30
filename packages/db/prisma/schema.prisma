@@ -137,7 +137,8 @@ model User {
   outcomes     OutcomeRecord[]
   passwordResetTokens PasswordResetToken[]
   invitationsSent Invitation[] @relation("InvitationCreator")
-  calibrationDecisions CalibrationParameter[]
+  calibrationDecisions CalibrationParameter[] @relation("CalibrationDecider")
+  calibrationProposals CalibrationParameter[] @relation("CalibrationProposer")
 }
 
 /**
@@ -360,7 +361,10 @@ model OutcomeRecord {
   /// Stored candidate plan id the team actually executed; null = the
   /// recommended/approved plan is assumed and disclosed as an assumption.
   executedPlanId          String?
-  actualCost              Float
+  /// All-in delivery cost. NULL = unknown (honest); never coerced to 0.
+  actualCost              Float?
+  /// Total person-hours across everyone who worked on it, including AI
+  /// supervision and review time — not elapsed calendar time.
   actualTimeHours         Float
   actualQualityScore      Float?
   actualReworkHours       Float?
@@ -410,14 +414,20 @@ model CalibrationParameter {
   status               String    @default("proposed")
   version              Int
   previousId           String?
+  proposedById         String?
   proposedAt           DateTime  @default(now())
   decidedById          String?
   decidedAt            DateTime?
   effectiveAt          DateTime?
   company              Company   @relation(fields: [companyId], references: [id])
-  decidedBy            User?     @relation(fields: [decidedById], references: [id])
+  proposedBy           User?     @relation("CalibrationProposer", fields: [proposedById], references: [id])
+  decidedBy            User?     @relation("CalibrationDecider", fields: [decidedById], references: [id])
 
   @@index([companyId, key, status])
+  /// Versions are per (company, key); duplicate versions would corrupt the
+  /// rollback chain. A partial unique index in the migration additionally
+  /// enforces at most one OPEN (proposed) row per (company, key).
+  @@unique([companyId, key, version])
 }
 
 model ReportExport {

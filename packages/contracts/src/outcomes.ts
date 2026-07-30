@@ -20,28 +20,40 @@ export const OutcomeStatusSchema = z.enum([
 ]);
 export type OutcomeStatus = z.infer<typeof OutcomeStatusSchema>;
 
-export const OutcomeInputSchema = z.object({
-  /** All-in delivery cost: labor + AI/provider spend + contractors. */
-  actualCostUsd: z.number().finite().nonnegative(),
-  actualTimeHours: z.number().finite().positive(),
-  status: OutcomeStatusSchema.default("delivered"),
-  /** Stored candidate plan id actually executed; omit if unsure. */
-  executedPlanId: z.string().min(1).optional(),
-  actualQualityScore: z.number().finite().min(0).max(1).optional(),
-  actualReworkHours: z.number().finite().nonnegative().optional(),
-  actualReviewHours: z.number().finite().nonnegative().optional(),
-  /** Hours spent directing/steering AI work, excluding formal review. */
-  actualSupervisionHours: z.number().finite().nonnegative().optional(),
-  /** Metered/billed AI provider spend, if known. */
-  actualAiSpendUsd: z.number().finite().nonnegative().optional(),
-  /** Hours spent on work outside the planned scope. */
-  unplannedHours: z.number().finite().nonnegative().optional(),
-  /** Planned packet/work-item ids that were NOT delivered. */
-  undeliveredPacketIds: z.array(z.string().min(1)).max(500).optional(),
-  /** true = met, false = missed, omitted/null = unknown. */
-  deadlineMet: z.boolean().nullable().optional(),
-  notes: z.string().max(4000).optional(),
-});
+export const OutcomeInputSchema = z
+  .object({
+    /**
+     * All-in delivery cost: labor + AI/provider spend + contractors.
+     * Omit when unknown — an unknown cost is honest; an invented one
+     * corrupts calibration. Never coerced to 0.
+     */
+    actualCostUsd: z.number().finite().nonnegative().optional(),
+    /**
+     * Total person-hours across everyone who worked on the delivery,
+     * including AI supervision and review time — not elapsed calendar
+     * time. This is the field the effort correction is computed from.
+     */
+    actualTimeHours: z.number().finite().positive(),
+    status: OutcomeStatusSchema.default("delivered"),
+    /** Stored candidate plan id actually executed; omit if unsure. */
+    executedPlanId: z.string().min(1).optional(),
+    actualQualityScore: z.number().finite().min(0).max(1).optional(),
+    actualReworkHours: z.number().finite().nonnegative().optional(),
+    actualReviewHours: z.number().finite().nonnegative().optional(),
+    /** Hours spent directing/steering AI work, excluding formal review. */
+    actualSupervisionHours: z.number().finite().nonnegative().optional(),
+    /** Metered/billed AI provider spend, if known. */
+    actualAiSpendUsd: z.number().finite().nonnegative().optional(),
+    /** Hours spent on work outside the planned scope. */
+    unplannedHours: z.number().finite().nonnegative().optional(),
+    /** Planned packet/work-item ids that were NOT delivered. */
+    undeliveredPacketIds: z.array(z.string().min(1)).max(500).optional(),
+    /** true = met, false = missed, omitted/null = unknown. */
+    deadlineMet: z.boolean().nullable().optional(),
+    notes: z.string().max(4000).optional(),
+  })
+  // Strict: a typo'd optional field name must fail loudly, not vanish.
+  .strict();
 export type OutcomeInput = z.infer<typeof OutcomeInputSchema>;
 
 export const OutcomeRecordSchema = z.object({
@@ -49,7 +61,8 @@ export const OutcomeRecordSchema = z.object({
   analysisId: z.string(),
   status: OutcomeStatusSchema,
   executedPlanId: z.string().nullable(),
-  actualCostUsd: z.number(),
+  /** Null = not provided (unknown), never zero. */
+  actualCostUsd: z.number().nullable(),
   actualTimeHours: z.number(),
   actualQualityScore: z.number().nullable(),
   actualReworkHours: z.number().nullable(),
@@ -150,6 +163,8 @@ export const CalibrationParameterSchema = z.object({
   version: z.number().int(),
   previousId: z.string().nullable(),
   proposedAt: z.string(),
+  /** Null on rows proposed before proposer tracking (repair cycle 1). */
+  proposedBy: z.object({ name: z.string(), email: z.string() }).nullable().optional(),
   decidedAt: z.string().nullable(),
   decidedBy: z.object({ name: z.string(), email: z.string() }).nullable(),
   effectiveAt: z.string().nullable(),
@@ -187,6 +202,16 @@ export const CalibrationOverviewSchema = z.object({
     })
     .nullable(),
   parameterHistory: z.array(CalibrationParameterSchema),
+  /**
+   * Observed cost bias (median actual/predicted cost; shown for
+   * transparency, never applied — effort correction already moves cost).
+   */
+  costBiasFactor: z.number().nullable().optional(),
+  /**
+   * Cost deviation effort error alone does not explain (median of
+   * per-sample costRatio/effortRatio); diagnostic only.
+   */
+  costResidualFactor: z.number().nullable().optional(),
 });
 export type CalibrationOverview = z.infer<typeof CalibrationOverviewSchema>;
 
@@ -194,6 +219,8 @@ export const CalibrationDecisionRequestSchema = z.object({
   action: z.enum(["approve", "reject", "rollback"]),
   /** Required for approve/reject: the proposal being decided. */
   parameterId: z.string().min(1).optional(),
+  /** Rollback only: parameter key; defaults to the effort correction. */
+  key: z.string().min(1).optional(),
   reason: z.string().max(2000).optional(),
 });
 export type CalibrationDecisionRequest = z.infer<typeof CalibrationDecisionRequestSchema>;

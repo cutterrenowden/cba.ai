@@ -57,13 +57,27 @@ describe("ActualsPanel", () => {
     expect(screen.getByLabelText("Notes (optional)")).toBeInTheDocument();
 
     expect(
-      screen.getByText("All-in: labor + AI/provider spend + contractors"),
+      screen.getByText(
+        "All-in: labor + AI/provider spend + contractors. Leave blank if unknown — an unknown cost is honest; an invented one corrupts calibration.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Total person-hours across everyone who worked on it — including AI supervision and review time — not elapsed calendar time.",
+      ),
     ).toBeInTheDocument();
     expect(
       screen.getByText("Hours spent directing/steering AI work, excluding formal review"),
     ).toBeInTheDocument();
     expect(screen.getByText("Hours on work not in the planned scope")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /log outcome/i })).toBeInTheDocument();
+  });
+
+  it("requires delivery hours but leaves cost optional (unknown is honest)", () => {
+    renderPanel();
+
+    expect(screen.getByLabelText("Actual delivery hours")).toBeRequired();
+    expect(screen.getByLabelText("Actual cost (USD)")).not.toBeRequired();
   });
 
   it("offers the status vocabulary and the plan options with an adopted-plan default", () => {

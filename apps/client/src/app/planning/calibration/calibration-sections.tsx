@@ -22,7 +22,9 @@ const STANDING_LABELS: Record<AccuracyReportView["standing"], string> = {
   early_evidence: "Early evidence",
   observed: "Observed",
   provisional: "Provisional",
-  established: "Established",
+  // Ten projects is not "established" for a company-wide factor; the label
+  // stays modest while the state key is unchanged.
+  established: "Better-established (10+ outcomes)",
 };
 
 const STATUS_LABELS: Record<AccuracyRow["status"], string> = {
@@ -49,9 +51,19 @@ function withinLabel(value: boolean | null): string {
 export function AccuracySection({
   report,
   analysesWithoutOutcome,
+  costBiasFactor = null,
+  costResidualFactor = null,
 }: {
   report: AccuracyReportView;
   analysesWithoutOutcome: number;
+  /**
+   * Optional cost diagnostics (additive contract fields landing in
+   * parallel): observed cost bias is DISPLAYED for transparency, never
+   * applied; the residual is what effort error does not explain. Both
+   * render nothing when absent.
+   */
+  costBiasFactor?: number | null;
+  costResidualFactor?: number | null;
 }) {
   const columns: DataTableColumn<AccuracyRow>[] = [
     { header: "Goal", cell: (row) => row.goal },
@@ -101,6 +113,17 @@ export function AccuracySection({
         rowKey={(row) => row.analysisId}
         emptyMessage="No logged outcomes yet. Log actuals from an analysis page to start the report."
       />
+
+      {costBiasFactor !== null ? (
+        <p className="mt-stack-md font-plan-sans text-body-sm text-on-surface-variant">
+          Cost diagnostics: observed cost bias {formatRatio(costBiasFactor)} (shown for
+          transparency, not applied)
+          {costResidualFactor !== null
+            ? `; actual costs deviate ${formatRatio(costResidualFactor)} from what effort error explains — review configured rates and AI spend`
+            : ""}
+          .
+        </p>
+      ) : null}
 
       {report.supervision ? (
         <div className="mt-stack-md rounded-plan-lg border border-outline-variant bg-surface-container-low px-4 py-3">

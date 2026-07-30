@@ -934,6 +934,9 @@ async function runEnginesAndPersist(args: {
     completenessScore: args.context.completenessScore,
     missingFacts: args.context.missingFacts,
     calibrationAssumptions: args.normalizedInputs.calibrationAssumptions ?? [],
+    // Same input the read path uses (deriveEvidenceFromStored): omitting it
+    // made the POST response deny an applied correction the GET reported.
+    calibrationApplied: args.normalizedInputs.calibrationApplied ?? null,
   });
 
   return {

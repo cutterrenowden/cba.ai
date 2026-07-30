@@ -46,7 +46,8 @@ export interface AccuracySample {
    */
   costComparable: boolean;
   actualTimeHours: number;
-  actualCostUsd: number;
+  /** Null = not provided; excluded from cost ratios with a note. */
+  actualCostUsd: number | null;
   actualSupervisionHours: number | null;
   actualUnplannedHours: number | null;
   deadlineMet: boolean | null;
@@ -218,12 +219,22 @@ export function computeAccuracyReport(samples: AccuracySample[]): AccuracyReport
         withinEffortRange = within(comparableHours, s.predictedEffortHours);
         effortPairs.push({ ratio: comparableHours / s.predictedEffortHours.expected, inside: withinEffortRange });
       }
-      if (s.costComparable && s.predictedCostUsd && s.predictedCostUsd.expected > 0 && s.actualCostUsd > 0) {
+      if (
+        s.costComparable &&
+        s.predictedCostUsd &&
+        s.predictedCostUsd.expected > 0 &&
+        s.actualCostUsd !== null &&
+        s.actualCostUsd > 0
+      ) {
         costRatio = round2(s.actualCostUsd / s.predictedCostUsd.expected);
         withinCostRange = within(s.actualCostUsd, s.predictedCostUsd);
         costPairs.push({ ratio: s.actualCostUsd / s.predictedCostUsd.expected, inside: withinCostRange });
       } else if (!s.costComparable) {
         notes.push("Cost not comparable after scope drift (cost is not linear in effort).");
+      } else if (s.actualCostUsd === null) {
+        notes.push("Actual cost not provided — cost ratio omitted.");
+      } else if (s.actualCostUsd === 0) {
+        notes.push("Actual cost recorded as $0 — excluded from cost ratios.");
       }
       if (s.actualSupervisionHours !== null && s.actualTimeHours > 0) {
         supervisionShareObserved = round2(s.actualSupervisionHours / s.actualTimeHours);

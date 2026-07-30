@@ -33,6 +33,12 @@ export default async function CalibrationPage() {
   }
 
   const overview = await getCalibrationOverview(user);
+  // Additive contract fields landing in parallel; safe access keeps this
+  // compiling on both sides of that change (absent → render nothing).
+  const diagnostics = overview as {
+    costBiasFactor?: number | null;
+    costResidualFactor?: number | null;
+  };
 
   return (
     <AppShell user={user}>
@@ -46,6 +52,8 @@ export default async function CalibrationPage() {
         <AccuracySection
           report={overview.report}
           analysesWithoutOutcome={overview.analysesWithoutOutcome}
+          costBiasFactor={diagnostics.costBiasFactor ?? null}
+          costResidualFactor={diagnostics.costResidualFactor ?? null}
         />
         <ParameterPanel
           currentParameter={overview.currentParameter}

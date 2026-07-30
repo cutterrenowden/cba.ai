@@ -374,6 +374,120 @@ describe("parameter lifecycle and RBAC", () => {
   });
 });
 
+describe("repair cycle 1 regressions", () => {
+  it("write-path evidence matches the read path when a parameter is applied", async () => {
+    // Company B has an approved 1.3x parameter from the lifecycle test's
+    // proposal flow? No — that one was rejected. Approve a fresh one here.
+    const proposal = await proposeEffortCorrection(adminB);
+    const approved = await decideParameter(adminB, { action: "approve", parameterId: proposal.id });
+    expect(approved.status).toBe("approved");
+
+    const analysis = await makeAnalysis(adminB, "B write-path evidence");
+    // POST response evidence (write path) must acknowledge the applied
+    // correction — it previously denied it while the GET reported it.
+    expect(analysis.evidence?.calibration.calibrated).toBe(true);
+    expect(analysis.evidence?.calibration.appliedFactor).toBeCloseTo(1.3, 2);
+    // Restore company B to no-applied-parameter state for later tests.
+    await decideParameter(adminB, { action: "rollback" });
+  });
+
+  it("heavy re-logging of one analysis cannot evict other analyses from the window", async () => {
+    const target = await makeAnalysis(admin, "Dedup eviction target");
+    await logAnalysisOutcome(admin, target.id, { actualTimeHours: 40, actualCostUsd: 900 });
+    const spammed = await makeAnalysis(admin, "Dedup spam source");
+    for (let i = 0; i < 12; i += 1) {
+      await logAnalysisOutcome(admin, spammed.id, { actualTimeHours: 50 + i, actualCostUsd: 1000 + i });
+    }
+    const overview = await getCalibrationOverview(admin);
+    const targetRow = overview.report.rows.find((r) => r.analysisId === target.id);
+    expect(targetRow).toBeDefined();
+    const spamRows = overview.report.rows.filter((r) => r.analysisId === spammed.id);
+    expect(spamRows).toHaveLength(1);
+  });
+
+  it("rollback is key-scoped and cannot touch another parameter key", async () => {
+    // Plant an approved row under a different key directly (no app path
+    // creates other keys yet — this is the forward-compat guard).
+    const other = await prisma.calibrationParameter.create({
+      data: {
+        companyId: companyA,
+        key: "other_probe_key",
+        baselineValue: 1,
+        proposedValue: 1.7,
+        appliedValue: 1.7,
+        method: "median_ratio_v1",
+        sampleCount: 9,
+        sourceOutcomeIdsJson: [],
+        evidenceJson: {},
+        status: "approved",
+        version: 1,
+      },
+    });
+    await expect(decideParameter(admin, { action: "rollback" })).rejects.toThrow(/NotFound/);
+    const untouched = await prisma.calibrationParameter.findUniqueOrThrow({ where: { id: other.id } });
+    expect(untouched.status).toBe("approved");
+    const rolled = await decideParameter(admin, { action: "rollback", key: "other_probe_key" });
+    expect(rolled.status).toBe("rolled_back");
+  });
+
+  it("unknown actual cost stays null and is disclosed, not zero", async () => {
+    const analysis = await makeAnalysis(admin, "Unknown cost");
+    const logged = await logAnalysisOutcome(admin, analysis.id, { actualTimeHours: 30 });
+    const row = await prisma.outcomeRecord.findUniqueOrThrow({ where: { id: logged.id } });
+    expect(row.actualCost).toBeNull();
+    const overview = await getCalibrationOverview(admin);
+    const reportRow = overview.report.rows.find((r) => r.analysisId === analysis.id);
+    expect(reportRow?.costRatio).toBeNull();
+    expect(reportRow?.effortRatio).not.toBeNull();
+    expect(reportRow?.notes.some((n) => n.includes("Actual cost not provided"))).toBe(true);
+  });
+
+  it("rejects unknown outcome fields loudly (strict contract)", async () => {
+    const analysis = await makeAnalysis(admin, "Strict input");
+    await expect(
+      logAnalysisOutcome(admin, analysis.id, {
+        actualTimeHours: 10,
+        actualSupervisonHours: 5, // typo'd field name must not vanish
+      }),
+    ).rejects.toThrow();
+  });
+
+  it("duplicate open proposals are refused by the database, not just the check", async () => {
+    // Bypass the app-level findFirst check to hit the partial unique index.
+    const first = await prisma.calibrationParameter.create({
+      data: {
+        companyId: companyA,
+        key: "race_probe_key",
+        baselineValue: 1,
+        proposedValue: 1.2,
+        method: "median_ratio_v1",
+        sampleCount: 5,
+        sourceOutcomeIdsJson: [],
+        evidenceJson: {},
+        status: "proposed",
+        version: 1,
+      },
+    });
+    await expect(
+      prisma.calibrationParameter.create({
+        data: {
+          companyId: companyA,
+          key: "race_probe_key",
+          baselineValue: 1,
+          proposedValue: 1.4,
+          method: "median_ratio_v1",
+          sampleCount: 5,
+          sourceOutcomeIdsJson: [],
+          evidenceJson: {},
+          status: "proposed",
+          version: 2,
+        },
+      }),
+    ).rejects.toThrow();
+    await prisma.calibrationParameter.delete({ where: { id: first.id } });
+  });
+});
+
 describe("tenant isolation", () => {
   it("outcomes cannot be logged cross-tenant and never leak into another tenant's window", async () => {
     const analysisA = await makeAnalysis(admin, "A isolation target");

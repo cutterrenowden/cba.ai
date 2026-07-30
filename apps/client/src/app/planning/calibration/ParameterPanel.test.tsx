@@ -106,14 +106,38 @@ describe("ParameterPanel", () => {
     const { unmount } = renderPanel({ parameterHistory: [PENDING], canDecide: true });
     expect(screen.getByRole("button", { name: "Approve" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Reject" })).toBeInTheDocument();
+    // Rejection can carry an optional recorded reason.
+    expect(screen.getByLabelText("Rejection reason (optional)")).toHaveAttribute(
+      "name",
+      "reason",
+    );
     unmount();
 
     renderPanel({ parameterHistory: [PENDING], canDecide: false });
     expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Reject" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Rejection reason (optional)")).not.toBeInTheDocument();
     expect(
       screen.getByText("Awaiting an admin decision. Nothing is applied until then."),
     ).toBeInTheDocument();
+  });
+
+  it("names the proposer when the record carries attribution, and stays silent on legacy rows", () => {
+    const withProposer = {
+      ...PENDING,
+      proposedBy: { name: "Pat Proposer", email: "pat@example.com" },
+    } as CalibrationParameterView;
+
+    const { unmount } = renderPanel({ parameterHistory: [withProposer], canDecide: false });
+    expect(screen.getByText(/proposed .+ by Pat Proposer\./)).toBeInTheDocument();
+    // History rows carry the attribution too (table + stacked-card render).
+    expect(screen.getAllByText("Pat Proposer").length).toBeGreaterThan(0);
+    unmount();
+
+    // Legacy rows (stored before the field existed) render no attribution.
+    renderPanel({ parameterHistory: [PENDING], canDecide: false });
+    expect(screen.queryByText(/by Pat Proposer/)).not.toBeInTheDocument();
+    expect(screen.getByText(/logged outcome\(s\), proposed [^.]+\./)).toBeInTheDocument();
   });
 
   it("shows the pending proposal's evidence: median, sign counts, clamp", () => {
@@ -135,10 +159,16 @@ describe("ParameterPanel", () => {
     expect(screen.getByText(/1\.20x — v1, computed from 6 logged outcome/)).toBeInTheDocument();
     expect(screen.getByText(/approved by Ada Admin/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Roll back" })).toBeInTheDocument();
+    // Rollback can carry an optional recorded reason.
+    expect(screen.getByLabelText("Rollback reason (optional)")).toHaveAttribute(
+      "name",
+      "reason",
+    );
     unmount();
 
     renderPanel({ currentParameter: APPROVED, parameterHistory: [APPROVED], canDecide: false });
     expect(screen.queryByRole("button", { name: "Roll back" })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Rollback reason (optional)")).not.toBeInTheDocument();
   });
 
   it("renders the history table with version, value, status, samples, decider", () => {

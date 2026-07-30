@@ -132,8 +132,21 @@ type OutcomeRow = NonNullable<
 >[number];
 
 async function fetchLatestOutcomeRows(companyId: string) {
-  const rows = await prisma.outcomeRecord.findMany({
+  // Dedup FIRST (latest outcome per analysis run), then bound: a raw
+  // newest-N fetch let one heavily re-logged analysis evict older distinct
+  // analyses from the window entirely (verified by probe — 200 re-logs of
+  // one project made every other outcome invisible).
+  const groups = await prisma.outcomeRecord.groupBy({
+    by: ["analysisRunId"],
     where: { companyId },
+    _max: { createdAt: true },
+    orderBy: { _max: { createdAt: "desc" } },
+    take: FETCH_LIMIT,
+  });
+  if (groups.length === 0) return [];
+
+  const rows = await prisma.outcomeRecord.findMany({
+    where: { companyId, analysisRunId: { in: groups.map((g) => g.analysisRunId) } },
     include: {
       loggedBy: { select: { name: true, email: true } },
       analysisRun: {
@@ -148,9 +161,7 @@ async function fetchLatestOutcomeRows(companyId: string) {
       },
     },
     orderBy: { createdAt: "desc" },
-    take: FETCH_LIMIT,
   });
-  // Latest outcome per analysis run supersedes earlier ones.
   const seen = new Set<string>();
   const latest: typeof rows = [];
   for (const row of rows) {
@@ -337,7 +348,7 @@ export async function logAnalysisOutcome(
   const candidateIds = new Set((set?.candidates ?? []).map((c) => c.id));
   if (input.executedPlanId !== undefined && !candidateIds.has(input.executedPlanId)) {
     throw new Error(
-      `Validation: executedPlanId "${input.executedPlanId}" is not a stored candidate of this analysis.`,
+      `Validation: executedPlanId "${input.executedPlanId}" is not a stored candidate of this analysis (policy-rejected plans cannot be attached — omit the field and the outcome is compared against the adopted plan, with a note).`,
     );
   }
   if (input.undeliveredPacketIds && input.undeliveredPacketIds.length > 0) {
@@ -362,7 +373,7 @@ export async function logAnalysisOutcome(
       loggedById: user.id,
       status: input.status,
       executedPlanId: input.executedPlanId ?? null,
-      actualCost: input.actualCostUsd,
+      actualCost: input.actualCostUsd ?? null,
       actualTimeHours: input.actualTimeHours,
       actualQualityScore: input.actualQualityScore ?? null,
       actualReworkHours: input.actualReworkHours ?? null,
@@ -472,19 +483,21 @@ export async function proposeEffortCorrection(user: SessionUser) {
       clampApplied: calibration.effortClampApplied,
       signCounts: calibration.effortSignCounts,
       ratios: eligible
-        .map((x) =>
-          x.sample.actualTimeHours !== null &&
-          x.sample.predictedEffortHours !== null &&
-          x.sample.predictedEffortHours > 0
-            ? Math.round(
-                ((x.sample.actualTimeHours /
-                  (x.sample.predictedEffortHours /
-                    (x.sample.appliedEffortCorrection ?? 1))) +
-                  Number.EPSILON) *
-                  100,
-              ) / 100
-            : null,
-        )
+        .map((x) => {
+          if (
+            x.sample.actualTimeHours === null ||
+            x.sample.predictedEffortHours === null ||
+            x.sample.predictedEffortHours <= 0
+          ) {
+            return null;
+          }
+          // Same raw-baseline guard as computeCalibration: a non-positive
+          // applied correction degrades to divide-by-1.
+          const applied = x.sample.appliedEffortCorrection;
+          const factor = applied !== null && applied !== undefined && applied > 0 ? applied : 1;
+          const raw = x.sample.predictedEffortHours / factor;
+          return Math.round((x.sample.actualTimeHours / raw + Number.EPSILON) * 100) / 100;
+        })
         .filter((r): r is number => r !== null),
     },
   });
@@ -506,8 +519,15 @@ export async function getCalibrationOverview(user: SessionUser): Promise<Calibra
 
   const report: AccuracyReportView = computeAccuracyReport(accuracySamples);
 
+  // Denominator from FULL distinct counts, not the (windowed) fetched rows:
+  // a truncated fetch once reported outcome-bearing analyses as missing.
   const totalAnalyses = await prisma.planningAnalysis.count({ where: { companyId } });
-  const analysesWithoutOutcome = Math.max(0, totalAnalyses - rows.length);
+  const runsWithOutcome = await prisma.outcomeRecord.findMany({
+    where: { companyId },
+    distinct: ["analysisRunId"],
+    select: { analysisRunId: true },
+  });
+  const analysesWithoutOutcome = Math.max(0, totalAnalyses - runsWithOutcome.length);
 
   const calibration = computeCalibration({}, calibrationSamples);
   const history = await listParameters(companyId, EFFORT_CORRECTION_KEY);
@@ -532,5 +552,7 @@ export async function getCalibrationOverview(user: SessionUser): Promise<Calibra
     currentParameter: current ? viewOf(current) : null,
     proposalCandidate,
     parameterHistory: history.map(viewOf),
+    costBiasFactor: calibration.costBiasFactor,
+    costResidualFactor: calibration.costResidualFactor,
   };
 }

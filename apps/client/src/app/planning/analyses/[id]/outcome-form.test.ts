@@ -13,20 +13,43 @@ function form(entries: Record<string, string | string[]>): FormData {
 }
 
 describe("outcomeInputFromForm", () => {
-  it("builds the minimal input from the required fields only", () => {
-    const result = outcomeInputFromForm(
-      form({ actualCostUsd: "1200", actualTimeHours: "80" }),
-    );
+  it("builds the minimal input from the only required field: delivery hours", () => {
+    const result = outcomeInputFromForm(form({ actualTimeHours: "80" }));
 
     expect(result).toEqual({
       ok: true,
       input: {
-        actualCostUsd: 1200,
         actualTimeHours: 80,
         status: "delivered",
         deadlineMet: null,
       },
     });
+  });
+
+  it("passes a filled cost through and omits a blank one — unknown is never 0", () => {
+    const withCost = outcomeInputFromForm(
+      form({ actualCostUsd: "1200", actualTimeHours: "80" }),
+    );
+    expect(withCost.ok).toBe(true);
+    if (withCost.ok) expect(withCost.input.actualCostUsd).toBe(1200);
+
+    const withoutCost = outcomeInputFromForm(
+      form({ actualCostUsd: "", actualTimeHours: "80" }),
+    );
+    expect(withoutCost.ok).toBe(true);
+    if (withoutCost.ok) expect("actualCostUsd" in withoutCost.input).toBe(false);
+  });
+
+  it("rejects a non-numeric or negative cost with a field error instead of guessing", () => {
+    for (const bad of ["not a number", "-5"]) {
+      const result = outcomeInputFromForm(
+        form({ actualCostUsd: bad, actualTimeHours: "80" }),
+      );
+      expect(result.ok).toBe(false);
+      if (!result.ok) {
+        expect(result.fieldErrors.actualCostUsd).toMatch(/leave blank if unknown/);
+      }
+    }
   });
 
   it("omits blank optional fields entirely — never NaN, never 0", () => {
@@ -133,14 +156,11 @@ describe("outcomeInputFromForm", () => {
     if (delivered.ok) expect("undeliveredPacketIds" in delivered.input).toBe(false);
   });
 
-  it("returns field errors for missing or non-numeric required fields", () => {
+  it("returns a field error when delivery hours are missing or not positive", () => {
     const missing = outcomeInputFromForm(form({}));
     expect(missing.ok).toBe(false);
     if (!missing.ok) {
-      expect(Object.keys(missing.fieldErrors).sort()).toEqual([
-        "actualCostUsd",
-        "actualTimeHours",
-      ]);
+      expect(Object.keys(missing.fieldErrors)).toEqual(["actualTimeHours"]);
     }
 
     const zeroHours = outcomeInputFromForm(
