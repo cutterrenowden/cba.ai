@@ -232,7 +232,7 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       stats: [
         { label: "Expected cost", value: "$3.9M" },
         { label: "Lands", value: "Dec 12 (±9d)" },
-        { label: "Binding constraint", value: "Review capacity" },
+        { label: "Absorption ceiling", value: "57% of proposed AI output" },
       ],
       signals: [
         { id: "normalize", label: "54 epics normalized, dependencies mapped" },

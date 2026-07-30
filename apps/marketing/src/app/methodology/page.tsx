@@ -95,7 +95,7 @@ export default function MethodologyPage() {
         <div className="mb-stack-md max-w-2xl">
           <span className="eyebrow">The cost model</span>
           <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-            Eight buckets, identical for every scenario.
+            One cost function, identical for every scenario.
           </h2>
           <p className="mt-3 font-sans text-body-sm leading-relaxed text-on-surface-variant">
             Every cost and duration is an O–E–P range: optimistic – expected –

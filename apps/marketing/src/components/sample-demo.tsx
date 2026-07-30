@@ -250,8 +250,7 @@ export function SampleDemo() {
               <p className="prose-muted mt-2 max-w-2xl">
                 ARCHITECT reads the backlog, profiles what needs human care,
                 and ranks staffing scenarios — engineers, AI agents, and
-                contractors — against your constraints. Every workspace below
-                is fictional.
+                contractors — against your constraints.
               </p>
             </div>
             <div className="grid gap-3">

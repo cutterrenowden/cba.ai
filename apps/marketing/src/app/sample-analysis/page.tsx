@@ -14,7 +14,7 @@ export default function SampleAnalysisPage() {
       <PageHeader
         eyebrow="Public sample"
         title="Watch ARCHITECT plan a quarter."
-        description="It reads a synthetic Jira backlog, profiles the work, computes the absorption ceiling, and ranks staffing scenarios. All workspaces below are fictional; every figure is illustrative."
+        description="It reads a synthetic Jira backlog, profiles the work, computes the absorption ceiling, and ranks staffing scenarios. Workspaces and figures are fictional."
       />
 
       <Section>

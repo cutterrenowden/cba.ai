@@ -72,11 +72,11 @@ export default function SafetyPage() {
             <h2 className="font-display text-headline-lg text-on-surface">
               How the product earns confidence.
             </h2>
-            <ul className="mt-4 space-y-3 font-sans text-body-sm leading-relaxed text-on-surface-variant">
-              <li>No number comes from a language model.</li>
-              <li>Prompts are redacted to an allowlist, with included data categories recorded.</li>
-              <li>Exports carry the full decision brief: assumptions, rejections, attribution.</li>
-            </ul>
+            <p className="mt-4 font-sans text-body-sm leading-relaxed text-on-surface-variant">
+              Beyond the principles above: prompts sent to language models are
+              redacted to an allowlist, and every analysis records which data
+              categories its prompts included.
+            </p>
           </div>
           <div className="border border-outline-variant p-stack-md">
             <h2 className="font-display text-headline-md text-on-surface">
@@ -90,7 +90,7 @@ export default function SafetyPage() {
               href="/request-demo"
               className="mt-5 inline-flex font-sans text-body-sm font-semibold text-gold hover:text-on-surface"
             >
-              Talk with us about a pilot -&gt;
+              Request a demo -&gt;
             </Link>
           </div>
         </div>

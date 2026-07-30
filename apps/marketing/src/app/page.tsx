@@ -118,7 +118,7 @@ export default function LandingPage() {
             {[
               ["Expected cost", "$3.9M"],
               ["Lands", "Dec 12"],
-              ["Vs. naive plan", "-$412k"],
+              ["Vs. AI-heavy realistic cost", "-$412k"],
             ].map(([label, value]) => (
               <div key={label} className="text-center sm:text-left">
                 <p className="font-display text-headline-md text-on-surface">

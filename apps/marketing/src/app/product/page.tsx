@@ -65,7 +65,7 @@ export default function ProductPage() {
       <Section borderTop>
         <div className="flex flex-col justify-between gap-stack-md border border-outline-variant p-stack-md md:flex-row md:items-center">
           <div>
-            <span className="eyebrow">Proof</span>
+            <span className="eyebrow">Why the numbers hold up</span>
             <h2 className="mt-2 font-display text-headline-md text-on-surface">
               Deterministic math. Auditable recommendations.
             </h2>
