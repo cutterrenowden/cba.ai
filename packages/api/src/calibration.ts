@@ -15,12 +15,31 @@ import { assertCan, type SessionUser } from "./rbac";
 const CALIBRATION_WINDOW = 20;
 
 interface StoredPacketShape {
+  id?: string;
   effortHours?: Triplet;
 }
 
 interface StoredScenarioSetShape {
   recommendedPlanId?: string | null;
-  candidates?: Array<{ id: string; cost?: { total?: Triplet } }>;
+  candidates?: Array<{ id: string; cost?: { total?: Triplet }; deferredPacketIds?: string[] }>;
+}
+
+/**
+ * Predicted effort must match the scope that was actually recommended:
+ * packets the recommended plan deferred are excluded, otherwise actuals for
+ * delivered work are compared against full-backlog predictions and every
+ * scope-cut sample reads ~1/scope biased.
+ */
+export function predictedEffortForSample(
+  packets: StoredPacketShape[],
+  recommended: { deferredPacketIds?: string[] } | undefined,
+): number | null {
+  const deferred = new Set(recommended?.deferredPacketIds ?? []);
+  const total = packets.reduce(
+    (sum, p) => sum + (p.id !== undefined && deferred.has(p.id) ? 0 : (p.effortHours?.expected ?? 0)),
+    0,
+  );
+  return total > 0 ? total : null;
 }
 
 export async function loadCalibration(
@@ -42,11 +61,10 @@ export async function loadCalibration(
     if (analysis) {
       const stored = analysis.normalizedInputsJson as { packets?: StoredPacketShape[] } | null;
       const packets = stored?.packets ?? [];
-      const total = packets.reduce((sum, p) => sum + (p.effortHours?.expected ?? 0), 0);
-      predictedEffortHours = total > 0 ? total : null;
-
       const set = analysis.scenarioSetJson as StoredScenarioSetShape | null;
       const recommended = set?.candidates?.find((c) => c.id === set.recommendedPlanId);
+
+      predictedEffortHours = predictedEffortForSample(packets, recommended);
       predictedCostUsd = recommended?.cost?.total?.expected ?? null;
     }
 

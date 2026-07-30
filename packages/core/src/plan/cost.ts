@@ -127,7 +127,7 @@ export function computePlanCost(
           const outputCost = T.scale(shareHours, (config.aiTokensPerEffortHour.output / 1_000_000) * aiPricing.outputPer1M);
           packetAi = T.add(packetAi, T.scale(T.add(inputCost, outputCost), retryFactor));
           assumptions.push(
-            `AI cost for ${packet.id}: ${config.aiTokensPerEffortHour.input / 1000}k in / ${config.aiTokensPerEffortHour.output / 1000}k out tokens per effort hour, retry factor ${retryFactor.toFixed(2)} from model reliability ${reliability}.`,
+            `AI cost for ${packet.id}: ${config.aiTokensPerEffortHour.input / 1000}k in / ${config.aiTokensPerEffortHour.output / 1000}k out tokens per effort hour, retry factor 1/${reliability} (~${retryFactor.toFixed(2)}) from model reliability.`,
           );
         } else {
           packetAi = T.add(packetAi, T.scale(shareHours, config.fallbackAiUsdPerEffortHour * retryFactor));

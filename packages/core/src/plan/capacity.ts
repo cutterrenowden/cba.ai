@@ -334,10 +334,10 @@ export function computeAbsorptionCeiling(args: {
     bindingConstraint: reviewerBound ? "reviewer_capacity" : "ai_suitable_work_volume",
     notes: reviewerBound
       ? [
-          `Review capacity supports ${Math.round(multiplier * 100)}% of the proposed AI output: full agent execution of this backlog needs ${round2(requiredPerWeek)} review h/wk and the org sustains ${round2(reviewerHoursAvailable)} (demand exceeds capacity by ${shortfall} h/wk). Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity — and are only rejected when a deadline, budget, or policy makes that stretch infeasible.`,
+          `Review capacity supports ${Math.round(multiplier * 100)}% of the proposed AI output, assuming the backlog's review load spreads evenly over ${horizonWeeks} weeks: full agent execution needs ${round2(requiredPerWeek)} review h/wk on that assumption and the org sustains ${round2(reviewerHoursAvailable)} (demand exceeds capacity by ${shortfall} h/wk). A shorter actual schedule concentrates the load and lowers the supported share. Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity — and are only rejected when a deadline, budget, or policy makes that stretch infeasible.`,
         ]
       : [
-          `Review capacity (${round2(reviewerHoursAvailable)} h/wk) supports the full proposed AI output with ${round2(multiplier)}x headroom; AI-suitable work volume is the binding constraint.`,
+          `Review capacity (${round2(reviewerHoursAvailable)} h/wk) supports the full proposed AI output with ${round2(multiplier)}x headroom, assuming the backlog's review load spreads evenly over ${horizonWeeks} weeks; AI-suitable work volume is the binding constraint.`,
         ],
   };
 }
