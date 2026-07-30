@@ -1,0 +1,96 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "This document reports complete analysis failure and provides no planning value whatsoever. It tells me the tool cannot plan my backlog due to a dependency cycle and missing configuration, but offers no fallback analysis, no partial recommendations, no cost estimates, and no actionable path forward beyond 'fix everything and try again.' I cannot defend bringing nothing to a planning meeting.",
+  "issues": [
+    {
+      "title": "No recommendation means no planning value",
+      "severity": "blocker",
+      "explanation": "The entire purpose of a planning tool is to produce a staffing recommendation. This document explicitly states it has none, making it useless for the stated purpose of defending a plan to executives.",
+      "evidence": "No plan is recommended: no candidate cleared every constraint and policy gate."
+    },
+    {
+      "title": "Dependency cycle detection without resolution guidance",
+      "severity": "blocker",
+      "explanation": "The tool found a cycle (MOB-311 -> MOB-312 -> MOB-311) but provides zero context about what these items are, why they're circular, which dependency is likely wrong, or what the business impact of breaking the cycle would be. I cannot fix this without investigating the backlog myself.",
+      "evidence": "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+    },
+    {
+      "title": "Missing effort estimates block analysis but no fallback provided",
+      "severity": "blocker",
+      "explanation": "Eight work items lack effort estimates, preventing planning. A useful tool would either use historical data to infer estimates, show a plan with uncertainty ranges, or at minimum indicate which items are critical path vs. nice-to-have. Instead it just lists them and stops.",
+      "evidence": "Estimate effort for \"Fix login\" (MOB-303). Estimate effort for \"Polish UI\" (MOB-304). Estimate effort for \"Apple Watch: workout sync drops sets after backgrounding\" (MOB-305)... [continues for 8 items]"
+    },
+    {
+      "title": "Configuration gaps presented as user error",
+      "severity": "major",
+      "explanation": "The tool blames missing configuration (no AI model, no budgets, no velocity data) but doesn't explain whether these are optional features or required inputs, what the impact of each gap is, or whether any planning is possible without them. This feels like the tool punting responsibility.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "No partial or degraded analysis offered",
+      "severity": "major",
+      "explanation": "Even with missing data, a planning tool should offer something: estimated timeline ranges, critical path analysis of known items, sensitivity analysis, or risk assessment. This tool provides literally nothing when it hits obstacles.",
+      "evidence": "Next action: resolve the blockers above (or relax the binding deadline, budget, capacity, or policy) and run the analysis again."
+    },
+    {
+      "title": "Zero cost or staffing information",
+      "severity": "blocker",
+      "explanation": "The document title promises 'quarterly staffing analysis' but contains no headcount numbers, no cost estimates, no capacity analysis, no hiring recommendations—nothing that would inform a staffing decision.",
+      "evidence": "[entire document contains no cost, headcount, or capacity figures]"
+    },
+    {
+      "title": "Unclear what 'policy gate' means or which failed",
+      "severity": "major",
+      "explanation": "The rejection reason mentions policy gates but never defines them, lists which ones exist, or explains which specific policies failed. I cannot address constraints I cannot identify.",
+      "evidence": "no candidate cleared every constraint and policy gate"
+    },
+    {
+      "title": "No indication of what work IS plannable",
+      "severity": "major",
+      "explanation": "The backlog has 12+ items mentioned. Even if some are blocked, surely some subset could be planned. The tool doesn't indicate what percentage of work is affected, what could proceed, or what the partial delivery would look like.",
+      "evidence": "[document lists 12 work items but provides no analysis of any of them]"
+    },
+    {
+      "title": "Missing context on goal feasibility",
+      "severity": "major",
+      "explanation": "The stated goal is 'Make the Sep 25 store submission' with an 8-week deadline. The tool never assesses whether this goal is remotely achievable, overly conservative, or impossible—even in qualitative terms.",
+      "evidence": "Goal: Make the Sep 25 store submission with onboarding v9 and the compliance work in. Constraints: budget none, deadline 8 weeks, risk tolerance medium."
+    },
+    {
+      "title": "Clarification questions are data entry tasks, not clarifications",
+      "severity": "minor",
+      "explanation": "The 'clarification questions' section is mislabeled—these are missing required inputs, not questions needing judgment. The framing suggests the tool is trying to help when it's actually listing prerequisites.",
+      "evidence": "Open clarification questions the product surfaced - Add budgets to company context (org.budgets). Add backlog work items to company context (work.items)."
+    }
+  ],
+  "what_i_trust": [
+    "The dependency cycle detection appears to be working (it found MOB-311/312)",
+    "The tool correctly identified that it lacks sufficient input data to proceed"
+  ],
+  "what_i_do_not_trust": [
+    "That this tool can produce useful planning analysis even with complete data",
+    "That the 'policy gates' are well-designed or appropriately strict",
+    "That the tool would provide actionable recommendations even if all blockers were resolved",
+    "The framing that configuration gaps are user error rather than tool limitations",
+    "That 'deterministic heuristics' are adequate for planning (the tool itself seems to doubt this)",
+    "That this represents a good-faith attempt at analysis rather than input validation"
+  ],
+  "missing_for_decision": [
+    "Any staffing recommendation whatsoever (headcount, roles, timeline)",
+    "Cost estimates or budget requirements for any scenario",
+    "Risk assessment of the Sep 25 deadline with current backlog",
+    "Critical path analysis showing what blocks the goal",
+    "Sensitivity analysis: how much would estimates need to change to make deadline?",
+    "Comparison of scenarios: what if we descope X? What if we add one engineer?",
+    "Explanation of which work items are must-have vs. nice-to-have for the goal",
+    "Guidance on which blocker to resolve first for maximum planning value"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is immediately clear (there isn't one), and the document is scannable, but it's conceptually noisy because it mixes configuration errors, data gaps, and backlog issues without prioritization. The 'clarification questions' section is particularly confusing—it reads like helpful suggestions but is actually a list of missing prerequisites. I'd cut everything except: (1) the dependency cycle with item titles/descriptions, (2) which estimates are missing and why they matter, (3) one concrete next step."
+  },
+  "one_sentence_summary": "This tool performed input validation, found the backlog incomplete and misconfigured, and stopped without attempting any planning analysis or providing any staffing recommendation."
+}

@@ -1,0 +1,376 @@
+[
+  {
+    "id": "MLX-801",
+    "category": "synthetic-fixture",
+    "priority": "critical",
+    "taskRefs": [
+      "MLX-801"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-802",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-802"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-803",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-803"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [
+      "MLX-801"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-804",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-804"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-805",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-805"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-806",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-806"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-807",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-807"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MLX-805"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-808",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-808"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MLX-806"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-809",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-809"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-810",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-810"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-811",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-811"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-812",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-812"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-813",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-813"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-814",
+    "category": "infra",
+    "taskRefs": [
+      "MLX-814"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-815",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-815"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-816",
+    "category": "synthetic-fixture",
+    "priority": "low",
+    "taskRefs": [
+      "MLX-816"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-817",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-817"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MLX-803"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MLX-818",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MLX-818"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MLX-804",
+      "MLX-807"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  }
+]

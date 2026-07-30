@@ -1,0 +1,139 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Document titled 'Planning analysis' delivers no plan, no staffing recommendation, no timeline, no capacity analysis, or any actionable planning output",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'No plan is recommended: no candidate cleared every constraint and policy gate.' Reviewer A: 'contains no headcount numbers, no cost estimates, no capacity analysis, no hiring recommendations.' Reviewer B: 'no staffing analysis, no workload breakdown, no timeline, no resource allocation.'"
+    },
+    {
+      "finding": "Dependency cycle (MOB-311 -> MOB-312 -> MOB-311) blocks planning but document provides no context about what these items are, which dependency is incorrect, or business impact of breaking the cycle",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite identical evidence. Reviewer A: 'provides zero context about what these items are, why they're circular, which dependency is likely wrong.' Reviewer B: 'offers no analysis of which dependency is likely incorrect, what the tasks actually are.'"
+    },
+    {
+      "finding": "Eight work items lack effort estimates but document provides no prioritization, no indication of which are critical path, and no guidance on which to estimate first",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the same list of 8 unestimated items (MOB-303, 304, 305, 309, 310, 314, 316, 322). Reviewer A: 'doesn't indicate which items are critical path vs. nice-to-have.' Reviewer B: 'no indication of which are critical path, which block the Sep 25 deadline.'"
+    },
+    {
+      "finding": "Term 'policy gate' used in rejection reason but never defined, never lists which gates exist, and never explains which specific policies failed",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'no candidate cleared every constraint and policy gate.' Reviewer A: 'never defines them, lists which ones exist, or explains which specific policies failed.' Reviewer B: 'never defines what these gates are, which ones failed, or whether they're negotiable.'"
+    },
+    {
+      "finding": "No assessment of Sep 25 deadline feasibility—no timeline analysis, no critical path, no risk assessment, no indication if goal is achievable or impossible",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'never assesses whether this goal is remotely achievable, overly conservative, or impossible.' Reviewer B: 'provides zero analysis of feasibility—no timeline, no critical path, no risk assessment.'"
+    },
+    {
+      "finding": "Missing foundational inputs (budgets, work items, velocity, cycle times) prevent capacity analysis but document doesn't explain whether these are optional features or required inputs",
+      "agreed_by_both": true,
+      "evidence": "Both cite: 'Add budgets to company context (org.budgets). Add backlog work items to company context (work.items). Add historical velocity...' Reviewer A: 'doesn't explain whether these are optional features or required inputs.' Reviewer B: 'all baseline inputs for staffing analysis.'"
+    },
+    {
+      "finding": "Document provides no partial or degraded analysis despite having some data—no timeline ranges, no critical path of known items, no sensitivity analysis, no risk assessment",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'a planning tool should offer something: estimated timeline ranges, critical path analysis of known items, sensitivity analysis, or risk assessment. This tool provides literally nothing.' Reviewer B lists identical missing elements in 'missing_for_decision.'"
+    },
+    {
+      "finding": "No indication of what percentage of work is affected by blockers or what subset of backlog could be planned with available data",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The backlog has 12+ items mentioned. Even if some are blocked, surely some subset could be planned. The tool doesn't indicate what percentage of work is affected.' Reviewer B: 'No indication of what work is actually in scope.'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That 'deterministic heuristics' meaningfully degrades planning quality (both reviewers note the disclaimer but neither sees evidence of impact)",
+    "That all listed configuration gaps are equally important blockers (no prioritization of which to fix first)",
+    "That fixing all blockers would result in a usable plan (Reviewer A: 'do not trust that running the analysis again after fixing these issues would produce a usable plan')",
+    "That 'policy gates' represent real business constraints rather than unconfigured tool defaults (Reviewer B: 'do not trust that policy gates are real constraints vs. tool defaults I've never configured')",
+    "That the tool attempted planning analysis before failing (both reviewers suggest this is input validation, not failed planning)"
+  ],
+  "missing_information": [
+    "What the dependency cycle items (MOB-311, MOB-312) actually are and which dependency link is likely incorrect",
+    "Which unestimated work items are critical path vs. nice-to-have for the Sep 25 goal",
+    "What 'onboarding v9 and the compliance work' specifically includes in terms of tasks",
+    "What 'policy gates' exist, which failed, and whether they're negotiable constraints",
+    "What impact 'deterministic heuristics' has on planning accuracy vs. AI-based analysis",
+    "Historical context: team size, velocity, typical cycle times for similar work",
+    "Which blocker to resolve first for maximum planning value",
+    "What percentage of the backlog is blocked vs. plannable with current data"
+  ],
+  "planning_or_ranking_problems": [
+    "No prioritization of which missing estimates matter most for the deadline",
+    "No critical path analysis showing what blocks the Sep 25 goal",
+    "No scenario comparison (e.g., what if we descope X, what if we add one engineer)",
+    "No risk ranking of the various blockers (cycle vs. estimates vs. config)",
+    "No guidance on which blocker to fix first",
+    "No assessment of must-have vs. nice-to-have work for the stated goal",
+    "No sensitivity analysis showing how much estimates would need to change to make deadline"
+  ],
+  "explanation_or_ux_problems": [
+    "'Open clarification questions' section is mislabeled—these are missing required inputs (data entry tasks), not questions needing judgment (both reviewers note this)",
+    "Configuration gaps presented as user error rather than tool limitations or missing features",
+    "Mixing configuration errors, data gaps, and backlog issues without prioritization creates conceptual noise",
+    "No explanation of whether missing inputs are optional features or hard requirements",
+    "Disclaimer about 'deterministic heuristics' undermines trust without quantifying what it affects",
+    "Next action guidance is vague ('resolve the blockers above') with no prioritization or concrete steps",
+    "Document framing suggests helpful analysis when it's actually a prerequisites checklist"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants the tool to 'use historical data to infer estimates' as a fallback (reasonable but not objectively required)",
+    "Reviewer A suggests cutting everything except three specific elements (presentation preference)",
+    "Both reviewers express frustration with tone/framing but this is subjective interpretation of intent",
+    "Reviewer B's characterization as 'well-formatted failure' is editorial tone, not objective defect"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A counts 8 unestimated items, Reviewer B counts 12 (B may be including the 4 items with estimates: MOB-306, 307, 308, 311, 312, 313, 315, 317 based on typical backlog structure, but document only lists 8 explicitly)",
+    "Reviewer A rates 'visually_or_conceptually_noisy: true', Reviewer B rates it 'false' (A focuses on conceptual mixing, B on visual layout)",
+    "Reviewer A calls the clarification questions issue 'minor' severity, while B doesn't separately rate it (implicit in major issues)"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Dependency cycle detected but no resolution guidance or context provided",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Missing effort estimates block planning with no fallback or partial analysis",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "No plan delivered when blockers encountered (no degraded/partial output)",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Policy gates mentioned but never defined or explained",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "Configuration gaps (AI model, budgets, velocity) prevent analysis with unclear impact",
+      "layer": "calibration"
+    },
+    {
+      "finding": "No prioritization of which missing estimates or blockers matter most",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Clarification questions mislabeled as questions rather than missing prerequisites",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "No scenario comparison or sensitivity analysis offered",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Deterministic heuristics disclaimer without impact quantification",
+      "layer": "explanation"
+    },
+    {
+      "finding": "No assessment of deadline feasibility or critical path",
+      "layer": "deterministic_planning"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Provide context for dependency cycle: show item titles/descriptions for MOB-311 and MOB-312, suggest which link is likely incorrect based on task semantics",
+    "Implement partial planning: analyze and plan the subset of work with estimates, show what's blocked separately, indicate coverage percentage",
+    "Add critical path analysis: identify which unestimated items block the Sep 25 goal vs. which are deferrable, prioritize estimation work",
+    "Define and explain policy gates: list what gates exist, which failed, why they failed, and whether they're negotiable constraints",
+    "Provide deadline feasibility assessment: even without complete data, indicate if 8 weeks is aggressive/reasonable/conservative based on known scope and typical velocity"
+  ]
+}

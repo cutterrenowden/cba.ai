@@ -330,6 +330,15 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
     if (latest.selectedOption) {
       lines.push(`Adopted option: ${scenarioDisplayName(latest.selectedOption)}.`);
     }
+    // A decision does not erase provisional standing: the headline says
+    // "see the confirmations below", so they must exist even after
+    // approval (fresh-reviewer finding: an approved-but-provisional brief
+    // without the list read as a contradiction).
+    const confirmations = input.evidence?.confirmBeforeApproval ?? [];
+    if (input.evidence?.standing === "provisional" && confirmations.length > 0) {
+      lines.push("Still provisional — confirm before relying on these numbers:");
+      for (const item of confirmations) lines.push(`- ${item}`);
+    }
   } else if (recommended) {
     const confirmations = input.evidence?.confirmBeforeApproval ?? [];
     if (input.evidence?.standing === "provisional" && confirmations.length > 0) {

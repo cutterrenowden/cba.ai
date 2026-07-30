@@ -1,0 +1,70 @@
+{
+  "runId": "2026-07-30T03-14-48",
+  "args": {
+    "sets": [
+      "holdout"
+    ],
+    "workspaces": null,
+    "paths": [
+      "jira"
+    ],
+    "consistency": 1,
+    "out": "results/jira-workflow/trust-holdout"
+  },
+  "provenance": {
+    "fixturesVersion": "1.0.0",
+    "promptVersion": "planning-v3",
+    "engineVersion": "plan-engine-v1",
+    "llmModel": null,
+    "llmProvider": null,
+    "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+    "gitCommit": "a275814",
+    "generatedAt": "2026-07-30T03:14:49.705Z",
+    "synthetic": true,
+    "disclaimer": "Synthetic fixtures and simulated reviewers. Does not establish production Jira integration quality, real customer validation, or real-world forecasting accuracy."
+  },
+  "workspaces": [
+    {
+      "workspaceId": "ecommerce-replatform",
+      "set": "holdout",
+      "jira": {
+        "status": "review_required",
+        "candidates": 7,
+        "rejected": 1,
+        "recommended": "ai_heavy@0.7",
+        "clarifications": 1,
+        "confidence": 0.751,
+        "durationMs": 218
+      },
+      "backlog": null,
+      "consistency": [],
+      "checks": {
+        "passed": 1,
+        "total": 1,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "ml-experimentation",
+      "set": "holdout",
+      "jira": {
+        "status": "review_required",
+        "candidates": 6,
+        "rejected": 0,
+        "recommended": "ai_heavy@0.7",
+        "clarifications": 4,
+        "confidence": 0.732,
+        "durationMs": 100
+      },
+      "backlog": null,
+      "consistency": [],
+      "checks": {
+        "passed": 4,
+        "total": 5,
+        "failing": [
+          "profiling:MLX-801:aiSuitability<=0.5"
+        ]
+      }
+    }
+  ]
+}

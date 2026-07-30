@@ -1,0 +1,92 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan relies on uncalibrated AI effort estimates with zero logged outcomes, proposes 70% scope cut without showing what's being deferred or its business impact, and the reviewer capacity assumption (which flips the recommendation at 0.5×) is neither stated nor validated. I cannot commit my team to a plan where the core inputs are defaulted and the primary constraint (reviewer hours) is unconfirmed.",
+  "issues": [
+    {
+      "title": "Zero calibration on AI effort estimates",
+      "severity": "blocker",
+      "explanation": "The entire cost and duration forecast depends on AI effort estimates that have never been validated. The document admits '0 of 3 required logged outcomes' and states estimates are 'uncalibrated defaults'. I have no basis to trust the $23k or 5.77w numbers.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Reviewer capacity assumption is invisible and critical",
+      "severity": "blocker",
+      "explanation": "The sensitivity analysis shows that halving 'Available reviewer hours per week' flips the recommendation entirely, yet nowhere does the document state what reviewer capacity was assumed or whether my senior engineers have confirmed availability. This is the most fragile assumption and it's completely opaque.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "70% scope cut with no impact analysis",
+      "severity": "blocker",
+      "explanation": "The plan defers 9 items including MIG-221, MIG-223, MIG-226, etc., but provides zero information about what these are, why they're lowest priority, or what business capability we lose. I cannot approve a 30% scope cut without understanding the tradeoff.",
+      "evidence": "Deferred at this scope (9 items): MIG-221, MIG-223, MIG-226, MIG-206, MIG-207, MIG-209, MIG-210, MIG-211 and 1 more — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "AI suitability determination is heuristic, not analyzed",
+      "severity": "major",
+      "explanation": "The plan assumes 17 work items are AI-suitable, but admits this comes from 'labels and defaults, not per-item analysis'. For a migration extraction, I need to know which specific tasks are being handed to AI agents and why they're appropriate.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Rework cost model assumes human fixes AI output",
+      "severity": "major",
+      "explanation": "The plan prices rework at human rates ($3,223 expected) but doesn't explain how rework probability (0.11) interacts with AI reliability (0.88) or what triggers human intervention vs. AI retry. The cost breakdown shows rework as 14% of total cost but the mechanism is unclear.",
+      "evidence": "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output. — configured assumption"
+    },
+    {
+      "title": "AI orchestration overhead is asserted, not measured",
+      "severity": "major",
+      "explanation": "The plan assumes 0.15 human hours per AI effort-hour (~118h total) for 'specification, steering, integration, and acceptance' but admits this is 'Asserted constant, not yet calibrated'. This is $11k of labor cost based on a guess.",
+      "evidence": "AI orchestration: 0.15 human hours per AI effort-hour (~118h at avg $95/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated. — calculated"
+    },
+    {
+      "title": "Resource contention delays are mentioned but not quantified",
+      "severity": "major",
+      "explanation": "The timeline warning states 'some packets are delayed by resource contention, not dependencies' but doesn't show which packets, how much delay, or what resources are contested. This could significantly affect the 5.77w estimate.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "No backlog work items in context",
+      "severity": "major",
+      "explanation": "The analysis admits 'No backlog work items in company context (work.items); defaults applied' which means the 26 items being estimated are defaults, not our actual migration tickets. How can I trust a plan built on placeholder work?",
+      "evidence": "No backlog work items in company context (work.items); defaults applied. — configured assumption"
+    },
+    {
+      "title": "Input completeness only 80%",
+      "severity": "minor",
+      "explanation": "The provenance section shows only 80% of weighted context facts were provided. I don't know which 20% is missing or whether it affects the core recommendation.",
+      "evidence": "Inputs completeness 80% (share of the weighted context facts the engine relies on that were provided)."
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is clear and separates labor, AI tokens, review, and rework",
+    "The sensitivity analysis identifies which assumptions matter most (reviewer capacity, AI suitability, effort estimates)",
+    "The comparison table showing 8 options with cost/duration ranges is useful for understanding tradeoffs",
+    "The rework probability (0.11) is explicitly sourced from company history, not defaulted"
+  ],
+  "what_i_do_not_trust": [
+    "The $23,487 cost estimate — built entirely on uncalibrated AI effort defaults with zero validation",
+    "The 5.77w duration — depends on unspecified reviewer capacity and resource contention not quantified",
+    "The AI suitability determination for 17 items — comes from heuristics and labels, not actual task analysis",
+    "The 0.15 orchestration overhead multiplier — asserted constant with no calibration data",
+    "The scope cut to 70% — no explanation of what's deferred or business impact",
+    "The 'moderate risk' rating — given all the uncalibrated inputs, this feels understated"
+  ],
+  "missing_for_decision": [
+    "Actual reviewer capacity in hours/week and confirmation from senior engineers that they can support this load",
+    "List of the 9 deferred items with business impact — what capabilities do we lose at 70% scope?",
+    "Which specific migration tasks are deemed AI-suitable and why (not just heuristic labels)",
+    "Actual backlog work items (MIG-xxx tickets) instead of defaults — what are we really building?",
+    "Breakdown of the 5.77w timeline showing which packets wait for resources and how long",
+    "Validation data or at least a confidence interval on the AI effort estimates given zero calibration",
+    "What the missing 20% of input completeness covers and whether it affects the recommendation",
+    "Comparison to historical migration extraction projects — is 5.77w realistic for this type of work?"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front-loaded and clear ($23k, 5.77w, AI-heavy 70% scope). The table format scans well. However, the Assumptions section is conceptually noisy — it mixes configured assumptions, calculations, and warnings without clear hierarchy. The sensitivity table is hard to interpret (what does 'flip multiplier ×0.50' mean in practice?). The provenance section adds audit metadata that clutters the decision context. I'd cut the internal review-gating index (0.73) — it's explicitly not calibrated so why show it? The warnings are buried mid-document but contain critical information (heuristic task profiles, resource waits). Overall: good structure, but key uncertainties are scattered across Assumptions, Warnings, and Sensitivity sections rather than surfaced as decision blockers."
+  },
+  "one_sentence_summary": "This plan recommends a $23k, 5.77-week AI-heavy approach with 30% scope cut, but relies entirely on uncalibrated effort estimates, unvalidated reviewer capacity, and heuristic task assignments — I cannot commit my team without actual data on these critical inputs."
+}

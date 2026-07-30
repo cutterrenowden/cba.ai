@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommendation is built on uncalibrated defaults and missing effort estimates for critical items, making the cost and timeline projections unreliable. The 85% input completeness and explicit warnings about defaulted estimates mean I cannot commit my team to this plan without first gathering the missing data and re-running the analysis.",
+  "issues": [
+    {
+      "title": "Critical effort estimates missing",
+      "severity": "blocker",
+      "explanation": "Four work items have no effort estimates, yet the analysis produces specific cost and duration numbers. I cannot commit to a timeline when foundational inputs are missing.",
+      "evidence": "Estimate effort for \"Fix drift between ledger totals and settlement reports\" (PAY-105). Estimate effort for \"Refund webhooks intermittently duplicated\" (PAY-111). Estimate effort for \"Rule editor autosave loses drafts\" (PAY-121). Estimate effort for \"Investigate intermittent 502s at the edge during deploys\" (PAY-129)."
+    },
+    {
+      "title": "Estimates are uncalibrated defaults",
+      "severity": "blocker",
+      "explanation": "The analysis explicitly states estimates are uncalibrated with zero logged outcomes. This means the $101k cost and 6.25w duration are based on guesses, not historical performance data from my team.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Cannot verify which work is included",
+      "severity": "blocker",
+      "explanation": "The document says 12 items are deferred but only lists 8 explicitly ('and 4 more'). I need to know exactly what's in and out of scope before committing.",
+      "evidence": "Deferred at this scope (12 items): PAY-117, PAY-133, PAY-104, PAY-108, PAY-109, PAY-110, PAY-112, PAY-113 and 4 more — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Review capacity assumptions not validated",
+      "severity": "major",
+      "explanation": "The sensitivity table shows reviewer capacity can impact duration by 91%, but there's no evidence my senior engineers have confirmed they can provide the required review hours. This is a critical dependency.",
+      "evidence": "reviewer capacity | Available reviewer hours per week | No flip within tested range | 2% | 91%"
+    },
+    {
+      "title": "Heuristic task profiles instead of actual analysis",
+      "severity": "major",
+      "explanation": "The system used deterministic heuristics rather than analyzing actual work items. This means AI suitability and review intensity are guesses based on labels, not the actual technical content.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Resource contention delays not explained",
+      "severity": "major",
+      "explanation": "The timeline includes delays from resource contention, but I don't know which packets are affected or by how much. This makes the 6.25w estimate opaque.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Input completeness only 85%",
+      "severity": "major",
+      "explanation": "15% of the weighted context facts the engine needs are missing. I don't know which facts or how their absence affects the recommendation.",
+      "evidence": "Inputs completeness 85% (share of the weighted context facts the engine relies on that were provided)."
+    },
+    {
+      "title": "No backlog work items in context",
+      "severity": "major",
+      "explanation": "The analysis applied defaults because no backlog items were provided. This suggests the work breakdown itself may be incomplete or defaulted.",
+      "evidence": "No backlog work items in company context (work.items); defaults applied. — configured assumption"
+    },
+    {
+      "title": "Coordination overhead calculation unclear",
+      "severity": "minor",
+      "explanation": "The formula 'k=0.05 across 11 people at avg $104/h' is opaque. I don't know if 11 people is realistic for my team or where k=0.05 comes from.",
+      "evidence": "Coordination overhead: k=0.05 across 11 people at avg $104/h. — calculated"
+    },
+    {
+      "title": "Review-gating index not explained",
+      "severity": "minor",
+      "explanation": "The 0.72 review-gating index is described as 'not a calibrated probability' but I don't know what it means or whether 0.72 is good or bad.",
+      "evidence": "Internal review-gating index 0.72 — a heuristic (input completeness blended with estimate-range tightness), not a calibrated probability; recorded here for auditability only."
+    }
+  ],
+  "what_i_trust": [
+    "The rework probability of 0.14 from company history appears to be measured data",
+    "The cost breakdown structure is clear and shows what's included in the total",
+    "The sensitivity analysis transparently shows which variables were tested",
+    "The document clearly states it's provisional and requires confirmations",
+    "The ranked options table makes tradeoffs visible across cost, duration, and risk"
+  ],
+  "what_i_do_not_trust": [
+    "The $101,543 cost estimate, built on uncalibrated defaults and missing effort data",
+    "The 6.25w duration, which includes unexplained resource contention delays",
+    "The 'Low' risk rating when estimates are uncalibrated and inputs 85% complete",
+    "The AI suitability assessments from heuristics rather than actual work analysis",
+    "The reviewer capacity assumptions with no confirmation from senior engineers",
+    "The scope definition with 4 unnamed deferred items"
+  ],
+  "missing_for_decision": [
+    "Actual effort estimates for PAY-105, PAY-111, PAY-121, PAY-129",
+    "Complete list of all 12 deferred items, not just 8",
+    "Confirmation from senior engineers on available review hours",
+    "Explanation of which packets face resource contention and by how much",
+    "The 15% of missing context facts and their impact on the recommendation",
+    "Historical calibration data or at least team velocity baselines",
+    "Breakdown of the 34 work items showing what's in the 70% scope",
+    "Validation that the 11-person coordination assumption matches my team structure"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is clear at the top, and the structure is scannable. However, the document is conceptually noisy: the sensitivity table, review-gating index, and provenance details add cognitive load without helping me decide. I'd move sensitivity and provenance to an appendix. The warnings and open questions are valuable but get lost in the middle—I'd surface them immediately after the decision. The 'and 4 more' in deferred items is sloppy and undermines trust."
+  },
+  "one_sentence_summary": "A well-structured analysis that clearly presents a recommendation, but built on uncalibrated estimates and missing critical inputs, making it unsuitable for committing my team without first gathering the missing effort data and re-running the forecast."
+}

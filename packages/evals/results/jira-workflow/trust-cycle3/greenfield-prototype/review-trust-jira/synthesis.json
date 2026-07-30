@@ -1,0 +1,141 @@
+{
+  "objective_defects": [
+    {
+      "finding": "All 16 work items use defaulted effort estimates with zero calibration data (0 logged outcomes), making cost and timeline projections empirically baseless",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Estimates for 16 items: 16 defaulted; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes).'"
+    },
+    {
+      "finding": "Recommendation flips at only 1.5× effort estimates, indicating extreme fragility given that estimates are uncalibrated defaults",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Work-packet effort estimates: at ×1.50 of the current value, the recommendation flips.' Reviewer B notes this is 'well within the uncertainty of completely unestimated work.'"
+    },
+    {
+      "finding": "Only 60% of required inputs were provided, with 40% of weighted context facts missing",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Inputs completeness 60% (share of the weighted context facts the engine relies on that were provided).'"
+    },
+    {
+      "finding": "Review capacity is not configured, yet plan includes $3,648 expected reviewer time with no validation of team absorption capacity",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the warning: 'Review capacity is not configured, so the absorption ceiling cannot be computed. Plans assume reviews consume general engineering time.'"
+    },
+    {
+      "finding": "Rework probability uses uncalibrated default (0.15) with no historical basis, affecting $1,641 expected rework cost",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Rework probability uses the engine's uncalibrated default (0.15); provide history.reworkRate or log outcomes to calibrate.'"
+    },
+    {
+      "finding": "Deferred items listed only by ticket ID (PROTO-615, 616, 601, 603) with no description of what work is being cut",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'cannot tell the CEO whether we're building auth, billing, or security features.' Reviewer B: 'doesn't explain what the other 12 items are, their dependencies, or why this particular 70% cut makes sense.'"
+    },
+    {
+      "finding": "AI token costs shown as $0 across all scenarios despite product being a contract-review AI copilot",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Cost breakdown shows $0 for AI usage despite this being an AI copilot product.' Document shows: 'AI usage (tokens) | $0 | $0 | $0'"
+    },
+    {
+      "finding": "Cost range spans 5.75× from optimistic to pessimistic ($17,601 to $101,182) with no explanation of what drives the extremes",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Pessimistic cost is 2.4× expected cost with no explanation [...] nearly 6× spread.' Document shows the range without explanation."
+    }
+  ],
+  "unsupported_assumptions": [
+    "Risk rating of 'Low' for both options despite zero historical calibration data",
+    "15% rework probability applied to novel prototype work with new technologies (LlamaParse, clause extraction)",
+    "Coordination overhead formula 'k=0.05 across 2 people at avg $95/h' without justification for the coefficient",
+    "Assumption that 70% scope cut delivers viable 'design-partner prototype loop' when deferred items include auth (PROTO-603)",
+    "Claim that recommended option is 'the balanced pick across cost, schedule, and risk' without baseline comparison",
+    "Assumption that reviews can consume general engineering time when review capacity is unconfigured"
+  ],
+  "missing_information": [
+    "Actual effort estimates for all 16 work items (currently all defaulted)",
+    "Description of what the 12 included work items are (only 4 deferred items listed by ID)",
+    "Dependency graph showing critical path and what blocks what",
+    "Historical velocity or cycle time data to calibrate timeline projections",
+    "Team capacity constraints (number of available engineers, their allocation)",
+    "Explanation of why AI token costs are $0 for an AI copilot product",
+    "Review capacity data to validate $3,648 reviewer time assumption",
+    "Comparison to alternative execution strategies (contractors, agencies, defer project)"
+  ],
+  "planning_or_ranking_problems": [
+    "Only two options presented, both 'Engineer-led', differing only in scope—no alternative execution modes considered",
+    "No explanation of what 'Engineer-led' means or why it's the right approach",
+    "Scope cut to 70% may not deliver stated goal ('upload → summary → redline export') if auth is deferred",
+    "Selection logic for which 4 items to defer is opaque ('lowest-priority work whose dependents are also deferred')",
+    "No visibility into sequencing, parallelization, or resource contention details beyond vague 'resource waits' mention",
+    "Timeline of 5.87 weeks cannot be validated without dependency graph or critical path analysis"
+  ],
+  "explanation_or_ux_problems": [
+    "Critical limitations (defaulted estimates, 60% input completeness) buried in middle sections rather than prominently flagged at top",
+    "22-item 'Open clarification questions' list is overwhelming and should be summarized",
+    "Assumptions section lists 9 nearly identical 'not configured, defaults applied' items that could be consolidated",
+    "Sensitivity table repeats 'No flip within tested range' five times, creating visual noise",
+    "Document reads like data dump rather than decision memo—would benefit from 40% length reduction",
+    "Warnings section repeats information already stated in Assumptions section",
+    "Cost breakdown is helpful but appears after verbose header material",
+    "Provenance and internal review-gating index details add clutter for decision-makers"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants critical warnings 'in red at the top'",
+    "Reviewer A would 'cut everything before Decision and move cost breakdown higher'",
+    "Reviewer B wants document to 'lead with: (1) decision, (2) the blocker that all estimates are defaulted, (3) what needs to happen before this is usable'",
+    "Reviewer A prefers comparison to 'doing nothing or alternative approaches' beyond just Engineer-led variants",
+    "Both reviewers find document too verbose but differ on specific cuts"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A says 'decision_immediately_clear: false' while Reviewer B says 'decision_immediately_clear: true'",
+    "Reviewer A emphasizes inability to defend to executives/CEO; Reviewer B emphasizes inability to commit team to execution",
+    "Reviewer A focuses on 'cannot explain where any number came from'; Reviewer B focuses on 'cannot commit my team to placeholder numbers'"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "All 16 effort estimates defaulted with zero calibration",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Rework probability uses uncalibrated default (0.15)",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Review capacity not configured, yet $3,648 reviewer time included",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "AI token costs shown as $0 for AI copilot product",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "Deferred items listed only by ticket ID without descriptions",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Recommendation flips at 1.5× effort estimates",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Risk rating 'Low' without calibration basis",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Critical limitations buried in middle sections",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Only two 'Engineer-led' options presented, no alternatives",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "60% input completeness with 40% context missing",
+      "layer": "missing_info_handling"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Require actual effort estimates for all 16 work items before presenting cost/timeline projections as actionable",
+    "Add prominent warning at document top stating all estimates are defaulted and projections are exploratory only",
+    "Include descriptions of all work items (not just ticket IDs) so scope cuts are comprehensible",
+    "Configure review capacity or remove reviewer time costs from projections until capacity is known",
+    "Investigate why AI token costs are $0 and correct the model or explain the assumption"
+  ]
+}

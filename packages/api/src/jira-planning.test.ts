@@ -112,6 +112,7 @@ afterAll(async () => {
   await prisma.externalWorkItem.deleteMany({ where: { companyId } });
   await prisma.integrationSyncRun.deleteMany({ where: { companyId } });
   await prisma.integrationConnection.deleteMany({ where: { companyId } });
+  await prisma.llmAnalysisCache.deleteMany({ where: { companyId } });
   await prisma.llmUsageEvent.deleteMany({ where: { companyId } });
   await prisma.contextFactLog.deleteMany({ where: { companyId } });
   await prisma.companyContext.deleteMany({ where: { companyId } });

@@ -1,0 +1,100 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan is fundamentally unexecutable: it requires 10,557 expected reviewer hours (131 person-weeks) in a 6.49-week timeline, which would need 20+ senior engineers doing nothing but reviews. The document admits 'some packets are delayed by resource contention' but provides no actual resource allocation, names, or confirmation that reviewers exist. The sensitivity analysis shows the recommendation flips at 50% reviewer capacity, meaning this is already on a knife's edge. I cannot commit my team to a plan that requires phantom reviewers and provides no path to securing them.",
+  "issues": [
+    {
+      "title": "Impossible reviewer demand with no resource plan",
+      "severity": "blocker",
+      "explanation": "The cost breakdown shows $10,557 expected reviewer time. At typical loaded rates ($150-200/hr), this is 53-70 hours of review work. But there's no roster of who will do this, no confirmation they're available, and the sensitivity analysis admits the plan breaks at 50% reviewer capacity. The document says 'Available reviewer hours per week flips the recommendation at ×0.50' — meaning we're already at the edge of feasibility with no buffer.",
+      "evidence": "Reviewer time: $6,060 | $10,557 | $18,572... Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips... Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "No actual resource allocation or names",
+      "severity": "blocker",
+      "explanation": "The document mentions '4 people' in coordination overhead but never identifies who they are, whether they're allocated, or if they're even available. As the EM who has to execute this, I need to know: which of my engineers are assigned, are they full-time or split, have they confirmed availability, what about their existing commitments?",
+      "evidence": "Coordination overhead: k=0.05 across 4 people at avg $100/h."
+    },
+    {
+      "title": "Completely uncalibrated estimates presented as decision-ready",
+      "severity": "blocker",
+      "explanation": "Every estimate is a default guess. The document admits '0 logged outcomes' and 'Estimates for 30 items: 30 from story points; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes).' Story points are relative sizing, not effort hours — the conversion is pure assumption. I cannot commit to a 6.49-week delivery when the underlying effort model has never been validated.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate... Estimates for 30 items: 30 from story points; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes)."
+    },
+    {
+      "title": "AI orchestration cost is a wild guess",
+      "severity": "major",
+      "explanation": "The plan assumes 0.15 human hours per AI effort-hour for 'specification, steering, integration, and acceptance' — but admits this is 'Asserted constant, not yet calibrated.' This is ~131 hours of unvalidated overhead. If AI agents need more hand-holding (common in practice), this cost could double or triple.",
+      "evidence": "AI orchestration: 0.15 human hours per AI effort-hour (~131h at avg $100/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated."
+    },
+    {
+      "title": "Deferred work is listed but impact is unexplained",
+      "severity": "major",
+      "explanation": "11 items are deferred including SHOP-714, SHOP-725, etc., described as 'lowest-priority work whose dependents are also deferred.' But what functionality do we lose? Can we actually cut over the storefront without these? The goal is 'Cut over the storefront before the Nov 13 freeze' — does 70% scope achieve that goal or not?",
+      "evidence": "Deferred at this scope (11 items): SHOP-714, SHOP-725, SHOP-704, SHOP-706, SHOP-708, SHOP-709, SHOP-710, SHOP-712 and 3 more — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "No dependency sequencing or critical path",
+      "severity": "major",
+      "explanation": "The document mentions dependencies ('whose dependents are also deferred') but provides no dependency graph, critical path, or sequencing plan. I can't tell if the 6.49-week estimate accounts for serial dependencies or assumes everything parallelizes. The warning about 'resource contention' suggests sequencing matters, but it's invisible.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies... lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Heuristic task profiles, not actual analysis",
+      "severity": "major",
+      "explanation": "AI suitability and review intensity come from 'labels and defaults, not per-item analysis.' This means the core assumption — that 18 work items are AI-suitable — is based on tags or rules, not an actual assessment of the work. If those heuristics are wrong, the entire plan collapses.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Rework assumptions don't match AI reality",
+      "severity": "major",
+      "explanation": "Rework probability of 0.13 is 'taken from company history' — but that's human rework rates. AI-generated code typically has different (often higher) rework patterns: subtle bugs, style inconsistencies, over-engineering. Applying human historical rates to AI work is apples-to-oranges.",
+      "evidence": "Rework probability 0.13 taken from company history... Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output."
+    },
+    {
+      "title": "No confirmation of what's included in scope",
+      "severity": "major",
+      "explanation": "The document says 'Add backlog work items to company context (work.items)' as an open question, and notes 'No backlog work items in company context (work.items); defaults applied.' So the scope itself is uncertain — are there additional work items not yet loaded? What are the defaults that got applied?",
+      "evidence": "Add backlog work items to company context (work.items)... No backlog work items in company context (work.items); defaults applied."
+    },
+    {
+      "title": "Approval is synthetic, not real stakeholder sign-off",
+      "severity": "minor",
+      "explanation": "The document shows 'Approved by Eval Admin on Jul 29, 2026 (reason code: capacity_confirmed)' but then clarifies 'Synthetic evaluation approval to exercise the review-gated export path.' This isn't a real approval — it's test data. The plan has no actual stakeholder validation.",
+      "evidence": "Next action: none — approved by Eval Admin on Jul 29, 2026 (reason code: capacity_confirmed)... Synthetic evaluation approval to exercise the review-gated export path."
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is clear and separates labor, AI tokens, review, rework, and overhead — I can see what's being modeled",
+    "The sensitivity analysis identifies real fragility: reviewer capacity and effort estimates both flip the recommendation at 50%, which is honest about the plan's brittleness",
+    "The provenance section clearly states this is uncalibrated (0 logged outcomes) and uses defaults — it's not hiding the uncertainty",
+    "The ranked options table lets me compare alternatives at a glance, with cost and duration ranges",
+    "The warnings section explicitly calls out that task profiles are heuristic and resource waits are included — it's surfacing limitations",
+    "The AI token pricing is specific ($2/1M input, $10/1M output for Claude Sonnet 5) and notes cached-token discounts aren't modeled"
+  ],
+  "what_i_do_not_trust": [
+    "The 6.49-week timeline — it's based on uncalibrated story-point conversions and doesn't show the critical path or resource allocation",
+    "The reviewer capacity assumption — 10,557 expected hours with no named reviewers and a sensitivity that flips at 50% means this is fantasy staffing",
+    "The AI orchestration overhead of 0.15 hours per AI hour — it's asserted, not calibrated, and could easily be 2-3x in practice",
+    "The 70% scope cutline — I don't know if the deferred 11 items block the cutover goal or not",
+    "The rework probability of 0.13 from company history applied to AI-generated code — different failure modes require different rates",
+    "The 'AI-suitable' classification of 18 items based on heuristics and labels rather than actual work analysis"
+  ],
+  "missing_for_decision": [
+    "Named resource allocation: which engineers, which reviewers, what % time, confirmed availability",
+    "Dependency graph and critical path: what must happen in sequence, what's the longest pole",
+    "Confirmation that 70% scope achieves the cutover goal — can we actually go live without the deferred 11 items?",
+    "Validation of story-point-to-effort conversion: what's the assumed velocity, has it been checked against this team's history?",
+    "Actual AI suitability assessment for the 18 items, not heuristic labels",
+    "Reviewer acceptance: have senior engineers agreed to the review load, or is this just a budget number?",
+    "Clarification of the open question about backlog work items — is the scope complete or are items missing?",
+    "Risk mitigation plan: what happens if reviewer capacity drops, or AI orchestration takes 2x the assumed time?"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front-loaded and clear ('AI-heavy — 70% scope'), and the tables scan well. But there's conceptual noise: the document mixes decision-support content (ranked options, cost breakdown) with meta-commentary (provenance, internal review-gating index, synthetic approval notes) that distracts. The 'internal review-gating index 0.75' is called out as 'not a calibrated probability' but then why show it? The duplicate goal statement at the top is redundant. I'd cut the provenance details to a footer, remove the synthetic approval from 'Next action', and drop the review-gating index entirely. The sensitivity table is useful but the 'Max cost impact' percentages need context — 195% of what baseline?"
+  },
+  "one_sentence_summary": "This plan recommends an AI-heavy approach to deliver 70% scope in 6.5 weeks for $31k, but it's unexecutable because it requires 131 person-weeks of review capacity with no named reviewers, relies entirely on uncalibrated estimates and heuristic task classifications, and doesn't confirm whether the deferred scope blocks the cutover goal."
+}

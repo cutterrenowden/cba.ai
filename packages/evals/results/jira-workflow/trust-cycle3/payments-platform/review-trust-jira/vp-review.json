@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document cannot answer basic questions a CFO would immediately ask: what actual work is included in the $101k, what are we getting for that money, and why should I believe these numbers when the system admits estimates are 'uncalibrated defaults' with 0 logged outcomes. The recommendation is mathematically precise but operationally hollow.",
+  "issues": [
+    {
+      "title": "Zero calibration makes all cost figures untrustworthy",
+      "severity": "blocker",
+      "explanation": "The system explicitly states estimates are uncalibrated with zero historical validation. Every dollar figure is therefore speculative. A CFO would immediately ask why we're requesting $101k based on guesses.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Cannot determine what work is actually included",
+      "severity": "blocker",
+      "explanation": "The document lists 12 deferred items by ticket ID but never describes what the 22 included items are. I cannot tell my CEO what we're building for $101k.",
+      "evidence": "Deferred at this scope (12 items): PAY-117, PAY-133, PAY-104, PAY-108, PAY-109, PAY-110, PAY-112, PAY-113 and 4 more — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Missing actual scope description",
+      "severity": "blocker",
+      "explanation": "The goal mentions 'payouts launch and audit work' but nowhere does the document describe what features, capabilities, or deliverables are included in the 70% scope recommendation.",
+      "evidence": "Goal: Land the payouts launch and audit work before Nov 6 without breaching the Q4 budget."
+    },
+    {
+      "title": "Cost breakdown lacks critical components",
+      "severity": "major",
+      "explanation": "QA time is $0, Security review is $0, Mentoring is $0. Either these activities aren't happening (unacceptable for a payments launch) or they're not modeled (making the cost wrong).",
+      "evidence": "QA time | $0 | $0 | $0 |\nSecurity review | $0 | $0 | $0 |\nMentoring time | $0 | $0 | $0 |"
+    },
+    {
+      "title": "Unexplained 3x cost variance",
+      "severity": "major",
+      "explanation": "The pessimistic case is $184k vs optimistic $56k—a 3.3x spread. No explanation of what drives this or which scenario is more likely. The CFO will ask why we can't narrow this.",
+      "evidence": "Expected cost $101,543, expected duration 6.25w... Cost range (optimistic–pessimistic) $56,118 – $184,056"
+    },
+    {
+      "title": "Resource contention mentioned but not quantified",
+      "severity": "major",
+      "explanation": "The timeline includes delays from 'resource contention' but gives no visibility into what resources are constrained, by how much, or whether we can resolve it. This could blow the schedule.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Heuristic task profiles undermine AI comparison",
+      "severity": "major",
+      "explanation": "The document compares Engineer-led vs AI-heavy options but admits AI suitability comes from 'deterministic heuristics' and 'defaults, not per-item analysis.' The $57k cost difference between options may be fictional.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Missing risk definition",
+      "severity": "major",
+      "explanation": "Options are labeled 'Low' vs 'Moderate' risk but the document never defines what this means. Schedule risk? Quality risk? Business risk? I cannot defend a risk rating I cannot explain.",
+      "evidence": "| 1 (recommended) | Engineer-led — 70% scope | $101,543 | $56,118 – $184,056 | 6.25w | 4.04w – 9.75w | Low |"
+    },
+    {
+      "title": "Four work items have no estimates at all",
+      "severity": "major",
+      "explanation": "Four items are explicitly called out as needing estimates. If these are in scope, the cost is wrong. If they're deferred, we don't know if we can hit the goal.",
+      "evidence": "Estimate effort for \"Fix drift between ledger totals and settlement reports\" (PAY-105)... Estimate effort for \"Refund webhooks intermittently duplicated\" (PAY-111)... Estimate effort for \"Rule editor autosave loses drafts\" (PAY-121)... Estimate effort for \"Investigate intermittent 502s at the edge during deploys\" (PAY-129)."
+    },
+    {
+      "title": "Inputs completeness at 85% is unexplained",
+      "severity": "minor",
+      "explanation": "The system says it has 85% of needed inputs but doesn't say what's missing in the other 15%. This could be critical context that would change the recommendation.",
+      "evidence": "Inputs completeness 85% (share of the weighted context facts the engine relies on that were provided)."
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is comprehensive and shows the right categories (labor, review, rework, coordination)",
+    "The sensitivity analysis framework is sound—testing which variables would flip the decision is the right approach",
+    "The provenance section provides good auditability (who, when, version)",
+    "The explicit warnings about uncalibrated estimates and heuristic profiles show appropriate epistemic humility",
+    "The coordination overhead calculation (k=0.05 across 11 people) is transparent and checkable"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the dollar figures—they're built on uncalibrated estimates with 0 historical validation",
+    "The AI-heavy vs Engineer-led comparison—it's based on heuristics, not actual analysis of which tasks suit AI",
+    "The 'Low' vs 'Moderate' risk labels—undefined and therefore meaningless",
+    "The 6.25 week timeline—includes unquantified resource contention delays",
+    "The claim that 70% scope achieves the stated goal—no mapping between deferred work and goal requirements",
+    "The $0 for QA and security—either wrong or indicates unacceptable gaps for a payments product"
+  ],
+  "missing_for_decision": [
+    "Description of what's actually being built—features, capabilities, user-facing changes",
+    "Mapping between the 70% scope and the stated goal (payouts launch + audit work)—can we actually land the goal with 30% deferred?",
+    "List or summary of the 22 included work items (not just the 12 deferred ones)",
+    "Definition of what 'Low' and 'Moderate' risk mean in this context",
+    "Explanation of why QA, security review, and mentoring are $0—are they out of scope or missing from the model?",
+    "Quantification of resource contention impact—which resources, how constrained, what's the delay?",
+    "Confidence intervals or probability distributions—what's the likelihood of hitting $101k vs $184k?",
+    "Comparison to historical actuals for similar projects—even if estimates are uncalibrated, do we have any anchoring data?"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The top-line decision is clear and scannable. However, the document is conceptually noisy: it presents six decimal places of precision ($101,543) alongside admissions of zero calibration; it shows detailed sensitivity analysis while admitting inputs are 85% complete; it ranks options by cost while noting the ranking follows 'risk tolerance' (undefined). The warnings and assumptions are appropriately disclosed but scattered—I'd consolidate them into a single 'Confidence and Limitations' section immediately after the decision. The clarification questions at the bottom should be at the top as blockers. Cut the 'internal review-gating index' line entirely—it's noise."
+  },
+  "one_sentence_summary": "This document provides a mathematically sophisticated but operationally unusable recommendation because it cannot answer what we're building, why it costs $101k, or why I should trust numbers explicitly labeled as uncalibrated guesses with zero historical validation."
+}

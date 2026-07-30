@@ -166,6 +166,29 @@ describe("renderDecisionBrief", () => {
     expect(provisional).toContain("- Estimate the 4 unestimated items");
   });
 
+  it("keeps provisional confirmations visible even after a decision is recorded", () => {
+    const approvedProvisional = renderDecisionBrief(
+      briefInput({
+        evidence: {
+          standing: "provisional",
+          basis: "Estimates for 8 items: 4 from story points, 4 defaulted; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes).",
+          effortSources: { declared: 0, storyPoints: 4, defaulted: 4, unknown: 0 },
+          profileSources: { llmInferred: 0, declared: 0, defaulted: 8 },
+          calibration: { calibrated: false, loggedOutcomes: 0 },
+          reviewCapacityDeclared: true,
+          robustness: "holds",
+          flipSummary: null,
+          confirmBeforeApproval: ["Estimate the 4 unestimated items (p1, p2, p3 and 1 more)."],
+        },
+      }),
+    );
+    // briefInput's default fixture carries an approval decision; the
+    // provisional list must still render (no approved-yet-provisional
+    // contradiction).
+    expect(approvedProvisional).toContain("Still provisional — confirm before relying on these numbers:");
+    expect(approvedProvisional).toContain("- Estimate the 4 unestimated items");
+  });
+
   it("presents risk as a band, never a bare decimal, in the ranked table", () => {
     const rankedSection = brief.split("## Ranked options")[1]?.split("##")[0] ?? "";
     const riskCells = rankedSection

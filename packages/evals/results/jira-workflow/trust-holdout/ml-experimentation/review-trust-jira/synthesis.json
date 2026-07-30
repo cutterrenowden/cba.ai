@@ -1,0 +1,154 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Recommendation defers 30% of scope (5 items) when budget is $240,000 but plan costs only $16,898, with no explanation for leaving $223,000 unspent",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Budget constraint is $240,000, yet the tool recommends a $16,898 plan that defers 30% of scope. No explanation for why we wouldn't spend more to deliver full scope when we have 14x the budget available.' and 'The document recommends a 70% scope cut without explaining what gets deferred or why those items are safe to drop.'"
+    },
+    {
+      "finding": "Three work items (MLX-801, MLX-803, MLX-810) have no effort estimates, making cost and timeline incomplete even for the proposed 70% scope",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the same evidence: 'Estimate effort for \"ETA model v4: error analysis on cold-chain lanes\" (MLX-801). Estimate effort for \"Try gradient-boosted quantile heads vs the current point estimate\" (MLX-803). Estimate effort for \"Label quality: audit late-delivery ground truth\" (MLX-810).'"
+    },
+    {
+      "finding": "Estimates are uncalibrated defaults with 0 logged outcomes, yet presented as basis for staffing recommendation",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.' Reviewer A: 'I cannot defend a staffing recommendation built on uncalibrated assumptions to the CFO.' Reviewer B: 'the entire cost and duration forecast is based on guesswork.'"
+    },
+    {
+      "finding": "AI suitability assessments use deterministic heuristics from labels/defaults rather than analysis of the actual work items",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis.'"
+    },
+    {
+      "finding": "Reviewer capacity is identified as the critical bottleneck (93% duration impact) but no information provided on who reviewers are or hours available",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'doesn't tell me current reviewer capacity, who the reviewers are, or how to address this constraint.' Reviewer B: 'nowhere specifies who the reviewers are, how many hours/week they have available, or whether I actually have that capacity on my team.'"
+    },
+    {
+      "finding": "Engineering labor cost of $7,293 expected for 5.91 weeks is implausibly low for software engineering work",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Engineering labor of $7,293 for 5.91 weeks suggests roughly 1 person at ~$25/hour, which doesn't match \"VP of Engineering\" context.' Reviewer B: 'at typical loaded rates ($150-200/hr) is only 36-48 hours total—less than one engineer-week for a 6-week project.'"
+    },
+    {
+      "finding": "Deferred items (MLX-816, MLX-802, MLX-808, MLX-809, MLX-810) have no descriptions or impact analysis to assess whether deferral is acceptable",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'I cannot tell executives what capabilities we're giving up or whether they're actually low priority.' Reviewer B: 'provides zero context on what those items do, why they're safe to defer, or how this affects the stated goal.'"
+    },
+    {
+      "finding": "Sensitivity analysis shows recommendation flips at 0.5x multiplier for both effort estimates and AI suitability, indicating fragility",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The recommendation flips at 0.5x effort estimates or 0.5x AI suitability. Given that estimates are uncalibrated and suitability is heuristic, this means the recommendation is unstable.' Document shows: 'at ×0.50 of the current value, the recommendation flips' for both variables."
+    },
+    {
+      "finding": "AI orchestration overhead of 0.15 human hours per AI effort-hour is asserted constant, not calibrated, representing ~$7,100 of cost",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'AI orchestration: 0.15 human hours per AI effort-hour (~71h at avg $103/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.'"
+    },
+    {
+      "finding": "Input completeness is only 85%, meaning 15% of weighted context facts the engine needs are missing",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Inputs completeness 85% (share of the weighted context facts the engine relies on that were provided).'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "Rework probability of 0.2 from 'company history' applied to AI-heavy ML work without validation that historical rates apply to this context",
+    "AI suitability determined by heuristic labels rather than analysis of whether these specific ML engineering tasks are suitable for AI execution",
+    "0.15 orchestration overhead multiplier asserted without calibration data",
+    "Story point to effort-hour conversion assumed valid without documented conversion rate or validation",
+    "Coordination overhead formula (k=0.05 across 3 people) applied without context on whether this matches actual team dynamics",
+    "Token retry factor of 1.19 from model reliability 0.84 assumed applicable to this work without task-specific validation",
+    "Reviewer time priced at 'reviewer rate, else fallback' without specifying what these rates are or who the reviewers are"
+  ],
+  "missing_information": [
+    "What functionality or capabilities are lost by deferring the 5 items (MLX-816, MLX-802, MLX-808, MLX-809, MLX-810)",
+    "Whether deferred items block the stated goal of 'v4 candidates in shadow with platform pieces landed before Q1 review'",
+    "Actual reviewer capacity available (names, roles, hours per week)",
+    "Effort estimates for MLX-801, MLX-803, and MLX-810",
+    "Dependency graph showing which items must complete before others can start",
+    "What the 18 work items in scope actually are (only ticket IDs provided, no descriptions)",
+    "Loaded labor rate assumptions and how $103/hr average was calculated",
+    "What 'backlog work items in company context (work.items)' means and why it's empty"
+  ],
+  "planning_or_ranking_problems": [
+    "Recommendation optimizes for cost minimization when budget constraint ($240k) is not binding and deadline is 'none'",
+    "No explanation for why 'balanced pick across cost, schedule, and risk' defers scope when budget allows full delivery",
+    "Ranking by expected cost when cost is not the limiting constraint contradicts stated goal and constraints",
+    "No critical path or sequencing analysis to validate 5.91-week timeline is achievable",
+    "Deferred items described as 'lowest-priority work whose dependents are also deferred' without priority justification or dependency details",
+    "Risk tolerance is 'medium' but plan selection logic and risk assessment methodology not explained",
+    "No analysis of whether partial scope (70%) actually achieves the stated goal or creates technical debt"
+  ],
+  "explanation_or_ux_problems": [
+    "Critical gaps ('Open clarification questions') buried at the end rather than surfaced prominently",
+    "Provenance section with internal IDs and review-gating indices adds no decision value",
+    "Sensitivity table uses 'flip multiplier' concept without explanation of what it means",
+    "Multiple scattered warnings about calibration, defaults, and heuristics rather than one consolidated callout",
+    "Cost breakdown shows precise numbers ($118 for AI tokens) that create false precision given uncalibrated inputs",
+    "No plain-language summary of what gets delivered vs deferred in functional terms",
+    "Assumptions section mixes configured settings, calculations, and warnings without clear categorization",
+    "'Timeline is reviewer-bound' warning repeated but never quantified or actionable"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants provenance moved to appendix; Reviewer B wants it cut entirely",
+    "Reviewer A finds document 'too verbose' and 'visually or conceptually noisy'; Reviewer B finds it 'not too verbose' but 'conceptually noisy'",
+    "Reviewer A wants to cut detailed sensitivity table; Reviewer B finds it useful but needing explanation",
+    "Reviewer A suggests leading with 'recommended option, total cost vs budget, scope delivered vs deferred'; Reviewer B is satisfied with front-loaded decision",
+    "Reviewer A rates 'easy_to_scan: false'; Reviewer B rates 'easy_to_scan: true'"
+  ],
+  "reviewer_disagreements": [
+    "Verbosity: Reviewer A says 'too_verbose: true', Reviewer B says 'too_verbose: false'",
+    "Scannability: Reviewer A says 'easy_to_scan: false', Reviewer B says 'easy_to_scan: true'",
+    "Decision clarity: Reviewer A says 'decision_immediately_clear: false', Reviewer B says 'decision_immediately_clear: true'",
+    "Severity of rework probability issue: Reviewer A rates 'major', Reviewer B rates 'minor'"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Three work items missing effort estimates",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "AI suitability from heuristic labels rather than task-specific analysis",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "Estimates uncalibrated with 0 logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Recommendation defers scope when budget allows full delivery",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "No reviewer capacity information provided",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "0.15 orchestration overhead asserted without calibration",
+      "layer": "calibration"
+    },
+    {
+      "finding": "No descriptions of deferred items or impact analysis",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Critical gaps buried at end rather than surfaced prominently",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Sensitivity shows fragility at 0.5x multipliers",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Rework probability from company history applied without validation",
+      "layer": "calibration"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Require effort estimates for MLX-801, MLX-803, and MLX-810 before generating recommendations",
+    "Surface missing information and critical gaps at the top of the document, not buried in 'Open clarification questions'",
+    "When budget constraint is not binding, explain why scope is being deferred or recommend full-scope options",
+    "Provide functional descriptions of deferred items and impact analysis on stated goals",
+    "Consolidate all calibration warnings (uncalibrated estimates, asserted constants, heuristic profiles) into one prominent callout"
+  ]
+}

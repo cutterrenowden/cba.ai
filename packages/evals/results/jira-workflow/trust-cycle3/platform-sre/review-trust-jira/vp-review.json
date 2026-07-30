@@ -1,0 +1,100 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document contains fundamental inconsistencies that undermine trust: it claims to be 'approved' and recommends 'next action: none' while simultaneously being labeled 'Decision support only' requiring human review. The cost numbers don't reconcile (expected cost $52,930 vs sum of cost breakdown $53,130), effort estimates are admittedly uncalibrated defaults, and critical inputs are missing. I cannot defend a $53k spend based on 'deterministic heuristics' with '0 logged outcomes' when the model admits it would flip recommendations at 1.25× effort—well within normal estimation error.",
+  "issues": [
+    {
+      "title": "Contradictory approval status creates liability exposure",
+      "severity": "blocker",
+      "explanation": "The document simultaneously claims to be approved ('Approved by Eval Admin on Jul 29, 2026') with 'next action: none' while stating it's 'Decision support only — staffing recommendations require human review. Not an automated hiring or employment decision.' This is legally and operationally incoherent—either it's approved or it requires review.",
+      "evidence": "Next action: none — approved by Eval Admin on Jul 29, 2026 (reason code: capacity_confirmed). [...] Decision support only — staffing recommendations require human review. Not an automated hiring or employment decision."
+    },
+    {
+      "title": "Cost breakdown doesn't reconcile to stated total",
+      "severity": "blocker",
+      "explanation": "The expected cost breakdown sums to $53,130 ($43,180 + $7,112 + $306 + $2,332) but the stated expected cost is $52,930. This is a $200 discrepancy that suggests calculation errors throughout.",
+      "evidence": "Expected cost $52,930 [...] Engineering labor $43,180, Reviewer time $7,112, Coordination overhead $306, Rework $2,332"
+    },
+    {
+      "title": "Estimates are completely uncalibrated",
+      "severity": "blocker",
+      "explanation": "The entire financial and timeline recommendation rests on effort estimates that are explicitly uncalibrated defaults with zero historical validation. This is not a forecast—it's a guess dressed up with false precision.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. [...] forecasts not yet calibrated (0 logged outcomes)"
+    },
+    {
+      "title": "Recommendation is fragile to normal estimation error",
+      "severity": "blocker",
+      "explanation": "The sensitivity analysis shows the recommendation flips at 1.25× effort estimates. Since estimates are uncalibrated and typical software estimation error is 2-4×, this means the recommendation is essentially arbitrary.",
+      "evidence": "Work-packet effort estimates: at ×1.25 of the current value, the recommendation flips. [...] Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes)"
+    },
+    {
+      "title": "Missing critical work items undermines scope claim",
+      "severity": "blocker",
+      "explanation": "The document admits there are no backlog work items in the system and asks to add them, yet claims to recommend '70% scope' with specific deferred items. How can it know what 70% means without knowing the full backlog?",
+      "evidence": "No backlog work items in company context (work.items); defaults applied. [...] Add backlog work items to company context (work.items). [...] Deferred at this scope (8 items): SRE-418, SRE-403, SRE-405, SRE-408, SRE-411, SRE-412, SRE-414, SRE-415"
+    },
+    {
+      "title": "Task profiles based on heuristics, not analysis",
+      "severity": "major",
+      "explanation": "The AI suitability and review intensity—key drivers of the cost difference between options—come from 'deterministic heuristics' and 'labels and defaults, not per-item analysis.' This means the core trade-off analysis is based on guesswork.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Pessimistic timeline exceeds deadline by 3 weeks",
+      "severity": "major",
+      "explanation": "The document buries that the pessimistic case (14.13w) misses the 11-week deadline by 28%, which is a material risk for a 'peak-ready' goal with 'low risk tolerance.' This should be prominently flagged, not mentioned once mid-document.",
+      "evidence": "Deadline risk: expected duration 9.08w meets the 11-week deadline; pessimistic duration 14.13w exceeds it by 3.13 weeks. [...] Constraints: budget $180,000, deadline 11 weeks, risk tolerance low."
+    },
+    {
+      "title": "Two work items have no effort estimates at all",
+      "severity": "major",
+      "explanation": "The document admits two items have no estimates but doesn't explain how they're handled in the cost/timeline calculations or whether they're in the 70% scope or the deferred 30%.",
+      "evidence": "Estimate effort for 'Root-cause the weekly latency spike on the routing API' (SRE-409). Estimate effort for 'Fix flaky deploy pipeline on Mondays' (SRE-417). [...] Estimates for 22 items: 20 from story points, 2 defaulted"
+    },
+    {
+      "title": "Input completeness only 85% with no explanation of gaps",
+      "severity": "major",
+      "explanation": "15% of weighted context facts are missing, but the document doesn't explain which facts or how that affects the recommendation. This is material uncertainty presented as a footnote.",
+      "evidence": "Inputs completeness 85% (share of the weighted context facts the engine relies on that were provided)."
+    },
+    {
+      "title": "Synthetic approval undermines document authenticity",
+      "severity": "minor",
+      "explanation": "The approval is explicitly synthetic ('Synthetic evaluation approval to exercise the review-gated export path'), which means this document has never been through actual review. Presenting it as approved is misleading.",
+      "evidence": "Jul 29, 2026 — Approved by Eval Admin. Reason code: capacity_confirmed. Synthetic evaluation approval to exercise the review-gated export path."
+    }
+  ],
+  "what_i_trust": [
+    "The rework probability (0.18) is from company history, making it the only calibrated input",
+    "The coordination overhead calculation is transparent and mathematically verifiable (k=0.05, 4 people, $113/h avg)",
+    "The sensitivity analysis methodology is sound—showing flip points helps understand fragility",
+    "The deferred work items are explicitly listed, making scope cuts auditable",
+    "The cost breakdown structure is comprehensive and includes often-forgotten items like rework and coordination",
+    "The warnings section honestly discloses the heuristic nature of task profiles"
+  ],
+  "what_i_do_not_trust": [
+    "The $52,930 expected cost—it doesn't match the breakdown sum and rests on uncalibrated estimates",
+    "The 9.08-week timeline—based on zero historical outcomes and flips at 1.25× effort",
+    "The '70% scope' claim—no backlog exists in the system to define what 100% is",
+    "The AI-heavy vs Engineer-led comparison—based on heuristic labels, not actual task analysis",
+    "The 'Low' risk rating—contradicted by pessimistic case missing deadline by 28%",
+    "The approval status—it's synthetic and contradicts the 'requires human review' disclaimer"
+  ],
+  "missing_for_decision": [
+    "What the missing 15% of input completeness consists of and how it affects the recommendation",
+    "How the two unestimated work items (SRE-409, SRE-417) are handled in cost/timeline",
+    "What the full backlog is—cannot evaluate 70% scope without knowing 100%",
+    "Historical calibration data—need at least 3 logged outcomes to trust the estimates",
+    "Actual task-level AI suitability analysis, not heuristic labels",
+    "Contingency plan if pessimistic timeline (14.13w) materializes and misses Oct 16 deadline",
+    "What 'resource contention' delays mean in practice—which resources, how much delay",
+    "Explanation of the $200 cost discrepancy between stated total and breakdown sum"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The decision is stated early but immediately undermined by contradictory approval status. Critical information is scattered: deadline risk buried in middle, cost reconciliation error invisible, uncalibrated estimates mentioned in three different places. The sensitivity table is useful but overwhelming. Would cut: the duplicate goal header, the synthetic approval details, the provenance section. Would lead with: expected cost $52,930 (±$44k), 9w timeline (pessimistic 14w misses deadline), UNCALIBRATED ESTIMATES in red. The 'internal review-gating index' is jargon that adds no decision value."
+  },
+  "one_sentence_summary": "This document recommends a $53k, 9-week plan based entirely on uncalibrated estimates that would flip at 1.25× effort, contains a cost calculation error, contradicts itself on approval status, and admits the full backlog isn't even in the system—I would send it back for fundamental rework before any planning discussion."
+}
