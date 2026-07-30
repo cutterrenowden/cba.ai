@@ -81,10 +81,20 @@ describe("renderDecisionBrief", () => {
 
   it("lists the recommended option first and states the ranking criterion", () => {
     const rankedSection = brief.split("## Ranked options")[1] ?? "";
-    expect(rankedSection).toContain("Recommended option first");
-    expect(rankedSection).toContain("balanced pick across expected cost, duration, and risk");
+    expect(rankedSection).toContain("Recommended first");
+    expect(rankedSection).toContain("risk tolerance");
     const firstRow = rankedSection.split("\n").find((line) => line.startsWith("| 1"));
     expect(firstRow).toContain("(recommended)");
+  });
+
+  it("leads with the decision: plan, key reason, primary tradeoff, next action", () => {
+    const decisionSection = brief.split("## Decision")[1]?.split("##")[0] ?? "";
+    expect(brief.indexOf("## Decision")).toBeLessThan(brief.indexOf("## Ranked options"));
+    expect(decisionSection).toContain("Why this plan:");
+    expect(decisionSection).toContain("Primary tradeoff:");
+    expect(decisionSection).toContain("Next action:");
+    // Provenance metadata stays available, after the decision content.
+    expect(brief.indexOf("## Provenance")).toBeGreaterThan(brief.indexOf("## Ranked options"));
   });
 
   it("cost-breakdown buckets sum exactly to the displayed total (to the dollar)", () => {
@@ -153,7 +163,8 @@ describe("renderDecisionBrief", () => {
 
   it("states when no decision has been recorded yet", () => {
     const undecided = renderDecisionBrief(briefInput({ decisions: [], reviewStatus: "not_required" }));
-    expect(undecided).toContain("none recorded");
+    expect(undecided).toContain("Next action: review and approve, reject, or override");
+    expect(undecided).toContain("review status: not_required");
   });
 
   it("flags a recommended plan whose pessimistic duration exceeds the deadline (BL-51)", () => {

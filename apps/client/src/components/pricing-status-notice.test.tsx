@@ -184,8 +184,10 @@ describe("PricingStatusNotice", () => {
         showWhenCurrent
       />,
     );
-    expect(screen.getByText("Pricing current")).toBeInTheDocument();
+    // One quiet line — no heading, icon, or button (information-overload
+    // pass): a box announcing "everything is fine" competed with warnings.
     expect(screen.getByText("Model pricing was updated Jul 27, 2026.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 

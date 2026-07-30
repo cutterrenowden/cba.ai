@@ -117,7 +117,7 @@ describe("exportAnalysisReport", () => {
 
     const markdown = await exportAnalysisReport(tenantA.admin, analysisId, "markdown");
     expect(markdown).toMatchObject({ analysisId, format: "markdown" });
-    expect(markdown.content).toContain("Decision Support Report");
+    expect(markdown.content).toContain("## Decision");
     expect(markdown.content).toContain("Decision support only");
     // Human-readable decision brief: goal-titled, decision-attributed,
     // exporter-named, no raw JSON fences (BL-05).

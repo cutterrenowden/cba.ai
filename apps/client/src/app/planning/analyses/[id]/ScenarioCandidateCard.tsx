@@ -161,12 +161,10 @@ export function ScenarioCandidateCard({
           {tags.map((tag) => (
             <Tag key={tag} label={tag} />
           ))}
-          {plan.paretoOptimal ? (
-            <Tag
-              label="Pareto optimal"
-              title="No other scenario is better on cost, time, and risk at once."
-            />
-          ) : plan.dominatedBy.length > 0 ? (
+          {/* Pareto-optimal cards carry no badge (non-dominated is the
+              default state; flagging it on almost every card was noise —
+              information-overload pass). Dominance is still disclosed. */}
+          {plan.dominatedBy.length > 0 ? (
             // Quoted names (audit 09v-n1): "AI-heavy — 70% scope" contains
             // an em dash, so unquoted it reads as a clause of the badge
             // sentence — on the AI-heavy card that parses as self-reference.
@@ -207,15 +205,12 @@ export function ScenarioCandidateCard({
           />
           {capacityNotice ? (
             // Static informational note — deliberately NOT a live region
-            // (audit BL-13): reserving aria-live for real async updates
-            // keeps recompute/generate announcements audible. Compact
-            // marker only (audit ux-c2-05): the full caveat and the
-            // capacity-board link live once in the section intro and the
-            // Planning-constraints panel instead of on every card.
-            <div className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
-              <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-              <p>{capacityNotice}</p>
-            </div>
+            // (audit BL-13). Plain muted text, no box or icon: this note
+            // appears on nearly every card, and five identical gold
+            // callouts made nothing stand out (information-overload pass).
+            <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+              {capacityNotice}
+            </p>
           ) : null}
           {deadlineNotice ? (
             // Deadline-risk note (audit BL-51): same static-note treatment

@@ -111,6 +111,18 @@ export function PricingStatusNotice({
   // (or a check outcome needs announcing).
   if (isCurrent && !checked && !showWhenCurrent) return null;
 
+  // Healthy pricing shown-on-request is one quiet line, not a bordered
+  // callout with an icon — a box saying "everything is fine" competed with
+  // real warnings (information-overload pass). Stale/fallback states keep
+  // the full callout below.
+  if (isCurrent && !checked && showWhenCurrent) {
+    return (
+      <p className="font-plan-sans text-body-sm text-on-surface-variant">
+        {pricingCurrentDescription(fetchedAt)}
+      </p>
+    );
+  }
+
   const critical = copy.severity === "critical";
   const age = fetchedAt ? pricingSnapshotAge(fetchedAt) : null;
 

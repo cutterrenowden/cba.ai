@@ -227,60 +227,54 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
   const { scenarioSet } = input;
   const recommended =
     scenarioSet.candidates.find((plan) => plan.id === scenarioSet.recommendedPlanId) ?? null;
+  const latest = input.decisions[0];
 
   lines.push(`# ${input.goal}`);
   lines.push("");
-  lines.push("Decision Support Report");
-  lines.push("");
-  lines.push("> Decision support only. Not an automated hiring or employment decision.");
-  lines.push("");
-
-  // --- Metadata block ---
   lines.push(
-    `- **Exported:** ${formatDate(input.exportedAt)} by ${input.exportedBy.name} (${input.exportedBy.email})`,
-  );
-  lines.push(`- **Analysis:** created ${formatDate(input.analysisCreatedAt)} (id \`${input.analysisId}\`)`);
-
-  const latest = input.decisions[0];
-  if (latest) {
-    const label = DECISION_LABEL[latest.decision] ?? latest.decision;
-    lines.push(
-      `- **Decision:** ${label} by ${latest.reviewerName} on ${formatDate(latest.createdAt)} — reason code: ${latest.reasonCode}`,
-    );
-    lines.push(`  - Rationale: ${latest.reason}`);
-    if (latest.selectedOption) {
-      lines.push(`  - Adopted option: ${scenarioDisplayName(latest.selectedOption)}`);
-    }
-  } else {
-    lines.push(`- **Decision:** none recorded (review status: ${input.reviewStatus})`);
-  }
-
-  if (input.parentId) {
-    const overrideParts = describeOverrides(input.overrides);
-    const overridesText =
-      overrideParts.length > 0
-        ? `with overrides: ${overrideParts.join("; ")}`
-        : "with no overrides (identical-input replay)";
-    const parentLabel = input.parentGoal ? `"${input.parentGoal}"` : `\`${input.parentId}\``;
-    lines.push(`- **Version:** recomputed from ${parentLabel} ${overridesText}`);
-  } else {
-    lines.push("- **Version:** original analysis (no recompute overrides)");
-  }
-
-  lines.push(
-    `- **Overall confidence:** ${input.overallConfidence.toFixed(2)} (${confidenceBand(input.overallConfidence)})` +
-      (recommended
-        ? ` — blends inputs completeness (${input.completenessScore.toFixed(2)}, weighted 40%) with the recommended option's plan confidence (${recommended.confidence.toFixed(2)}, weighted 60%).`
-        : "."),
+    "> Decision support only — staffing recommendations require human review. Not an automated hiring or employment decision.",
   );
   lines.push("");
 
-  // --- Recommendation ---
-  lines.push("## Recommendation");
+  // --- The decision first: plan, key reason, primary tradeoff, next action.
+  //     Everything below this block is supporting detail.
+  lines.push("## Decision");
   if (recommended) {
     lines.push(
-      `**${scenarioDisplayName(recommended.id)}** — ${recommended.label}. Expected cost ${formatBriefUsd(recommended.cost.total.expected)} (optimistic ${formatBriefUsd(recommended.cost.total.optimistic)} – pessimistic ${formatBriefUsd(recommended.cost.total.pessimistic)}), expected duration ${formatWeeks(recommended.durationWeeks.expected)} (${formatWeeks(recommended.durationWeeks.optimistic)}–${formatWeeks(recommended.durationWeeks.pessimistic)}). Plan confidence ${recommended.confidence.toFixed(2)} (${confidenceBand(recommended.confidence)}).`,
+      `**${scenarioDisplayName(recommended.id)}** — expected cost ${formatBriefUsd(recommended.cost.total.expected)}, expected duration ${formatWeeks(recommended.durationWeeks.expected)}. Overall confidence ${input.overallConfidence.toFixed(2)} (${confidenceBand(input.overallConfidence)}).`,
     );
+    lines.push("");
+    lines.push(
+      `Why this plan: the balanced pick across cost, schedule, and risk at your risk tolerance.` +
+        (recommended.warnings.length > 0 ? ` ${recommended.warnings[0]}` : ""),
+    );
+
+    // Primary tradeoff: name the strongest alternative and what you'd trade.
+    const alternatives = scenarioSet.candidates.filter((plan) => plan.id !== recommended.id);
+    if (alternatives.length > 0) {
+      const cheapest = alternatives.reduce((best, plan) =>
+        plan.cost.total.expected < best.cost.total.expected ? plan : best,
+      );
+      const contrast =
+        cheapest.cost.total.expected < recommended.cost.total.expected ? cheapest : alternatives.reduce((best, plan) =>
+          plan.durationWeeks.expected < best.durationWeeks.expected ? plan : best,
+        );
+      const costDelta = contrast.cost.total.expected - recommended.cost.total.expected;
+      const weeksDelta = contrast.durationWeeks.expected - recommended.durationWeeks.expected;
+      const costText =
+        costDelta === 0
+          ? "the same expected cost"
+          : `${formatBriefUsd(Math.abs(costDelta))} ${costDelta < 0 ? "less" : "more"}`;
+      const weeksText =
+        Math.abs(weeksDelta) < 0.05
+          ? "the same expected duration"
+          : `${formatWeeks(Math.abs(weeksDelta))} ${weeksDelta < 0 ? "faster" : "slower"}`;
+      lines.push("");
+      lines.push(
+        `Primary tradeoff: **${scenarioDisplayName(contrast.id)}** costs ${costText} and is ${weeksText}, at risk ${contrast.risk.toFixed(2)} vs ${recommended.risk.toFixed(2)}. Full comparison below.`,
+      );
+    }
+
     // Deadline-risk note (audit BL-51): the pessimistic-vs-deadline
     // relationship, stated whenever the enforced deadline is at risk.
     const deadlineNote = deadlineRiskSentence(input.deadlineWeeks, recommended.durationWeeks);
@@ -290,17 +284,35 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
     }
   } else {
     lines.push(
-      "No policy-valid plan exists for this input. See the ranked options and warnings below for the binding constraints.",
+      "No policy-valid plan exists for this input. The ranked options below carry the binding constraints.",
     );
   }
+
+  // Next action: the review state decides it.
   lines.push("");
-  lines.push("Decision support only: staffing recommendations require human review.");
+  if (latest) {
+    const label = DECISION_LABEL[latest.decision] ?? latest.decision;
+    lines.push(
+      `Next action: none — ${label.toLowerCase()} by ${latest.reviewerName} on ${formatDate(latest.createdAt)} (reason code: ${latest.reasonCode}).`,
+    );
+    if (latest.selectedOption) {
+      lines.push(`Adopted option: ${scenarioDisplayName(latest.selectedOption)}.`);
+    }
+  } else if (recommended) {
+    lines.push(
+      `Next action: review and approve, reject, or override this analysis (review status: ${input.reviewStatus}).`,
+    );
+  } else {
+    lines.push(
+      "Next action: relax the binding constraint (deadline, budget, capacity, or scope) and recompute.",
+    );
+  }
   lines.push("");
 
   // --- Ranked options ---
   lines.push("## Ranked options");
   lines.push(
-    "Recommended option first; remaining options ordered by expected cost. The recommendation is the engine's balanced pick across expected cost, duration, and risk on the Pareto front (weights follow the organization's risk tolerance).",
+    "Recommended first; the rest ordered by expected cost. Ranking follows the organization's risk tolerance.",
   );
   lines.push("");
   const ordered: PublicExecutionPlan[] = [
@@ -428,6 +440,30 @@ export function renderDecisionBrief(input: DecisionBriefInput): string {
     });
     lines.push("");
   }
+
+  // --- Provenance (auditability; deliberately last) ---
+  lines.push("## Provenance");
+  lines.push(
+    `- Exported ${formatDate(input.exportedAt)} by ${input.exportedBy.name} (${input.exportedBy.email})`,
+  );
+  lines.push(`- Analysis created ${formatDate(input.analysisCreatedAt)} (id \`${input.analysisId}\`)`);
+  if (input.parentId) {
+    const overrideParts = describeOverrides(input.overrides);
+    const overridesText =
+      overrideParts.length > 0
+        ? `with overrides: ${overrideParts.join("; ")}`
+        : "with no overrides (identical-input replay)";
+    const parentLabel = input.parentGoal ? `"${input.parentGoal}"` : `\`${input.parentId}\``;
+    lines.push(`- Version: recomputed from ${parentLabel} ${overridesText}`);
+  } else {
+    lines.push("- Version: original analysis (no recompute overrides)");
+  }
+  lines.push(
+    `- Overall confidence ${input.overallConfidence.toFixed(2)}` +
+      (recommended
+        ? ` blends inputs completeness (${input.completenessScore.toFixed(2)}, weighted 40%) with the recommended option's plan confidence (${recommended.confidence.toFixed(2)}, weighted 60%).`
+        : "."),
+  );
 
   return lines.join("\n").trimEnd() + "\n";
 }

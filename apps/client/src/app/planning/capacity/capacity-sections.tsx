@@ -399,9 +399,8 @@ export function AbsorptionCeilingCard({
         Binding constraint: {ceiling.bindingConstraint.replaceAll("_", " ")}
       </p>
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-        Reviewer-bound plans stay schedulable — their timelines stretch to fit
-        review capacity. Plans are rejected only when a deadline, budget, or
-        policy makes that stretch infeasible.
+        Reviewer-bound plans stretch to fit review capacity; they are rejected
+        only when a deadline, budget, or policy makes that stretch infeasible.
       </p>
       {visibleNotes.length > 0 ? (
         <ul className="mt-stack-sm space-y-1 font-plan-sans text-body-sm text-on-surface-variant">

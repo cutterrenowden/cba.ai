@@ -270,13 +270,13 @@ export default async function AnalysisDetailPage({
               <div className="mt-2">
                 <ConfidenceBadge value={analysis.confidence} label="Overall confidence" />
               </div>
-              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+              <p
+                className="mt-2 font-plan-sans text-body-sm text-on-surface-variant"
+                title="Bands: Strong ≥ 0.85 · Moderate ≥ 0.70 · Low ≥ 0.50 · Insufficient below 0.50."
+              >
                 {recommendedPlan
                   ? `Blend: 40% × inputs completeness (${analysis.completenessScore.toFixed(2)}) + 60% × plan confidence of the recommended option (${recommendedPlan.confidence.toFixed(2)}).`
                   : "Fixed low value — no viable plan to take confidence from."}
-              </p>
-              <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-                Bands: Strong ≥ 0.85 · Moderate ≥ 0.70 · Low ≥ 0.50 · Insufficient below 0.50.
               </p>
             </div>
             <div>
@@ -417,22 +417,26 @@ export default async function AnalysisDetailPage({
 
         <div>
           <h2 className="font-display text-headline-md text-on-surface">Scenario routes</h2>
-          {/* Range semantics at first use (audit BL-20; identical
-              vocabulary to the marketing sample page). */}
-          <p className="mb-stack-sm mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-            Cost and duration ranges are O–E–P: optimistic – expected –
-            pessimistic. The bold middle figure is expected; the outer figures
-            bound the range. “Pareto optimal” marks a scenario no other
-            scenario betters on cost, time, and risk at once. These
-            comparisons cover cost, time, and risk — not delivered scope: a
-            reduced-scope plan can better a full-scope one by delivering
-            less. Each card states its scope.
-            {/* Stated once here instead of two sentences + a link on every
-                affected card (audit ux-c2-05). */}
-            {hasCapacityWait
-              ? " Marked cards include capacity wait — time queued for limited review capacity in addition to task dependencies; the Planning constraints panel above links the capacity board."
-              : null}
+          {/* Range semantics at first use (audit BL-20), one line; the rest
+              of the reading guide sits behind a disclosure so the cards —
+              not the legend — carry the page (information-overload pass). */}
+          <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+            Ranges are optimistic – expected – pessimistic; the bold figure is
+            the expected value.
           </p>
+          <details className="mb-stack-sm mt-1 max-w-3xl">
+            <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+              How to read these cards
+            </summary>
+            <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+              Comparisons cover cost, time, and risk — not delivered scope: a
+              reduced-scope plan can better a full-scope one by delivering
+              less. Each card states its scope.
+              {hasCapacityWait
+                ? " Cards may note capacity wait — time queued for limited review capacity in addition to task dependencies; the Planning constraints panel above links the capacity board."
+                : null}
+            </p>
+          </details>
           {scenarioSet.candidates.length === 0 ? (
             <EmptyState
               title="No viable plan found for the given constraints"
