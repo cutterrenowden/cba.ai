@@ -1,0 +1,140 @@
+{
+  "objective_defects": [
+    {
+      "finding": "No effort estimates provided for any of the 16 work items despite being foundational input for planning",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the same evidence: all 16 items (PROTO-601 through PROTO-616) appear in clarification questions asking for effort estimates. Reviewer A: 'every single one appears in the clarification questions asking for effort estimates.' Reviewer B: 'Every item appears in Open clarification questions asking ME to estimate effort.'"
+    },
+    {
+      "finding": "Document titled 'quarterly staffing analysis' contains zero staffing information (no headcount, allocation, timeline, or hiring needs)",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'provides zero information about current staffing, required staffing, hiring needs, or allocation recommendations.' Reviewer B: 'contains zero staffing information: no headcount, no allocation percentages, no engineer names or levels, no capacity calculations, no hiring needs, no timeline showing who does what when.'"
+    },
+    {
+      "finding": "Contradictory review capacity numbers: summary claims 2.43 h/wk but rejected plans cite 6.55 and 6.54 h/wk (2.7x difference unexplained)",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers quote the same passages. Reviewer A notes 'nearly identical review needs (6.55 vs 6.54 h/wk)' vs the 2.43 figure. Reviewer B: 'summary says full agent execution needs 2.43 review h/wk but the rejected plans cite 6.55 review h/wk and 6.54 review h/wk. These numbers differ by 2.7x with no explanation.'"
+    },
+    {
+      "finding": "Rejected plan names (engineer_only@1, engineer_only@0.7) are never explained—no description of what these plans are, what the numbers mean, or what scope/timeline they propose",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'document never explains what an agent is in this context, what these numbers mean, or why these two specific values were tested.' Reviewer B: 'never explains what these plans are, what the @1 vs @0.7 means, what scope they cover, what timeline they propose, or what the tradeoffs are.'"
+    },
+    {
+      "finding": "Deadline constraint is contradictory: header states 'deadline none' but next action suggests relaxing 'the binding deadline'",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers quote: 'Constraints: budget $60,000, deadline none' vs 'Next action: resolve the blockers above (or relax the binding deadline, budget, capacity, or policy).' Reviewer A: 'Either there is a deadline or there isn't.' Reviewer B: 'contradictory and confusing.'"
+    },
+    {
+      "finding": "No budget utilization analysis despite $60K constraint—no cost breakdown, burn rate, or feasibility assessment",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'document provides no cost estimates, burn rate projections, or analysis of whether this budget is sufficient, excessive, or constraining.' Reviewer B: 'I cannot verify these are binding because there's no cost breakdown, no timeline, no risk analysis.'"
+    },
+    {
+      "finding": "Review capacity of zero combined with specific excess calculations (2.43 h/wk, 6.55 h/wk) is mathematically incoherent",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'If capacity is truly zero, the excess is infinite or undefined, not a specific number. This suggests either broken math or the tool is confusing not configured with actually zero.' Reviewer B: 'zero current capacity seems wrong for a functioning team' and calls the constraint 'unexplained and unverifiable.'"
+    },
+    {
+      "finding": "No risk analysis provided despite 'risk tolerance high' being specified as input",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A includes in missing_for_decision: 'Risk analysis given the stated high risk tolerance.' Reviewer B: 'document contains zero risk analysis: no technical risks identified, no dependency risks, no market timing risks, no mitigation strategies. The input is accepted but unused.'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That 'review capacity' is a meaningful constraint for this prototype without defining what type of review, who performs it, or why it's required",
+    "That zero review capacity is the actual organizational state rather than a missing configuration value",
+    "That 'agent execution' and 'agent share' are concepts the audience understands or cares about",
+    "That historical velocity data is required for a new prototype team/product (may be greenfield)",
+    "That 'policy gates' exist and are being enforced without defining what policies apply",
+    "That the two tested scenarios (engineer_only@1 and @0.7) represent a meaningful exploration of the solution space"
+  ],
+  "missing_information": [
+    "Definition of 'review capacity' and how it's calculated from work items",
+    "Effort estimates for all 16 work items",
+    "Current team size, composition, and available capacity",
+    "Prioritization of work items (MVP vs nice-to-have vs post-launch)",
+    "Dependencies between work items and critical path identification",
+    "Timeline showing what gets done when, even with unknown staffing",
+    "Cost breakdown showing how the $60K budget would be allocated",
+    "What policies are being enforced and which ones each candidate violated"
+  ],
+  "planning_or_ranking_problems": [
+    "No prioritization guidance for the 16 work items—all treated as equal priority despite obvious differences (e.g., core upload flow vs 'make it not look like a prototype')",
+    "No MVP scoping—unclear what minimum set delivers the stated goal 'upload → summary → redline export'",
+    "No trade-off analysis—can't tell if cutting scope, adding budget, or extending timeline would resolve constraints",
+    "Only two candidate plans evaluated (engineer_only@1 and @0.7) with no explanation of why these specific scenarios or what other options exist",
+    "Implausibly small difference in review hours (6.55 vs 6.54) for 30% change in 'agent share' suggests ranking/calculation issues",
+    "No fallback recommendation when all candidates rejected—no 'best available' or 'closest to viable' guidance"
+  ],
+  "explanation_or_ux_problems": [
+    "Tool internals ('agent execution', 'agent share', 'policy gates', 'reviewer-bound plans') leak into user-facing output without definition",
+    "The 16-item clarification question list is overwhelming and buries the key blocker (no effort estimates)",
+    "Parenthetical explanations in rejection reasons add confusion rather than clarity",
+    "Circular next action ('provide all missing inputs and run again') offers no concrete guidance on how to proceed",
+    "Document structure doesn't distinguish between 'tool found a real problem' vs 'tool lacks input to run'",
+    "No concrete examples or guidance for how to provide missing inputs (e.g., what does a valid effort estimate look like?)",
+    "The 'What was evaluated and rejected' section uses technical jargon that obscures rather than clarifies the rejection reasons"
+  ],
+  "subjective_preferences": [
+    "Reviewer B wants top 3 blockers only with specific next actions, cutting all 'agent/policy machinery language'",
+    "Reviewer A wants the key blocker stated 'first and plainly' before the detailed list",
+    "Both reviewers prefer less technical jargon, but this is taste in how to communicate the same information",
+    "Reviewer B's preference for 'what my engineers do' over tool implementation details",
+    "The level of detail desired in clarification questions (both find 16 items overwhelming but don't specify ideal number)"
+  ],
+  "reviewer_disagreements": [
+    "Severity of the review capacity logic error: Reviewer A calls it a 'fundamental logical contradiction' (blocker), Reviewer B calls it 'unexplained and unverifiable' (blocker) but focuses more on lack of definition than mathematical incoherence",
+    "Reviewer A emphasizes the tool 'confusing not configured with actually zero' as the likely root cause; Reviewer B emphasizes 'zero seems wrong for a functioning team' without speculating on cause",
+    "Reviewer B explicitly calls out the circular dependency on historical data for a greenfield project; Reviewer A notes it's missing but doesn't highlight the greenfield impossibility"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "No effort estimates for any work items",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Review capacity calculation errors (0 capacity with specific excess, 2.43 vs 6.55 h/wk inconsistency)",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Contradictory deadline constraint (none vs binding)",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "Unexplained rejected plan names and agent share concept",
+      "layer": "explanation"
+    },
+    {
+      "finding": "No staffing analysis in document titled 'staffing analysis'",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Tool internals (agent execution, policy gates) leaking into output",
+      "layer": "explanation"
+    },
+    {
+      "finding": "No prioritization or MVP scoping of 16 work items",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Circular next action (provide missing inputs and rerun)",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "No budget utilization analysis",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "16-item clarification list overwhelming and poorly structured",
+      "layer": "product_presentation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Fix review capacity calculation logic: distinguish between 'not configured' and 'actually zero', ensure consistent numbers throughout document, or remove this constraint if not applicable to prototypes",
+    "Require effort estimates as mandatory input before generating planning output, or provide default/example estimates to bootstrap the analysis",
+    "Remove or clearly explain all tool-internal concepts (agent execution, agent share, policy gates) before they appear in user-facing output",
+    "Resolve deadline constraint contradiction: either enforce 'no deadline' consistently or surface the actual deadline being applied",
+    "Restructure output for missing-input scenarios: lead with 'Cannot plan without X, Y, Z' and specific guidance on providing each, not a full analysis structure with empty sections"
+  ]
+}

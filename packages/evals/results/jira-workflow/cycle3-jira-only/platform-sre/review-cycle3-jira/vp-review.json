@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document recommends spending $52k on a plan that delivers only 70% of the stated goal, with no explanation of what's being cut or why partial delivery is acceptable. The numbers don't reconcile (expected cost $52,349 vs budget $180,000 with no explanation of the gap), and critical information is missing: what are the three work items, why is only 70% scope being delivered, and what happens to the other 30%? I cannot defend to the CFO why we're spending money on incomplete delivery without knowing what we're sacrificing.",
+  "issues": [
+    {
+      "title": "70% scope delivery unexplained",
+      "severity": "blocker",
+      "explanation": "Every option shows '70% scope' but the document never explains what constitutes the missing 30%, why it's acceptable to miss 30% of the goal, or which specific objectives are being cut. The goal has three clear success criteria - I cannot tell the CEO which one(s) we're abandoning.",
+      "evidence": "Engineer-led — 70% scope... AI-heavy — 70% scope... Balanced hybrid — 70% scope"
+    },
+    {
+      "title": "Budget utilization unexplained",
+      "severity": "blocker",
+      "explanation": "The constraint states budget $180,000 but the recommended plan costs $52,349 expected. There's no explanation of why we're only using 29% of available budget, whether we could achieve 100% scope with more investment, or what happens to the remaining $127,651.",
+      "evidence": "Constraints: budget $180,000... Engineer-led — 70% scope | $52,349"
+    },
+    {
+      "title": "Work items not specified",
+      "severity": "blocker",
+      "explanation": "The document references work packets and specific tickets (SRE-409, SRE-417) but never lists what work is actually being planned. I cannot defend a staffing plan when I don't know what we're staffing for. The clarification questions mention these items but they should be in the main analysis.",
+      "evidence": "Estimate effort for 'Root-cause the weekly latency spike on the routing API' (SRE-409). Estimate effort for 'Fix flaky deploy pipeline on Mondays' (SRE-417)."
+    },
+    {
+      "title": "Uncalibrated estimates acknowledged but used anyway",
+      "severity": "blocker",
+      "explanation": "The assumptions explicitly state effort estimates are 'uncalibrated defaults' with 0 of 3 required logged outcomes, yet the entire cost and timeline analysis depends on these estimates. This undermines the credibility of all numbers presented.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Risk metric undefined",
+      "severity": "major",
+      "explanation": "The document uses 'risk' as a key differentiator (0.08 vs 0.33) but never defines what this number means. Is it probability of failure? Schedule slip? Cost overrun? I cannot evaluate whether 0.08 is acceptable without knowing what's being measured.",
+      "evidence": "Engineer-led — 70% scope... Risk 0.08... AI-heavy — 70% scope... Risk 0.33"
+    },
+    {
+      "title": "Deadline risk buried and contradictory",
+      "severity": "major",
+      "explanation": "The document says expected duration 8.42w meets the 11-week deadline, but then admits pessimistic duration 12.98w exceeds it by 1.98 weeks. For a 'low risk tolerance' constraint, this seems like critical information that should be prominently featured, not buried mid-document.",
+      "evidence": "Constraints: ... risk tolerance low... Deadline risk: expected duration 8.42w meets the 11-week deadline; pessimistic duration 12.98w exceeds it by 1.98 weeks."
+    },
+    {
+      "title": "Cost breakdown doesn't explain the plan",
+      "severity": "major",
+      "explanation": "The cost breakdown shows engineering labor and reviewer time but gives no insight into how many engineers, for how long, doing what. The numbers are precise ($42,721) but not actionable for staffing decisions.",
+      "evidence": "Engineering labor | $23,587 | $42,721 | $77,630"
+    },
+    {
+      "title": "Sensitivity analysis lacks context",
+      "severity": "major",
+      "explanation": "The sensitivity shows the recommendation flips at 1.5× effort estimates, which seems fragile, but there's no discussion of how likely this is or what historical variance looks like. If estimates are typically off by 2×, this is critical; if they're typically ±10%, it's not.",
+      "evidence": "Work-packet effort estimates: at ×1.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Reviewer capacity as constraint unexplained",
+      "severity": "major",
+      "explanation": "Reviewer capacity appears as a major sensitivity (flips at 0.5×) and the timeline note mentions 'resource waits' and 'resource contention', but there's no discussion of who these reviewers are, whether we can add capacity, or why this is a binding constraint.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips... Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Confidence score unexplained",
+      "severity": "minor",
+      "explanation": "Overall confidence 0.72 is presented as 'Moderate' but the calculation (blending inputs completeness 0.85 with plan confidence 0.64) is opaque. What does 0.72 mean for my decision? Should I be concerned or comfortable?",
+      "evidence": "Overall confidence 0.72 (Moderate)... Overall confidence 0.72 blends inputs completeness (0.85, weighted 40%) with the recommended option's plan confidence (0.64, weighted 60%)."
+    }
+  ],
+  "what_i_trust": [
+    "The cost ranges appear internally consistent across optimistic/expected/pessimistic scenarios",
+    "The provenance and audit trail (who approved, when, export metadata) is clear and complete",
+    "The disclaimer that this is decision support requiring human review is appropriate",
+    "The coordination overhead calculation (k=0.05 across 4 people at avg $113/h) shows its work",
+    "The rework probability sourced from company history (0.18) is a reasonable data-driven input"
+  ],
+  "what_i_do_not_trust": [
+    "The 70% scope recommendation without explanation of what's being cut",
+    "Any cost or timeline numbers derived from 'uncalibrated defaults (0 of 3 required logged outcomes)'",
+    "The risk scores (0.08, 0.33) without definition of what risk means",
+    "The recommendation stability given it flips at only 1.5× effort estimates",
+    "The overall confidence score of 0.72 without understanding what that implies for decision quality",
+    "The budget utilization (29% of available budget) without justification"
+  ],
+  "missing_for_decision": [
+    "What specific work items constitute the 70% scope being delivered",
+    "Which of the three goal criteria (alert noise halved, static keys gone, capacity plan approved) are being sacrificed in the 30% cut",
+    "Why we're only using $52k of $180k budget and whether more budget could achieve 100% scope",
+    "Actual staffing plan: how many engineers, which engineers, for how many weeks",
+    "Definition of the risk metric and what 0.08 vs 0.33 means in practical terms",
+    "Historical accuracy of effort estimates to contextualize the 1.5× sensitivity flip point",
+    "Mitigation plan for the pessimistic case where we miss the deadline by 2 weeks",
+    "Who the constrained reviewers are and whether we can add review capacity"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The decision is stated early but immediately undermined by '70% scope' with no explanation. Critical information is scattered: deadline risk is buried in paragraph 4, the budget gap is never addressed, and the work items are only mentioned in clarification questions at the bottom. The sensitivity table and provenance section add noise without insight. I would cut: the entire provenance section (move to appendix), the detailed confidence calculation, the sensitivity variables that don't flip. I would lead with: (1) what work we're doing, (2) what we're NOT doing in the 30% cut, (3) the staffing plan (X engineers for Y weeks), (4) the deadline risk in pessimistic case. The cost breakdown table is precise but not useful - I need 'Senior SRE: 4 weeks, Junior: 2 weeks' not '$42,721 engineering labor'."
+  },
+  "one_sentence_summary": "This document recommends spending $52k to deliver only 70% of our peak-readiness goal using uncalibrated effort estimates, but never explains which objectives we're cutting or why we're leaving $128k of budget unused, making it indefensible to leadership."
+}

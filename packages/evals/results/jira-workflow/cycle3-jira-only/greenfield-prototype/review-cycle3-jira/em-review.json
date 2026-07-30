@@ -1,0 +1,97 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document tells me no plan is viable but provides zero actionable information to fix it. I cannot commit my team when I don't know what work exists, what effort is required, what review capacity means in practice, or whether the constraints are even real. The 16 open questions asking me to estimate every single work item prove the tool did no actual planning—it just failed configuration validation and dumped the error log.",
+  "issues": [
+    {
+      "title": "No work breakdown exists—tool never attempted planning",
+      "severity": "blocker",
+      "explanation": "The document lists 16 work items (PROTO-601 through PROTO-616) but provides zero effort estimates, sequencing, dependencies, or technical breakdown. Every item appears in 'Open clarification questions' asking ME to estimate effort. A planning tool that requires manual effort estimation for 100% of scope has done no planning.",
+      "evidence": "Estimate effort for \"Landing page with waitlist\" (PROTO-601). Estimate effort for \"Upload contract, get clause summary\" (PROTO-602). Estimate effort for \"Auth (magic link is fine)\" (PROTO-603)... [continues for all 16 items]"
+    },
+    {
+      "title": "Review capacity constraint is unexplained and unverifiable",
+      "severity": "blocker",
+      "explanation": "Both rejected plans cite '6.5+ review h/wk needed but org sustains 0' as the blocker. I have no idea what 'review capacity' means here—code review? Design review? AI output review? The document never defines it, never explains why it's zero, never shows the calculation from work items to 6.5 hours, and never tells me who would provide it or how to fix it.",
+      "evidence": "Plan needs 6.55 review h/wk but the org sustains 0 (review capacity supports 0% of the plan's demand). This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity."
+    },
+    {
+      "title": "Rejected plans are named but never described",
+      "severity": "blocker",
+      "explanation": "The document rejects 'engineer_only@1' and 'engineer_only@0.7' but never explains what these plans are, what the @1 vs @0.7 means, what scope they cover, what timeline they propose, or what the tradeoffs are. I cannot evaluate whether rejection is correct or decide what to change.",
+      "evidence": "engineer_only@1: Plan needs 6.55 review h/wk but the org sustains 0... engineer_only@0.7: Plan needs 6.54 review h/wk but the org sustains 0..."
+    },
+    {
+      "title": "No actual staffing analysis present",
+      "severity": "blocker",
+      "explanation": "The document is titled 'quarterly staffing analysis' but contains zero staffing information: no headcount, no allocation percentages, no engineer names or levels, no capacity calculations, no hiring needs, no timeline showing who does what when. It's a configuration error message, not a staffing plan.",
+      "evidence": "# Planning analysis — SYNTHETIC — Quill Labs — contract-review copilot prototype... [entire document contains no staffing breakdown]"
+    },
+    {
+      "title": "Missing context makes constraints unverifiable",
+      "severity": "blocker",
+      "explanation": "The document claims to enforce budget ($60k) and risk tolerance (high) but I cannot verify these are binding because there's no cost breakdown, no timeline, no risk analysis. The 'deadline none' constraint appears in the header but then review capacity rejection logic mentions 'deadline' as something I could relax—contradictory and confusing.",
+      "evidence": "Constraints: budget $60,000, deadline none, risk tolerance high... Next action: resolve the blockers above (or relax the binding deadline, budget, capacity, or policy)"
+    },
+    {
+      "title": "Agent/AI terminology is undefined and seems irrelevant",
+      "severity": "major",
+      "explanation": "The document repeatedly mentions 'agent execution', 'agent share', 'AI output', and 'agent-heavy plans' but never defines what this means for my team's work. Is the tool proposing AI writes code? Reviews code? Generates specs? This seems like internal tool architecture leaking into output—I don't care about the planner's implementation, I need to know what my engineers do.",
+      "evidence": "Review capacity supports 0% of the proposed AI output: full agent execution of this backlog needs 2.43 review h/wk... Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity"
+    },
+    {
+      "title": "No prioritization or MVP scoping guidance",
+      "severity": "major",
+      "explanation": "The goal is to 'ship the design-partner prototype loop' but 16 work items are listed with no indication of which are critical path, which are nice-to-have, or what the actual MVP is. Items like 'Make the app not look like a prototype' and 'Figure out pricing page copy' seem obviously lower priority than core upload/summary flow, but the tool provides no guidance.",
+      "evidence": "Goal: Ship the design-partner prototype loop (upload → summary → redline export) inside the runway allocation... [followed by flat list of 16 items including PROTO-615: Figure out pricing page copy, PROTO-616: Make the app not look like a prototype]"
+    },
+    {
+      "title": "Circular dependency: tool needs data it should generate",
+      "severity": "major",
+      "explanation": "The open questions ask me to provide 'history.velocityPerWeek' and 'history.cycleTimeHoursByCategory'—but this is a NEW prototype team for a NEW product. There is no history. A planning tool should handle greenfield projects or explain how to bootstrap without historical data, not just fail.",
+      "evidence": "Provide history.velocityPerWeek in company context. Provide history.cycleTimeHoursByCategory in company context."
+    },
+    {
+      "title": "No risk analysis despite 'high risk tolerance' input",
+      "severity": "minor",
+      "explanation": "The constraints specify 'risk tolerance high' but the document contains zero risk analysis: no technical risks identified, no dependency risks, no market timing risks, no mitigation strategies. The input is accepted but unused.",
+      "evidence": "Constraints: budget $60,000, deadline none, risk tolerance high. [No subsequent risk analysis in document]"
+    },
+    {
+      "title": "Inconsistent review capacity numbers undermine credibility",
+      "severity": "minor",
+      "explanation": "The summary says 'full agent execution needs 2.43 review h/wk' but the rejected plans cite '6.55 review h/wk' and '6.54 review h/wk'. These numbers differ by 2.7x with no explanation. Are they measuring different things? Is one wrong? This sloppiness makes me distrust all calculations.",
+      "evidence": "Review capacity supports 0% of the proposed AI output: full agent execution of this backlog needs 2.43 review h/wk... engineer_only@1: Plan needs 6.55 review h/wk... engineer_only@0.7: Plan needs 6.54 review h/wk"
+    }
+  ],
+  "what_i_trust": [
+    "The 16 work items (PROTO-601 to PROTO-616) appear to be real tickets from our backlog—I recognize the scope",
+    "The goal statement 'upload → summary → redline export' accurately describes the design partner loop we committed to",
+    "The $60k budget constraint matches what finance allocated for this prototype phase"
+  ],
+  "what_i_do_not_trust": [
+    "Any claim about review capacity—undefined term, unexplained calculation, zero current capacity seems wrong for a functioning team",
+    "The assertion that no viable plan exists—feels like a configuration error, not a real constraint",
+    "The 6.5 h/wk review demand number—no work breakdown provided to validate this",
+    "The 'agent execution' framing—unclear what this means for actual engineering work",
+    "The rejected plan names (engineer_only@1, @0.7)—no explanation of what these represent",
+    "The consistency of any calculations given the 2.43 vs 6.55 h/wk discrepancy"
+  ],
+  "missing_for_decision": [
+    "Effort estimates for each work item (hours or story points)",
+    "Proposed timeline showing what gets done when, with milestones",
+    "Actual staffing: how many engineers, at what allocation, with what skills",
+    "Dependency graph showing what blocks what, critical path identification",
+    "Definition of 'review capacity' and how to calculate/provide it",
+    "Prioritized backlog: what's MVP vs nice-to-have vs post-launch",
+    "Cost breakdown showing how we'd spend the $60k budget",
+    "Concrete next action I can take (beyond 'provide 20+ missing inputs')"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision ('no plan recommended') is immediately clear, and the document is scannable with good structure. However, it's conceptually noisy—mixing tool internals ('agent execution', 'policy gates'), unexplained jargon ('review capacity', '@0.7'), and what feels like debug output (the parenthetical about reviewer-bound plans stretching timelines). The 16-item question dump at the end is visually overwhelming. For a 'no viable plan' outcome, I'd want to see: (1) the top 3 blockers, (2) specific next actions with examples, (3) nothing else. Cut all the agent/policy machinery language."
+  },
+  "one_sentence_summary": "This document is a configuration error message disguised as a planning analysis—it provides no work breakdown, no staffing plan, no actionable guidance, and blocks on an unexplained 'review capacity' constraint while asking me to manually estimate all 16 work items."
+}

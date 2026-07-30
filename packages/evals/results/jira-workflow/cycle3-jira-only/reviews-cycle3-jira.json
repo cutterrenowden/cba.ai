@@ -1,0 +1,231 @@
+{
+  "tag": "cycle3",
+  "packet": "jira",
+  "model": "claude-sonnet-4-5",
+  "totalTokens": 95510,
+  "generatedAt": "2026-07-30T01:39:45.568Z",
+  "note": "Simulated reviewers; directional product feedback only.",
+  "workspaces": [
+    {
+      "workspaceId": "data-migration",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 8,
+      "majors": 9,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The decision is stated twice in headers but the critical context (zero engineering labor, uncalibrated estimates, low confidence) is buried in tables and assumptions. I'd cut: the duplicate goal header, the full 8-option table (show top 3), the provenance detail, and the synthetic approval. I'd lead with: recommended option, cost breakdown showing the $0 engineering labor, the 'uncalibrated estimates' warning, and what's missing (work items list). The sensitivity table is valuable but too detailed—just show the three variables that flip the decision. The document reads like a data dump rather than decision support."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded well, and the table format scans easily. However, the conceptual model is noisy: 'overall confidence' blends two different things (input completeness and plan confidence), risk is a number without interpretation, and the sensitivity table mixes flip conditions with impact percentages in ways that require re-reading. The cost breakdown shows dollars but not hours, making it hard to validate. I'd cut the provenance detail and expand the 'what is AI actually doing' section. The 'Decision support only' disclaimer at the top is good but the document then makes a firm recommendation anyway."
+        }
+      },
+      "actions": [
+        "Add engineering labor categories to cost model (design, integration, deployment) - both reviewers identify this as blocker",
+        "Require work items list before generating plan - both reviewers identify missing work.items as blocker",
+        "Define risk metric and provide interpretation guidance - both reviewers cannot interpret risk scores",
+        "Show reviewer capacity assumptions (hours/week, names) in plan output - both reviewers flag this as critical missing info",
+        "Add calibration requirement: block recommendations when effort estimates have 0 logged outcomes - both reviewers cite uncalibrated estimates as blocker"
+      ],
+      "disagreements": [
+        "Reviewer A rates presentation as 'not easy to scan' and 'decision not immediately clear'; Reviewer B rates 'easy to scan' and 'decision immediately clear'",
+        "Reviewer A rates document as 'too verbose'; Reviewer B rates 'not too verbose'",
+        "Reviewer A flags synthetic approval as 'minor' issue; Reviewer B does not mention it",
+        "Reviewer A emphasizes CFO/CEO perspective on missing items; Reviewer B emphasizes team commitment perspective"
+      ],
+      "tokens": 16345
+    },
+    {
+      "workspaceId": "greenfield-prototype",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 9,
+      "majors": 8,
+      "presentation": {
+        "vp": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": true,
+          "notes": "The decision ('no plan recommended') is clear, but the document is conceptually noisy with unexplained jargon ('agent share', 'policy gates', 'review capacity') and the 16-item clarification list buries the real issue. The parenthetical explanations in the rejection reasons are confusing rather than helpful. I'd want the key blocker (no effort estimates) stated first and plainly, then a simple list of what data is needed. The current format makes it hard to distinguish between 'the tool found a real problem' and 'the tool wasn't given enough input to run'."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision ('no plan recommended') is immediately clear, and the document is scannable with good structure. However, it's conceptually noisy—mixing tool internals ('agent execution', 'policy gates'), unexplained jargon ('review capacity', '@0.7'), and what feels like debug output (the parenthetical about reviewer-bound plans stretching timelines). The 16-item question dump at the end is visually overwhelming. For a 'no viable plan' outcome, I'd want to see: (1) the top 3 blockers, (2) specific next actions with examples, (3) nothing else. Cut all the agent/policy machinery language."
+        }
+      },
+      "actions": [
+        "Fix review capacity calculation logic: distinguish between 'not configured' and 'actually zero', ensure consistent numbers throughout document, or remove this constraint if not applicable to prototypes",
+        "Require effort estimates as mandatory input before generating planning output, or provide default/example estimates to bootstrap the analysis",
+        "Remove or clearly explain all tool-internal concepts (agent execution, agent share, policy gates) before they appear in user-facing output",
+        "Resolve deadline constraint contradiction: either enforce 'no deadline' consistently or surface the actual deadline being applied",
+        "Restructure output for missing-input scenarios: lead with 'Cannot plan without X, Y, Z' and specific guidance on providing each, not a full analysis structure with empty sections"
+      ],
+      "disagreements": [
+        "Severity of the review capacity logic error: Reviewer A calls it a 'fundamental logical contradiction' (blocker), Reviewer B calls it 'unexplained and unverifiable' (blocker) but focuses more on lack of definition than mathematical incoherence",
+        "Reviewer A emphasizes the tool 'confusing not configured with actually zero' as the likely root cause; Reviewer B emphasizes 'zero seems wrong for a functioning team' without speculating on cause",
+        "Reviewer B explicitly calls out the circular dependency on historical data for a greenfield project; Reviewer A notes it's missing but doesn't highlight the greenfield impossibility"
+      ],
+      "tokens": 15268
+    },
+    {
+      "workspaceId": "mobile-release",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 6,
+      "majors": 5,
+      "presentation": {
+        "vp": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is immediately clear (don't use this plan) but for the wrong reason—it's clear because there IS no plan. The 'Open clarification questions' section is noisy and distracting; it reads like a debug log rather than executive-facing output. The document is mercifully short, but that's because it contains no actual analysis. The structure is scannable, but there's nothing of value to scan."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": false,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The presentation is actually fine—clear structure, decision up front, blockers listed. The problem is the decision itself is 'I cannot help you' rather than 'here are your options.' The format would work well if the content were actionable. I'd want the missing estimates grouped by priority (must-have for v9 vs. nice-to-have) so I know what to estimate first."
+        }
+      },
+      "actions": [
+        "Fix the dependency cycle between MOB-311 and MOB-312",
+        "Provide effort estimates for the 12 listed work items (MOB-303, 304, 305, 309, 310, 314, 316, 322)",
+        "Define what 'policy gate' means or remove the undefined term from output",
+        "Move 'Open clarification questions' to a separate debug/diagnostic section or suppress from user-facing output",
+        "Implement input validation that fails fast before generating a planning document when fundamental data is missing"
+      ],
+      "disagreements": [
+        "Severity of missing goal-to-work-item connection: Reviewer A calls it 'major', Reviewer B doesn't mention it",
+        "Whether 'budget none' is a significant issue: Reviewer A rates it 'major', Reviewer B doesn't mention it",
+        "Presentation quality: Reviewer A says 'visually_or_conceptually_noisy: true', Reviewer B says 'false'",
+        "Whether the format/structure is good: Reviewer A criticizes it as having 'nothing of value to scan', Reviewer B says 'presentation is actually fine—clear structure'"
+      ],
+      "tokens": 11158
+    },
+    {
+      "workspaceId": "payments-platform",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 7,
+      "majors": 8,
+      "presentation": {
+        "vp": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded and clear, the table is scannable, but there's conceptual noise: risk scores without definitions, confidence metrics without methodology, sensitivity tables that say nothing, assumptions that raise more questions than they answer. The 'primary tradeoff' callout is good but doesn't explain why we're not taking it. I'd cut the entire sensitivity section (adds no information), move the 5 missing estimates to the top as a blocker, and add one sentence explaining what the risk number means."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front and center which is good. The ranked options table is scannable. However, the sensitivity table is noise—it says nothing flips within tested range for every variable, so why show it? The confidence score formula in provenance is conceptual clutter. The duplicate goal statement at the top is redundant. I would cut the sensitivity table entirely and move open questions higher since they are blockers."
+        }
+      },
+      "actions": [
+        "Obtain effort estimates for PAY-105, PAY-111, PAY-121, PAY-129 and the fifth unnamed item before proceeding",
+        "Add definition of risk metric to document explaining what 0.08 vs 0.35 measures",
+        "Document what 'work.items' context fact is and explain impact of its absence on the analysis",
+        "Remove or redesign sensitivity table since it provides no actionable information",
+        "Explain why 70% scope is recommended when full scope fits within budget and deadline constraints"
+      ],
+      "disagreements": [
+        "Reviewer A focuses on broken optimization logic (ignoring constraints, irrational tradeoffs); Reviewer B focuses on missing execution details (dependencies, capacity validation)",
+        "Reviewer A emphasizes the strategic problem (why cut scope when under budget); Reviewer B emphasizes the tactical problem (cannot commit team without estimates)",
+        "Reviewer A questions the recommendation's rationality; Reviewer B questions the timeline's feasibility"
+      ],
+      "tokens": 20820
+    },
+    {
+      "workspaceId": "platform-sre",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 8,
+      "majors": 9,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The decision is stated early but immediately undermined by '70% scope' with no explanation. Critical information is scattered: deadline risk is buried in paragraph 4, the budget gap is never addressed, and the work items are only mentioned in clarification questions at the bottom. The sensitivity table and provenance section add noise without insight. I would cut: the entire provenance section (move to appendix), the detailed confidence calculation, the sensitivity variables that don't flip. I would lead with: (1) what work we're doing, (2) what we're NOT doing in the 30% cut, (3) the staffing plan (X engineers for Y weeks), (4) the deadline risk in pessimistic case. The cost breakdown table is precise but not useful - I need 'Senior SRE: 4 weeks, Junior: 2 weeks' not '$42,721 engineering labor'."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is immediately clear (first section, bolded). Tables scan well. However, conceptually noisy: 'overall confidence' vs 'plan confidence', 'risk' undefined, 'expected duration' vs 'timeline includes resource waits' creates confusion about what the 8.42w actually means. The warnings and assumptions are scattered—I'd consolidate blockers up front. The duplicate goal heading is distracting. I'd cut the provenance detail and move open questions to the top since they block the decision."
+        }
+      },
+      "actions": [
+        "Surface the two missing effort estimates (SRE-409, SRE-417) as blockers at the top of the document, not buried in clarification questions",
+        "Add explicit section explaining what work constitutes the 70% scope and which 30% is cut, mapping to the three goal criteria",
+        "Define the 'risk' metric clearly: state whether it measures probability of failure, schedule slip, cost overrun, or a composite",
+        "Prominently feature the deadline risk: pessimistic case misses Oct 16 deadline by 2 weeks under low risk tolerance",
+        "Add a 100% scope option to the ranked alternatives showing cost/duration tradeoffs for full delivery within the $180k budget"
+      ],
+      "disagreements": [
+        "Verbosity: Reviewer A says 'too_verbose: true', Reviewer B says 'too_verbose: false'",
+        "Scannability: Reviewer A says 'easy_to_scan: false', Reviewer B says 'easy_to_scan: true'",
+        "Trust in cost breakdown structure: Reviewer A says it's 'precise but not useful', Reviewer B says it's 'clear and covers the right categories'",
+        "Severity of coordination overhead assumption: Reviewer A does not flag it, Reviewer B flags as 'minor' severity issue",
+        "Severity of rework probability assumption: Reviewer A does not flag it, Reviewer B flags as 'minor' severity issue"
+      ],
+      "tokens": 16739
+    },
+    {
+      "workspaceId": "security-compliance",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 8,
+      "majors": 8,
+      "presentation": {
+        "vp": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded which is good, and the table format scans well. However, the document is conceptually noisy with unexplained terms ('Balanced hybrid', risk values, confidence scores) and internal contradictions (goal vs recommendation). The duplicate goal heading is sloppy. The sensitivity table is hard to interpret without more context on what the multipliers mean practically. For a 3-minute read, I'd cut the entire provenance section and the assumptions section, expand the 'what is 70% scope' explanation to be prominent, and define the key terms upfront."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is clear at the top, and the table format scans well. However, the document is conceptually noisy: it presents four options with precise cost/duration numbers built on uncalibrated estimates, creating false precision. The sensitivity table is useful but overwhelming for a quick read. I'd cut the provenance section entirely and move the critical 'uncalibrated estimates' warning to the top. The biggest issue is not verbosity but the gap between the confident presentation and the missing foundational details (work breakdown, team assignments)."
+        }
+      },
+      "actions": [
+        "Resolve the goal vs 70% scope contradiction: either change the goal or explain how 70% scope satisfies 'every finding' requirement",
+        "Do not present this plan as decision-ready until work items are provided and effort estimates are calibrated or at least sanity-checked",
+        "Define 'Balanced hybrid' vs 'Engineer-led' and the risk metric prominently before presenting options",
+        "Move critical data quality warnings (uncalibrated estimates, missing work items) to a prominent position at the top of the document",
+        "Add a work breakdown section showing which findings are in/out of scope and which tasks are assigned to which team members"
+      ],
+      "disagreements": [
+        "Reviewer A calls coordination overhead 'minor' severity while Reviewer B doesn't flag it as an issue",
+        "Reviewer A focuses on 'indefensible in executive meeting' while Reviewer B focuses on 'cannot commit team to delivery'",
+        "Reviewer A rates confidence score as 'minor' issue while Reviewer B includes it in 'what_i_do_not_trust' but doesn't list as separate issue",
+        "Reviewer A explicitly notes the duplicate heading as sloppy; Reviewer B doesn't mention it"
+      ],
+      "tokens": 15180
+    }
+  ]
+}
