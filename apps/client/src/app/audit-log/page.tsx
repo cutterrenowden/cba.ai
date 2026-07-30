@@ -26,6 +26,7 @@ const EVENT_LABELS: Record<string, string> = {
   "report.exported": "Report exported",
   "context.imported": "Context imported",
   "company.seeded": "Company seeded",
+  "outcome.logged": "Outcome logged",
   "misuse.automated_hiring_attempt": "Misuse blocked: automated hiring attempt",
 };
 
@@ -109,6 +110,15 @@ export default async function AuditLogPage() {
         log.targetId,
     )
     .map((log) => log.targetId as string);
+  // Outcome events target the OutcomeRecord itself; the analysis they belong
+  // to lives in the event payload (see logOutcome in @cba/api). Resolve it in
+  // the same company-scoped query so the row can link to the analysis.
+  for (const log of logs) {
+    if (log.eventType === "outcome.logged") {
+      const analysisId = (log.eventPayload as { analysisId?: unknown } | null)?.analysisId;
+      if (typeof analysisId === "string") analysisIds.push(analysisId);
+    }
+  }
   const analyses = analysisIds.length
     ? await prisma.planningAnalysis.findMany({
         where: { id: { in: analysisIds }, companyId: user.companyId },
@@ -172,6 +182,13 @@ export default async function AuditLogPage() {
         label: goal ? `Exported report — ${goal}` : "Exported report",
         href: "/planning/reports",
       };
+    }
+    if (log.eventType === "outcome.logged") {
+      const analysisId = (log.eventPayload as { analysisId?: unknown } | null)?.analysisId;
+      const outcomeAnalysis = typeof analysisId === "string" ? analysisById.get(analysisId) : undefined;
+      return outcomeAnalysis
+        ? { label: `Analysis: ${outcomeAnalysis.goal}`, href: `/planning/analyses/${outcomeAnalysis.id}` }
+        : { label: "Outcome record" };
     }
     if (company && log.targetId === company.id) {
       return { label: `Company: ${company.name}` };
