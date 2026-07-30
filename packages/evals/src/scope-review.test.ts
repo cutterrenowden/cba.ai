@@ -151,6 +151,55 @@ describe("B: dedicated review budgets do not block execution", () => {
   });
 });
 
+describe("agent work carries human orchestration labor (trust cycle 2)", () => {
+  function aiOrgInputs(): ScenarioInputs {
+    return {
+      packets: [
+        packet("o1", 100, { aiSuitability: 0.9 }),
+        packet("o2", 100, { aiSuitability: 0.9 }),
+      ],
+      profiles: [
+        engineerProfile({ label: "Seniors", headcount: 2, reviewHoursPerWeek: 5 }),
+        {
+          label: "AI agents",
+          type: "ai_agent",
+          level: "na",
+          headcount: 4,
+          availabilityPct: 1,
+          allocationPct: 0,
+          maxConcurrency: 4,
+          skills: [],
+          aiModel: { id: "anthropic/claude-sonnet-5", capabilityTags: [], reliability: 0.9 },
+        },
+      ],
+      aiPricing: DEFAULT_AI_PRICING,
+      policy: policyContext({ reviewerHoursPerWeekAvailable: 10 }),
+    };
+  }
+
+  it("prices engineering labor on fully agent-executed plans (no more $0 labor)", () => {
+    const aiHeavy = planById(aiOrgInputs(), "ai_heavy@1");
+    // Both packets execute on agents; labor must still carry the human
+    // orchestration share (0.15 h per AI effort-hour at the avg human rate).
+    expect(aiHeavy.cost.labor.expected).toBeGreaterThan(0);
+    const expectedOrchestration = 200 * 0.15 * 110; // effort x fraction x senior expected rate
+    expect(aiHeavy.cost.labor.expected).toBeCloseTo(expectedOrchestration, -2);
+    expect(
+      aiHeavy.cost.assumptions.some((a) => a.startsWith("AI orchestration:")),
+    ).toBe(true);
+    expect(
+      aiHeavy.cost.assumptions.some((a) => a.includes("anthropic/claude-sonnet-5")),
+    ).toBe(true);
+  });
+
+  it("keeps human-only plans free of orchestration charges", () => {
+    const engineerOnly = planById(aiOrgInputs(), "engineer_only@1");
+    expect(
+      engineerOnly.cost.assumptions.some((a) => a.startsWith("AI orchestration:")),
+    ).toBe(false);
+  });
+});
+
 describe("undeclared review capacity is a question, not a rejection (trust cycle 1)", () => {
   it("keeps plans viable when capacity was never declared, but still rejects on a declared zero", () => {
     const packets = [packet("u1", 60), packet("u2", 80)];

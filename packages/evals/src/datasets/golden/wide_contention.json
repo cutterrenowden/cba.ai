@@ -37,9 +37,9 @@
     {
       "id": "ai_heavy@1",
       "costTotal": {
-        "optimistic": 9354.15,
-        "expected": 15648,
-        "pessimistic": 26194.56
+        "optimistic": 21176.99,
+        "expected": 32200.8,
+        "pessimistic": 49368.48
       },
       "durationWeeks": {
         "optimistic": 21.78,
@@ -47,7 +47,7 @@
         "pessimistic": 42.7
       },
       "risk": 0.36,
-      "confidence": 0.706,
+      "confidence": 0.74,
       "paretoOptimal": false,
       "dominatedBy": [
         "ai_heavy@0.7"
@@ -60,9 +60,9 @@
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 28139.04,
-        "expected": 47227.2,
-        "pessimistic": 79275.84
+        "optimistic": 36415.03,
+        "expected": 58814.16,
+        "pessimistic": 95497.58
       },
       "durationWeeks": {
         "optimistic": 22.1,
@@ -70,7 +70,7 @@
         "pessimistic": 43.31
       },
       "risk": 0.27,
-      "confidence": 0.705,
+      "confidence": 0.718,
       "paretoOptimal": false,
       "dominatedBy": [
         "balanced_hybrid@0.7"
@@ -100,9 +100,9 @@
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 6547.9,
-        "expected": 10953.6,
-        "pessimistic": 18336.19
+        "optimistic": 14823.89,
+        "expected": 22540.56,
+        "pessimistic": 34557.94
       },
       "durationWeeks": {
         "optimistic": 15.25,
@@ -110,7 +110,7 @@
         "pessimistic": 29.89
       },
       "risk": 0.36,
-      "confidence": 0.706,
+      "confidence": 0.74,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -123,9 +123,9 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 19697.32,
-        "expected": 33059.04,
-        "pessimistic": 55493.09
+        "optimistic": 25490.51,
+        "expected": 41169.91,
+        "pessimistic": 66848.31
       },
       "durationWeeks": {
         "optimistic": 15.47,
@@ -133,7 +133,7 @@
         "pessimistic": 30.32
       },
       "risk": 0.27,
-      "confidence": 0.705,
+      "confidence": 0.718,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],

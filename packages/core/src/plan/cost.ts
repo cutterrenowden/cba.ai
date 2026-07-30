@@ -32,6 +32,16 @@ export interface PlanCostConfig {
   reworkFraction: number;
   /** Token throughput assumption per human-equivalent effort hour. */
   aiTokensPerEffortHour: { input: number; output: number };
+  /**
+   * Human orchestration per AI-executed effort hour: specifying the task,
+   * steering the agent, integrating and accepting the result — work that
+   * exists on top of formal review and is priced into the LABOR bucket at
+   * the plan's average human rate. Without it, agent-executed plans showed
+   * ~$0 engineering labor (tokens are cheap), which every blind reviewer
+   * read as a missing cost rather than a bargain. An asserted constant,
+   * reported as an assumption; not yet calibrated from real usage.
+   */
+  aiOrchestrationFraction: number;
   /** Blended $/effort-hour when model pricing is unavailable. */
   fallbackAiUsdPerEffortHour: number;
   /** Rate used for review steps whose resource has no configured rate. */
@@ -46,6 +56,7 @@ export const DEFAULT_PLAN_COST_CONFIG: PlanCostConfig = {
   defaultReworkProbability: 0.15,
   reworkFraction: 0.3,
   aiTokensPerEffortHour: { input: 30_000, output: 15_000 },
+  aiOrchestrationFraction: 0.15,
   fallbackAiUsdPerEffortHour: 4,
   fallbackReviewerHourlyUsd: 90,
 };
@@ -81,7 +92,19 @@ export function computePlanCost(
   let securityReview = T.zero();
   let rework = T.zero();
 
+  // Average human rate on the plan (also used by coordination below);
+  // prices AI-orchestration hours. Falls back to the reviewer fallback so
+  // agent work is never oversight-free even on an unrated plan.
+  const humanResourcesForRate = plan.resources.filter((r) => r.profile.type !== "ai_agent");
+  const ratedHumansForRate = humanResourcesForRate.filter((r) => r.profile.hourlyCostUsd);
+  const avgHumanRate =
+    ratedHumansForRate.length > 0
+      ? ratedHumansForRate.reduce((sum, r) => sum + (r.profile.hourlyCostUsd?.expected ?? 0), 0) /
+        ratedHumansForRate.length
+      : config.fallbackReviewerHourlyUsd;
+
   let plansHasAiWork = false;
+  let totalOrchestrationHours = 0;
   for (const packet of plan.packets) {
     let packetLabor = T.zero();
     let packetAi = T.zero();
@@ -111,6 +134,15 @@ export function computePlanCost(
           warnings.push(
             `Model pricing unavailable for ${packet.id}; used fallback blended rate $${config.fallbackAiUsdPerEffortHour}/effort-hour.`,
           );
+        }
+        // Human orchestration of agent work — specification, steering,
+        // integration, acceptance — is engineering labor, priced as labor.
+        // Without it, agent-executed packets carried ~$0 labor and blind
+        // reviewers uniformly read the plan as missing a material cost.
+        if (config.aiOrchestrationFraction > 0) {
+          const orchestrationHours = T.scale(shareHours, config.aiOrchestrationFraction);
+          packetLabor = T.add(packetLabor, T.scale(orchestrationHours, avgHumanRate));
+          totalOrchestrationHours += orchestrationHours.expected;
         }
       } else {
         const rate = resource.profile.hourlyCostUsd;
@@ -185,6 +217,23 @@ export function computePlanCost(
     assumptions.push(
       "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
     );
+    if (config.aiOrchestrationFraction > 0) {
+      assumptions.push(
+        `AI orchestration: ${config.aiOrchestrationFraction} human hours per AI effort-hour (~${Math.round(totalOrchestrationHours)}h at avg $${avgHumanRate.toFixed(0)}/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.`,
+      );
+    }
+    const aiModelIds = [
+      ...new Set(
+        plan.resources
+          .filter((r) => r.profile.type === "ai_agent" && r.profile.aiModel?.id)
+          .map((r) => r.profile.aiModel!.id),
+      ),
+    ];
+    if (aiPricing && aiModelIds.length > 0) {
+      assumptions.push(
+        `AI usage priced for ${aiModelIds.join(", ")} at $${aiPricing.inputPer1M}/1M input and $${aiPricing.outputPer1M}/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.`,
+      );
+    }
   }
 
   // Mentorship: hours/week over the plan duration at the mentor's rate.

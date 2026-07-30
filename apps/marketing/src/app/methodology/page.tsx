@@ -30,6 +30,12 @@ const buckets = [
     applies: "Every AI-agent assignment.",
   },
   {
+    name: "AI orchestration (labor)",
+    formula:
+      "0.15 human hours per AI effort-hour at the plan's average human rate — specifying, steering, integrating, and accepting agent work, priced into engineering labor.",
+    applies: "Every AI-agent assignment.",
+  },
+  {
     name: "Reviewer / QA / security review",
     formula:
       "Review-chain hours × the reviewing resource's rate, floored at the AI-review policy minimum.",
@@ -76,6 +82,8 @@ const principles = [
 
 const simplifications = [
   "AI seat and subscription costs are not modeled — only metered tokens. Organizations paying per-seat agent licenses can fold that into an agent's hourly cost.",
+  "Cached-token and batch pricing discounts are not modeled; token costs assume the model's standard input/output rates.",
+  "The AI-orchestration fraction (0.15 human hours per AI effort-hour) is an asserted constant, reported as an assumption; it is not yet calibrated from usage data.",
   "Token throughput per effort hour (30k in / 15k out) is an asserted constant, reported as an assumption on every analysis; it is not yet calibrated from usage data.",
   "The coordination constant k = 0.05 is an asserted, Brooks’s-law-shaped pairwise term, also reported as an assumption.",
   "Range arithmetic is component-wise (no correlation model), so ranges are conservative.",

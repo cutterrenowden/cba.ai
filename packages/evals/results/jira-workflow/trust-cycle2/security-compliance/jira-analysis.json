@@ -1,0 +1,6314 @@
+{
+  "id": "cms6xesgs00gmsfl8aznh9422",
+  "goal": "Close every mock-audit finding before Oct 12 fieldwork without breaching policy.",
+  "status": "review_required",
+  "scenarioSet": {
+    "candidates": [
+      {
+        "id": "engineer_only@1",
+        "templateId": "engineer_only",
+        "label": "Engineer-led delivery",
+        "scopePct": 1,
+        "resources": [
+          {
+            "ref": "engineers",
+            "label": "Engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 4
+          },
+          {
+            "ref": "senior-engineers-clinical-platform-",
+            "label": "Senior engineers (clinical platform)",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 3
+          }
+        ],
+        "packets": [
+          {
+            "id": "HEL-501",
+            "taskRefs": [
+              "HEL-501"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-502",
+            "taskRefs": [
+              "HEL-502"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-501"
+            ]
+          },
+          {
+            "id": "HEL-503",
+            "taskRefs": [
+              "HEL-503"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-504",
+            "taskRefs": [
+              "HEL-504"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-503"
+            ]
+          },
+          {
+            "id": "HEL-505",
+            "taskRefs": [
+              "HEL-505"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-506",
+            "taskRefs": [
+              "HEL-506"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-505"
+            ]
+          },
+          {
+            "id": "HEL-507",
+            "taskRefs": [
+              "HEL-507"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-508",
+            "taskRefs": [
+              "HEL-508"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-507"
+            ]
+          },
+          {
+            "id": "HEL-509",
+            "taskRefs": [
+              "HEL-509"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-510",
+            "taskRefs": [
+              "HEL-510"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-511",
+            "taskRefs": [
+              "HEL-511"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-512",
+            "taskRefs": [
+              "HEL-512"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-513",
+            "taskRefs": [
+              "HEL-513"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-514",
+            "taskRefs": [
+              "HEL-514"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-515",
+            "taskRefs": [
+              "HEL-515"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-516",
+            "taskRefs": [
+              "HEL-516"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-517",
+            "taskRefs": [
+              "HEL-517"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 8,
+              "expected": 12,
+              "pessimistic": 18
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-518",
+            "taskRefs": [
+              "HEL-518"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-519",
+            "taskRefs": [
+              "HEL-519"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-520",
+            "taskRefs": [
+              "HEL-520"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "HEL-501",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-502",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-503",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-504",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-505",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-506",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-507",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-508",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-509",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-510",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-511",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-512",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-513",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-514",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-515",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-516",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-517",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-518",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-519",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-520",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "HEL-501": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-502": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-503": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-504": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-505": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-506": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-507": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-508": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-509": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-510": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-511": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-512": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-513": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-514": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-515": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-516": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-517": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8,
+                "expected": 1.2000000000000002,
+                "pessimistic": 1.8
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-518": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-519": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-520": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 33880,
+            "expected": 59532,
+            "pessimistic": 103455
+          },
+          "ai": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 4743.2,
+            "expected": 8131.2,
+            "pessimistic": 14157
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 418.6,
+            "expected": 628.41,
+            "pessimistic": 942.11
+          },
+          "rework": {
+            "optimistic": 914.76,
+            "expected": 1607.36,
+            "pessimistic": 2793.29
+          },
+          "total": {
+            "optimistic": 39956.56,
+            "expected": 69898.97,
+            "pessimistic": 121347.4
+          },
+          "assumptions": [
+            "Coordination overhead: k=0.05 across 7 people at avg $97/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 4.11,
+          "expected": 6.17,
+          "pessimistic": 9.25
+        },
+        "schedule": [
+          {
+            "packetId": "HEL-501",
+            "startWeek": 0,
+            "finishWeek": 1.15,
+            "slackWeeks": 3.61,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "HEL-503",
+            "startWeek": 0.64,
+            "finishWeek": 1.46,
+            "slackWeeks": 3.69,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-505",
+            "startWeek": 1.03,
+            "finishWeek": 1.77,
+            "slackWeeks": 3.76,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-507",
+            "startWeek": 1.42,
+            "finishWeek": 2.13,
+            "slackWeeks": 3.66,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-509",
+            "startWeek": 1.81,
+            "finishWeek": 2.52,
+            "slackWeeks": 3.65,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-510",
+            "startWeek": 2.21,
+            "finishWeek": 2.72,
+            "slackWeeks": 3.45,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-511",
+            "startWeek": 2.45,
+            "finishWeek": 3.16,
+            "slackWeeks": 3.01,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-512",
+            "startWeek": 2.84,
+            "finishWeek": 3.27,
+            "slackWeeks": 2.89,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-513",
+            "startWeek": 2.99,
+            "finishWeek": 3.47,
+            "slackWeeks": 2.7,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-514",
+            "startWeek": 3.24,
+            "finishWeek": 3.59,
+            "slackWeeks": 2.58,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-515",
+            "startWeek": 3.38,
+            "finishWeek": 3.71,
+            "slackWeeks": 2.46,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-516",
+            "startWeek": 3.53,
+            "finishWeek": 3.97,
+            "slackWeeks": 2.2,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-517",
+            "startWeek": 3.77,
+            "finishWeek": 4.05,
+            "slackWeeks": 2.12,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-518",
+            "startWeek": 3.87,
+            "finishWeek": 4.58,
+            "slackWeeks": 1.59,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-519",
+            "startWeek": 4.26,
+            "finishWeek": 4.77,
+            "slackWeeks": 1.39,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-520",
+            "startWeek": 4.51,
+            "finishWeek": 4.97,
+            "slackWeeks": 1.2,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-502",
+            "startWeek": 4.75,
+            "finishWeek": 5.46,
+            "slackWeeks": 0.71,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-504",
+            "startWeek": 5.15,
+            "finishWeek": 5.85,
+            "slackWeeks": 0.31,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-506",
+            "startWeek": 5.54,
+            "finishWeek": 6.05,
+            "slackWeeks": 0.12,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-508",
+            "startWeek": 5.78,
+            "finishWeek": 6.17,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "HEL-508"
+        ],
+        "risk": 0.075,
+        "confidence": 0.667,
+        "paretoOptimal": false,
+        "dominatedBy": [
+          "engineer_only@0.7"
+        ],
+        "tags": [
+          "lowest_risk",
+          "engineer_heavy"
+        ],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      },
+      {
+        "id": "balanced_hybrid@1",
+        "templateId": "balanced_hybrid",
+        "label": "Split execution: AI-suitable share to agents, rest to engineers",
+        "scopePct": 1,
+        "aiModelId": "anthropic/claude-sonnet-5",
+        "resources": [
+          {
+            "ref": "ai-coding-agents",
+            "label": "AI coding agents",
+            "type": "ai_agent",
+            "level": "na",
+            "quantity": 2
+          },
+          {
+            "ref": "engineers",
+            "label": "Engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 4
+          },
+          {
+            "ref": "senior-engineers-clinical-platform-",
+            "label": "Senior engineers (clinical platform)",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 3
+          }
+        ],
+        "packets": [
+          {
+            "id": "HEL-501",
+            "taskRefs": [
+              "HEL-501"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-502",
+            "taskRefs": [
+              "HEL-502"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-501"
+            ]
+          },
+          {
+            "id": "HEL-503",
+            "taskRefs": [
+              "HEL-503"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-504",
+            "taskRefs": [
+              "HEL-504"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-503"
+            ]
+          },
+          {
+            "id": "HEL-505",
+            "taskRefs": [
+              "HEL-505"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-506",
+            "taskRefs": [
+              "HEL-506"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-505"
+            ]
+          },
+          {
+            "id": "HEL-507",
+            "taskRefs": [
+              "HEL-507"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-508",
+            "taskRefs": [
+              "HEL-508"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-507"
+            ]
+          },
+          {
+            "id": "HEL-509",
+            "taskRefs": [
+              "HEL-509"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-510",
+            "taskRefs": [
+              "HEL-510"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-511",
+            "taskRefs": [
+              "HEL-511"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-512",
+            "taskRefs": [
+              "HEL-512"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-513",
+            "taskRefs": [
+              "HEL-513"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-514",
+            "taskRefs": [
+              "HEL-514"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-515",
+            "taskRefs": [
+              "HEL-515"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-516",
+            "taskRefs": [
+              "HEL-516"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-517",
+            "taskRefs": [
+              "HEL-517"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 8,
+              "expected": 12,
+              "pessimistic": 18
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-518",
+            "taskRefs": [
+              "HEL-518"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-519",
+            "taskRefs": [
+              "HEL-519"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-520",
+            "taskRefs": [
+              "HEL-520"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "HEL-501",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-502",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-503",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-504",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-505",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-506",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-507",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-508",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-509",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-509",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-510",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-510",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-511",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-512",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-512",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-513",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-514",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-515",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-516",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-516",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-517",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-517",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-518",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-519",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-520",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-520",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "HEL-501": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-502": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-503": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-504": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-505": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-506": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-507": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-508": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-509": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-510": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-511": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-512": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-513": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-514": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-515": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-516": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-517": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-518": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-519": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-520": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 30153.76,
+            "expected": 52733.04,
+            "pessimistic": 91290.96
+          },
+          "ai": {
+            "optimistic": 16.6,
+            "expected": 24.9,
+            "pessimistic": 37.36
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 4762.8,
+            "expected": 8243.2,
+            "pessimistic": 14612
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 411.47,
+            "expected": 616.19,
+            "pessimistic": 924.8
+          },
+          "rework": {
+            "optimistic": 991.96,
+            "expected": 1728.61,
+            "pessimistic": 2995.57
+          },
+          "total": {
+            "optimistic": 36336.59,
+            "expected": 63345.94,
+            "pessimistic": 109860.69
+          },
+          "assumptions": [
+            "AI cost for HEL-509: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-510: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-512: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-516: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-517: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-520: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+            "AI orchestration: 0.15 human hours per AI effort-hour (~15h at avg $97/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+            "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+            "Coordination overhead: k=0.05 across 7 people at avg $97/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 4.04,
+          "expected": 6.05,
+          "pessimistic": 9.08
+        },
+        "schedule": [
+          {
+            "packetId": "HEL-501",
+            "startWeek": 0,
+            "finishWeek": 1.15,
+            "slackWeeks": 3.5,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "HEL-503",
+            "startWeek": 0.64,
+            "finishWeek": 1.46,
+            "slackWeeks": 3.57,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-505",
+            "startWeek": 1.03,
+            "finishWeek": 1.77,
+            "slackWeeks": 3.65,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-507",
+            "startWeek": 1.42,
+            "finishWeek": 2.13,
+            "slackWeeks": 3.54,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-509",
+            "startWeek": 1.81,
+            "finishWeek": 2.49,
+            "slackWeeks": 3.57,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-510",
+            "startWeek": 2.17,
+            "finishWeek": 2.68,
+            "slackWeeks": 3.37,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-511",
+            "startWeek": 2.4,
+            "finishWeek": 3.1,
+            "slackWeeks": 2.95,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-512",
+            "startWeek": 2.79,
+            "finishWeek": 3.24,
+            "slackWeeks": 2.82,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-513",
+            "startWeek": 2.93,
+            "finishWeek": 3.43,
+            "slackWeeks": 2.62,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-514",
+            "startWeek": 3.17,
+            "finishWeek": 3.55,
+            "slackWeeks": 2.51,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-515",
+            "startWeek": 3.32,
+            "finishWeek": 3.67,
+            "slackWeeks": 2.39,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-516",
+            "startWeek": 3.47,
+            "finishWeek": 3.89,
+            "slackWeeks": 2.17,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-517",
+            "startWeek": 3.69,
+            "finishWeek": 4.02,
+            "slackWeeks": 2.04,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-518",
+            "startWeek": 3.78,
+            "finishWeek": 4.49,
+            "slackWeeks": 1.57,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-519",
+            "startWeek": 4.17,
+            "finishWeek": 4.68,
+            "slackWeeks": 1.37,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-520",
+            "startWeek": 4.42,
+            "finishWeek": 4.88,
+            "slackWeeks": 1.18,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-502",
+            "startWeek": 4.64,
+            "finishWeek": 5.35,
+            "slackWeeks": 0.71,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-504",
+            "startWeek": 5.03,
+            "finishWeek": 5.74,
+            "slackWeeks": 0.31,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-506",
+            "startWeek": 5.43,
+            "finishWeek": 5.94,
+            "slackWeeks": 0.12,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-508",
+            "startWeek": 5.67,
+            "finishWeek": 6.05,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "HEL-508"
+        ],
+        "risk": 0.117,
+        "confidence": 0.668,
+        "paretoOptimal": false,
+        "dominatedBy": [
+          "engineer_only@0.7",
+          "balanced_hybrid@0.7"
+        ],
+        "tags": [],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      },
+      {
+        "id": "engineer_only@0.7",
+        "templateId": "engineer_only",
+        "label": "Engineer-led delivery (scope 70%, lowest-priority work deferred)",
+        "scopePct": 0.7,
+        "resources": [
+          {
+            "ref": "engineers",
+            "label": "Engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 4
+          },
+          {
+            "ref": "senior-engineers-clinical-platform-",
+            "label": "Senior engineers (clinical platform)",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 3
+          }
+        ],
+        "packets": [
+          {
+            "id": "HEL-501",
+            "taskRefs": [
+              "HEL-501"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-502",
+            "taskRefs": [
+              "HEL-502"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-501"
+            ]
+          },
+          {
+            "id": "HEL-503",
+            "taskRefs": [
+              "HEL-503"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-504",
+            "taskRefs": [
+              "HEL-504"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-503"
+            ]
+          },
+          {
+            "id": "HEL-505",
+            "taskRefs": [
+              "HEL-505"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-506",
+            "taskRefs": [
+              "HEL-506"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-505"
+            ]
+          },
+          {
+            "id": "HEL-507",
+            "taskRefs": [
+              "HEL-507"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-508",
+            "taskRefs": [
+              "HEL-508"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-507"
+            ]
+          },
+          {
+            "id": "HEL-509",
+            "taskRefs": [
+              "HEL-509"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-510",
+            "taskRefs": [
+              "HEL-510"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-511",
+            "taskRefs": [
+              "HEL-511"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-512",
+            "taskRefs": [
+              "HEL-512"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-513",
+            "taskRefs": [
+              "HEL-513"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-514",
+            "taskRefs": [
+              "HEL-514"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-515",
+            "taskRefs": [
+              "HEL-515"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-516",
+            "taskRefs": [
+              "HEL-516"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-517",
+            "taskRefs": [
+              "HEL-517"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 8,
+              "expected": 12,
+              "pessimistic": 18
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-518",
+            "taskRefs": [
+              "HEL-518"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-519",
+            "taskRefs": [
+              "HEL-519"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-520",
+            "taskRefs": [
+              "HEL-520"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "HEL-501",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-502",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-503",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-504",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-505",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-506",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-507",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-508",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-509",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-510",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-511",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-512",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-513",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-514",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-515",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-516",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-517",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-518",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-519",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-520",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "HEL-501": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.6399999999999997,
+                "expected": 5.459999999999999,
+                "pessimistic": 8.19
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-502": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-503": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-504": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-505": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-506": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-507": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-508": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-509": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-510": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-511": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-512": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-513": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-514": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-515": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-516": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-517": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.5599999999999999,
+                "expected": 0.8399999999999999,
+                "pessimistic": 1.2599999999999998
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-518": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-519": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-520": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 23716,
+            "expected": 41672.4,
+            "pessimistic": 72418.5
+          },
+          "ai": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 3320.24,
+            "expected": 5691.84,
+            "pessimistic": 9909.9
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 293.33,
+            "expected": 439.99,
+            "pessimistic": 659.99
+          },
+          "rework": {
+            "optimistic": 640.33,
+            "expected": 1125.15,
+            "pessimistic": 1955.3
+          },
+          "total": {
+            "optimistic": 27969.9,
+            "expected": 48929.38,
+            "pessimistic": 84943.69
+          },
+          "assumptions": [
+            "Coordination overhead: k=0.05 across 7 people at avg $97/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 2.88,
+          "expected": 4.32,
+          "pessimistic": 6.48
+        },
+        "schedule": [
+          {
+            "packetId": "HEL-501",
+            "startWeek": 0,
+            "finishWeek": 0.8,
+            "slackWeeks": 2.53,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "HEL-503",
+            "startWeek": 0.45,
+            "finishWeek": 1.02,
+            "slackWeeks": 2.58,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-505",
+            "startWeek": 0.72,
+            "finishWeek": 1.24,
+            "slackWeeks": 2.64,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-507",
+            "startWeek": 1,
+            "finishWeek": 1.49,
+            "slackWeeks": 2.56,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-509",
+            "startWeek": 1.27,
+            "finishWeek": 1.76,
+            "slackWeeks": 2.55,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-510",
+            "startWeek": 1.54,
+            "finishWeek": 1.9,
+            "slackWeeks": 2.42,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-511",
+            "startWeek": 1.72,
+            "finishWeek": 2.21,
+            "slackWeeks": 2.11,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-512",
+            "startWeek": 1.99,
+            "finishWeek": 2.29,
+            "slackWeeks": 2.02,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-513",
+            "startWeek": 2.09,
+            "finishWeek": 2.43,
+            "slackWeeks": 1.89,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-514",
+            "startWeek": 2.26,
+            "finishWeek": 2.51,
+            "slackWeeks": 1.8,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-515",
+            "startWeek": 2.37,
+            "finishWeek": 2.59,
+            "slackWeeks": 1.72,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-516",
+            "startWeek": 2.47,
+            "finishWeek": 2.78,
+            "slackWeeks": 1.54,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-517",
+            "startWeek": 2.64,
+            "finishWeek": 2.83,
+            "slackWeeks": 1.48,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-518",
+            "startWeek": 2.71,
+            "finishWeek": 3.2,
+            "slackWeeks": 1.11,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-519",
+            "startWeek": 2.99,
+            "finishWeek": 3.34,
+            "slackWeeks": 0.97,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-520",
+            "startWeek": 3.16,
+            "finishWeek": 3.48,
+            "slackWeeks": 0.84,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-502",
+            "startWeek": 3.33,
+            "finishWeek": 3.82,
+            "slackWeeks": 0.49,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-504",
+            "startWeek": 3.6,
+            "finishWeek": 4.1,
+            "slackWeeks": 0.22,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-506",
+            "startWeek": 3.88,
+            "finishWeek": 4.23,
+            "slackWeeks": 0.08,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-508",
+            "startWeek": 4.05,
+            "finishWeek": 4.32,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "HEL-508"
+        ],
+        "risk": 0.075,
+        "confidence": 0.667,
+        "paretoOptimal": true,
+        "dominatedBy": [],
+        "tags": [],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      },
+      {
+        "id": "balanced_hybrid@0.7",
+        "templateId": "balanced_hybrid",
+        "label": "Split execution: AI-suitable share to agents, rest to engineers (scope 70%, lowest-priority work deferred)",
+        "scopePct": 0.7,
+        "aiModelId": "anthropic/claude-sonnet-5",
+        "resources": [
+          {
+            "ref": "ai-coding-agents",
+            "label": "AI coding agents",
+            "type": "ai_agent",
+            "level": "na",
+            "quantity": 2
+          },
+          {
+            "ref": "engineers",
+            "label": "Engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 4
+          },
+          {
+            "ref": "senior-engineers-clinical-platform-",
+            "label": "Senior engineers (clinical platform)",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 3
+          }
+        ],
+        "packets": [
+          {
+            "id": "HEL-501",
+            "taskRefs": [
+              "HEL-501"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-502",
+            "taskRefs": [
+              "HEL-502"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-501"
+            ]
+          },
+          {
+            "id": "HEL-503",
+            "taskRefs": [
+              "HEL-503"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-504",
+            "taskRefs": [
+              "HEL-504"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-503"
+            ]
+          },
+          {
+            "id": "HEL-505",
+            "taskRefs": [
+              "HEL-505"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-506",
+            "taskRefs": [
+              "HEL-506"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-505"
+            ]
+          },
+          {
+            "id": "HEL-507",
+            "taskRefs": [
+              "HEL-507"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-508",
+            "taskRefs": [
+              "HEL-508"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-507"
+            ]
+          },
+          {
+            "id": "HEL-509",
+            "taskRefs": [
+              "HEL-509"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-510",
+            "taskRefs": [
+              "HEL-510"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-511",
+            "taskRefs": [
+              "HEL-511"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-512",
+            "taskRefs": [
+              "HEL-512"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-513",
+            "taskRefs": [
+              "HEL-513"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-514",
+            "taskRefs": [
+              "HEL-514"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-515",
+            "taskRefs": [
+              "HEL-515"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-516",
+            "taskRefs": [
+              "HEL-516"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-517",
+            "taskRefs": [
+              "HEL-517"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 8,
+              "expected": 12,
+              "pessimistic": 18
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-518",
+            "taskRefs": [
+              "HEL-518"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-519",
+            "taskRefs": [
+              "HEL-519"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-520",
+            "taskRefs": [
+              "HEL-520"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "HEL-501",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-502",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-503",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-504",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-505",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-506",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-507",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-508",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-509",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-509",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-510",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-510",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-511",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-512",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-512",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-513",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-514",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-515",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-516",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-516",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-517",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-517",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-518",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-519",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-520",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-520",
+            "resourceRef": "engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "HEL-501": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.6399999999999997,
+                "expected": 5.459999999999999,
+                "pessimistic": 8.19
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-502": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-503": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-504": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-505": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-506": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-507": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-508": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-509": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-510": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-511": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-512": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-513": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-514": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-515": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-516": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-517": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-518": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-519": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-520": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 21107.63,
+            "expected": 36913.13,
+            "pessimistic": 63903.67
+          },
+          "ai": {
+            "optimistic": 11.62,
+            "expected": 17.43,
+            "pessimistic": 26.15
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 3379.04,
+            "expected": 5904.64,
+            "pessimistic": 10871.9
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 288.24,
+            "expected": 431.84,
+            "pessimistic": 647.77
+          },
+          "rework": {
+            "optimistic": 694.37,
+            "expected": 1210.03,
+            "pessimistic": 2096.9
+          },
+          "total": {
+            "optimistic": 25480.9,
+            "expected": 44477.07,
+            "pessimistic": 77546.39
+          },
+          "assumptions": [
+            "AI cost for HEL-509: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-510: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-512: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-516: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-517: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-520: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+            "AI orchestration: 0.15 human hours per AI effort-hour (~11h at avg $97/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+            "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+            "Coordination overhead: k=0.05 across 7 people at avg $97/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 2.83,
+          "expected": 4.24,
+          "pessimistic": 6.36
+        },
+        "schedule": [
+          {
+            "packetId": "HEL-501",
+            "startWeek": 0,
+            "finishWeek": 0.8,
+            "slackWeeks": 2.45,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "HEL-503",
+            "startWeek": 0.45,
+            "finishWeek": 1.02,
+            "slackWeeks": 2.5,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-505",
+            "startWeek": 0.72,
+            "finishWeek": 1.24,
+            "slackWeeks": 2.56,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-507",
+            "startWeek": 1,
+            "finishWeek": 1.49,
+            "slackWeeks": 2.48,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-509",
+            "startWeek": 1.27,
+            "finishWeek": 1.74,
+            "slackWeeks": 2.5,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-510",
+            "startWeek": 1.52,
+            "finishWeek": 1.88,
+            "slackWeeks": 2.36,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-511",
+            "startWeek": 1.68,
+            "finishWeek": 2.17,
+            "slackWeeks": 2.06,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-512",
+            "startWeek": 1.95,
+            "finishWeek": 2.3,
+            "slackWeeks": 1.93,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-513",
+            "startWeek": 2.05,
+            "finishWeek": 2.44,
+            "slackWeeks": 1.8,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-514",
+            "startWeek": 2.22,
+            "finishWeek": 2.52,
+            "slackWeeks": 1.71,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-515",
+            "startWeek": 2.32,
+            "finishWeek": 2.61,
+            "slackWeeks": 1.63,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-516",
+            "startWeek": 2.43,
+            "finishWeek": 2.74,
+            "slackWeeks": 1.49,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-517",
+            "startWeek": 2.58,
+            "finishWeek": 2.87,
+            "slackWeeks": 1.36,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-518",
+            "startWeek": 2.65,
+            "finishWeek": 3.14,
+            "slackWeeks": 1.1,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-519",
+            "startWeek": 2.92,
+            "finishWeek": 3.28,
+            "slackWeeks": 0.96,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-520",
+            "startWeek": 3.09,
+            "finishWeek": 3.41,
+            "slackWeeks": 0.82,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-502",
+            "startWeek": 3.25,
+            "finishWeek": 3.74,
+            "slackWeeks": 0.49,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-504",
+            "startWeek": 3.52,
+            "finishWeek": 4.02,
+            "slackWeeks": 0.22,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-506",
+            "startWeek": 3.8,
+            "finishWeek": 4.16,
+            "slackWeeks": 0.08,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-508",
+            "startWeek": 3.97,
+            "finishWeek": 4.24,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "HEL-508"
+        ],
+        "risk": 0.117,
+        "confidence": 0.666,
+        "paretoOptimal": true,
+        "dominatedBy": [],
+        "tags": [
+          "cheapest",
+          "fastest",
+          "balanced"
+        ],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      }
+    ],
+    "rejected": [
+      {
+        "id": "ai_heavy@1",
+        "templateId": "ai_heavy",
+        "label": "AI implementation with human review",
+        "scopePct": 1,
+        "aiModelId": "anthropic/claude-sonnet-5",
+        "resources": [
+          {
+            "ref": "ai-coding-agents",
+            "label": "AI coding agents",
+            "type": "ai_agent",
+            "level": "na",
+            "quantity": 4
+          },
+          {
+            "ref": "engineers",
+            "label": "Engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 1
+          },
+          {
+            "ref": "senior-engineers-clinical-platform-",
+            "label": "Senior engineers (clinical platform)",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 3
+          }
+        ],
+        "packets": [
+          {
+            "id": "HEL-501",
+            "taskRefs": [
+              "HEL-501"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-502",
+            "taskRefs": [
+              "HEL-502"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-501"
+            ]
+          },
+          {
+            "id": "HEL-503",
+            "taskRefs": [
+              "HEL-503"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-504",
+            "taskRefs": [
+              "HEL-504"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-503"
+            ]
+          },
+          {
+            "id": "HEL-505",
+            "taskRefs": [
+              "HEL-505"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-506",
+            "taskRefs": [
+              "HEL-506"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-505"
+            ]
+          },
+          {
+            "id": "HEL-507",
+            "taskRefs": [
+              "HEL-507"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-508",
+            "taskRefs": [
+              "HEL-508"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-507"
+            ]
+          },
+          {
+            "id": "HEL-509",
+            "taskRefs": [
+              "HEL-509"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-510",
+            "taskRefs": [
+              "HEL-510"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-511",
+            "taskRefs": [
+              "HEL-511"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-512",
+            "taskRefs": [
+              "HEL-512"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-513",
+            "taskRefs": [
+              "HEL-513"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-514",
+            "taskRefs": [
+              "HEL-514"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-515",
+            "taskRefs": [
+              "HEL-515"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-516",
+            "taskRefs": [
+              "HEL-516"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-517",
+            "taskRefs": [
+              "HEL-517"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 8,
+              "expected": 12,
+              "pessimistic": 18
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-518",
+            "taskRefs": [
+              "HEL-518"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-519",
+            "taskRefs": [
+              "HEL-519"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-520",
+            "taskRefs": [
+              "HEL-520"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "HEL-501",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-502",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-503",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-504",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-505",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-506",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-507",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-508",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-509",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-510",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-511",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-512",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-513",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-514",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-515",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-516",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-517",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-518",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-519",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-520",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          }
+        ],
+        "reviewChains": {
+          "HEL-501": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-502": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-503": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-504": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-505": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-506": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-507": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-508": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-509": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-510": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-511": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-512": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-513": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-514": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-515": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-516": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-517": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-518": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-519": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-520": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 27669.6,
+            "expected": 48200.4,
+            "pessimistic": 83181.6
+          },
+          "ai": {
+            "optimistic": 27.67,
+            "expected": 41.51,
+            "pessimistic": 62.26
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 4762.8,
+            "expected": 8243.2,
+            "pessimistic": 14612
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 356.18,
+            "expected": 533.99,
+            "pessimistic": 801.12
+          },
+          "rework": {
+            "optimistic": 1043.43,
+            "expected": 1809.44,
+            "pessimistic": 3130.42
+          },
+          "total": {
+            "optimistic": 33859.68,
+            "expected": 58828.54,
+            "pessimistic": 101787.4
+          },
+          "assumptions": [
+            "AI cost for HEL-509: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-510: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-512: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-516: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-517: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-520: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+            "AI orchestration: 0.15 human hours per AI effort-hour (~25h at avg $97/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+            "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+            "Coordination overhead: k=0.05 across 4 people at avg $97/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 12.24,
+          "expected": 18.35,
+          "pessimistic": 27.53
+        },
+        "schedule": [
+          {
+            "packetId": "HEL-501",
+            "startWeek": 0,
+            "finishWeek": 3.06,
+            "slackWeeks": 10.47,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "HEL-509",
+            "startWeek": 0,
+            "finishWeek": 7.88,
+            "slackWeeks": 10.47,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "HEL-510",
+            "startWeek": 0.3,
+            "finishWeek": 8.08,
+            "slackWeeks": 10.27,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-512",
+            "startWeek": 0.49,
+            "finishWeek": 9.27,
+            "slackWeeks": 9.08,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-516",
+            "startWeek": 0.6,
+            "finishWeek": 11.29,
+            "slackWeeks": 7.06,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-517",
+            "startWeek": 0.79,
+            "finishWeek": 11.42,
+            "slackWeeks": 6.93,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-520",
+            "startWeek": 0.86,
+            "finishWeek": 13.92,
+            "slackWeeks": 4.43,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-503",
+            "startWeek": 2.55,
+            "finishWeek": 4.43,
+            "slackWeeks": 10.67,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-505",
+            "startWeek": 4.12,
+            "finishWeek": 6,
+            "slackWeeks": 10.67,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-507",
+            "startWeek": 5.69,
+            "finishWeek": 7.57,
+            "slackWeeks": 10.08,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-511",
+            "startWeek": 7.25,
+            "finishWeek": 9.14,
+            "slackWeeks": 9.22,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-513",
+            "startWeek": 8.82,
+            "finishWeek": 10,
+            "slackWeeks": 8.35,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-514",
+            "startWeek": 9.8,
+            "finishWeek": 10.51,
+            "slackWeeks": 7.84,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-515",
+            "startWeek": 10.39,
+            "finishWeek": 11.1,
+            "slackWeeks": 7.25,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-518",
+            "startWeek": 10.98,
+            "finishWeek": 12.86,
+            "slackWeeks": 5.49,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-519",
+            "startWeek": 12.55,
+            "finishWeek": 13.73,
+            "slackWeeks": 4.63,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-502",
+            "startWeek": 13.53,
+            "finishWeek": 15.41,
+            "slackWeeks": 2.94,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-504",
+            "startWeek": 15.1,
+            "finishWeek": 16.98,
+            "slackWeeks": 1.37,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-506",
+            "startWeek": 16.67,
+            "finishWeek": 17.84,
+            "slackWeeks": 0.51,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-508",
+            "startWeek": 17.65,
+            "finishWeek": 18.35,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "HEL-508"
+        ],
+        "risk": 0.144,
+        "confidence": 0.669,
+        "paretoOptimal": false,
+        "dominatedBy": [],
+        "tags": [],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [
+          {
+            "code": "DEADLINE_EXCEEDED",
+            "message": "Expected duration 18.35 weeks exceeds the 10-week deadline.",
+            "bindingConstraint": "deadline"
+          }
+        ],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      },
+      {
+        "id": "ai_heavy@0.7",
+        "templateId": "ai_heavy",
+        "label": "AI implementation with human review (scope 70%, lowest-priority work deferred)",
+        "scopePct": 0.7,
+        "aiModelId": "anthropic/claude-sonnet-5",
+        "resources": [
+          {
+            "ref": "ai-coding-agents",
+            "label": "AI coding agents",
+            "type": "ai_agent",
+            "level": "na",
+            "quantity": 4
+          },
+          {
+            "ref": "engineers",
+            "label": "Engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 1
+          },
+          {
+            "ref": "senior-engineers-clinical-platform-",
+            "label": "Senior engineers (clinical platform)",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 3
+          }
+        ],
+        "packets": [
+          {
+            "id": "HEL-501",
+            "taskRefs": [
+              "HEL-501"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-502",
+            "taskRefs": [
+              "HEL-502"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-501"
+            ]
+          },
+          {
+            "id": "HEL-503",
+            "taskRefs": [
+              "HEL-503"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-504",
+            "taskRefs": [
+              "HEL-504"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-503"
+            ]
+          },
+          {
+            "id": "HEL-505",
+            "taskRefs": [
+              "HEL-505"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-506",
+            "taskRefs": [
+              "HEL-506"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-505"
+            ]
+          },
+          {
+            "id": "HEL-507",
+            "taskRefs": [
+              "HEL-507"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-508",
+            "taskRefs": [
+              "HEL-508"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "HEL-507"
+            ]
+          },
+          {
+            "id": "HEL-509",
+            "taskRefs": [
+              "HEL-509"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-510",
+            "taskRefs": [
+              "HEL-510"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-511",
+            "taskRefs": [
+              "HEL-511"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "phi",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-512",
+            "taskRefs": [
+              "HEL-512"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-513",
+            "taskRefs": [
+              "HEL-513"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-514",
+            "taskRefs": [
+              "HEL-514"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-515",
+            "taskRefs": [
+              "HEL-515"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-516",
+            "taskRefs": [
+              "HEL-516"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-517",
+            "taskRefs": [
+              "HEL-517"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 8,
+              "expected": 12,
+              "pessimistic": 18
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-518",
+            "taskRefs": [
+              "HEL-518"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-519",
+            "taskRefs": [
+              "HEL-519"
+            ],
+            "category": "security",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.1,
+            "requiredSkills": [
+              "security",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "HEL-520",
+            "taskRefs": [
+              "HEL-520"
+            ],
+            "category": "compliance",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "compliance",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "HEL-501",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-502",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-503",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-504",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-505",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-506",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-507",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-508",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-509",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-510",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-511",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-512",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-513",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-514",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-515",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-516",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-517",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "HEL-518",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-519",
+            "resourceRef": "engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "HEL-520",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          }
+        ],
+        "reviewChains": {
+          "HEL-501": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 3.6399999999999997,
+                "expected": 5.459999999999999,
+                "pessimistic": 8.19
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-502": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-503": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-504": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-505": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-506": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-507": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-508": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-509": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-510": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-511": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-512": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-513": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-514": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-515": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 0.8399999999999999,
+                "expected": 1.2599999999999998,
+                "pessimistic": 1.89
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-516": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-517": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-518": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 2.2399999999999998,
+                "expected": 3.3599999999999994,
+                "pessimistic": 5.039999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-519": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 3.1499999999999995
+              },
+              "kind": "code_review"
+            }
+          ],
+          "HEL-520": [
+            {
+              "resourceRef": "senior-engineers-clinical-platform-",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.0999999999999996,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 19368.72,
+            "expected": 33740.28,
+            "pessimistic": 58227.12
+          },
+          "ai": {
+            "optimistic": 19.37,
+            "expected": 29.05,
+            "pessimistic": 43.58
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 3379.04,
+            "expected": 5904.64,
+            "pessimistic": 10871.9
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 249.1,
+            "expected": 373.94,
+            "pessimistic": 560.76
+          },
+          "rework": {
+            "optimistic": 730.4,
+            "expected": 1266.61,
+            "pessimistic": 2191.3
+          },
+          "total": {
+            "optimistic": 23746.63,
+            "expected": 41314.52,
+            "pessimistic": 71894.66
+          },
+          "assumptions": [
+            "AI cost for HEL-509: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-510: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-512: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-516: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-517: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "AI cost for HEL-520: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+            "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+            "AI orchestration: 0.15 human hours per AI effort-hour (~18h at avg $97/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+            "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+            "Coordination overhead: k=0.05 across 4 people at avg $97/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 8.56,
+          "expected": 12.85,
+          "pessimistic": 19.27
+        },
+        "schedule": [
+          {
+            "packetId": "HEL-501",
+            "startWeek": 0,
+            "finishWeek": 2.14,
+            "slackWeeks": 7.33,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "HEL-509",
+            "startWeek": 0,
+            "finishWeek": 5.52,
+            "slackWeeks": 7.33,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "HEL-510",
+            "startWeek": 0.21,
+            "finishWeek": 5.65,
+            "slackWeeks": 7.19,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-512",
+            "startWeek": 0.34,
+            "finishWeek": 6.53,
+            "slackWeeks": 6.32,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-516",
+            "startWeek": 0.42,
+            "finishWeek": 7.91,
+            "slackWeeks": 4.94,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-517",
+            "startWeek": 0.55,
+            "finishWeek": 8.04,
+            "slackWeeks": 4.81,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-520",
+            "startWeek": 0.6,
+            "finishWeek": 9.75,
+            "slackWeeks": 3.1,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-503",
+            "startWeek": 1.78,
+            "finishWeek": 3.1,
+            "slackWeeks": 7.47,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-505",
+            "startWeek": 2.88,
+            "finishWeek": 4.2,
+            "slackWeeks": 7.47,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-507",
+            "startWeek": 3.98,
+            "finishWeek": 5.3,
+            "slackWeeks": 7.05,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-511",
+            "startWeek": 5.08,
+            "finishWeek": 6.4,
+            "slackWeeks": 6.45,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-513",
+            "startWeek": 6.18,
+            "finishWeek": 7,
+            "slackWeeks": 5.85,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-514",
+            "startWeek": 6.86,
+            "finishWeek": 7.36,
+            "slackWeeks": 5.49,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-515",
+            "startWeek": 7.27,
+            "finishWeek": 7.77,
+            "slackWeeks": 5.08,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-518",
+            "startWeek": 7.69,
+            "finishWeek": 9,
+            "slackWeeks": 3.84,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-519",
+            "startWeek": 8.78,
+            "finishWeek": 9.61,
+            "slackWeeks": 3.24,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-502",
+            "startWeek": 9.47,
+            "finishWeek": 10.79,
+            "slackWeeks": 2.06,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-504",
+            "startWeek": 10.57,
+            "finishWeek": 11.89,
+            "slackWeeks": 0.96,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-506",
+            "startWeek": 11.67,
+            "finishWeek": 12.49,
+            "slackWeeks": 0.36,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "HEL-508",
+            "startWeek": 12.35,
+            "finishWeek": 12.85,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "HEL-508"
+        ],
+        "risk": 0.144,
+        "confidence": 0.667,
+        "paretoOptimal": false,
+        "dominatedBy": [],
+        "tags": [],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [
+          {
+            "code": "DEADLINE_EXCEEDED",
+            "message": "Expected duration 12.85 weeks exceeds the 10-week deadline.",
+            "bindingConstraint": "deadline"
+          }
+        ],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      }
+    ],
+    "recommendedPlanId": "balanced_hybrid@0.7",
+    "named": {
+      "cheapest": "balanced_hybrid@0.7",
+      "fastest": "balanced_hybrid@0.7",
+      "lowest_risk": "engineer_only@1",
+      "balanced": "balanced_hybrid@0.7",
+      "engineer_heavy": "engineer_only@1"
+    },
+    "warnings": []
+  },
+  "sensitivity": [
+    {
+      "variable": "effort_estimates",
+      "description": "Work-packet effort estimates",
+      "flipMultiplier": 0.5,
+      "maxCostImpactPct": 0.991,
+      "maxDurationImpactPct": 1
+    },
+    {
+      "variable": "labor_rates",
+      "description": "Loaded hourly labor rates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 1,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "reviewer_capacity",
+      "description": "Available reviewer hours per week",
+      "flipMultiplier": 0.5,
+      "maxCostImpactPct": 0.106,
+      "maxDurationImpactPct": 0.672
+    },
+    {
+      "variable": "ai_suitability",
+      "description": "Share of work suitable for AI execution",
+      "flipMultiplier": 1.25,
+      "maxCostImpactPct": 0.1,
+      "maxDurationImpactPct": 0.05
+    },
+    {
+      "variable": "ai_model_price",
+      "description": "AI model token pricing",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "mentor_capacity",
+      "description": "Available mentor hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "uncertainty_spread",
+      "description": "Estimate uncertainty spread",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    }
+  ],
+  "clarifications": [
+    {
+      "question": "Add backlog work items to company context (work.items).",
+      "relatedPath": "work.items",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Rework probability 0.09 taken from company history.",
+      "provenance": "historical_measurement"
+    },
+    {
+      "text": "AI cost for HEL-509: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for HEL-510: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for HEL-512: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for HEL-516: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for HEL-517: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for HEL-520: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI orchestration: 0.15 human hours per AI effort-hour (~11h at avg $97/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+      "provenance": "calculated"
+    },
+    {
+      "text": "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+      "provenance": "calculated"
+    },
+    {
+      "text": "Coordination overhead: k=0.05 across 7 people at avg $97/h.",
+      "provenance": "calculated"
+    },
+    {
+      "text": "No backlog work items in company context (work.items); defaults applied.",
+      "provenance": "configured_assumption"
+    }
+  ],
+  "warnings": [
+    "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+  ],
+  "confidence": 0.74,
+  "evidence": {
+    "standing": "grounded",
+    "basis": "Estimates for 20 items: 20 from story points; heuristic task profiles; forecasts calibrated from logged outcomes.",
+    "effortSources": {
+      "declared": 0,
+      "storyPoints": 20,
+      "defaulted": 0,
+      "unknown": 0
+    },
+    "profileSources": {
+      "llmInferred": 0,
+      "declared": 0,
+      "defaulted": 20
+    },
+    "calibration": {
+      "calibrated": true,
+      "loggedOutcomes": 0
+    },
+    "reviewCapacityDeclared": true,
+    "robustness": "flips",
+    "flipSummary": "Work-packet effort estimates flips the recommendation at ×0.50",
+    "confirmBeforeApproval": []
+  },
+  "completenessScore": 0.85,
+  "contextSnapshotAt": "2026-07-30T03:00:29.610Z",
+  "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+  "includedDataCategories": [],
+  "requiresHumanReview": true,
+  "reviewStatus": "pending",
+  "createdAt": "2026-07-30T03:00:29.976Z",
+  "parentId": null,
+  "overrides": null,
+  "constraints": {
+    "budgetUsd": 260000,
+    "deadlineWeeks": 10,
+    "riskTolerance": "low"
+  },
+  "latestReviewDecision": null
+}

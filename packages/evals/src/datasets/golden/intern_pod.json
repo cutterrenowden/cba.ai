@@ -37,9 +37,9 @@
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 19545.91,
-        "expected": 32821.94,
-        "pessimistic": 55121.42
+        "optimistic": 20814.45,
+        "expected": 34597.92,
+        "pessimistic": 57607.79
       },
       "durationWeeks": {
         "optimistic": 4.34,
@@ -47,7 +47,7 @@
         "pessimistic": 8.5
       },
       "risk": 0.148,
-      "confidence": 0.705,
+      "confidence": 0.709,
       "paretoOptimal": false,
       "dominatedBy": [
         "balanced_hybrid@0.7",
@@ -102,9 +102,9 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 13682.14,
-        "expected": 22975.36,
-        "pessimistic": 38585
+        "optimistic": 14570.13,
+        "expected": 24218.54,
+        "pessimistic": 40325.46
       },
       "durationWeeks": {
         "optimistic": 3.04,
@@ -112,7 +112,7 @@
         "pessimistic": 5.95
       },
       "risk": 0.148,
-      "confidence": 0.705,
+      "confidence": 0.709,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],

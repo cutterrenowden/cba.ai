@@ -88,20 +88,38 @@ function CostBreakdown({ plan }: { plan: PublicExecutionPlan }) {
             </tr>
           </thead>
           <tbody>
-            {COST_BUCKETS.map(([key, label], bucketIndex) => (
-              <tr key={key} className="border-b border-outline-variant/40">
-                <td className="py-1.5 pr-3 text-on-surface">{label}</td>
-                <td className="py-1.5 pr-3 text-right text-on-surface-variant">
-                  {formatUsd(columns[0][bucketIndex])}
-                </td>
-                <td className="py-1.5 pr-3 text-right text-on-surface">
-                  {formatUsd(columns[1][bucketIndex])}
-                </td>
-                <td className="py-1.5 text-right text-on-surface-variant">
-                  {formatUsd(columns[2][bucketIndex])}
-                </td>
-              </tr>
-            ))}
+            {COST_BUCKETS.map(([key, label], bucketIndex) => {
+              // A $0 row for an unstaffed function read as "they forgot
+              // QA" to blind reviewers; say what it means instead.
+              const unstaffed =
+                columns[2][bucketIndex] === 0 &&
+                (key === "qa" || key === "securityReview" || key === "mentor");
+              return (
+                <tr key={key} className="border-b border-outline-variant/40">
+                  <td className="py-1.5 pr-3 text-on-surface">{label}</td>
+                  {unstaffed ? (
+                    <td
+                      colSpan={3}
+                      className="py-1.5 text-right text-on-surface-variant"
+                    >
+                      not staffed in this plan
+                    </td>
+                  ) : (
+                    <>
+                      <td className="py-1.5 pr-3 text-right text-on-surface-variant">
+                        {formatUsd(columns[0][bucketIndex])}
+                      </td>
+                      <td className="py-1.5 pr-3 text-right text-on-surface">
+                        {formatUsd(columns[1][bucketIndex])}
+                      </td>
+                      <td className="py-1.5 text-right text-on-surface-variant">
+                        {formatUsd(columns[2][bucketIndex])}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
             <tr>
               <td className="py-1.5 pr-3 font-medium text-on-surface">Total</td>
               <td className="py-1.5 pr-3 text-right font-medium text-on-surface">
