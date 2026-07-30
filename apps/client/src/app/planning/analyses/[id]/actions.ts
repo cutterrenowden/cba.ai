@@ -8,6 +8,7 @@ import {
 } from "@cba/contracts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { ZodError } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
@@ -22,6 +23,7 @@ import type {
   RecomputeActionState,
   ReviewActionState,
 } from "./action-state";
+import { outcomeInputFromForm } from "./outcome-form";
 
 // ---------------------------------------------------------------------------
 // Recompute
@@ -180,14 +182,14 @@ export async function exportAction(
 }
 
 // ---------------------------------------------------------------------------
-// Log actuals (calibration feed)
+// Log actuals (outcome feed for the forecast-accuracy report)
 // ---------------------------------------------------------------------------
 
 /**
- * Logged actuals feed the predicted-vs-actual calibration window; the next
- * analysis reflects the new sample. Calls the service directly (no public
- * /api/v1 endpoint yet - the contract surface for outcomes comes with the
- * accuracy reporting work).
+ * Logged outcomes feed the forecast-accuracy report and, with enough of
+ * them, a proposed effort correction a human approves. Calls the service
+ * directly (same seam the /api/v1/analyses/:id/outcomes route uses); the
+ * builder omits blank optional fields so the API never sees NaN.
  */
 export async function logOutcomeAction(
   _prevState: OutcomeActionState,
@@ -202,32 +204,33 @@ export async function logOutcomeAction(
   }
 
   const id = String(formData.get("analysisId") ?? "");
-  const actualCostUsd = Number(formData.get("actualCostUsd"));
-  const actualTimeHours = Number(formData.get("actualTimeHours"));
-  if (!Number.isFinite(actualCostUsd) || actualCostUsd < 0 || !Number.isFinite(actualTimeHours) || actualTimeHours <= 0) {
-    return {
-      status: "error",
-      formError: {
-        code: "VALIDATION_ERROR",
-        message: "Actual cost (>= 0) and actual hours (> 0) are required.",
-        retryable: false,
-      },
-    };
+  const parsed = outcomeInputFromForm(formData);
+  if (!parsed.ok) {
+    return { status: "error", fieldErrors: parsed.fieldErrors };
   }
-  const reworkRaw = String(formData.get("actualReworkHours") ?? "").trim();
-  const reviewRaw = String(formData.get("actualReviewHours") ?? "").trim();
 
   try {
-    await logAnalysisOutcome(user, id, {
-      actualCostUsd,
-      actualTimeHours,
-      actualReworkHours: reworkRaw === "" ? undefined : Number(reworkRaw),
-      actualReviewHours: reviewRaw === "" ? undefined : Number(reviewRaw),
-      deadlineMet: formData.get("deadlineMet") === "on",
-      notes: String(formData.get("notes") ?? ""),
-    });
+    await logAnalysisOutcome(user, id, parsed.input);
   } catch (error) {
+    if (error instanceof ZodError) {
+      // The API's Zod parse names the offending field; render its message
+      // next to that input (same shape as the recompute form, audit BL-33).
+      return {
+        status: "error",
+        fieldErrors: recomputeFieldErrorsFromIssues(error.issues),
+      };
+    }
     const message = error instanceof Error ? error.message : "Failed to log the outcome.";
+    if (message.startsWith("Validation:")) {
+      return {
+        status: "error",
+        formError: {
+          code: "VALIDATION_ERROR",
+          message: message.replace(/^Validation:\s*/, ""),
+          retryable: false,
+        },
+      };
+    }
     return {
       status: "error",
       formError: {

@@ -39,11 +39,21 @@ export default async function AnalysesListPage() {
   const result = await dataSource.getAnalyses();
   const canCreate = can(user, "runAnalysis");
 
-  const newAnalysisAction = canCreate ? (
-    <ButtonLink href="/planning/analyses/new" variant="primary">
-      New analysis
-    </ButtonLink>
-  ) : null;
+  // "Forecast accuracy" sits with the other planning navigation affordances
+  // (calibration readiness): the outcomes-vs-forecast report is reached
+  // from the same header that starts new analyses.
+  const headerActions = (
+    <>
+      <ButtonLink href="/planning/calibration" variant="secondary">
+        Forecast accuracy
+      </ButtonLink>
+      {canCreate ? (
+        <ButtonLink href="/planning/analyses/new" variant="primary">
+          New analysis
+        </ButtonLink>
+      ) : null}
+    </>
+  );
 
   return (
     <div className="bg-background text-on-surface">
@@ -51,7 +61,7 @@ export default async function AnalysesListPage() {
         eyebrow="Analyses"
         title="Analyses"
         description="Every analysis answers one question: can we profitably deliver this work, and how should we staff it? Reopen any run to compare scenarios, recompute what-ifs, review, and export."
-        actions={newAnalysisAction}
+        actions={headerActions}
       />
 
       <div className="py-stack-lg">

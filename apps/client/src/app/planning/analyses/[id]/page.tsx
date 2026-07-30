@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { can, describeOverrides, groupAssumptions } from "@cba/api";
+import { can, describeOverrides, groupAssumptions, listAnalysisOutcomes } from "@cba/api";
 import { scenarioDisplayName } from "@cba/contracts";
+import type { OutcomeRecordView } from "@cba/contracts";
 
 import {
   Banner,
@@ -30,6 +31,7 @@ import { recomputeVersionLabels } from "../version-labels";
 import { ActualsPanel } from "./ActualsPanel";
 import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
+import { OutcomesSection } from "./OutcomesSection";
 import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
 import { RecomputeArrival } from "./RecomputeArrival";
 import { RecomputeForm } from "./RecomputeForm";
@@ -98,10 +100,15 @@ export default async function AnalysisDetailPage({
     );
   }
 
-  const [result, pricingResult, capacityResult] = await Promise.all([
+  // The analyses list is fetched unconditionally now: it feeds both the
+  // recompute version labels (BL-04) and the outcome section's
+  // which-version-to-log-against hint (an analysis with recompute children
+  // needs to know they exist).
+  const [result, pricingResult, capacityResult, analysesResult] = await Promise.all([
     dataSource.getAnalysis(id),
     dataSource.getPricingModels(),
     dataSource.getCapacity(),
+    dataSource.getAnalyses(),
   ]);
 
   if (!result.ok && result.error.code === "NOT_FOUND") {
@@ -174,12 +181,10 @@ export default async function AnalysisDetailPage({
   // three surfaces can never disagree. No label (window-truncated chain)
   // degrades to the unnumbered banner, never a guessed ordinal.
   const parentId = analysis.parentId ?? null;
-  const [parentResult, siblingsResult] = parentId
-    ? await Promise.all([dataSource.getAnalysis(parentId), dataSource.getAnalyses()])
-    : [null, null];
+  const parentResult = parentId ? await dataSource.getAnalysis(parentId) : null;
   const parentGoal = parentResult?.ok ? parentResult.data.goal : null;
-  const versionLabel = siblingsResult?.ok
-    ? recomputeVersionLabels(siblingsResult.data)[analysis.id]
+  const versionLabel = analysesResult.ok
+    ? recomputeVersionLabels(analysesResult.data)[analysis.id]
     : undefined;
   const overrideParts = describeOverrides(analysis.overrides ?? null);
 
@@ -198,6 +203,40 @@ export default async function AnalysisDetailPage({
   const scenarioOptions = scenarioSet.candidates.map((plan) => ({
     value: plan.id,
     label: scenarioDisplayName(plan.id),
+  }));
+
+  // Outcome read-back (calibration readiness): a direct service read — the
+  // same seam logOutcomeAction writes through. Shown to anyone who can view
+  // recommendations, ABOVE the logging form, so an existing outcome is seen
+  // before a superseding one is logged.
+  let outcomes: OutcomeRecordView[] = [];
+  let outcomesUnavailable = false;
+  try {
+    outcomes = await listAnalysisOutcomes(user, analysis.id);
+  } catch {
+    outcomesUnavailable = true;
+  }
+  const hasRecomputeChildren = analysesResult.ok
+    ? analysesResult.data.some((candidate) => candidate.parentId === analysis.id)
+    : false;
+  const outcomeVersionHint = parentId
+    ? "This is a recomputed what-if version. Log the outcome against the version whose plan was actually executed — an outcome attaches to one version only."
+    : hasRecomputeChildren
+      ? "This analysis has recomputed versions. Log the outcome against the version whose plan was actually executed — an outcome attaches to one version only."
+      : null;
+  // Undelivered-items checklist: the union of the stored candidate plans'
+  // packets (full-scope plans carry the complete set).
+  const packetById = new Map<string, string>();
+  for (const plan of scenarioSet.candidates) {
+    for (const packet of plan.packets) {
+      if (!packetById.has(packet.id)) {
+        packetById.set(packet.id, `${packet.id} · ${packet.category}`);
+      }
+    }
+  }
+  const packetOptions = [...packetById.entries()].map(([packetId, label]) => ({
+    id: packetId,
+    label,
   }));
 
   const awaitingReview =
@@ -550,11 +589,33 @@ export default async function AnalysisDetailPage({
           </Panel>
         ) : null}
 
-        {canLogOutcomes ? (
-          <Panel title="Log actuals (calibration)">
-            <ActualsPanel analysisId={analysis.id} />
-          </Panel>
-        ) : null}
+        <Panel title="Outcomes">
+          {outcomesUnavailable ? (
+            <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+              Logged outcomes could not be loaded right now.
+            </p>
+          ) : (
+            <OutcomesSection outcomes={outcomes} versionHint={outcomeVersionHint} />
+          )}
+          <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+            See how logged outcomes compare with forecasts on the{" "}
+            <Link
+              href="/planning/calibration"
+              className="text-gold underline underline-offset-4"
+            >
+              forecast accuracy
+            </Link>{" "}
+            page.
+          </p>
+          {canLogOutcomes ? (
+            <ActualsPanel
+              analysisId={analysis.id}
+              planOptions={scenarioOptions}
+              packetOptions={packetOptions}
+              hasExistingOutcome={outcomes.length > 0}
+            />
+          ) : null}
+        </Panel>
       </div>
     </div>
   );

@@ -211,6 +211,17 @@ export function toErrorResponse(err: unknown): NextResponse {
   if (err instanceof Error && err.message.startsWith("NotFound")) {
     return apiError("NOT_FOUND", err.message.replace(/^NotFound:\s*/, "Not found: "));
   }
+  // Services signal domain validation/conflict failures with prefixed
+  // messages (e.g. calibration: unknown executedPlanId, an undecided
+  // proposal already open). Same envelopes as their Zod/unique-index
+  // cousins above; a domain conflict is not retryable (the state must
+  // change first), unlike the lost write race below.
+  if (err instanceof Error && err.message.startsWith("Validation:")) {
+    return apiError("VALIDATION_ERROR", err.message.replace(/^Validation:\s*/, ""));
+  }
+  if (err instanceof Error && err.message.startsWith("Conflict:")) {
+    return apiError("CONFLICT", err.message.replace(/^Conflict:\s*/, ""));
+  }
   if (isUniqueConstraintViolation(err)) {
     // A lost write-race on a unique index is a transient conflict, not an
     // internal fault: telling clients retryable=false for it was the bug.

@@ -41,6 +41,8 @@ export type ExportActionState = {
 export type OutcomeActionState = {
   status: "idle" | "success" | "error";
   formError?: ApiError;
+  /** Per-field validation messages keyed by outcome form field name. */
+  fieldErrors?: Record<string, string>;
 };
 
 export const initialRecomputeActionState: RecomputeActionState = { status: "idle" };
