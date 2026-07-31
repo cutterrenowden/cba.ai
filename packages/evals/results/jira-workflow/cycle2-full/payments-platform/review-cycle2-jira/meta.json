@@ -1,0 +1,9 @@
+{
+  "model": "claude-sonnet-4-5",
+  "packet": "jira",
+  "tag": "cycle2",
+  "durationMs": 102729,
+  "tokens": 17028,
+  "generatedAt": "2026-07-30T01:20:15.541Z",
+  "note": "Simulated reviewers; directional product feedback only."
+}

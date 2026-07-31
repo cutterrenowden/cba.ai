@@ -1,0 +1,227 @@
+{
+  "recommendedPlanId": "balanced_hybrid@0.7",
+  "named": {
+    "cheapest": "ai_heavy@0.7",
+    "fastest": "balanced_hybrid@0.7",
+    "lowest_risk": "engineer_only@1",
+    "balanced": "balanced_hybrid@0.7",
+    "ai_heavy": "ai_heavy@0.7",
+    "engineer_heavy": "engineer_only@1"
+  },
+  "warnings": [],
+  "candidates": [
+    {
+      "id": "engineer_only@1",
+      "costTotal": {
+        "optimistic": 71465.12,
+        "expected": 119988.44,
+        "pessimistic": 201486.45
+      },
+      "durationWeeks": {
+        "optimistic": 7.27,
+        "expected": 10.18,
+        "pessimistic": 14.25
+      },
+      "risk": 0.06,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [
+        "engineer_only@0.7"
+      ],
+      "rejectionCodes": [],
+      "tags": [
+        "engineer_heavy",
+        "lowest_risk"
+      ]
+    },
+    {
+      "id": "balanced_hybrid@1",
+      "costTotal": {
+        "optimistic": 41179.44,
+        "expected": 67104.29,
+        "pessimistic": 109830.97
+      },
+      "durationWeeks": {
+        "optimistic": 6.68,
+        "expected": 9.36,
+        "pessimistic": 13.1
+      },
+      "risk": 0.241,
+      "confidence": 0.715,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": []
+    },
+    {
+      "id": "engineer_only@0.7",
+      "costTotal": {
+        "optimistic": 54912.25,
+        "expected": 92197.93,
+        "pessimistic": 154821.48
+      },
+      "durationWeeks": {
+        "optimistic": 5.51,
+        "expected": 7.71,
+        "pessimistic": 10.8
+      },
+      "risk": 0.06,
+      "confidence": 0.705,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": []
+    },
+    {
+      "id": "ai_heavy@0.7",
+      "costTotal": {
+        "optimistic": 25628.33,
+        "expected": 41119.37,
+        "pessimistic": 66371.31
+      },
+      "durationWeeks": {
+        "optimistic": 11.4,
+        "expected": 15.96,
+        "pessimistic": 22.34
+      },
+      "risk": 0.286,
+      "confidence": 0.721,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": [
+        "ai_heavy",
+        "cheapest"
+      ]
+    },
+    {
+      "id": "balanced_hybrid@0.7",
+      "costTotal": {
+        "optimistic": 30556.94,
+        "expected": 49669.03,
+        "pessimistic": 81112.69
+      },
+      "durationWeeks": {
+        "optimistic": 5.04,
+        "expected": 7.06,
+        "pessimistic": 9.88
+      },
+      "risk": 0.249,
+      "confidence": 0.716,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": [
+        "balanced",
+        "fastest"
+      ]
+    }
+  ],
+  "rejected": [
+    {
+      "id": "ai_heavy@1",
+      "costTotal": {
+        "optimistic": 33656.8,
+        "expected": 54043.17,
+        "pessimistic": 87295.15
+      },
+      "durationWeeks": {
+        "optimistic": 15.07,
+        "expected": 21.09,
+        "pessimistic": 29.53
+      },
+      "risk": 0.284,
+      "confidence": 0.72,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "DEADLINE_EXCEEDED"
+      ],
+      "tags": []
+    },
+    {
+      "id": "intern_friendly@1",
+      "costTotal": {
+        "optimistic": 43276.38,
+        "expected": 72661.15,
+        "pessimistic": 122001.37
+      },
+      "durationWeeks": {
+        "optimistic": 16.4,
+        "expected": 22.96,
+        "pessimistic": 32.14
+      },
+      "risk": 0.294,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "DEADLINE_EXCEEDED"
+      ],
+      "tags": []
+    },
+    {
+      "id": "contractor_boost@1",
+      "costTotal": {
+        "optimistic": 80123.61,
+        "expected": 132084.13,
+        "pessimistic": 217893.8
+      },
+      "durationWeeks": {
+        "optimistic": 21.82,
+        "expected": 30.55,
+        "pessimistic": 42.77
+      },
+      "risk": 0.06,
+      "confidence": 0.712,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "DEADLINE_EXCEEDED"
+      ],
+      "tags": []
+    },
+    {
+      "id": "intern_friendly@0.7",
+      "costTotal": {
+        "optimistic": 31396.12,
+        "expected": 52712.54,
+        "pessimistic": 88512.25
+      },
+      "durationWeeks": {
+        "optimistic": 12.9,
+        "expected": 18.06,
+        "pessimistic": 25.29
+      },
+      "risk": 0.31,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "DEADLINE_EXCEEDED"
+      ],
+      "tags": []
+    },
+    {
+      "id": "contractor_boost@0.7",
+      "costTotal": {
+        "optimistic": 62081.02,
+        "expected": 102212.88,
+        "pessimistic": 168403.31
+      },
+      "durationWeeks": {
+        "optimistic": 16.46,
+        "expected": 23.05,
+        "pessimistic": 32.27
+      },
+      "risk": 0.06,
+      "confidence": 0.712,
+      "paretoOptimal": false,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "DEADLINE_EXCEEDED"
+      ],
+      "tags": []
+    }
+  ]
+}

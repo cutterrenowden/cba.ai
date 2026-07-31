@@ -38,9 +38,6 @@ importers:
       '@cba/pricing':
         specifier: workspace:*
         version: link:../../packages/pricing
-      '@cba/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       bcryptjs:
         specifier: ^2.4.3
         version: 2.4.3
@@ -99,12 +96,6 @@ importers:
 
   apps/marketing:
     dependencies:
-      '@cba/core':
-        specifier: workspace:*
-        version: link:../../packages/core
-      '@cba/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       clsx:
         specifier: ^2.1.1
         version: 2.1.1
@@ -277,6 +268,46 @@ importers:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@22.20.0)(jsdom@29.1.1)
 
+  packages/evals:
+    dependencies:
+      '@cba/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@cba/core':
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      '@cba/ai':
+        specifier: workspace:*
+        version: link:../ai
+      '@cba/api':
+        specifier: workspace:*
+        version: link:../api
+      '@cba/db':
+        specifier: workspace:*
+        version: link:../db
+      '@cba/integrations':
+        specifier: workspace:*
+        version: link:../integrations
+      '@cba/pricing':
+        specifier: workspace:*
+        version: link:../pricing
+      '@types/node':
+        specifier: ^20.17.0
+        version: 20.19.43
+      tsx:
+        specifier: ^4.19.2
+        version: 4.23.0
+      typescript:
+        specifier: ^5.7.2
+        version: 5.9.3
+      vitest:
+        specifier: ^2.1.8
+        version: 2.1.9(@types/node@20.19.43)(jsdom@29.1.1)
+      zod:
+        specifier: ^3.24.1
+        version: 3.25.76
+
   packages/integrations:
     dependencies:
       '@cba/contracts':
@@ -308,22 +339,6 @@ importers:
       vitest:
         specifier: ^2.1.8
         version: 2.1.9(@types/node@20.19.43)(jsdom@29.1.1)
-
-  packages/ui:
-    dependencies:
-      react:
-        specifier: ^19.0.0
-        version: 19.2.7
-      react-dom:
-        specifier: ^19.0.0
-        version: 19.2.7(react@19.2.7)
-    devDependencies:
-      '@types/react':
-        specifier: ^19.0.2
-        version: 19.2.17
-      typescript:
-        specifier: ^5.7.2
-        version: 5.9.3
 
   tools/docs-agents:
     dependencies:

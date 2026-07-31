@@ -1,0 +1,142 @@
+{
+  "objective_defects": [
+    {
+      "finding": "The recommended option '70% scope' directly contradicts the stated goal 'Close every mock-audit finding before Oct 12 fieldwork' with no analysis of which findings are deferred or compliance implications",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The goal is \"Close every mock-audit finding\" but the recommended option is \"70% scope\" with \"lowest-priority work deferred.\" This is a fundamental contradiction.' Reviewer B: 'For a compliance project where the goal is \"Close every mock-audit finding,\" I need to understand which findings are being deprioritized and whether that creates audit risk.'"
+    },
+    {
+      "finding": "Effort estimates are explicitly uncalibrated defaults with zero historical validation (0 of 3 required logged outcomes), making all cost and timeline projections unreliable",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.' Reviewer A: 'makes all downstream numbers fundamentally untrustworthy.' Reviewer B: 'I cannot stake my team's delivery on guesses.'"
+    },
+    {
+      "finding": "Critical work.items context is missing, with defaults applied, preventing validation of effort estimates, AI suitability, or scope decisions",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Missing context fact: work.items (defaults applied, confidence lowered).' Reviewer A: 'Without knowing what the actual remediation work entails, I cannot validate whether the AI suitability assumptions, effort estimates, or scope cuts make sense.' Reviewer B: 'I cannot commit my team without seeing what work we're actually doing.'"
+    },
+    {
+      "finding": "Plan confidence is 0.67 (labeled 'Low'), which both reviewers consider inadequate for a compliance-critical initiative with hard regulatory deadline",
+      "agreed_by_both": true,
+      "evidence": "Both cite 'Plan confidence 0.67 (Low).' Reviewer A: 'I cannot take a \"Low\" confidence plan to the CEO/CFO for a compliance-critical initiative.' Reviewer B: 'For a compliance deadline with \"risk tolerance low,\" these confidence levels are concerning.'"
+    },
+    {
+      "finding": "No staffing headcount, named resources, or FTE allocation provided despite being labeled a staffing analysis",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'This is labeled a \"quarterly staffing analysis\" but contains zero information about how many engineers are needed, who they are, what their allocation percentages should be.' Reviewer B: 'Named reviewers with confirmed hours available per week' listed as missing."
+    },
+    {
+      "finding": "The AI/human work split is unexplained—no visibility into which specific work items go to AI agents versus engineers or the rationale",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The plan assumes AI agents can handle HIPAA remediation work with 85% reliability...but provides no evidence this is appropriate for security/compliance work.' Reviewer B: 'The plan splits work between AI agents and engineers but never explains which work goes where or why.'"
+    },
+    {
+      "finding": "Reviewer capacity assumptions are invisible—no data on who reviewers are, hours available, or whether they've committed to the workload",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Resource availability confirmation—do we have the reviewers and engineers the plan assumes?' Reviewer B: 'I see no data on who the reviewers are, how many hours they have, or whether they've agreed to this load.'"
+    },
+    {
+      "finding": "Risk scores (0.12, 0.07) are unexplained—no definition of what risk dimensions they measure or how they're calculated",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Options show risk values like 0.12 and 0.07 but there's no explanation of what these numbers mean, how they're calculated, or what risk dimensions they cover.' Reviewer B: 'There's no explanation of what this risk metric measures or why hybrid execution is riskier.'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "AI agents can handle HIPAA remediation work with 85% reliability using generic token usage patterns (30k in/15k out per effort hour) without domain-specific validation for security/compliance work",
+    "Reviewer capacity exists and reviewers will accept the workload to review AI-generated compliance work without confirmed commitments",
+    "The 70% scope cut defers 'lowest-priority work' but priority ranking methodology is not explained or validated against compliance requirements",
+    "Coordination overhead formula (k=0.05 across 7 people) is applied without identifying who the 7 people are or validating the coefficient for this type of work",
+    "Rework of AI-generated work can be priced at human fix rate without evidence that reviewers can efficiently diagnose and repair agent output for HIPAA work",
+    "The 4.24-week timeline accounts for resource contention but assumes contention can be resolved within that timeframe"
+  ],
+  "missing_information": [
+    "List of specific mock-audit findings with individual effort estimates and priority rankings",
+    "Which 30% of findings/work items would be deferred in the 70% scope option and the compliance risk assessment for deferral",
+    "Mapping of which work items are AI-suitable versus requiring human engineers, with justification for HIPAA compliance context",
+    "Named reviewers with confirmed available hours per week and acceptance of reviewing AI-generated compliance work",
+    "Dependency graph showing work sequencing, critical path, and technical ordering constraints",
+    "Historical benchmarks or calibration data that would validate the effort estimates",
+    "Explanation of what drives the 'Low' (0.67) plan confidence and what would be required to improve it",
+    "Contingency plan for pessimistic timeline (6.36 weeks) or cost ($76k) scenarios"
+  ],
+  "planning_or_ranking_problems": [
+    "The recommendation contradicts the stated goal without stakeholder alignment on whether partial scope is acceptable for a compliance deadline",
+    "Sensitivity analysis shows recommendation flips at 0.5x effort estimates, but effort estimates are uncalibrated—small calibration could completely change the recommendation",
+    "The ranking weights options by 'organization's risk tolerance' (stated as 'low') but recommends the higher-risk option (0.12 vs 0.07) without explaining why",
+    "Timeline shows 4.24-week expected duration against 10-week deadline but doesn't explain the 5.76-week buffer or whether it's needed for contingency",
+    "Resource contention delays are included in timeline but not surfaced as a planning risk or mitigation opportunity",
+    "No analysis of whether the $43k expected cost (or $76k pessimistic) fits within the $260k budget constraint in context of other quarterly needs"
+  ],
+  "explanation_or_ux_problems": [
+    "Critical gaps (uncalibrated estimates, missing work items, low confidence) are buried in assumptions sections rather than highlighted upfront as blockers",
+    "Document leads with irrelevant system metadata (export timestamps, eval IDs, synthetic approval text) instead of decision-critical information",
+    "The fundamental goal/scope contradiction is not called out as a warning or blocker—readers must infer it from comparing sections",
+    "Sensitivity table uses 'flip multiplier' concept that requires cognitive load to interpret (e.g., '×0.50 of the current value')",
+    "Cost uncertainty range (3x spread from optimistic to pessimistic) is presented without explanation of what drives the extreme variance",
+    "Warnings section contains only one item about resource waits without explaining impact or severity",
+    "The recommendation appears in the third section after metadata and confidence scores rather than leading the document",
+    "No visual hierarchy distinguishing blockers from minor issues or trusted from untrusted information"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants to cut metadata header, synthetic evaluation approval text, and half the assumptions; lead with goal/scope contradiction",
+    "Reviewer A considers the document 'too verbose' and 'visually or conceptually noisy'; Reviewer B disagrees on verbosity but agrees on noise",
+    "Reviewer B wants warnings/assumptions moved to the top and metadata removed, preferring decision-focused structure over technical artifact",
+    "Reviewer A wants the detailed sensitivity table reduced to summary only; Reviewer B finds the sensitivity table useful despite cognitive load",
+    "Reviewer A finds it 'not easy to scan' and 'decision not immediately clear'; Reviewer B finds 'decision immediately clear' but agrees on scan-ability issues"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A says document is 'too verbose'; Reviewer B says 'too_verbose: false'",
+    "Reviewer A says 'decision_immediately_clear: false'; Reviewer B says 'decision_immediately_clear: true'",
+    "Reviewer A emphasizes executive/CEO/CFO perspective on defending the plan; Reviewer B emphasizes team commitment and execution feasibility",
+    "Reviewer A focuses on compliance risk of scope cut; Reviewer B focuses on technical sequencing and work breakdown validation"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes)",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Missing work.items context with defaults applied",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Recommended 70% scope option contradicts 'close every finding' goal without compliance analysis",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "AI suitability assumptions use generic defaults without domain-specific validation for HIPAA work",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "No staffing headcount or named resource allocation despite being a staffing analysis",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Risk scores (0.12, 0.07) unexplained—no definition of dimensions or calculation method",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Critical gaps buried in assumptions sections rather than surfaced as blockers",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Reviewer capacity assumptions invisible with no confirmed commitments",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Document leads with irrelevant system metadata instead of decision-critical information",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Sensitivity analysis shows fragile recommendation that flips at 0.5x effort estimates",
+      "layer": "scenario_ranking"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Require actual work.items list with per-item effort estimates before any planning can be validated (both reviewers, blocker severity)",
+    "Obtain calibrated effort estimates from historical data or expert estimation—current uncalibrated defaults invalidate all cost/timeline projections (both reviewers, blocker severity)",
+    "Resolve the goal/scope contradiction: either get stakeholder approval to defer 30% of findings with compliance risk assessment, or plan for 100% scope (both reviewers, blocker severity)",
+    "Surface critical gaps (uncalibrated estimates, missing work items, low confidence, goal contradiction) as blockers at document start, not buried in assumptions (both reviewers agree on presentation issue)",
+    "Obtain named reviewer commitments with confirmed available hours before assuming reviewer capacity exists (both reviewers, blocker severity)"
+  ]
+}

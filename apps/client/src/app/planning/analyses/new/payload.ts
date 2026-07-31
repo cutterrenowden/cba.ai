@@ -132,6 +132,14 @@ export function fieldErrorsFromIssues(issues: { path: (string | number)[]; messa
  * mode, and `constraints.budgetUsd: z.number().min(0)` /
  * `constraints.deadlineWeeks: z.number().gt(0)`.
  */
+/**
+ * Missing-work-input message (audit BL-12): a goal-only submit is a
+ * validation problem, not an AI malfunction, so it must never reach the
+ * LLM path and never surface as an AI error.
+ */
+export const MISSING_WORK_ITEMS_MESSAGE =
+  "Add at least one work item — paste a backlog, enter structured items, or pull from Jira.";
+
 export function validateComposerFormValues(values: ComposerFormValues): FieldErrors {
   const errors: FieldErrors = {};
 
@@ -139,9 +147,13 @@ export function validateComposerFormValues(values: ComposerFormValues): FieldErr
     errors.goal = "Goal is required.";
   }
 
+  if (values.inputMode === "backlog" && values.backlogText.trim() === "") {
+    errors.backlogText = MISSING_WORK_ITEMS_MESSAGE;
+  }
+
   if (values.inputMode === "structured") {
     const hasItem = values.structuredItems.some((item) => item.title.trim() !== "");
-    if (!hasItem) errors.workItems = "Add at least one work item with a title.";
+    if (!hasItem) errors.workItems = MISSING_WORK_ITEMS_MESSAGE;
   }
 
   if (values.budgetUsd.trim() !== "") {

@@ -78,8 +78,10 @@ export const WORKSPACE_LINKS: HubLink[] = [
   {
     href: "/planning/capacity",
     label: "Capacity",
+    // Hybrid human+AI vocabulary leads (audit 06-vc-category-02 copy
+    // half): the ceiling is the headline; intern headroom is one fact.
     description:
-      "Utilization, mentor and review bottlenecks, and supported intern range.",
+      "How much proposed AI output review capacity can absorb — utilization, bottlenecks, and mentor and intern headroom.",
   },
   {
     href: "/planning/integrations",
@@ -108,69 +110,6 @@ export const GOVERNANCE_LINKS: HubLink[] = [
     label: "Audit log",
     description: "Append-only record of every consequential action.",
     requires: "viewAudit",
-  },
-  {
-    href: "/admin/policies",
-    label: "Policies",
-    description: "Review thresholds, offset caps, and retention settings.",
-    requires: "adminSettings",
-  },
-  {
-    href: "/admin/prompts",
-    label: "Prompt versions",
-    description: "Versioned prompts used by the AI normalizers.",
-    requires: "adminSettings",
-  },
-  {
-    href: "/admin",
-    label: "Admin home",
-    description: "Administrative overview and legacy integration connections.",
-    requires: "adminSettings",
-  },
-];
-
-export const CLASSIC_LINKS: HubLink[] = [
-  {
-    href: "/tasks/new",
-    label: "Task intake (classic)",
-    description: "Single-task cost-benefit intake from the original workflow.",
-    requires: "manageTasks",
-  },
-  {
-    href: "/projects/new",
-    label: "Project intake (classic)",
-    description: "Project + subtasks intake from the original workflow.",
-    requires: "manageProjects",
-  },
-  {
-    href: "/programs/new",
-    label: "Program intake (classic)",
-    description: "Internship program economics from the original workflow.",
-    requires: "managePrograms",
-  },
-  {
-    href: "/assumptions",
-    label: "Assumptions",
-    description: "Versioned rate assumptions used by the classic analyses.",
-    requires: "manageAssumptions",
-  },
-  {
-    href: "/outcomes/new",
-    label: "Outcomes",
-    description: "Log actual cost/time/quality against past recommendations.",
-    requires: "logOutcomes",
-  },
-  {
-    href: "/reviews",
-    label: "Reviews (classic)",
-    description: "Review queue for classic task-intake recommendations.",
-    requires: "reviewRecommendations",
-  },
-  {
-    href: "/reports",
-    label: "Reports (classic)",
-    description: "Exports produced by the classic workflow.",
-    requires: "exportReports",
   },
 ];
 
@@ -214,5 +153,4 @@ export const ALL_HUB_LINKS: HubLink[] = [
   ...PEOPLE_LINKS,
   ...WORKSPACE_LINKS,
   ...GOVERNANCE_LINKS,
-  ...CLASSIC_LINKS,
 ];

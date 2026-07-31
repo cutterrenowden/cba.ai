@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The analysis recommends a plan with 8.42w expected duration against an 11w deadline, but admits the pessimistic case (12.98w) exceeds the deadline by nearly 2 weeks. With only 70% scope and two critical work items completely unestimated, I cannot commit my team to a plan that might miss peak readiness by 2 weeks. The recommendation is built on 'uncalibrated defaults' with zero logged outcomes, making the cost and duration figures unreliable for an accountable commitment.",
+  "issues": [
+    {
+      "title": "Critical work items have no effort estimates",
+      "severity": "blocker",
+      "explanation": "Two of the work items are completely unestimated, yet the analysis produces specific duration and cost figures. I cannot commit to a timeline when foundational inputs are missing.",
+      "evidence": "Estimate effort for \"Root-cause the weekly latency spike on the routing API\" (SRE-409). Estimate effort for \"Fix flaky deploy pipeline on Mondays\" (SRE-417)."
+    },
+    {
+      "title": "Effort estimates are uncalibrated defaults with zero validation",
+      "severity": "blocker",
+      "explanation": "The entire cost and schedule analysis rests on effort estimates that have never been validated against actual outcomes. This is not a basis for committing a team to deliver by a hard deadline.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Pessimistic case misses the hard deadline by 2 weeks",
+      "severity": "blocker",
+      "explanation": "Peak readiness is Oct 16 (11 weeks). The pessimistic duration is 12.98 weeks, missing the deadline by 1.98 weeks. For a low risk tolerance goal, this is unacceptable—we cannot be late for peak.",
+      "evidence": "Deadline risk: expected duration 8.42w meets the 11-week deadline; pessimistic duration 12.98w exceeds it by 1.98 weeks."
+    },
+    {
+      "title": "Only 70% scope with no explanation of what's cut",
+      "severity": "blocker",
+      "explanation": "The goal is 'alert noise halved, static keys gone, capacity plan approved' but all options deliver only 70% scope. I don't know which of these three critical deliverables is being cut or degraded.",
+      "evidence": "Engineer-led — 70% scope — expected cost $52,349, expected duration 8.42w"
+    },
+    {
+      "title": "Reviewer capacity assumption not validated against my team",
+      "severity": "major",
+      "explanation": "The sensitivity analysis shows that if reviewer capacity is 50% of assumed, the recommendation flips entirely. I need to know what reviewer hours were assumed and whether my senior engineers actually have that capacity.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Resource contention delays buried in timeline",
+      "severity": "major",
+      "explanation": "The 8.42w duration includes unspecified delays from resource contention, not just dependencies. I cannot assess whether this is realistic without knowing which resources are contested and by how much.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "No breakdown of what work packets exist or their sequencing",
+      "severity": "major",
+      "explanation": "I cannot validate whether dependencies and sequencing make sense because the document doesn't show me the work packets, their order, or their dependencies—just aggregate numbers.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption"
+    },
+    {
+      "title": "Risk metric (0.08) is unexplained",
+      "severity": "major",
+      "explanation": "The recommended plan has 'risk 0.08' but I don't know what this number means—is it probability of failure, schedule slip, cost overrun? I cannot assess whether this aligns with 'low risk tolerance'.",
+      "evidence": "Engineer-led — 70% scope | $52,349 | $28,977 – $95,069 | 8.42w | 0.08 | 0.64"
+    },
+    {
+      "title": "Coordination overhead formula not justified for this team",
+      "severity": "minor",
+      "explanation": "The k=0.05 coordination factor is applied generically across 4 people. My team's coordination overhead depends on whether these are co-located, timezone-distributed, or cross-functional—context not provided.",
+      "evidence": "Coordination overhead: k=0.05 across 4 people at avg $113/h. — calculated"
+    },
+    {
+      "title": "Rework probability from 'company history' may not apply to SRE work",
+      "severity": "minor",
+      "explanation": "An 18% rework rate from company history might reflect product engineering, not platform/SRE work which has different failure modes and review rigor.",
+      "evidence": "Rework probability 0.18 taken from company history. — historical measurement"
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is clear and covers the right categories (labor, review, rework, coordination)",
+    "The sensitivity analysis identifies which assumptions matter most (effort estimates and reviewer capacity)",
+    "The provenance section provides full audit trail of who approved and when",
+    "The comparison across three options (engineer-led, AI-heavy, balanced) shows tradeoff space"
+  ],
+  "what_i_do_not_trust": [
+    "The 8.42w expected duration—built on uncalibrated estimates and missing two critical work items",
+    "The $52,349 expected cost—same foundational issues as duration",
+    "The 'risk 0.08' metric—undefined and unvalidated",
+    "The 70% scope claim—no explanation of what's included or cut",
+    "The reviewer capacity assumptions—not validated against my actual team availability",
+    "The resource contention delays—unquantified and unspecified"
+  ],
+  "missing_for_decision": [
+    "Effort estimates for SRE-409 and SRE-417",
+    "Explicit statement of what 30% of scope is being cut and why",
+    "Breakdown of work packets with dependencies and sequencing",
+    "Definition of the 'risk' metric and how 0.08 was calculated",
+    "Assumed reviewer hours per week and which engineers are expected to provide them",
+    "Quantification of resource contention delays (how much wait time is baked in)",
+    "Calibration data or confidence intervals on the effort estimates that do exist",
+    "Mitigation plan if pessimistic case (12.98w) starts to materialize"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is immediately clear (first section, bolded). Tables scan well. However, conceptually noisy: 'overall confidence' vs 'plan confidence', 'risk' undefined, 'expected duration' vs 'timeline includes resource waits' creates confusion about what the 8.42w actually means. The warnings and assumptions are scattered—I'd consolidate blockers up front. The duplicate goal heading is distracting. I'd cut the provenance detail and move open questions to the top since they block the decision."
+  },
+  "one_sentence_summary": "This analysis recommends an 8.42-week plan to deliver 70% scope by an 11-week deadline, but it's built on uncalibrated effort estimates, missing two critical work items entirely, and admits the pessimistic case misses the deadline by 2 weeks—I cannot commit my team to this."
+}

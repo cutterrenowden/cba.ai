@@ -1,0 +1,673 @@
+[
+  {
+    "id": "PAY-101",
+    "category": "security",
+    "taskRefs": [
+      "PAY-101"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "pci",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-102",
+    "category": "security",
+    "taskRefs": [
+      "PAY-102"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-101"
+    ],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-103",
+    "category": "ledger",
+    "taskRefs": [
+      "PAY-103"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "ledger",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-104",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-104"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-103"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-105",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-105"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-106",
+    "category": "risk",
+    "taskRefs": [
+      "PAY-106"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "risk",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-107",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-107"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-106"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-108",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-108"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "PAY-107"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-109",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-109"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-110",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-110"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-111",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-111"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-112",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-112"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-113",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-113"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-114",
+    "category": "infra",
+    "taskRefs": [
+      "PAY-114"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-115",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-115"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-116",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-116"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-117",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-117"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-118",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-118"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-119",
+    "category": "risk",
+    "taskRefs": [
+      "PAY-119"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "risk",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-120",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-120"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-119"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-121",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-121"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-122",
+    "category": "security",
+    "taskRefs": [
+      "PAY-122"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "compliance",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PAY-123",
+    "category": "compliance",
+    "taskRefs": [
+      "PAY-123"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "compliance",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-124",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-124"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-125",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-125"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-126",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-126"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-127",
+    "category": "infra",
+    "taskRefs": [
+      "PAY-127"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-128",
+    "category": "infra",
+    "taskRefs": [
+      "PAY-128"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-129",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-129"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-130",
+    "category": "risk",
+    "taskRefs": [
+      "PAY-130"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "risk",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-131",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-131"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-132",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-132"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-133",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-133"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PAY-134",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PAY-134"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "PAY-107"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  }
+]

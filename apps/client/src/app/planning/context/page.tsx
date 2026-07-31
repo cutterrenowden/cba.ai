@@ -20,13 +20,16 @@ import {
   TeamHighlightsPanel,
 } from "./context-sections";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Company context" };
+
 export default async function ContextHubPage() {
   const user = await requireUser();
 
   if (!can(user, "viewRecommendations")) {
     return (
       <AppShell user={user}>
-        <PlanningPageHeader eyebrow="Planning" title="Context hub" />
+        <PlanningPageHeader eyebrow="Planning" title="Company context" />
         <div className="mt-stack-md">
           <PermissionDenied />
         </div>
@@ -44,7 +47,7 @@ export default async function ContextHubPage() {
     <AppShell user={user}>
       <PlanningPageHeader
         eyebrow="Planning"
-        title="Context hub"
+        title="Company context"
         description="Company goals, team, work, and history that ground every planning analysis, with provenance for every fact."
       />
 

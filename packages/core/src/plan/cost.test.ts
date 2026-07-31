@@ -103,15 +103,20 @@ describe("computePlanCost golden values", () => {
   it("prices the hybrid AI+engineer plan exactly", () => {
     const cost = computePlanCost(hybridPlan(), weeks, pricing);
 
-    // Labor: 50% of {20,30,50}h at {70,82,95}/h.
-    expect(cost.labor).toEqual({ optimistic: 700, expected: 1230, pessimistic: 2375 });
+    // Labor: 50% of {20,30,50}h at {70,82,95}/h = {700,1230,2375}, plus AI
+    // orchestration on the agent share: {10,15,25}h x 0.15 at the avg human
+    // rate (82+110)/2=96 -> {144,216,360}.
+    expect(cost.labor).toEqual({ optimistic: 844, expected: 1446, pessimistic: 2735 });
     // AI: 50% of effort -> tokens at 30k in / 15k out per hour, $3/$15 per 1M,
     // retry factor 1/0.9.
     expect(cost.ai).toEqual({ optimistic: 3.5, expected: 5.25, pessimistic: 8.75 });
     // Review: {2,3,5}h at senior {95,110,130}/h.
     expect(cost.reviewer).toEqual({ optimistic: 190, expected: 330, pessimistic: 650 });
-    // Rework: 0.15 * 0.3 * (labor + ai).
-    expect(cost.rework).toEqual({ optimistic: 31.66, expected: 55.59, pessimistic: 107.27 });
+    // Rework: 0.15 * 0.3 * (labor + AI-share hours repriced at the human fix
+    // rate). Humans fix agent output, so the AI share {10,15,25}h is priced
+    // at the reviewing senior's {95,110,130}/h - not token rates:
+    // base = {844,1446,2735} + {950,1650,3250} = {1794,3096,5985}; * 0.045.
+    expect(cost.rework).toEqual({ optimistic: 80.73, expected: 139.32, pessimistic: 269.33 });
     // Coordination: 2 human heads -> 1 pair; k=0.05 * avg((82+110)/2=96) * weeks.
     expect(cost.coordination).toEqual({ optimistic: 9.6, expected: 14.4, pessimistic: 24 });
     expect(cost.mentor).toEqual(T.zero());
@@ -119,9 +124,9 @@ describe("computePlanCost golden values", () => {
     expect(cost.securityReview).toEqual(T.zero());
 
     expect(cost.total).toEqual({
-      optimistic: 700 + 3.5 + 190 + 31.66 + 9.6,
-      expected: 1230 + 5.25 + 330 + 55.59 + 14.4,
-      pessimistic: 2375 + 8.75 + 650 + 107.27 + 24,
+      optimistic: 844 + 3.5 + 190 + 80.73 + 9.6,
+      expected: 1446 + 5.25 + 330 + 139.32 + 14.4,
+      pessimistic: 2735 + 8.75 + 650 + 269.33 + 24,
     });
     expect(cost.warnings).toEqual([]);
   });
@@ -184,11 +189,27 @@ describe("computePlanCost properties", () => {
     }
   });
 
-  it("is monotonic in scope", () => {
+  it("treats scopePct as a label: reduced scope prices less by DEFERRING packets, not scaling", () => {
+    // Deferral model (trust cycle 3): the declared scope no longer
+    // multiplies anything — a plan with identical packets costs the same
+    // at any label; removing a packet is what reduces cost.
     const full = computePlanCost(hybridPlan(), weeks, pricing);
-    const cut = computePlanCost({ ...hybridPlan(), scopePct: 0.7 }, weeks, pricing);
-    expect(cut.labor.expected).toBeLessThan(full.labor.expected);
-    expect(cut.total.expected).toBeLessThan(full.total.expected);
+    const relabeled = computePlanCost({ ...hybridPlan(), scopePct: 0.7 }, weeks, pricing);
+    expect(relabeled.total).toEqual(full.total);
+
+    const deferred = computePlanCost(
+      {
+        ...hybridPlan(),
+        packets: [],
+        assignments: [],
+        reviewChains: {},
+        deferredPacketIds: ["P1"],
+        scopePct: 0.7,
+      },
+      weeks,
+      pricing,
+    );
+    expect(deferred.total.expected).toBeLessThan(full.total.expected);
   });
 
   it("is deterministic", () => {

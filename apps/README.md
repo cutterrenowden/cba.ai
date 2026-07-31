@@ -13,7 +13,6 @@ Deployable applications in the monorepo.
 
 Apps may depend on shared packages:
 
-- `@cba/ui` — presentation only
 - `@cba/api` — server-side domain operations (server actions / route handlers)
 - `@cba/db` — database access (prefer going through `@cba/api` when possible)
 - `@cba/core`, `@cba/ai`, `@cba/integrations` — usually via `@cba/api`, not directly from UI components
@@ -42,13 +41,16 @@ The public site has its **own design system and page methodology**, separate fro
 - **[marketing/STYLE.md](./marketing/STYLE.md)** — canonical style and methodology guide
 - **[marketing/src/components/marketing/README.md](./marketing/src/components/marketing/README.md)** — UI primitives and Tailwind tokens
 
-Do not apply marketing styles to `apps/client` or vice versa outside of an explicit client style rollout — one now exists for a single section, not the whole app.
+Do not apply marketing styles to `apps/client` or vice versa — the two apps
+share a visual language (black/gold) but have separate token sets and
+primitives.
 
 ### Client visual style
 
-`apps/client` has **two coexisting design systems**, not one:
-
-- The original light theme (legacy routes: `/tasks`, `/projects`, `/programs`, `/assumptions`, `/recommendations`, `/reviews`, `/reports`, `/admin/*`, `/dashboard`) — Tailwind defaults + `@cba/ui`. Unchanged, frozen.
-- A black/gold dark theme for `/planning/**` and `/account`, deliberately mirroring `apps/marketing/STYLE.md` by explicit product decision — see **[client/STYLE.md](./client/STYLE.md)** and **[client/src/app/planning/README.md](./client/src/app/planning/README.md)**.
-
-Never mix the two: no `@cba/ui` inside `/planning/**`/`/account`, no `planning/ui/**` primitives outside them.
+`apps/client` uses a single black/gold design system across every
+authenticated page (`/dashboard`, `/planning/**`, `/settings/**`,
+`/account`), deliberately mirroring `apps/marketing/STYLE.md` — see
+**[client/STYLE.md](./client/STYLE.md)** and
+**[client/src/app/planning/README.md](./client/src/app/planning/README.md)**.
+Use the `src/components/planning/ui` primitives; the former legacy light
+theme and its `@cba/ui` package were removed with the legacy intake routes.

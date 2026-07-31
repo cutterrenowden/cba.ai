@@ -1,0 +1,7 @@
+[
+  {
+    "id": "profiling:PROTO-610:security>=medium",
+    "passed": true,
+    "detail": "PROTO-610 securitySensitivity=high (encrypt uploads / delete-on-request with a security label)"
+  }
+]

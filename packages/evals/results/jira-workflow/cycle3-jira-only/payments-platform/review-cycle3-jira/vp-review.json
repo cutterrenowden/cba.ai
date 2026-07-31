@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan costs $100k to deliver 70% scope in 6 weeks when the full-scope option costs $143k for 100% scope in 8 weeks—a nonsensical tradeoff that suggests broken optimization logic. Critical inputs are missing (5 unestimated tickets, undefined 'work.items'), the 14-week deadline constraint is ignored in all options, and the $520k budget is never approached, indicating the tool didn't actually solve the stated problem.",
+  "issues": [
+    {
+      "title": "Recommended plan delivers only 70% scope when full scope costs 43% more for 43% more time",
+      "severity": "blocker",
+      "explanation": "The tool recommends spending $100k for 70% scope in 5.85 weeks when option 6 delivers 100% scope for $143k in 8.35 weeks. That's 43% more money for 43% more scope and 43% more time—a linear tradeoff that makes the 70% recommendation indefensible. Why would I cut 30% of scope to save only 30% of cost?",
+      "evidence": "Rank 1 (recommended) | Engineer-led — 70% scope | $100,247 | 5.85w | 0.08... Rank 6 | Engineer-led | $143,207 | 8.35w | 0.08"
+    },
+    {
+      "title": "All options finish in 6-11 weeks but the stated deadline is 14 weeks",
+      "severity": "blocker",
+      "explanation": "The goal says 'deadline 14 weeks' but every option finishes between 5.85 and 10.64 weeks. Either the tool ignored the deadline constraint entirely, or the deadline isn't actually a constraint. If we have 14 weeks, why are we even considering scope cuts?",
+      "evidence": "Constraints: budget $520,000, deadline 14 weeks... Expected duration column shows: 5.85w, 7.66w, 10.64w, 7.02w, 10.03w, 8.35w"
+    },
+    {
+      "title": "Budget constraint of $520k is never approached—highest option costs $256k pessimistic",
+      "severity": "blocker",
+      "explanation": "The stated budget is $520k but the most expensive option costs $143k expected, $256k pessimistic. We're nowhere near the budget constraint, yet the tool is recommending scope cuts. This suggests the optimization didn't actually use the budget constraint.",
+      "evidence": "Constraints: budget $520,000... Engineer-led | $143,207 | $79,922 – $256,409"
+    },
+    {
+      "title": "Five work items have no effort estimates, undermining all cost projections",
+      "severity": "blocker",
+      "explanation": "The tool lists 5 tickets with missing effort estimates in the clarification questions. If we don't know how long these take, the cost and duration numbers are fiction. The CEO will ask 'what's in the 30% we're cutting' and I can't answer.",
+      "evidence": "Estimate effort for 'Fix drift between ledger totals and settlement reports' (PAY-105). Estimate effort for 'Refund webhooks intermittently duplicated' (PAY-111). Estimate effort for 'Rule editor autosave loses drafts' (PAY-121). Estimate effort for 'Investigate intermittent 502s at the edge during deploys' (PAY-129)."
+    },
+    {
+      "title": "Risk scores are unexplained and implausibly precise",
+      "severity": "major",
+      "explanation": "Risk values like 0.08, 0.24, 0.35 appear with no definition of what they measure. Is this probability of failure? Schedule slip? Cost overrun? The precision (0.08 vs 0.24) implies a rigorous model but there's no explanation of inputs or calculation.",
+      "evidence": "Risk column shows: 0.08, 0.35, 0.35, 0.24, 0.24, 0.08 with no definition or methodology"
+    },
+    {
+      "title": "Effort estimates are 'uncalibrated defaults' with 0 logged outcomes",
+      "severity": "major",
+      "explanation": "The assumptions section admits the effort estimates are defaults with zero historical validation. This means every cost and duration number is based on guesses, not data. I cannot defend these numbers to finance.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Missing 'work.items' context fact with no explanation of impact",
+      "severity": "major",
+      "explanation": "The tool says 'Missing context fact: work.items (defaults applied, confidence lowered)' but doesn't explain what work.items is, what defaults were applied, or how this affects the recommendation. This could be critical or trivial—I can't tell.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption... Provide work.items in company context."
+    },
+    {
+      "title": "AI-heavy option costs $73k less but is only 1.8 weeks slower—tradeoff not explored",
+      "severity": "major",
+      "explanation": "The document mentions AI-heavy saves $73k for 1.8 weeks delay but doesn't explain why this isn't recommended given we have 14 weeks. With 8 weeks of schedule slack, why isn't cost optimization prioritized?",
+      "evidence": "Primary tradeoff: **AI-heavy — 70% scope** costs $73,446 less and is 1.81w slower, at risk 0.35 vs 0.08."
+    },
+    {
+      "title": "Coordination overhead formula is opaque",
+      "severity": "minor",
+      "explanation": "The coordination overhead is 'k=0.05 across 11 people at avg $104/h' but there's no explanation of what k=0.05 means, why 11 people, or how this was calculated. Is this Brooks' Law? A proprietary formula?",
+      "evidence": "Coordination overhead: k=0.05 across 11 people at avg $104/h. — calculated"
+    },
+    {
+      "title": "Sensitivity analysis shows no flip points, suggesting narrow testing range",
+      "severity": "minor",
+      "explanation": "Every sensitivity variable says 'No flip within tested range' which either means the recommendation is extremely robust, or the tool didn't test wide enough ranges. Given the other issues, I suspect undertesting.",
+      "evidence": "No tested variable flips the recommendation within the tested range... All rows show 'No flip within tested range'"
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is clear and covers reasonable categories (labor, review, rework, coordination)",
+    "The document is honest about missing data (unestimated tickets, uncalibrated estimates, missing context)",
+    "The provenance section provides full audit trail of who created this and when",
+    "The three-estimate range (optimistic/expected/pessimistic) is a sound approach to uncertainty"
+  ],
+  "what_i_do_not_trust": [
+    "The recommendation to cut 30% of scope when we're under budget and ahead of schedule",
+    "Any of the cost or duration numbers given uncalibrated estimates and missing ticket efforts",
+    "The risk scores—no methodology, no definition, implausible precision",
+    "The optimization logic—ignores stated constraints, produces irrational scope/cost tradeoffs",
+    "The sensitivity analysis—no flip points suggests inadequate testing ranges",
+    "The 'overall confidence 0.73' metric—unclear what this measures or how it's calculated"
+  ],
+  "missing_for_decision": [
+    "What specific work is in the 30% scope being cut—which features/tickets are out?",
+    "Why cut scope when we're $420k under budget and 8 weeks ahead of deadline?",
+    "Definition of risk metric—what does 0.08 vs 0.35 actually measure?",
+    "Actual effort estimates for the 5 unestimated tickets (PAY-105, 111, 121, 129, plus one more)",
+    "What 'work.items' context is missing and how it affects the analysis",
+    "Comparison to current team capacity—do we have the people for any of these plans?",
+    "What happens if we use the full 14 weeks and $520k budget—what additional scope could we deliver?",
+    "Explanation of why AI-heavy option isn't recommended despite massive cost savings and available schedule slack"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front-loaded and clear, the table is scannable, but there's conceptual noise: risk scores without definitions, confidence metrics without methodology, sensitivity tables that say nothing, assumptions that raise more questions than they answer. The 'primary tradeoff' callout is good but doesn't explain why we're not taking it. I'd cut the entire sensitivity section (adds no information), move the 5 missing estimates to the top as a blocker, and add one sentence explaining what the risk number means."
+  },
+  "one_sentence_summary": "This tool recommends cutting 30% of scope to save 30% of cost despite being $420k under budget and 8 weeks ahead of schedule, based on uncalibrated effort estimates with 5 tickets completely unestimated—the optimization logic appears fundamentally broken."
+}

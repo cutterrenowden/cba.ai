@@ -1,0 +1,147 @@
+{
+  "objective_defects": [
+    {
+      "finding": "All estimates are uncalibrated defaults with zero logged outcomes for validation",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.' Reviewer A: 'every number is a guess.' Reviewer B: 'Every estimate is a default guess... the underlying effort model has never been validated.'"
+    },
+    {
+      "finding": "AI suitability determined by heuristic labels/defaults rather than per-item analysis",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis.' Reviewer A: 'circular reasoning.' Reviewer B: 'not an actual assessment of the work.'"
+    },
+    {
+      "finding": "AI orchestration overhead (0.15 hours per AI hour) is asserted constant, not calibrated",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'AI orchestration: 0.15 human hours per AI effort-hour (~131h at avg $100/h)... Asserted constant, not yet calibrated.' Reviewer A: '42% of the expected cost based on an unvalidated assumption.' Reviewer B: 'could easily be 2-3x in practice.'"
+    },
+    {
+      "finding": "No backlog work items provided to the analysis engine",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'No backlog work items in company context (work.items); defaults applied' and 'Add backlog work items to company context (work.items).' Reviewer A: 'doesn't know what work exists.' Reviewer B: 'scope itself is uncertain.'"
+    },
+    {
+      "finding": "Deferred work list incomplete (8 of 11 items listed, '3 more' unspecified)",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Deferred at this scope (11 items): SHOP-714, SHOP-725, SHOP-704, SHOP-706, SHOP-708, SHOP-709, SHOP-710, SHOP-712 and 3 more.' Reviewer A: 'I need to know what's being cut.' Reviewer B: 'what functionality do we lose?'"
+    },
+    {
+      "finding": "Resource contention mentioned but not quantified or explained",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Timeline includes resource waits: some packets are delayed by resource contention, not dependencies.' Reviewer A: 'provides no data on what resources are constrained.' Reviewer B: 'no dependency graph, critical path, or sequencing plan.'"
+    },
+    {
+      "finding": "Sensitivity analysis shows recommendation flips at 0.50x multiplier for three critical inputs",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the sensitivity table showing reviewer capacity, effort estimates, and AI suitability all flip at ×0.50. Reviewer A: 'hypersensitive to inputs that are themselves uncalibrated defaults.' Reviewer B: 'honest about the plan's brittleness.'"
+    },
+    {
+      "finding": "Rework probability (0.13) from company history applied to AI-generated work without validation",
+      "agreed_by_both": false,
+      "evidence": "Reviewer B only: 'Rework probability of 0.13 is taken from company history — but that's human rework rates. AI-generated code typically has different (often higher) rework patterns.' Document states: 'Rework probability 0.13 taken from company history.'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "Story points can be converted to effort hours without calibration (0 logged outcomes)",
+    "AI orchestration requires exactly 0.15 human hours per AI effort-hour",
+    "Human historical rework rates (0.13) apply to AI-generated code",
+    "Heuristic labels accurately identify AI-suitable work items",
+    "Coordination overhead follows k=0.05 formula across 4 people",
+    "Reviewer capacity exists at the level required (10,557 expected hours)",
+    "30k input / 15k output tokens per effort hour with 1.15 retry factor",
+    "70% scope cutline achieves the storefront cutover goal"
+  ],
+  "missing_information": [
+    "Actual staffing plan: headcount, roles, names, allocation percentages, availability confirmation",
+    "Complete list of deferred work (only 8 of 11 items specified)",
+    "Dependency graph and critical path showing work sequencing",
+    "Explanation of why $31k recommendation relates to $430k budget constraint",
+    "Confirmation that 70% scope enables storefront cutover",
+    "Named reviewers and their confirmed capacity",
+    "Actual backlog work items (document admits these are missing)",
+    "Validation data for story-point-to-effort conversion for this team"
+  ],
+  "planning_or_ranking_problems": [
+    "Recommended option ($31k, 6.49w) appears disconnected from stated constraints ($430k budget, 15w deadline) with no explanation",
+    "Deferred work described only as 'lowest-priority work whose dependents are also deferred' (circular definition)",
+    "No confirmation whether deferred items block the cutover goal",
+    "Sensitivity analysis shows extreme fragility (three inputs flip recommendation at 50%) but recommendation proceeds anyway",
+    "Resource contention affects timeline but no resource allocation plan provided",
+    "Risk assessment methodology unexplained (what makes this 'moderate' vs 'low' risk?)"
+  ],
+  "explanation_or_ux_problems": [
+    "Goal/constraints stated three times (header, subheader, constraints line)",
+    "Internal review-gating index 0.75 shown but labeled 'not a calibrated probability... for auditability only'",
+    "Synthetic approval in 'Next action' section confusing (test data presented as real approval)",
+    "Critical warnings buried at bottom rather than surfaced early",
+    "Sensitivity table shows '195% max cost impact' without baseline context",
+    "Decision section states recommendation but provides no staffing details despite title mentioning 'staffing analysis'",
+    "Provenance details create noise in decision-focused document",
+    "Inputs completeness (85%) mentioned but not explained what's missing"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants staffing plan front-loaded; Reviewer B finds decision already clear",
+    "Reviewer A finds document too verbose; Reviewer B finds it appropriate length",
+    "Reviewer A wants to cut half the assumptions section; Reviewer B finds cost breakdown structure useful as-is",
+    "Reviewer A wants review-gating index removed entirely; Reviewer B wants it moved to footer",
+    "Reviewer A wants duplicate goal statements removed; Reviewer B doesn't mention this",
+    "Reviewer B wants provenance in footer; Reviewer A wants it cut more aggressively"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A says 'no actual staffing recommendation provided' (blocker); Reviewer B focuses on 'impossible reviewer demand' but doesn't call out missing staffing plan as primary issue",
+    "Reviewer A finds document 'too verbose'; Reviewer B finds it 'not too verbose'",
+    "Reviewer A rates 'easy to scan' as false; Reviewer B rates it true",
+    "Reviewer A emphasizes the $31k vs $430k budget gap as incoherent; Reviewer B doesn't highlight this as a major issue",
+    "Reviewer B identifies rework probability mismatch (human vs AI rates) as major; Reviewer A doesn't mention this",
+    "Reviewer A trusts the sensitivity analysis methodology; Reviewer B trusts it identifies 'real fragility' but both agree results are damning"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "All estimates uncalibrated (0 logged outcomes)",
+      "layer": "calibration"
+    },
+    {
+      "finding": "AI suitability from heuristic labels, not per-item analysis",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "No backlog work items provided",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "AI orchestration overhead asserted, not calibrated",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Resource contention mentioned but not quantified",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Deferred work list incomplete (8 of 11)",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Recommended option disconnected from stated constraints",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Goal/constraints repeated three times",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Review-gating index shown but labeled non-calibrated",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "No staffing plan despite title mentioning staffing",
+      "layer": "explanation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Require at least 3 logged outcomes before presenting cost/duration estimates as decision-ready",
+    "Complete the deferred work list (show all 11 items, not '8 and 3 more')",
+    "Remove or relocate the internal review-gating index (explicitly non-calibrated)",
+    "Add explicit confirmation whether 70% scope achieves the cutover goal",
+    "Surface calibration warnings and sensitivity fragility at top of document, not buried in assumptions/warnings sections"
+  ]
+}

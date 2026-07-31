@@ -144,7 +144,7 @@ describe("corrective guidance", () => {
     expect(constraint.guidance.length).toBeGreaterThan(0);
     expect(constraint.guidanceHref).toEqual({
       href: "/planning/capacity",
-      label: "Review capacity",
+      label: "Open capacity board",
     });
   });
 

@@ -1,0 +1,132 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Planning analysis produced zero scenarios due to dependency cycle MOB-311 -> MOB-312 -> MOB-311, with no fallback or partial planning",
+      "agreed_by_both": true,
+      "evidence": "Status: failed, candidates: [], rejected: [], recommendedPlanId: null"
+    },
+    {
+      "finding": "Document lacks any staffing analysis despite title claiming 'quarterly staffing analysis'",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Staffing recommendation (the document title suggests this should be a staffing analysis)' | Reviewer B: 'The document title promises quarterly staffing analysis but contains zero information about team size, allocation, hiring needs, or capacity planning'"
+    },
+    {
+      "finding": "System requests foundational planning inputs (org.budgets, work.items, history.velocityPerWeek, history.cycleTimeHoursByCategory) as clarification questions rather than prerequisites",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite identical evidence: 'Provide org.budgets in company context. Provide work.items in company context. Provide history.velocityPerWeek in company context. Provide history.cycleTimeHoursByCategory in company context.'"
+    },
+    {
+      "finding": "12 backlog items lack effort estimates (MOB-303, 304, 305, 309, 310, 314, 316, 322 and 4 others)",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers list identical 8 items explicitly shown in clarification questions, Reviewer B notes '12 items lack effort estimates'"
+    },
+    {
+      "finding": "No feasibility assessment provided for Sep 25 deadline with 8-week constraint",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Even in failure mode, the tool should tell me whether this goal is remotely achievable' | Reviewer B: 'No timeline or milestone information... whether the deadline is achievable'"
+    },
+    {
+      "finding": "No risk analysis despite medium risk tolerance constraint",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Risk analysis given medium risk tolerance constraint' | Reviewer B: 'No risk assessment despite medium risk tolerance'"
+    },
+    {
+      "finding": "Raw JSON dump included in output provides no value to human readers",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Raw JSON dump is not executive-appropriate... debugging output, not planning communication' | Reviewer B: 'JSON dump adds no value for a human reader—it just repeats what's already stated in prose'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That the dependency cycle is a simple data entry error rather than legitimate mutual dependency (Reviewer A suggests it could be either)",
+    "That fixing the dependency cycle alone would produce a usable plan (Reviewer A: 'do not trust that fixing the dependency cycle alone would produce a usable plan given all the other missing data')",
+    "That this represents test/demo data vs real analysis (Reviewer A questions what 'SYNTHETIC' means)",
+    "That the 12 missing estimates represent a third to half of the backlog (Reviewer B's proportion estimate)"
+  ],
+  "missing_information": [
+    "What work is in scope vs out of scope for this release",
+    "Team capacity and current allocation",
+    "What the compliance work actually entails and its effort estimate",
+    "Staffing plan: how many engineers, what roles, current vs needed capacity",
+    "Timeline breakdown: what ships when across the 8 weeks",
+    "Dependencies on other teams or systems",
+    "Review load distribution and senior engineer availability",
+    "What MOB-311 and MOB-312 actually are and suggested resolution for their cycle"
+  ],
+  "planning_or_ranking_problems": [
+    "No planning scenarios generated at all (best case, worst case, recommended)",
+    "No workload distribution across team members",
+    "No milestone or phasing information for 8-week timeline",
+    "No prioritization of the backlog items",
+    "No contingency plans or alternative scenarios",
+    "Effort estimation treated as clarification question rather than planning prerequisite"
+  ],
+  "explanation_or_ux_problems": [
+    "Clarification questions read like developer TODO list rather than planning guidance",
+    "No concrete next steps provided to unblock planning beyond 'break the cycle'",
+    "12-item bulleted list of missing estimates is noisy (could be summarized)",
+    "Header 'Raw analysis (no exportable recommendation)' unclear in meaning",
+    "No plain-language explanation of what to fix, only data structures",
+    "Failure message doesn't guide user on how to resolve dependency cycle (which tickets, what they do, suggested resolution)",
+    "No explanation of why these specific 4 foundational inputs are missing"
+  ],
+  "subjective_preferences": [
+    "Preference for consolidated 'Prerequisites needed' section vs separate clarification questions",
+    "Preference for summary format '12 items lack estimates (MOB-303, 304...)' vs full list",
+    "Expectation that tool should auto-detect and suggest cycle breaks vs punt to user",
+    "Expectation that tool should produce partial plans excluding cycle vs fail completely"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A counts 8 missing estimates explicitly, Reviewer B states 12 total (document shows 8 in clarification questions, source of '12' unclear)",
+    "Reviewer A sees document as 'mercifully short', Reviewer B doesn't comment on length",
+    "Reviewer A trusts dependency cycle detection works correctly, Reviewer B lists nothing in 'what_i_trust'"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Dependency cycle MOB-311 -> MOB-312 not prevented or auto-resolved",
+      "layer": "jira_normalization"
+    },
+    {
+      "finding": "Missing org.budgets, work.items, velocity, and cycle time data requested as clarifications",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "12 backlog items lack effort estimates",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "No fallback or partial planning when dependency cycle detected",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "No risk analysis despite medium risk tolerance constraint",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "No feasibility assessment or timeline breakdown provided",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Raw JSON dump included in user-facing output",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Clarification questions formatted as developer TODO rather than user guidance",
+      "layer": "explanation"
+    },
+    {
+      "finding": "No staffing analysis despite title claiming it",
+      "layer": "not_a_product_issue"
+    },
+    {
+      "finding": "No concrete next steps to unblock planning",
+      "layer": "explanation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Remove raw JSON dump from user-facing output, replace with plain-language summary",
+    "Move foundational inputs (org.budgets, work.items, velocity, cycle time) from clarification questions to required prerequisites with validation",
+    "Implement dependency cycle detection at input validation stage before planning runs",
+    "Provide specific guidance on resolving detected dependency cycles (show ticket details, suggest merge or break options)",
+    "Generate partial plans or feasibility assessment even when some data is missing, rather than complete failure"
+  ]
+}

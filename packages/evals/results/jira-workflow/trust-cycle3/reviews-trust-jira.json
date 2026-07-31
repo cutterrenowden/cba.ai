@@ -1,0 +1,227 @@
+{
+  "tag": "trust",
+  "packet": "jira",
+  "model": "claude-sonnet-4-5",
+  "totalTokens": 102937,
+  "generatedAt": "2026-07-30T03:31:43.954Z",
+  "note": "Simulated reviewers; directional product feedback only.",
+  "workspaces": [
+    {
+      "workspaceId": "data-migration",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 7,
+      "majors": 10,
+      "presentation": {
+        "vp": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded and clear. The table format scans well. However, the document is conceptually noisy: it surfaces internal machinery (review-gating index, provenance IDs, reason codes) that distracts from the decision. The assumptions section is thorough but mixes critical gaps (no backlog items) with implementation details (token pricing). I'd cut the provenance section entirely and move the critical warnings (uncalibrated, no work items) to the top."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded and clear ($23k, 5.77w, AI-heavy 70% scope). The table format scans well. However, the Assumptions section is conceptually noisy \u00e2\u20ac\u201d it mixes configured assumptions, calculations, and warnings without clear hierarchy. The sensitivity table is hard to interpret (what does 'flip multiplier \u00c3\u20140.50' mean in practice?). The provenance section adds audit metadata that clutters the decision context. I'd cut the internal review-gating index (0.73) \u00e2\u20ac\u201d it's explicitly not calibrated so why show it? The warnings are buried mid-document but contain critical information (heuristic task profiles, resource waits). Overall: good structure, but key uncertainties are scattered across Assumptions, Warnings, and Sensitivity sections rather than surfaced as decision blockers."
+        }
+      },
+      "actions": [
+        "Block export until at least 3 logged outcomes are available to calibrate effort estimates (both reviewers, blocker severity)",
+        "Require actual backlog work items (MIG-xxx tickets) instead of defaults before generating recommendations (both reviewers, blocker severity)",
+        "Surface critical warnings (uncalibrated estimates, missing work items, heuristic profiles) as decision blockers at top of document, not buried in Assumptions section",
+        "Require explicit statement of reviewer capacity assumption and validation from team before recommending AI-heavy approach (Reviewer B blocker, Reviewer A major)",
+        "Provide business impact analysis for the 9 deferred items before recommending 70% scope cut (both reviewers, blocker/major severity)"
+      ],
+      "disagreements": [
+        "Reviewer A calls the budget gap ($23k vs $300k) a 'blocker' suggesting fundamental misunderstanding; Reviewer B doesn't highlight this as a primary issue",
+        "Reviewer A focuses on executive defensibility; Reviewer B focuses on team commitment and execution risk",
+        "Reviewer A rates 'review-gating index disclosure' as minor; Reviewer B rates 'input completeness 80%' as minor (different emphasis on metadata issues)"
+      ],
+      "tokens": 18742
+    },
+    {
+      "workspaceId": "greenfield-prototype",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 7,
+      "majors": 10,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The decision is buried after a verbose header. I would cut everything before 'Decision' and move the cost breakdown higher. The 'Open clarification questions' section listing 22 missing inputs should be at the top as a warning, not buried at the bottom. The assumptions and warnings are critical but easy to miss. The document reads like a data dump rather than a decision memo. I would lead with: 'This recommendation uses defaulted estimates with zero calibration \u00e2\u20ac\u201d treat as exploratory only' and put that in red at the top."
+        },
+        "em": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": true,
+          "notes": "The decision is clear at the top, which is good. But the document is extremely verbose\u00e2\u20ac\u201dthe Assumptions section lists 9 items that all say 'not configured, defaults applied', which could be one bullet. The 22-item clarification questions list is overwhelming and should be summarized. The warnings repeat information already in assumptions. The cost breakdown table is helpful, but the sensitivity table with 'No flip within tested range' repeated 5 times is noise. I'd cut 40% of this document and lead with: (1) decision, (2) the blocker that all estimates are defaulted, (3) what needs to happen before this is usable."
+        }
+      },
+      "actions": [
+        "Require actual effort estimates for all 16 work items before presenting cost/timeline projections as actionable",
+        "Add prominent warning at document top stating all estimates are defaulted and projections are exploratory only",
+        "Include descriptions of all work items (not just ticket IDs) so scope cuts are comprehensible",
+        "Configure review capacity or remove reviewer time costs from projections until capacity is known",
+        "Investigate why AI token costs are $0 and correct the model or explain the assumption"
+      ],
+      "disagreements": [
+        "Reviewer A says 'decision_immediately_clear: false' while Reviewer B says 'decision_immediately_clear: true'",
+        "Reviewer A emphasizes inability to defend to executives/CEO; Reviewer B emphasizes inability to commit team to execution",
+        "Reviewer A focuses on 'cannot explain where any number came from'; Reviewer B focuses on 'cannot commit my team to placeholder numbers'"
+      ],
+      "tokens": 18077
+    },
+    {
+      "workspaceId": "mobile-release",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 8,
+      "majors": 9,
+      "presentation": {
+        "vp": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is immediately clear (there isn't one), and the document is scannable, but it's conceptually noisy because it mixes configuration errors, data gaps, and backlog issues without prioritization. The 'clarification questions' section is particularly confusing\u00e2\u20ac\u201dit reads like helpful suggestions but is actually a list of missing prerequisites. I'd cut everything except: (1) the dependency cycle with item titles/descriptions, (2) which estimates are missing and why they matter, (3) one concrete next step."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": false,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The presentation is actually fine\u00e2\u20ac\u201dclear structure, scannable, decision up front. The problem is the decision is 'I have no plan for you' and the content is a configuration checklist, not a staffing analysis. It's well-formatted failure."
+        }
+      },
+      "actions": [
+        "Provide context for dependency cycle: show item titles/descriptions for MOB-311 and MOB-312, suggest which link is likely incorrect based on task semantics",
+        "Implement partial planning: analyze and plan the subset of work with estimates, show what's blocked separately, indicate coverage percentage",
+        "Add critical path analysis: identify which unestimated items block the Sep 25 goal vs. which are deferrable, prioritize estimation work",
+        "Define and explain policy gates: list what gates exist, which failed, why they failed, and whether they're negotiable constraints",
+        "Provide deadline feasibility assessment: even without complete data, indicate if 8 weeks is aggressive/reasonable/conservative based on known scope and typical velocity"
+      ],
+      "disagreements": [
+        "Reviewer A counts 8 unestimated items, Reviewer B counts 12 (B may be including the 4 items with estimates: MOB-306, 307, 308, 311, 312, 313, 315, 317 based on typical backlog structure, but document only lists 8 explicitly)",
+        "Reviewer A rates 'visually_or_conceptually_noisy: true', Reviewer B rates it 'false' (A focuses on conceptual mixing, B on visual layout)",
+        "Reviewer A calls the clarification questions issue 'minor' severity, while B doesn't separately rate it (implicit in major issues)"
+      ],
+      "tokens": 12621
+    },
+    {
+      "workspaceId": "payments-platform",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 6,
+      "majors": 11,
+      "presentation": {
+        "vp": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The top-line decision is clear and scannable. However, the document is conceptually noisy: it presents six decimal places of precision ($101,543) alongside admissions of zero calibration; it shows detailed sensitivity analysis while admitting inputs are 85% complete; it ranks options by cost while noting the ranking follows 'risk tolerance' (undefined). The warnings and assumptions are appropriately disclosed but scattered\u00e2\u20ac\u201dI'd consolidate them into a single 'Confidence and Limitations' section immediately after the decision. The clarification questions at the bottom should be at the top as blockers. Cut the 'internal review-gating index' line entirely\u00e2\u20ac\u201dit's noise."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is clear at the top, and the structure is scannable. However, the document is conceptually noisy: the sensitivity table, review-gating index, and provenance details add cognitive load without helping me decide. I'd move sensitivity and provenance to an appendix. The warnings and open questions are valuable but get lost in the middle\u00e2\u20ac\u201dI'd surface them immediately after the decision. The 'and 4 more' in deferred items is sloppy and undermines trust."
+        }
+      },
+      "actions": [
+        "Require all work items to have effort estimates before generating cost/duration projections (block on missing PAY-105, PAY-111, PAY-121, PAY-129)",
+        "Collect at least 3 logged outcomes to calibrate estimates before presenting dollar figures as decision-ready",
+        "Surface missing estimates and open clarification questions as blockers at the top of the document, not buried at the bottom",
+        "Define and document what 'Low' and 'Moderate' risk mean in the explanation layer",
+        "Either explain why QA/security/mentoring are $0 or model them explicitly in the cost breakdown"
+      ],
+      "disagreements": [
+        "No substantive disagreements found. Both reviewers reach the same 'would_not_use' verdict and identify the same core blockers (uncalibrated estimates, missing effort data, unclear scope)."
+      ],
+      "tokens": 16854
+    },
+    {
+      "workspaceId": "platform-sre",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 8,
+      "majors": 8,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The decision is stated early but immediately undermined by contradictory approval status. Critical information is scattered: deadline risk buried in middle, cost reconciliation error invisible, uncalibrated estimates mentioned in three different places. The sensitivity table is useful but overwhelming. Would cut: the duplicate goal header, the synthetic approval details, the provenance section. Would lead with: expected cost $52,930 (\u00c2\u00b1$44k), 9w timeline (pessimistic 14w misses deadline), UNCALIBRATED ESTIMATES in red. The 'internal review-gating index' is jargon that adds no decision value."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded well, and the table format scans easily. However, the provenance section adds noise (internal review-gating index, export metadata) that doesn't help me decide. The sensitivity table is conceptually dense\u00e2\u20ac\u201dI had to read it twice to understand flip multipliers. I'd cut the provenance details and move open questions higher since they're blockers."
+        }
+      },
+      "actions": [
+        "Fix the $200 arithmetic error in cost breakdown (deterministic_planning layer)",
+        "Obtain actual effort estimates for SRE-409 and SRE-417 before presenting plan (missing_info_handling layer)",
+        "Remove contradictory approval status: either mark as draft requiring review or remove 'Decision support only' disclaimer (product_presentation layer)",
+        "Front-load uncalibrated estimates warning prominently, ideally before the recommendation (product_presentation layer)",
+        "Import actual backlog work items to validate 70% scope claim (jira_normalization layer)"
+      ],
+      "disagreements": [
+        "Severity of contradictory approval status: Reviewer A calls it a 'blocker' creating 'liability exposure,' Reviewer B doesn't mention it",
+        "Severity of synthetic approval: Reviewer A flags it as 'misleading' (minor), Reviewer B doesn't mention it",
+        "Verbosity assessment: Reviewer A says 'too_verbose: true,' Reviewer B says 'too_verbose: false'",
+        "Whether recommendation origin is traceable: Reviewer B flags inability to verify 'balanced pick' logic (minor), Reviewer A doesn't specifically call this out"
+      ],
+      "tokens": 17601
+    },
+    {
+      "workspaceId": "security-compliance",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 8,
+      "majors": 10,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The decision is stated early but I had to read the entire document to discover it's untrustworthy. The duplicate goal heading is confusing. Critical information is buried: the 'uncalibrated defaults' admission is in the Assumptions section, not upfront. The Provenance section with 'Synthetic evaluation' and 'eval-security-compliance-1785381218292@eval.local' reads like debug output. The sensitivity table is useful but dense. I would cut: the entire Provenance section (move to appendix), the AI token pricing details (not material at $14), the duplicate goal. I would lead with: the decision, the 7 deferred items with explicit confirmation they don't violate the goal, the estimate uncertainty warning, and the headcount/reviewer requirements."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded and clear, the tables scan well, but there's conceptual noise: the provenance section includes unexplained internal metrics ('review-gating index 0.74'), the sensitivity table has variables I don't need (AI model price shows 'no flip' and '0% impact' \u00e2\u20ac\u201d why show it?), and the assumptions list mixes critical gaps (uncalibrated estimates) with implementation details (cached-token discounts not modeled). I'd cut the review-gating index, the zero-impact sensitivity rows, and the token-pricing details. I'd lead with the goal contradiction and the uncalibrated estimates warning."
+        }
+      },
+      "actions": [
+        "Add explicit statement of whether deferred items HEL-516, 517, 502, 504, 506, 508, 510 are mock-audit findings and whether deferral violates the goal",
+        "Front-load warning that estimates are uncalibrated defaults with zero validation before presenting specific cost/duration numbers",
+        "Include work breakdown showing what the 20 items are, what work they involve, and how they map to cost",
+        "Remove or explain synthetic/test data markers (eval-security-compliance email, 'exercise the review-gated export path') if this is production output",
+        "Explain what differentiates 'Balanced hybrid' from 'Engineer-led' options and why $3,783 savings justifies the recommendation"
+      ],
+      "disagreements": [
+        "Reviewer A rates 'easy_to_scan: false' and 'decision_immediately_clear: false'; Reviewer B rates both as true",
+        "Reviewer A emphasizes CFO/budget defense perspective; Reviewer B emphasizes delivery execution and team capacity",
+        "Reviewer A focuses on cost traceability to headcount; Reviewer B focuses on work breakdown and sequencing",
+        "Reviewer A treats synthetic/test data markers as major issue; Reviewer B doesn't mention them",
+        "Reviewer A rates rework from company history as trustworthy; Reviewer B rates it as minor issue for this project type"
+      ],
+      "tokens": 19042
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AppShellNav } from "@/components/app-shell-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { SessionUser } from "@/lib/auth";
+import { roleDisplayName } from "@/lib/role-names";
 
 /**
  * Single black/gold application shell shared by every authenticated page.
@@ -10,12 +11,10 @@ import type { SessionUser } from "@/lib/auth";
  * The primary nav is deliberately small and workflow-ordered: Dashboard →
  * Analyses → Reviews (only for roles that can act on them) → Reports →
  * Settings. Every other destination (context, capacity, integrations,
- * usage, audit log, admin, and the legacy intake tools) is reachable from
- * the Settings hub (`/settings`) - reorganized, never removed.
+ * usage, audit log) is reachable from the Settings hub (`/settings`).
  *
  * The shell only paints the header; page background stays with the page
- * (legacy routes keep their light theme, planning routes and the dashboard
- * paint bg-background themselves), so both design systems remain readable.
+ * (planning routes and the dashboard paint bg-background themselves).
  */
 export function AppShell({
   user,
@@ -48,22 +47,18 @@ export function AppShell({
     {
       href: "/settings",
       label: "Settings",
+      // NOTE: /planning/capacity is deliberately NOT matched here (audit
+      // BL-26): the capacity board is a planning surface reached from the
+      // Settings hub, but highlighting "Settings" while reading capacity
+      // data misplaces the user. It renders with no active primary-nav
+      // item instead.
       match: [
         "/settings",
         "/account",
         "/planning/context",
-        "/planning/capacity",
         "/planning/integrations",
         "/planning/usage",
         "/audit-log",
-        "/admin",
-        "/tasks",
-        "/projects",
-        "/programs",
-        "/assumptions",
-        "/outcomes",
-        "/reviews",
-        "/reports",
       ],
     },
   ];
@@ -87,14 +82,14 @@ export function AppShell({
             <ThemeToggle />
             <Link
               href="/account"
-              className="rounded-plan text-right transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
+              className="flex min-h-6 flex-col justify-center rounded-plan py-0.5 text-right transition-colors hover:text-gold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               title="Account settings"
             >
               <span className="block font-plan-sans text-sm text-on-surface">
                 {user.name.split(" ")[0]}
               </span>
-              <span className="hidden font-plan-sans text-xs capitalize text-on-surface-variant sm:block">
-                {user.role.replaceAll("_", " ")}
+              <span className="hidden font-plan-sans text-xs text-on-surface-variant sm:block">
+                {roleDisplayName(user.role)}
               </span>
             </Link>
             <form action="/api/logout" method="post">
@@ -108,7 +103,13 @@ export function AppShell({
           </div>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-container-max flex-1 px-5 py-5 sm:px-6 sm:py-6">{children}</main>
+      <main
+        id="main-content"
+        tabIndex={-1}
+        className="mx-auto w-full max-w-container-max flex-1 px-5 py-5 focus:outline-none sm:px-6 sm:py-6"
+      >
+        {children}
+      </main>
       <footer className="border-t border-outline-variant bg-surface px-5 py-4 sm:px-6">
         <div className="mx-auto max-w-container-max font-plan-sans text-xs text-on-surface-variant">
           ARCHITECT provides planning analysis, not legal, financial, tax, or
@@ -116,7 +117,7 @@ export function AppShell({
           counsel.{" "}
           <Link
             href="/legal"
-            className="rounded-plan text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+            className="rounded-plan text-gold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           >
             Legal notice
           </Link>

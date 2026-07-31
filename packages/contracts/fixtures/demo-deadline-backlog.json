@@ -1,0 +1,451 @@
+{
+  "schemaVersion": "1.7.0",
+  "data": {
+    "goal": "Demo: ship the client portal rebuild in 16 weeks",
+    "constraints": {
+      "budgetUsd": 250000,
+      "deadlineWeeks": 16,
+      "riskTolerance": "medium"
+    },
+    "items": [
+      {
+        "externalKey": "DEMO-DL-1",
+        "title": "Login and MFA flows on the new identity service",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "security"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "high",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 24,
+          "pessimistic": 36
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-2",
+        "title": "Session/token lifecycle hardening",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "security"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "high",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 8,
+          "expected": 16,
+          "pessimistic": 24
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-3",
+        "title": "Password reset and account recovery",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 6,
+          "expected": 12,
+          "pessimistic": 18
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-4",
+        "title": "Tenant onboarding wizard",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 10,
+          "expected": 20,
+          "pessimistic": 30
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-5",
+        "title": "Role and permission management screens",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 8,
+          "expected": 16,
+          "pessimistic": 24
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-6",
+        "title": "Workspace switcher and invitations UI",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 6,
+          "expected": 12,
+          "pessimistic": 18
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-7",
+        "title": "Dashboard widget grid",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 24,
+          "pessimistic": 36
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-8",
+        "title": "Saved layouts and sharing",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 8,
+          "expected": 16,
+          "pessimistic": 24
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-9",
+        "title": "Widget data adapters",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 8,
+          "expected": 16,
+          "pessimistic": 24
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-10",
+        "title": "Usage-report CSV export",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "reports"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 5,
+          "expected": 10,
+          "pessimistic": 15
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-11",
+        "title": "Usage-report PDF export",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "reports"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 6,
+          "expected": 12,
+          "pessimistic": 18
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-12",
+        "title": "Scheduled report delivery",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "reports"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 5,
+          "expected": 10,
+          "pessimistic": 15
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-13",
+        "title": "Billing SOAP adapter",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 10,
+          "expected": 20,
+          "pessimistic": 30
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-14",
+        "title": "Billing reconciliation jobs",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 8,
+          "expected": 16,
+          "pessimistic": 24
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-15",
+        "title": "Invoice preview screens",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 6,
+          "expected": 12,
+          "pessimistic": 18
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-16",
+        "title": "Email notification templates",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 5,
+          "expected": 10,
+          "pessimistic": 15
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-17",
+        "title": "In-app notification center",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend",
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 8,
+          "expected": 16,
+          "pessimistic": 24
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-18",
+        "title": "Notification preferences",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 5,
+          "expected": 10,
+          "pessimistic": 15
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-19",
+        "title": "Audit trail for tenant admin actions",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 7,
+          "expected": 14,
+          "pessimistic": 21
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-20",
+        "title": "End-to-end test coverage for auth and billing",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "testing"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 10,
+          "expected": 20,
+          "pessimistic": 30
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-21",
+        "title": "End-to-end test coverage for dashboards and reports",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "testing"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 8,
+          "expected": 16,
+          "pessimistic": 24
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-22",
+        "title": "Load and regression test passes",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "testing"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 6,
+          "expected": 12,
+          "pessimistic": 18
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-23",
+        "title": "Performance profiling and fixes",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 7,
+          "expected": 14,
+          "pessimistic": 21
+        }
+      },
+      {
+        "externalKey": "DEMO-DL-24",
+        "title": "Docs and onboarding guides",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "docs"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 5,
+          "expected": 10,
+          "pessimistic": 15
+        }
+      }
+    ]
+  }
+}

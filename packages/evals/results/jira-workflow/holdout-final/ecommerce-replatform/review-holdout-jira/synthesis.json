@@ -1,0 +1,142 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Effort estimates are explicitly uncalibrated with 0 logged outcomes, making all cost and duration projections unreliable speculation rather than validated planning data",
+      "agreed_by_both": true,
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — Reviewer A: 'the numbers are guesses'; Reviewer B: 'Zero logged outcomes means these estimates have never been validated against reality'"
+    },
+    {
+      "finding": "Work items context is missing, with defaults applied, meaning the system does not know what actual work needs to be done",
+      "agreed_by_both": true,
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — Reviewer A: 'the tool doesn't know what work needs to be done'; Reviewer B: 'I cannot commit my team without knowing what work packets exist'"
+    },
+    {
+      "finding": "Risk metric (0.07, 0.25, 0.37) is completely undefined—no explanation of what it measures or how it's calculated",
+      "agreed_by_both": true,
+      "evidence": "Primary tradeoff shows 'at risk 0.37 vs 0.07' with no definition anywhere in document. Reviewer A: 'nowhere does the document define what this number means'; Reviewer B: 'Risk values like 0.07 vs 0.37 are presented without definition'"
+    },
+    {
+      "finding": "Recommendation is fragile, flipping with only 1.25x multiplier on effort estimates, which is within normal estimation variance",
+      "agreed_by_both": true,
+      "evidence": "Work-packet effort estimates: at ×1.25 of the current value, the recommendation flips. — Reviewer A: 'this is highly unstable'; Reviewer B: '25% error is optimistic—I'd expect 50-100% variance on first attempts'"
+    },
+    {
+      "finding": "No work breakdown, dependency graph, or critical path provided despite document referencing work packets and dependencies",
+      "agreed_by_both": true,
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies. — Reviewer A: 'doesn't say which resources, how much delay'; Reviewer B: 'I need to see the critical path and understand which dependencies could slip the schedule'"
+    },
+    {
+      "finding": "70% scope reduction is not explained—no description of what work is cut or how it affects the stated goal",
+      "agreed_by_both": true,
+      "evidence": "Engineer-led — 70% scope appears in rankings with no explanation. Reviewer A: 'no explanation of what was cut or why it matters so little'; Reviewer B: 'doesn't say what gets cut, whether it's negotiable, or how it affects the goal'"
+    },
+    {
+      "finding": "Team composition is not specified—9 people mentioned in coordination overhead but no roles, names, or availability confirmed",
+      "agreed_by_both": true,
+      "evidence": "Coordination overhead: k=0.05 across 9 people at avg $100/h. — Reviewer A: 'never says who they are, their roles, their availability'; Reviewer B: 'I need names and confirmed capacity before committing'"
+    },
+    {
+      "finding": "Resource contention delays are mentioned but not quantified or mapped to specific work packets",
+      "agreed_by_both": true,
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies. — Both reviewers flag this as unquantified and blocking execution planning"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That 70% scope is sufficient to 'cut over the storefront' and meet the stated goal",
+    "That the coordination overhead formula k=0.05 is appropriate for this specific team structure",
+    "That reviewer capacity exists to provide $10,336 of expected review time without named reviewers",
+    "That the 6.16w timeline accounts for resource contention delays mentioned in warnings",
+    "That AI-heavy options are 5x cheaper than engineer-led with comparable timelines but higher undefined risk",
+    "That the Nov 13 deadline is achievable with 6.16w duration (no start date or current date provided)"
+  ],
+  "missing_information": [
+    "Definition and calculation methodology for risk scores (0.07, 0.25, 0.37)",
+    "Description of what 'storefront replatform' entails—technology stack, scale, integration points",
+    "Explanation of $430k program budget vs $90k-$223k cost range—what accounts for the gap",
+    "Specific work items, effort per item, and dependencies between items",
+    "What work is included in 70% scope vs what is cut in scope-reduced options",
+    "Named team members with roles and confirmed availability for the 6-week timeline",
+    "Quantification of resource contention delays and which work packets are affected",
+    "Calibration data or historical comparisons from similar projects to validate estimates"
+  ],
+  "planning_or_ranking_problems": [
+    "Contractor boost option costs more ($127k) and takes longer (12.28w) than engineer-led (6.16w), suggesting contractors provide no actual boost",
+    "Scope reduction from 100% to 70% only reduces timeline by 30% and cost by 30%, suggesting cut work was proportional rather than strategic",
+    "AI-heavy option is 5.3x cheaper than engineer-led with only 0.33w longer duration, but ranked lower based solely on undefined risk metric",
+    "Sensitivity analysis shows recommendation flips at 1.25x effort estimates, but no guidance on which option to choose if estimates prove inaccurate",
+    "Overall confidence of 0.74 (Moderate) seems high given explicit acknowledgment of uncalibrated estimates and missing work items"
+  ],
+  "explanation_or_ux_problems": [
+    "Duplicate goal statement appears twice at document start",
+    "Risk column in ranked options table is meaningless without definition of what risk measures",
+    "Sensitivity table includes variables with 'No flip within tested range' and 0% impact, adding noise",
+    "Provenance and synthetic evaluation metadata consume space without aiding decision-making",
+    "Cost breakdown shows $0 for AI usage in engineer-led option but doesn't explain the AI vs human work tradeoff",
+    "Plan confidence scores (0.63-0.68) in ranked table are unexplained and differ from overall confidence (0.74)",
+    "Warnings section repeats information already stated elsewhere (resource contention)",
+    "No visual representation of timeline, critical path, or work sequencing"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants everything below ranked options table cut except brief assumptions/risks section",
+    "Reviewer A wants decision to lead with cost/timeline, scope cuts, and one real tradeoff",
+    "Reviewer B wants ranked table reduced to top 3 options only",
+    "Reviewer B wants sensitivity table moved to appendix or removed entirely",
+    "Reviewer B wants a critical path diagram added",
+    "Reviewer A finds document too verbose; Reviewer B finds it acceptable length but conceptually noisy"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A calls document 'too verbose'; Reviewer B says 'too_verbose: false'",
+    "Reviewer A emphasizes budget discrepancy ($430k vs $90k) as blocker; Reviewer B focuses on execution feasibility without mentioning budget gap",
+    "Reviewer A questions why AI is so much cheaper; Reviewer B accepts cost difference but questions operational risk definition",
+    "Reviewer A rates coordination overhead as minor issue; Reviewer B also rates it minor but for different reason (formula validation vs team structure)"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Effort estimates are uncalibrated with 0 logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Work items context is missing with defaults applied",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Risk metric is undefined and unexplained",
+      "layer": "explanation"
+    },
+    {
+      "finding": "No work breakdown or dependency graph provided",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "70% scope reduction not explained",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Recommendation flips at 1.25x effort multiplier",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Team composition not specified despite mentioning 9 people",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Resource contention mentioned but not quantified",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Contractor boost option is slower and more expensive than alternatives",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Overall confidence of 0.74 seems inconsistent with acknowledged data gaps",
+      "layer": "explanation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Add explicit definition of risk metric including what it measures and how it's calculated",
+    "Provide work breakdown showing specific work packets, effort estimates per packet, and dependencies",
+    "Explain what work is included in 70% scope vs what is cut and validate this meets the stated goal",
+    "Calibrate effort estimates using at least 3 logged outcomes from similar past work before presenting cost/duration projections",
+    "Remove or clearly explain the $430k program budget vs $90k-$223k option cost discrepancy"
+  ]
+}

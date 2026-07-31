@@ -1,4 +1,4 @@
-import { PrismaClient } from "@prisma/client";
+import { Prisma, PrismaClient } from "@prisma/client";
 
 const LOCAL_DEV_HINT =
   "DATABASE_URL is not set. @cba/db requires a PostgreSQL connection string.\n" +
@@ -66,6 +66,17 @@ export const prisma: PrismaClient = new Proxy({} as PrismaClient, {
     return Reflect.has(getPrismaClient() as object, prop);
   },
 });
+
+/**
+ * True when the error is Prisma's P2002 unique-constraint violation — the
+ * signature of a lost check-then-write race. Callers that can prove the
+ * winning row is equivalent (idempotent caches, sync upserts) may treat it
+ * as success; everyone else should map it to a retryable conflict, never a
+ * generic 500.
+ */
+export function isUniqueConstraintViolation(err: unknown): boolean {
+  return err instanceof Prisma.PrismaClientKnownRequestError && err.code === "P2002";
+}
 
 export * from "@prisma/client";
 export { prisma as db };

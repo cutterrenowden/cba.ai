@@ -5,7 +5,7 @@ import { AuthPageShell } from "@/components/auth-page-shell";
 
 import { ResetPasswordForm } from "./reset-password-form";
 
-export const metadata = { title: "Choose a new password | ARCHITECT" };
+export const metadata = { title: "Choose a new password" };
 
 export default async function ResetPasswordPage({
   searchParams,

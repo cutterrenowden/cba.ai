@@ -12,6 +12,9 @@ import {
   WarningList,
 } from "@/components/planning/ui";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "AI usage & limits" };
+
 /**
  * The schema has no explicit "near limit" flag. Judgment-call threshold:
  * flag as near-limit once month-to-date spend reaches 90% of the policy's
@@ -32,7 +35,7 @@ export default async function UsagePage() {
       <div className="bg-background text-on-surface">
         <PlanningPageHeader
           eyebrow="Planning"
-          title="Usage"
+          title="AI usage & limits"
           description="Month-to-date AI usage against the company's policy limits."
         />
         <div className="py-stack-lg">
@@ -48,7 +51,7 @@ export default async function UsagePage() {
     <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
-        title="Usage"
+        title="AI usage & limits"
         description="Month-to-date AI usage against the company's policy limits."
       />
       <div className="py-stack-lg">
@@ -77,7 +80,11 @@ export default async function UsagePage() {
                 </div>
 
                 <Panel title="Spend vs. hard cap">
-                  <ProgressBar value={capRatio} variant={nearLimit ? "rose" : "gold"} />
+                  <ProgressBar
+                    value={capRatio}
+                    variant={nearLimit ? "rose" : "gold"}
+                    label="AI spend vs hard cap"
+                  />
                   <p
                     className={`mt-stack-sm font-plan-sans text-body-sm ${
                       nearLimit ? "text-rose" : "text-on-surface-variant"

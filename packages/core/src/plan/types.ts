@@ -30,11 +30,44 @@ export interface WorkPacket {
   effortHours: Triplet;
   /** 0-1: share of the work an AI agent could do with human review. */
   aiSuitability: number;
+  /**
+   * 0-1: how much human review the finished work needs relative to its
+   * size. Absent means the engine's historical default (1/3, i.e. a 10%
+   * review-effort fraction - see reviewFraction() in scenario.ts).
+   */
+  reviewIntensity?: number;
+  /** Where aiSuitability/category/reviewIntensity came from. */
+  profileProvenance?: "declared" | "llm_inferred" | "default";
+  /**
+   * Where effortHours came from: an explicit estimate, story points x the
+   * configured hours-per-point, or the engine default (with widened
+   * uncertainty). Presentation-and-evidence metadata only; never feeds a
+   * computation.
+   */
+  effortProvenance?: "declared" | "story_points" | "default";
+  /**
+   * Work-item priority; drives which packets reduced-scope plans defer
+   * (lowest priority first, dependency-safe). Absent = "medium".
+   */
+  priority?: "critical" | "high" | "medium" | "low";
   requiredSkills: string[];
   securitySensitivity: SensitivityLevel;
   blastRadius?: "low" | "medium" | "high";
   /** Packet ids this packet depends on. */
   dependencies: string[];
+}
+
+/**
+ * Review effort as a fraction of packet effort: a 5%-20% band driven by the
+ * packet's reviewIntensity. The default intensity (1/3) maps to exactly the
+ * engine's historical 10% fraction, so packets without a profile behave as
+ * before. Intensity comes from the task profiler (an LLM proposal) or the
+ * caller; the mapping itself is deterministic. Lives here (not scenario.ts)
+ * because the capacity engine also prices review load with it.
+ */
+export function reviewFraction(packet: WorkPacket): number {
+  const intensity = packet.reviewIntensity ?? 1 / 3;
+  return 0.05 + 0.15 * intensity;
 }
 
 export type ExecutionMode = "human" | "ai_generation";
@@ -74,8 +107,19 @@ export interface ExecutionPlanInput {
   mentorships: MentorshipAllocation[];
   /** Pricing-table id of the AI model used by ai_agent resources. */
   aiModelId?: string;
-  /** 1 = full scope; < 1 models scope-cut scenarios. */
+  /**
+   * Declared scope of the plan (1 = full). Since the deferral model
+   * (trust cycle 3) this is a LABEL: reduced-scope plans contain only the
+   * kept packets at full effort, and the reduction lives in
+   * deferredPacketIds — nothing multiplies effort by scopePct anymore.
+   */
   scopePct: number;
+  /**
+   * Packet ids deferred by a reduced-scope plan: lowest-priority packets
+   * whose dependents are all deferred too, fitted to the (1 - scope)
+   * effort budget. Empty/absent for full-scope plans.
+   */
+  deferredPacketIds?: string[];
 }
 
 const SHARE_TOLERANCE = 1e-6;

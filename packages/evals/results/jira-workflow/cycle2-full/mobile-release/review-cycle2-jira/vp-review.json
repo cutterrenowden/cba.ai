@@ -1,0 +1,85 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "This document contains no usable planning analysis whatsoever. It reports a complete failure state with a dependency cycle blocker, provides zero scenarios or recommendations, and lists 12 missing data points that should have been inputs before running the tool. I cannot defend 'we have no plan and need to fix our data' to executive leadership in a planning meeting.",
+  "issues": [
+    {
+      "title": "Complete analysis failure with no fallback",
+      "severity": "blocker",
+      "explanation": "The tool produced zero planning scenarios because of a dependency cycle. A production planning tool should either auto-detect and suggest cycle breaks, produce partial plans excluding the cycle, or at minimum fail gracefully with actionable guidance. Instead it just says 'failed' and dumps empty JSON.",
+      "evidence": "Status: failed\n\nScenario set (verbatim JSON):\n```json\n{\n  \"candidates\": [],\n  \"rejected\": [],\n  \"recommendedPlanId\": null,\n  \"named\": {},\n  \"warnings\": [\n    \"Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog.\"\n  ]\n}\n```"
+    },
+    {
+      "title": "Dependency cycle should have been prevented or auto-resolved",
+      "severity": "blocker",
+      "explanation": "MOB-311 and MOB-312 form a two-item cycle. This is either a data entry error (should be caught at input) or a legitimate mutual dependency (should be modeled as a single work package). The tool punts this entirely to the user instead of offering to merge them, break the cycle, or plan around them.",
+      "evidence": "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+    },
+    {
+      "title": "Missing fundamental input data that should be prerequisites",
+      "severity": "blocker",
+      "explanation": "The tool is asking for org budgets, work items, velocity, and cycle time data as 'clarification questions' during planning. These are foundational inputs that should be required before the tool runs. Running planning analysis without knowing your team's velocity is nonsensical.",
+      "evidence": "- Provide org.budgets in company context.\n- Provide work.items in company context.\n- Provide history.velocityPerWeek in company context.\n- Provide history.cycleTimeHoursByCategory in company context."
+    },
+    {
+      "title": "Effort estimates missing for 8 backlog items",
+      "severity": "blocker",
+      "explanation": "The tool is asking me to estimate effort for 8 specific tickets during the planning meeting. This is backwards—effort estimation should happen before planning analysis, not be surfaced as a 'clarification question' in the output. I cannot answer these questions in a 3-minute executive review.",
+      "evidence": "- Estimate effort for \"Fix login\" (MOB-303).\n- Estimate effort for \"Polish UI\" (MOB-304).\n- Estimate effort for \"Apple Watch: workout sync drops sets after backgrounding\" (MOB-305).\n- Estimate effort for \"Improve app start time\" (MOB-309).\n- Estimate effort for \"Crash on Android 15 when rotating during rest timer\" (MOB-310).\n- Estimate effort for \"Share workout summary to Instagram\" (MOB-314).\n- Estimate effort for \"Restore purchases flow fails on account switch\" (MOB-316).\n- Estimate effort for \"Rebuild the exercise video pipeline\" (MOB-322)."
+    },
+    {
+      "title": "No recommendation or decision guidance",
+      "severity": "blocker",
+      "explanation": "The document header says 'Raw analysis (no exportable recommendation)' and the JSON confirms recommendedPlanId is null. There is literally nothing to present. The tool should either produce a recommendation or clearly explain why it cannot (beyond just 'dependency cycle').",
+      "evidence": "## Raw analysis (no exportable recommendation)\n\nStatus: failed\n\n\"recommendedPlanId\": null"
+    },
+    {
+      "title": "No feasibility assessment of the stated goal",
+      "severity": "major",
+      "explanation": "The goal is 'Make the Sep 25 store submission with onboarding v9 and the compliance work in' with an 8-week deadline. Even in failure mode, the tool should tell me whether this goal is remotely achievable, what the gap is, or what tradeoffs exist. Complete silence on feasibility is a planning failure.",
+      "evidence": "Goal: Make the Sep 25 store submission with onboarding v9 and the compliance work in.\nConstraints: budget none, deadline 8 weeks, risk tolerance medium."
+    },
+    {
+      "title": "Unclear what 'SYNTHETIC' means in the title",
+      "severity": "minor",
+      "explanation": "The document title includes 'SYNTHETIC' which could mean test data, simulated analysis, or something else. If this is synthetic/demo data, it should be clearly labeled as such with a warning. If it's a real analysis, the term is confusing and should be removed.",
+      "evidence": "# Planning analysis — SYNTHETIC — Lumen Fitness — v9 mobile release"
+    },
+    {
+      "title": "Raw JSON dump is not executive-appropriate",
+      "severity": "major",
+      "explanation": "The document includes a verbatim JSON blob with empty arrays. This is debugging output, not planning communication. If the tool failed, show me what to fix in plain language, not data structures.",
+      "evidence": "Scenario set (verbatim JSON):\n```json\n{\n  \"candidates\": [],\n  \"rejected\": [],\n  \"recommendedPlanId\": null,\n  \"named\": {},\n  \"warnings\": [\n    \"Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog.\"\n  ]\n}\n```"
+    }
+  ],
+  "what_i_trust": [
+    "The dependency cycle detection appears to work—it correctly identified MOB-311 and MOB-312 as problematic",
+    "The tool is honest about its failure state rather than producing garbage output",
+    "The goal and constraints are clearly stated at the top"
+  ],
+  "what_i_do_not_trust": [
+    "That this tool was ready for production use—it fails completely on basic input validation issues",
+    "That the 'clarification questions' are actually clarifications rather than missing prerequisites",
+    "That fixing the dependency cycle alone would produce a usable plan given all the other missing data",
+    "That the tool has any historical data or context about this organization",
+    "That anyone tested this workflow end-to-end before shipping it",
+    "That the tool can handle real-world planning complexity if it fails on a simple two-item cycle"
+  ],
+  "missing_for_decision": [
+    "Any planning scenarios at all—best case, worst case, recommended case",
+    "Feasibility assessment: can we hit Sep 25 with the stated scope?",
+    "What work is in scope vs. out of scope for this release",
+    "Team capacity and current allocation",
+    "Risk analysis given 'medium risk tolerance' constraint",
+    "What the compliance work actually entails and its effort estimate",
+    "Staffing recommendation (the document title suggests this should be a staffing analysis)",
+    "Concrete next steps to unblock planning"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The document is mercifully short, and the failure is immediately obvious. However, the JSON dump is visual noise that obscures the actual actionable message. The 'clarification questions' section reads like a TODO list for the tool's developers, not planning guidance. If I had 3 minutes, I'd see 'Status: failed' and 'no exportable recommendation' immediately, which is good, but I'd have no path forward. Cut the JSON entirely, consolidate the missing data into a single 'Prerequisites needed' section, and provide specific guidance on resolving the dependency cycle (which tickets are involved, what they do, suggested resolution)."
+  },
+  "one_sentence_summary": "This document reports a complete planning failure with no scenarios, no recommendations, and a laundry list of missing input data—it cannot be used for any planning decision and suggests the tool was run prematurely without proper setup."
+}

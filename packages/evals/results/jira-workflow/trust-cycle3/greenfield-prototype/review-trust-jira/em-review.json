@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "Every single effort estimate is defaulted (16 of 16 items), making the cost and timeline projections meaningless. The document admits 'Estimates for 16 items: 16 defaulted' and lists all 22 work items as needing effort estimation. I cannot commit my team to a plan built entirely on placeholder numbers, especially when the sensitivity analysis shows estimates flipping the recommendation at only 1.5x—well within the uncertainty of completely unestimated work.",
+  "issues": [
+    {
+      "title": "All effort estimates are defaulted—no actual estimation performed",
+      "severity": "blocker",
+      "explanation": "The entire cost and timeline projection rests on heuristic defaults, not real estimates. This makes the $41,797 cost and 5.87w duration completely unreliable for commitment.",
+      "evidence": "Estimates for 16 items: 16 defaulted; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes)."
+    },
+    {
+      "title": "Recommendation flips at trivially small estimate variance",
+      "severity": "blocker",
+      "explanation": "The sensitivity analysis shows the recommendation changes at 1.5x effort—but with zero actual estimates, real work could easily be 2x, 3x, or 10x the defaults. This means I have no confidence the recommended option is actually best.",
+      "evidence": "Work-packet effort estimates: at ×1.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Cannot determine what work is actually included in the 70% scope",
+      "severity": "blocker",
+      "explanation": "The document says 4 items are deferred (PROTO-615, 616, 601, 603) but doesn't explain what the other 12 items are, their dependencies, or why this particular 70% cut makes sense for a 'design-partner prototype loop'.",
+      "evidence": "Deferred at this scope (4 items): PROTO-615, PROTO-616, PROTO-601, PROTO-603 — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Review capacity assumptions are completely missing",
+      "severity": "blocker",
+      "explanation": "The warnings admit review capacity isn't configured, yet the plan includes $3,648 expected reviewer time. I have no way to know if my senior engineers can absorb this load or if it's realistic.",
+      "evidence": "Review capacity is not configured, so the absorption ceiling cannot be computed. Plans assume reviews consume general engineering time; add weekly review capacity to check how much AI output your team can absorb."
+    },
+    {
+      "title": "No visibility into sequencing or critical path",
+      "severity": "major",
+      "explanation": "The document mentions 'resource waits' and 'dependencies' but provides no gantt, critical path, or explanation of what blocks what. I can't tell if the 5.87w is realistic or if there are hidden serialization bottlenecks.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Rework probability is uncalibrated default",
+      "severity": "major",
+      "explanation": "The plan includes $1,641 expected rework cost based on a 0.15 default probability with no historical basis. For a prototype with new tech (LlamaParse, clause extraction), actual rework could be much higher.",
+      "evidence": "Rework probability uses the engine's uncalibrated default (0.15); provide history.reworkRate or log outcomes to calibrate."
+    },
+    {
+      "title": "Input completeness is only 60%",
+      "severity": "major",
+      "explanation": "The system itself flags that 40% of the context it needs is missing. This undermines confidence in any recommendation when nearly half the inputs are absent.",
+      "evidence": "Inputs completeness 60% (share of the weighted context facts the engine relies on that were provided)."
+    },
+    {
+      "title": "Cannot verify the 'design-partner prototype loop' is actually complete",
+      "severity": "major",
+      "explanation": "The goal mentions 'upload → summary → redline export' but the deferred items include auth (PROTO-603) and the landing page (PROTO-601). Can design partners even access the prototype without auth? The scope cut seems arbitrary.",
+      "evidence": "Goal: Ship the design-partner prototype loop (upload → summary → redline export) inside the runway allocation. [...] Deferred at this scope (4 items): PROTO-615, PROTO-616, PROTO-601, PROTO-603"
+    },
+    {
+      "title": "No explanation of why 'Engineer-led' vs alternatives",
+      "severity": "minor",
+      "explanation": "The table shows only two options, both 'Engineer-led', differing only in scope. There's no explanation of what 'Engineer-led' means, what other execution modes were considered, or why this is the right approach.",
+      "evidence": "Rank | Option | Expected cost [...] 1 (recommended) | Engineer-led — 70% scope [...] 2 | Engineer-led"
+    },
+    {
+      "title": "Coordination overhead calculation is opaque",
+      "severity": "minor",
+      "explanation": "The formula 'k=0.05 across 2 people at avg $95/h' produces $28 expected cost, but I can't reverse-engineer what this means or verify it's reasonable for this team size and work.",
+      "evidence": "Coordination overhead: k=0.05 across 2 people at avg $95/h. — calculated"
+    }
+  ],
+  "what_i_trust": [
+    "The document is honest about its limitations—it explicitly flags defaulted estimates, missing inputs, and uncalibrated forecasts",
+    "The cost breakdown structure is clear and separates labor, review, rework, and overhead",
+    "The sensitivity analysis methodology is sound, even if the underlying data is weak",
+    "The provenance section provides full auditability of who created this and when"
+  ],
+  "what_i_do_not_trust": [
+    "The $41,797 cost estimate—built entirely on defaults with no actual estimation",
+    "The 5.87w timeline—no basis in reality without real effort estimates",
+    "The 70% scope recommendation—no explanation of why this cut makes sense",
+    "The review load assumptions—capacity not configured, so the $3,648 figure is ungrounded",
+    "The rework estimate—using a generic 0.15 default for novel prototype work",
+    "The recommendation stability—flips at 1.5x estimates, which is well within uncertainty"
+  ],
+  "missing_for_decision": [
+    "Actual effort estimates for all 16 work items, not heuristic defaults",
+    "Dependency graph showing what blocks what and the critical path",
+    "Explanation of what the 12 included items are and why they constitute a viable prototype",
+    "Review capacity data to validate the $3,648 reviewer time assumption",
+    "Breakdown of which items are on the critical path vs parallelizable",
+    "Historical rework rates for similar prototype work to calibrate the 0.15 default",
+    "Comparison to alternative execution modes beyond just 'Engineer-led'",
+    "Confirmation that the 70% scope actually delivers 'upload → summary → redline export' without auth or landing page"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": true,
+    "notes": "The decision is clear at the top, which is good. But the document is extremely verbose—the Assumptions section lists 9 items that all say 'not configured, defaults applied', which could be one bullet. The 22-item clarification questions list is overwhelming and should be summarized. The warnings repeat information already in assumptions. The cost breakdown table is helpful, but the sensitivity table with 'No flip within tested range' repeated 5 times is noise. I'd cut 40% of this document and lead with: (1) decision, (2) the blocker that all estimates are defaulted, (3) what needs to happen before this is usable."
+  },
+  "one_sentence_summary": "This analysis recommends a $41,797, 5.87-week plan, but every single effort estimate is a heuristic default rather than actual estimation, making the cost and timeline projections unreliable for team commitment."
+}

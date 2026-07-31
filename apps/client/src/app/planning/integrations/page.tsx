@@ -6,6 +6,9 @@ import { ErrorBanner, PermissionDenied, PlanningPageHeader } from "@/components/
 
 import { IntegrationsJiraCard } from "./integrations-jira-card";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Jira integration" };
+
 export default async function IntegrationsPage() {
   const user = await requireUser();
 
@@ -14,7 +17,7 @@ export default async function IntegrationsPage() {
       <div className="bg-background text-on-surface">
         <PlanningPageHeader
           eyebrow="Planning"
-          title="Integrations"
+          title="Jira integration"
           description="Connect external systems to the planning engine."
         />
         <div className="py-stack-lg">
@@ -30,7 +33,7 @@ export default async function IntegrationsPage() {
     <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
-        title="Integrations"
+        title="Jira integration"
         description="Connect Jira to pull backlog issues into planning analyses as normalized work items."
       />
       <div className="py-stack-lg">

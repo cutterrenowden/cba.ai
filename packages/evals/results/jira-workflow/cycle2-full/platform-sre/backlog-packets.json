@@ -1,0 +1,568 @@
+[
+  {
+    "id": "SRE-401",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-401"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "Terraform",
+      "Infrastructure as Code",
+      "CI/CD pipeline configuration",
+      "Cloud infrastructure (AWS/GCP/Azure)",
+      "Drift detection tooling"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-402",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-402"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "Kubernetes",
+      "cert-manager",
+      "TLS/PKI",
+      "infrastructure automation",
+      "monitoring and alerting",
+      "security best practices"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-403",
+    "category": "docs",
+    "taskRefs": [
+      "SRE-403"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "technical writing",
+      "incident response",
+      "warehouse-sync system knowledge",
+      "observability/monitoring",
+      "operational procedures"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-404",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-404"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "SRE/operations",
+      "alerting systems (e.g. PagerDuty, Prometheus, Datadog)",
+      "SLO/SLI design",
+      "burn rate calculations",
+      "incident analysis"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-405",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-405"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "PostgreSQL administration",
+      "Database upgrade procedures",
+      "Failover orchestration",
+      "Shell scripting",
+      "Production operations",
+      "Incident management"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-406",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-406"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SRE-401"
+    ],
+    "aiSuitability": 0.2,
+    "requiredSkills": [
+      "Kubernetes administration",
+      "Cluster upgrade procedures",
+      "Infrastructure operations",
+      "Workload validation and testing",
+      "Zero-downtime deployment strategies",
+      "Troubleshooting and rollback procedures"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-407",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-407"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.75,
+    "requiredSkills": [
+      "observability/monitoring",
+      "dashboard templating",
+      "metrics systems (Prometheus/Grafana or similar)",
+      "scripting/automation"
+    ],
+    "reviewIntensity": 0.5,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SRE-408",
+    "category": "backend",
+    "taskRefs": [
+      "SRE-408"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "API integration",
+      "scheduling/cron",
+      "incident management systems",
+      "chat platform APIs",
+      "data aggregation",
+      "error handling and reliability patterns"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-409",
+    "category": "backend",
+    "taskRefs": [
+      "SRE-409"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "performance profiling",
+      "distributed systems debugging",
+      "API monitoring and observability",
+      "log analysis",
+      "database query optimization",
+      "system architecture knowledge"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SRE-410",
+    "category": "data",
+    "taskRefs": [
+      "SRE-410"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "data analysis",
+      "forecasting",
+      "capacity planning",
+      "spreadsheet modeling or statistical tools",
+      "operations research",
+      "business analysis"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SRE-411",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-411"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SRE-407"
+    ],
+    "aiSuitability": 0.25,
+    "requiredSkills": [
+      "chaos engineering",
+      "distributed systems",
+      "infrastructure operations",
+      "observability and monitoring",
+      "incident response",
+      "system architecture"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-412",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-412"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "CI/CD systems",
+      "cloud infrastructure",
+      "spot instance management",
+      "infrastructure automation",
+      "cost optimization",
+      "monitoring and observability"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-413",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-413"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "cloud infrastructure",
+      "workload identity federation",
+      "IAM and authentication",
+      "service configuration",
+      "secrets management",
+      "deployment orchestration"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-414",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-414"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.2,
+    "requiredSkills": [
+      "database administration",
+      "backup and recovery procedures",
+      "disaster recovery planning",
+      "documentation",
+      "compliance processes"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-415",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-415"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "Kubernetes cluster management",
+      "Cloud infrastructure optimization",
+      "Autoscaling configuration",
+      "Performance monitoring and analysis",
+      "Cost analysis"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SRE-416",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-416"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "log pipeline configuration",
+      "observability infrastructure",
+      "log filtering/routing",
+      "cost optimization",
+      "monitoring and metrics"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-417",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-417"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "CI/CD pipeline debugging",
+      "deployment systems",
+      "concurrency and race condition analysis",
+      "caching mechanisms",
+      "distributed systems locking",
+      "observability and monitoring"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-418",
+    "category": "data",
+    "taskRefs": [
+      "SRE-418"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "data governance",
+      "service catalog management",
+      "metadata management",
+      "documentation",
+      "process design"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SRE-419",
+    "category": "docs",
+    "taskRefs": [
+      "SRE-419"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "incident analysis",
+      "technical writing",
+      "facilitation",
+      "root cause analysis",
+      "stakeholder communication"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-420",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-420"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "DevOps",
+      "Shell scripting",
+      "Build automation",
+      "Dependency management",
+      "Documentation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SRE-421",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-421"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SRE-406"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "Kubernetes",
+      "Network policies",
+      "Security engineering",
+      "Infrastructure as code",
+      "Testing and validation"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-422",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-422"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "monitoring and observability",
+      "webhook integration",
+      "alerting systems",
+      "scheduling/cron",
+      "synthetic monitoring tools",
+      "logging infrastructure"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  }
+]

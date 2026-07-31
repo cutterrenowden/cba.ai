@@ -1,0 +1,5243 @@
+{
+  "id": "cms6xx7o9006dsf44ongp9j04",
+  "goal": "Have v4 candidates in shadow with the platform pieces landed before the Q1 review.",
+  "status": "review_required",
+  "scenarioSet": {
+    "candidates": [
+      {
+        "id": "engineer_only@1",
+        "templateId": "engineer_only",
+        "label": "Engineer-led delivery",
+        "scopePct": 1,
+        "deferredPacketIds": [],
+        "resources": [
+          {
+            "ref": "data-engineers",
+            "label": "Data engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 3
+          },
+          {
+            "ref": "ml-platform-engineers",
+            "label": "ML platform engineers",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 2
+          }
+        ],
+        "packets": [
+          {
+            "id": "MLX-801",
+            "taskRefs": [
+              "MLX-801"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-802",
+            "taskRefs": [
+              "MLX-802"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-803",
+            "taskRefs": [
+              "MLX-803"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-801"
+            ]
+          },
+          {
+            "id": "MLX-804",
+            "taskRefs": [
+              "MLX-804"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-805",
+            "taskRefs": [
+              "MLX-805"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-806",
+            "taskRefs": [
+              "MLX-806"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-807",
+            "taskRefs": [
+              "MLX-807"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-805"
+            ]
+          },
+          {
+            "id": "MLX-808",
+            "taskRefs": [
+              "MLX-808"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-806"
+            ]
+          },
+          {
+            "id": "MLX-809",
+            "taskRefs": [
+              "MLX-809"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-810",
+            "taskRefs": [
+              "MLX-810"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-811",
+            "taskRefs": [
+              "MLX-811"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-812",
+            "taskRefs": [
+              "MLX-812"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-813",
+            "taskRefs": [
+              "MLX-813"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-814",
+            "taskRefs": [
+              "MLX-814"
+            ],
+            "category": "infra",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "infra",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-815",
+            "taskRefs": [
+              "MLX-815"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-816",
+            "taskRefs": [
+              "MLX-816"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-817",
+            "taskRefs": [
+              "MLX-817"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-803"
+            ]
+          },
+          {
+            "id": "MLX-818",
+            "taskRefs": [
+              "MLX-818"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-804",
+              "MLX-807"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "MLX-801",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-802",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-803",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-804",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-805",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-806",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-807",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-808",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-809",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-810",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-811",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-812",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-813",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-814",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-815",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-816",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-817",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-818",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "MLX-801": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-802": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-803": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-804": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-805": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-806": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-807": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-808": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-809": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-810": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-811": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-812": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-813": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-814": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-815": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-816": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-817": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-818": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 32100,
+            "expected": 58608,
+            "pessimistic": 106794
+          },
+          "ai": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 4280,
+            "expected": 7858.8,
+            "pessimistic": 14448.6
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 289.95,
+            "expected": 449.08,
+            "pessimistic": 702.98
+          },
+          "rework": {
+            "optimistic": 1926,
+            "expected": 3516.48,
+            "pessimistic": 6407.64
+          },
+          "total": {
+            "optimistic": 38595.95,
+            "expected": 70432.36,
+            "pessimistic": 128353.22
+          },
+          "assumptions": [
+            "Coordination overhead: k=0.05 across 5 people at avg $103/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 5.63,
+          "expected": 8.72,
+          "pessimistic": 13.65
+        },
+        "schedule": [
+          {
+            "packetId": "MLX-801",
+            "startWeek": 0,
+            "finishWeek": 0.75,
+            "slackWeeks": 4.79,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-802",
+            "startWeek": 0.37,
+            "finishWeek": 1.49,
+            "slackWeeks": 7.23,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-804",
+            "startWeek": 0.93,
+            "finishWeek": 2.75,
+            "slackWeeks": 4.7,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-805",
+            "startWeek": 1.83,
+            "finishWeek": 3.31,
+            "slackWeeks": 2.59,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-806",
+            "startWeek": 2.38,
+            "finishWeek": 3.88,
+            "slackWeeks": 2.37,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-809",
+            "startWeek": 2.94,
+            "finishWeek": 4.44,
+            "slackWeeks": 4.28,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-810",
+            "startWeek": 3.5,
+            "finishWeek": 4.82,
+            "slackWeeks": 3.91,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-811",
+            "startWeek": 3.87,
+            "finishWeek": 5.17,
+            "slackWeeks": 3.55,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-812",
+            "startWeek": 4.21,
+            "finishWeek": 5.52,
+            "slackWeeks": 3.2,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-813",
+            "startWeek": 4.56,
+            "finishWeek": 5.88,
+            "slackWeeks": 2.85,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-814",
+            "startWeek": 4.91,
+            "finishWeek": 6.09,
+            "slackWeeks": 2.64,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-815",
+            "startWeek": 5.12,
+            "finishWeek": 6.3,
+            "slackWeeks": 2.42,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-816",
+            "startWeek": 5.32,
+            "finishWeek": 6.51,
+            "slackWeeks": 2.21,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-803",
+            "startWeek": 5.53,
+            "finishWeek": 6.89,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-807",
+            "startWeek": 5.9,
+            "finishWeek": 7.24,
+            "slackWeeks": 0.2,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-808",
+            "startWeek": 6.25,
+            "finishWeek": 7.81,
+            "slackWeeks": 0.92,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-817",
+            "startWeek": 6.89,
+            "finishWeek": 8.37,
+            "slackWeeks": 0.35,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-818",
+            "startWeek": 7.44,
+            "finishWeek": 8.72,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "MLX-803",
+          "MLX-818"
+        ],
+        "risk": 0.088,
+        "confidence": 0.634,
+        "paretoOptimal": false,
+        "dominatedBy": [
+          "engineer_only@0.7"
+        ],
+        "tags": [
+          "engineer_heavy"
+        ],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      },
+      {
+        "id": "ai_heavy@1",
+        "templateId": "ai_heavy",
+        "label": "AI implementation with human review",
+        "scopePct": 1,
+        "deferredPacketIds": [],
+        "aiModelId": "anthropic/claude-sonnet-5",
+        "resources": [
+          {
+            "ref": "ai-coding-agents",
+            "label": "AI coding agents",
+            "type": "ai_agent",
+            "level": "na",
+            "quantity": 4
+          },
+          {
+            "ref": "data-engineers",
+            "label": "Data engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 1
+          },
+          {
+            "ref": "ml-platform-engineers",
+            "label": "ML platform engineers",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 2
+          }
+        ],
+        "packets": [
+          {
+            "id": "MLX-801",
+            "taskRefs": [
+              "MLX-801"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-802",
+            "taskRefs": [
+              "MLX-802"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-803",
+            "taskRefs": [
+              "MLX-803"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-801"
+            ]
+          },
+          {
+            "id": "MLX-804",
+            "taskRefs": [
+              "MLX-804"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-805",
+            "taskRefs": [
+              "MLX-805"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-806",
+            "taskRefs": [
+              "MLX-806"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-807",
+            "taskRefs": [
+              "MLX-807"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-805"
+            ]
+          },
+          {
+            "id": "MLX-808",
+            "taskRefs": [
+              "MLX-808"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-806"
+            ]
+          },
+          {
+            "id": "MLX-809",
+            "taskRefs": [
+              "MLX-809"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-810",
+            "taskRefs": [
+              "MLX-810"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-811",
+            "taskRefs": [
+              "MLX-811"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-812",
+            "taskRefs": [
+              "MLX-812"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-813",
+            "taskRefs": [
+              "MLX-813"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-814",
+            "taskRefs": [
+              "MLX-814"
+            ],
+            "category": "infra",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "infra",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-815",
+            "taskRefs": [
+              "MLX-815"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-816",
+            "taskRefs": [
+              "MLX-816"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-817",
+            "taskRefs": [
+              "MLX-817"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-803"
+            ]
+          },
+          {
+            "id": "MLX-818",
+            "taskRefs": [
+              "MLX-818"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-804",
+              "MLX-807"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "MLX-801",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-802",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-803",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-804",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-805",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-806",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-807",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-808",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-809",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-810",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-811",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-812",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-813",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-814",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-815",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-816",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-817",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-818",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          }
+        ],
+        "reviewChains": {
+          "MLX-801": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-802": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-803": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-804": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-805": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-806": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-807": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-808": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-809": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-810": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-811": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-812": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-813": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-814": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-815": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-816": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-817": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-818": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 6612.6,
+            "expected": 10289.7,
+            "pessimistic": 16176.15
+          },
+          "ai": {
+            "optimistic": 107,
+            "expected": 166.5,
+            "pessimistic": 261.75
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 4280,
+            "expected": 7929.6,
+            "pessimistic": 14986.8
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 79.57,
+            "expected": 125.3,
+            "pessimistic": 203.63
+          },
+          "rework": {
+            "optimistic": 2964.76,
+            "expected": 5332.66,
+            "pessimistic": 9639.73
+          },
+          "total": {
+            "optimistic": 14043.93,
+            "expected": 23843.76,
+            "pessimistic": 41268.06
+          },
+          "assumptions": [
+            "AI cost for MLX-801: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-802: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-803: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-804: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-805: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-806: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-807: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-808: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-809: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-810: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-811: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-812: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-813: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-814: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-815: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-816: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-817: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-818: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+            "AI orchestration: 0.15 human hours per AI effort-hour (~100h at avg $103/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+            "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+            "Coordination overhead: k=0.05 across 3 people at avg $103/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 5.15,
+          "expected": 8.11,
+          "pessimistic": 13.18
+        },
+        "schedule": [
+          {
+            "packetId": "MLX-801",
+            "startWeek": 0,
+            "finishWeek": 0.58,
+            "slackWeeks": 2.41,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-802",
+            "startWeek": 0.2,
+            "finishWeek": 1.14,
+            "slackWeeks": 6.96,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-804",
+            "startWeek": 0.5,
+            "finishWeek": 2.06,
+            "slackWeeks": 4.56,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-805",
+            "startWeek": 0.99,
+            "finishWeek": 2.62,
+            "slackWeeks": 0.56,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-806",
+            "startWeek": 1.29,
+            "finishWeek": 3.19,
+            "slackWeeks": 0.19,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-809",
+            "startWeek": 1.59,
+            "finishWeek": 3.75,
+            "slackWeeks": 4.35,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-810",
+            "startWeek": 1.89,
+            "finishWeek": 4.13,
+            "slackWeeks": 3.98,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-811",
+            "startWeek": 2.09,
+            "finishWeek": 4.48,
+            "slackWeeks": 3.62,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-812",
+            "startWeek": 2.28,
+            "finishWeek": 4.84,
+            "slackWeeks": 3.27,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-813",
+            "startWeek": 2.46,
+            "finishWeek": 5.19,
+            "slackWeeks": 2.92,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-814",
+            "startWeek": 2.65,
+            "finishWeek": 5.42,
+            "slackWeeks": 2.68,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-815",
+            "startWeek": 2.76,
+            "finishWeek": 5.66,
+            "slackWeeks": 2.45,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-816",
+            "startWeek": 2.88,
+            "finishWeek": 5.89,
+            "slackWeeks": 2.21,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-803",
+            "startWeek": 2.99,
+            "finishWeek": 6.27,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-807",
+            "startWeek": 3.19,
+            "finishWeek": 6.62,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-808",
+            "startWeek": 3.38,
+            "finishWeek": 7.19,
+            "slackWeeks": 0.92,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-817",
+            "startWeek": 6.27,
+            "finishWeek": 7.75,
+            "slackWeeks": 0.35,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-818",
+            "startWeek": 6.62,
+            "finishWeek": 8.11,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": false
+          }
+        ],
+        "criticalPath": [
+          "MLX-803",
+          "MLX-807",
+          "MLX-818"
+        ],
+        "risk": 0.388,
+        "confidence": 0.645,
+        "paretoOptimal": false,
+        "dominatedBy": [
+          "ai_heavy@0.7"
+        ],
+        "tags": [
+          "ai_heavy"
+        ],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible — the schedule stretches to fit review capacity."
+        ]
+      },
+      {
+        "id": "balanced_hybrid@1",
+        "templateId": "balanced_hybrid",
+        "label": "Split execution: AI-suitable share to agents, rest to engineers",
+        "scopePct": 1,
+        "deferredPacketIds": [],
+        "aiModelId": "anthropic/claude-sonnet-5",
+        "resources": [
+          {
+            "ref": "ai-coding-agents",
+            "label": "AI coding agents",
+            "type": "ai_agent",
+            "level": "na",
+            "quantity": 2
+          },
+          {
+            "ref": "data-engineers",
+            "label": "Data engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 3
+          },
+          {
+            "ref": "ml-platform-engineers",
+            "label": "ML platform engineers",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 2
+          }
+        ],
+        "packets": [
+          {
+            "id": "MLX-801",
+            "taskRefs": [
+              "MLX-801"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-802",
+            "taskRefs": [
+              "MLX-802"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-803",
+            "taskRefs": [
+              "MLX-803"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-801"
+            ]
+          },
+          {
+            "id": "MLX-804",
+            "taskRefs": [
+              "MLX-804"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-805",
+            "taskRefs": [
+              "MLX-805"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-806",
+            "taskRefs": [
+              "MLX-806"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-807",
+            "taskRefs": [
+              "MLX-807"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-805"
+            ]
+          },
+          {
+            "id": "MLX-808",
+            "taskRefs": [
+              "MLX-808"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-806"
+            ]
+          },
+          {
+            "id": "MLX-809",
+            "taskRefs": [
+              "MLX-809"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-810",
+            "taskRefs": [
+              "MLX-810"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-811",
+            "taskRefs": [
+              "MLX-811"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-812",
+            "taskRefs": [
+              "MLX-812"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-813",
+            "taskRefs": [
+              "MLX-813"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-814",
+            "taskRefs": [
+              "MLX-814"
+            ],
+            "category": "infra",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "infra",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-815",
+            "taskRefs": [
+              "MLX-815"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-816",
+            "taskRefs": [
+              "MLX-816"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-817",
+            "taskRefs": [
+              "MLX-817"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-803"
+            ]
+          },
+          {
+            "id": "MLX-818",
+            "taskRefs": [
+              "MLX-818"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-804",
+              "MLX-807"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "MLX-801",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-801",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-802",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-802",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-803",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-803",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-804",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-804",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-805",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-805",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-806",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-806",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-807",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-807",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-808",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-808",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-809",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-809",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-810",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-810",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-811",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-811",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-812",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-812",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-813",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-813",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-814",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-814",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-815",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-815",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-816",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-816",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-817",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-817",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-818",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-818",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "MLX-801": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-802": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-803": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-804": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-805": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-806": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-807": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-808": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-809": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-810": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-811": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-812": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-813": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-814": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-815": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-816": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-817": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-818": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 16807.56,
+            "expected": 29617.02,
+            "pessimistic": 52423.29
+          },
+          "ai": {
+            "optimistic": 64.2,
+            "expected": 99.9,
+            "pessimistic": 157.05
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 4280,
+            "expected": 7929.6,
+            "pessimistic": 14986.8
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 268.83,
+            "expected": 419.73,
+            "pessimistic": 682.89
+          },
+          "rework": {
+            "optimistic": 2549.25,
+            "expected": 4606.19,
+            "pessimistic": 8346.89
+          },
+          "total": {
+            "optimistic": 23969.84,
+            "expected": 42672.44,
+            "pessimistic": 76596.92
+          },
+          "assumptions": [
+            "AI cost for MLX-801: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-802: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-803: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-804: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-805: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-806: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-807: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-808: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-809: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-810: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-811: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-812: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-813: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-814: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-815: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-816: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-817: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-818: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+            "AI orchestration: 0.15 human hours per AI effort-hour (~60h at avg $103/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+            "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+            "Coordination overhead: k=0.05 across 5 people at avg $103/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 5.22,
+          "expected": 8.15,
+          "pessimistic": 13.26
+        },
+        "schedule": [
+          {
+            "packetId": "MLX-801",
+            "startWeek": 0,
+            "finishWeek": 0.62,
+            "slackWeeks": 2.97,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-802",
+            "startWeek": 0.24,
+            "finishWeek": 1.18,
+            "slackWeeks": 6.97,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-804",
+            "startWeek": 0.6,
+            "finishWeek": 2.1,
+            "slackWeeks": 4.57,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-805",
+            "startWeek": 1.19,
+            "finishWeek": 2.67,
+            "slackWeeks": 1.16,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-806",
+            "startWeek": 1.55,
+            "finishWeek": 3.23,
+            "slackWeeks": 0.82,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-809",
+            "startWeek": 1.9,
+            "finishWeek": 3.8,
+            "slackWeeks": 4.35,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-810",
+            "startWeek": 2.26,
+            "finishWeek": 4.17,
+            "slackWeeks": 3.98,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-811",
+            "startWeek": 2.51,
+            "finishWeek": 4.53,
+            "slackWeeks": 3.62,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-812",
+            "startWeek": 2.73,
+            "finishWeek": 4.88,
+            "slackWeeks": 3.27,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-813",
+            "startWeek": 2.96,
+            "finishWeek": 5.23,
+            "slackWeeks": 2.92,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-814",
+            "startWeek": 3.18,
+            "finishWeek": 5.47,
+            "slackWeeks": 2.68,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-815",
+            "startWeek": 3.32,
+            "finishWeek": 5.7,
+            "slackWeeks": 2.45,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-816",
+            "startWeek": 3.45,
+            "finishWeek": 5.94,
+            "slackWeeks": 2.21,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-803",
+            "startWeek": 3.58,
+            "finishWeek": 6.31,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-807",
+            "startWeek": 3.82,
+            "finishWeek": 6.67,
+            "slackWeeks": 0.01,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-808",
+            "startWeek": 4.05,
+            "finishWeek": 7.23,
+            "slackWeeks": 0.92,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-817",
+            "startWeek": 6.31,
+            "finishWeek": 7.8,
+            "slackWeeks": 0.35,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-818",
+            "startWeek": 6.67,
+            "finishWeek": 8.15,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "MLX-803",
+          "MLX-818"
+        ],
+        "risk": 0.268,
+        "confidence": 0.63,
+        "paretoOptimal": false,
+        "dominatedBy": [
+          "balanced_hybrid@0.7"
+        ],
+        "tags": [],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      },
+      {
+        "id": "engineer_only@0.7",
+        "templateId": "engineer_only",
+        "label": "Engineer-led delivery (scope 70%, lowest-priority work deferred)",
+        "scopePct": 0.7,
+        "deferredPacketIds": [
+          "MLX-816",
+          "MLX-802",
+          "MLX-808",
+          "MLX-809",
+          "MLX-810"
+        ],
+        "resources": [
+          {
+            "ref": "data-engineers",
+            "label": "Data engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 3
+          },
+          {
+            "ref": "ml-platform-engineers",
+            "label": "ML platform engineers",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 2
+          }
+        ],
+        "packets": [
+          {
+            "id": "MLX-801",
+            "taskRefs": [
+              "MLX-801"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-803",
+            "taskRefs": [
+              "MLX-803"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-801"
+            ]
+          },
+          {
+            "id": "MLX-804",
+            "taskRefs": [
+              "MLX-804"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-805",
+            "taskRefs": [
+              "MLX-805"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-806",
+            "taskRefs": [
+              "MLX-806"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-807",
+            "taskRefs": [
+              "MLX-807"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-805"
+            ]
+          },
+          {
+            "id": "MLX-811",
+            "taskRefs": [
+              "MLX-811"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-812",
+            "taskRefs": [
+              "MLX-812"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-813",
+            "taskRefs": [
+              "MLX-813"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-814",
+            "taskRefs": [
+              "MLX-814"
+            ],
+            "category": "infra",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "infra",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-815",
+            "taskRefs": [
+              "MLX-815"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-817",
+            "taskRefs": [
+              "MLX-817"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-803"
+            ]
+          },
+          {
+            "id": "MLX-818",
+            "taskRefs": [
+              "MLX-818"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-804",
+              "MLX-807"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "MLX-801",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-803",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-804",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-805",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-806",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-807",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-811",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-812",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-813",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-814",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-815",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-817",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-818",
+            "resourceRef": "data-engineers",
+            "share": 1,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "MLX-801": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-803": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-804": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-805": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-806": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-807": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-811": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-812": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-813": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-814": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-815": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 1.8,
+                "pessimistic": 2.7
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-817": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-818": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 22800,
+            "expected": 41536,
+            "pessimistic": 75480
+          },
+          "ai": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 3040,
+            "expected": 5569.6,
+            "pessimistic": 10212
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 221.96,
+            "expected": 342.48,
+            "pessimistic": 533.03
+          },
+          "rework": {
+            "optimistic": 1368,
+            "expected": 2492.16,
+            "pessimistic": 4528.8
+          },
+          "total": {
+            "optimistic": 27429.96,
+            "expected": 49940.24,
+            "pessimistic": 90753.83
+          },
+          "assumptions": [
+            "Coordination overhead: k=0.05 across 5 people at avg $103/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 4.31,
+          "expected": 6.65,
+          "pessimistic": 10.35
+        },
+        "schedule": [
+          {
+            "packetId": "MLX-801",
+            "startWeek": 0,
+            "finishWeek": 0.75,
+            "slackWeeks": 3.1,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-804",
+            "startWeek": 0.37,
+            "finishWeek": 2.19,
+            "slackWeeks": 3.54,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-805",
+            "startWeek": 1.27,
+            "finishWeek": 2.76,
+            "slackWeeks": 1.46,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-806",
+            "startWeek": 1.83,
+            "finishWeek": 3.32,
+            "slackWeeks": 3.33,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-811",
+            "startWeek": 2.38,
+            "finishWeek": 3.67,
+            "slackWeeks": 2.98,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-812",
+            "startWeek": 2.73,
+            "finishWeek": 4.03,
+            "slackWeeks": 2.63,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-813",
+            "startWeek": 3.08,
+            "finishWeek": 4.38,
+            "slackWeeks": 2.27,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-814",
+            "startWeek": 3.43,
+            "finishWeek": 4.59,
+            "slackWeeks": 2.06,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-815",
+            "startWeek": 3.63,
+            "finishWeek": 4.8,
+            "slackWeeks": 1.85,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-803",
+            "startWeek": 3.84,
+            "finishWeek": 5.18,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-807",
+            "startWeek": 4.21,
+            "finishWeek": 5.53,
+            "slackWeeks": 0.2,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-817",
+            "startWeek": 5.18,
+            "finishWeek": 6.3,
+            "slackWeeks": 0.35,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-818",
+            "startWeek": 5.73,
+            "finishWeek": 6.65,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "MLX-803",
+          "MLX-818"
+        ],
+        "risk": 0.087,
+        "confidence": 0.637,
+        "paretoOptimal": true,
+        "dominatedBy": [],
+        "tags": [
+          "lowest_risk"
+        ],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      },
+      {
+        "id": "ai_heavy@0.7",
+        "templateId": "ai_heavy",
+        "label": "AI implementation with human review (scope 70%, lowest-priority work deferred)",
+        "scopePct": 0.7,
+        "deferredPacketIds": [
+          "MLX-816",
+          "MLX-802",
+          "MLX-808",
+          "MLX-809",
+          "MLX-810"
+        ],
+        "aiModelId": "anthropic/claude-sonnet-5",
+        "resources": [
+          {
+            "ref": "ai-coding-agents",
+            "label": "AI coding agents",
+            "type": "ai_agent",
+            "level": "na",
+            "quantity": 4
+          },
+          {
+            "ref": "data-engineers",
+            "label": "Data engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 1
+          },
+          {
+            "ref": "ml-platform-engineers",
+            "label": "ML platform engineers",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 2
+          }
+        ],
+        "packets": [
+          {
+            "id": "MLX-801",
+            "taskRefs": [
+              "MLX-801"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-803",
+            "taskRefs": [
+              "MLX-803"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-801"
+            ]
+          },
+          {
+            "id": "MLX-804",
+            "taskRefs": [
+              "MLX-804"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-805",
+            "taskRefs": [
+              "MLX-805"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-806",
+            "taskRefs": [
+              "MLX-806"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-807",
+            "taskRefs": [
+              "MLX-807"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-805"
+            ]
+          },
+          {
+            "id": "MLX-811",
+            "taskRefs": [
+              "MLX-811"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-812",
+            "taskRefs": [
+              "MLX-812"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-813",
+            "taskRefs": [
+              "MLX-813"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-814",
+            "taskRefs": [
+              "MLX-814"
+            ],
+            "category": "infra",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "infra",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-815",
+            "taskRefs": [
+              "MLX-815"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-817",
+            "taskRefs": [
+              "MLX-817"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-803"
+            ]
+          },
+          {
+            "id": "MLX-818",
+            "taskRefs": [
+              "MLX-818"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-804",
+              "MLX-807"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "MLX-801",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-803",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-804",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-805",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-806",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-807",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-811",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-812",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-813",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-814",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-815",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-817",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-818",
+            "resourceRef": "ai-coding-agents",
+            "share": 1,
+            "executionMode": "ai_generation"
+          }
+        ],
+        "reviewChains": {
+          "MLX-801": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-803": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-804": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-805": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-806": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-807": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-811": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-812": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-813": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-814": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-815": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-817": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-818": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 4696.8,
+            "expected": 7292.4,
+            "pessimistic": 11433
+          },
+          "ai": {
+            "optimistic": 76,
+            "expected": 118,
+            "pessimistic": 185
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 3040,
+            "expected": 5616.8,
+            "pessimistic": 10570.8
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 58.86,
+            "expected": 91.31,
+            "pessimistic": 145.38
+          },
+          "rework": {
+            "optimistic": 2105.81,
+            "expected": 3779.3,
+            "pessimistic": 6813.18
+          },
+          "total": {
+            "optimistic": 9977.47,
+            "expected": 16897.81,
+            "pessimistic": 29147.36
+          },
+          "assumptions": [
+            "AI cost for MLX-801: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-803: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-804: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-805: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-806: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-807: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-811: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-812: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-813: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-814: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-815: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-817: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-818: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+            "AI orchestration: 0.15 human hours per AI effort-hour (~71h at avg $103/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+            "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+            "Coordination overhead: k=0.05 across 3 people at avg $103/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 3.81,
+          "expected": 5.91,
+          "pessimistic": 9.41
+        },
+        "schedule": [
+          {
+            "packetId": "MLX-801",
+            "startWeek": 0,
+            "finishWeek": 0.58,
+            "slackWeeks": 1.5,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-804",
+            "startWeek": 0.2,
+            "finishWeek": 1.61,
+            "slackWeeks": 3.39,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-805",
+            "startWeek": 0.69,
+            "finishWeek": 2.17,
+            "slackWeeks": 0.11,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-806",
+            "startWeek": 0.99,
+            "finishWeek": 2.73,
+            "slackWeeks": 3.18,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-811",
+            "startWeek": 1.29,
+            "finishWeek": 3.09,
+            "slackWeeks": 2.82,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-812",
+            "startWeek": 1.48,
+            "finishWeek": 3.44,
+            "slackWeeks": 2.47,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-813",
+            "startWeek": 1.66,
+            "finishWeek": 3.79,
+            "slackWeeks": 2.12,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-814",
+            "startWeek": 1.85,
+            "finishWeek": 4.03,
+            "slackWeeks": 1.88,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-815",
+            "startWeek": 1.96,
+            "finishWeek": 4.26,
+            "slackWeeks": 1.65,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-803",
+            "startWeek": 2.08,
+            "finishWeek": 4.64,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-807",
+            "startWeek": 2.28,
+            "finishWeek": 4.99,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-817",
+            "startWeek": 4.64,
+            "finishWeek": 5.56,
+            "slackWeeks": 0.35,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-818",
+            "startWeek": 4.99,
+            "finishWeek": 5.91,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": false
+          }
+        ],
+        "criticalPath": [
+          "MLX-803",
+          "MLX-807",
+          "MLX-818"
+        ],
+        "risk": 0.387,
+        "confidence": 0.653,
+        "paretoOptimal": true,
+        "dominatedBy": [],
+        "tags": [
+          "cheapest",
+          "fastest",
+          "balanced"
+        ],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible — the schedule stretches to fit review capacity."
+        ]
+      },
+      {
+        "id": "balanced_hybrid@0.7",
+        "templateId": "balanced_hybrid",
+        "label": "Split execution: AI-suitable share to agents, rest to engineers (scope 70%, lowest-priority work deferred)",
+        "scopePct": 0.7,
+        "deferredPacketIds": [
+          "MLX-816",
+          "MLX-802",
+          "MLX-808",
+          "MLX-809",
+          "MLX-810"
+        ],
+        "aiModelId": "anthropic/claude-sonnet-5",
+        "resources": [
+          {
+            "ref": "ai-coding-agents",
+            "label": "AI coding agents",
+            "type": "ai_agent",
+            "level": "na",
+            "quantity": 2
+          },
+          {
+            "ref": "data-engineers",
+            "label": "Data engineers",
+            "type": "engineer",
+            "level": "mid",
+            "quantity": 3
+          },
+          {
+            "ref": "ml-platform-engineers",
+            "label": "ML platform engineers",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 2
+          }
+        ],
+        "packets": [
+          {
+            "id": "MLX-801",
+            "taskRefs": [
+              "MLX-801"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-803",
+            "taskRefs": [
+              "MLX-803"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-801"
+            ]
+          },
+          {
+            "id": "MLX-804",
+            "taskRefs": [
+              "MLX-804"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 52,
+              "expected": 78,
+              "pessimistic": 117
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-805",
+            "taskRefs": [
+              "MLX-805"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-806",
+            "taskRefs": [
+              "MLX-806"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-807",
+            "taskRefs": [
+              "MLX-807"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-805"
+            ]
+          },
+          {
+            "id": "MLX-811",
+            "taskRefs": [
+              "MLX-811"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-812",
+            "taskRefs": [
+              "MLX-812"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-813",
+            "taskRefs": [
+              "MLX-813"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-814",
+            "taskRefs": [
+              "MLX-814"
+            ],
+            "category": "infra",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "infra",
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-815",
+            "taskRefs": [
+              "MLX-815"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 12,
+              "expected": 18,
+              "pessimistic": 27
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "MLX-817",
+            "taskRefs": [
+              "MLX-817"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 32,
+              "expected": 48,
+              "pessimistic": 72
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-803"
+            ]
+          },
+          {
+            "id": "MLX-818",
+            "taskRefs": [
+              "MLX-818"
+            ],
+            "category": "synthetic-fixture",
+            "effortHours": {
+              "optimistic": 20,
+              "expected": 30,
+              "pessimistic": 45
+            },
+            "aiSuitability": 0.6,
+            "requiredSkills": [
+              "synthetic-fixture"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": [
+              "MLX-804",
+              "MLX-807"
+            ]
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "MLX-801",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-801",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-803",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-803",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-804",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-804",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-805",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-805",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-806",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-806",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-807",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-807",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-811",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-811",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-812",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-812",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-813",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-813",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-814",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-814",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-815",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-815",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-817",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-817",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "MLX-818",
+            "resourceRef": "ai-coding-agents",
+            "share": 0.6,
+            "executionMode": "ai_generation"
+          },
+          {
+            "packetId": "MLX-818",
+            "resourceRef": "data-engineers",
+            "share": 0.4,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "MLX-801": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-803": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.6,
+                "expected": 3.2,
+                "pessimistic": 6.4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-804": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 5.2,
+                "expected": 7.800000000000001,
+                "pessimistic": 11.700000000000001
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-805": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-806": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-807": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-811": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-812": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-813": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-814": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-815": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 1.2000000000000002,
+                "expected": 2,
+                "pessimistic": 4
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-817": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 3.2,
+                "expected": 4.800000000000001,
+                "pessimistic": 7.2
+              },
+              "kind": "code_review"
+            }
+          ],
+          "MLX-818": [
+            {
+              "resourceRef": "ml-platform-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 3,
+                "pessimistic": 4.5
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 11938.08,
+            "expected": 20989.84,
+            "pessimistic": 37051.8
+          },
+          "ai": {
+            "optimistic": 45.6,
+            "expected": 70.8,
+            "pessimistic": 111
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 3040,
+            "expected": 5616.8,
+            "pessimistic": 10570.8
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 200.85,
+            "expected": 312.09,
+            "pessimistic": 495.95
+          },
+          "rework": {
+            "optimistic": 1810.68,
+            "expected": 3264.45,
+            "pessimistic": 5899.43
+          },
+          "total": {
+            "optimistic": 17035.21,
+            "expected": 30253.98,
+            "pessimistic": 54128.98
+          },
+          "assumptions": [
+            "AI cost for MLX-801: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-803: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-804: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-805: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-806: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-807: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-811: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-812: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-813: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-814: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-815: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-817: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "AI cost for MLX-818: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+            "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+            "AI orchestration: 0.15 human hours per AI effort-hour (~42h at avg $103/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+            "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+            "Coordination overhead: k=0.05 across 5 people at avg $103/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 3.9,
+          "expected": 6.06,
+          "pessimistic": 9.63
+        },
+        "schedule": [
+          {
+            "packetId": "MLX-801",
+            "startWeek": 0,
+            "finishWeek": 0.62,
+            "slackWeeks": 1.87,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-804",
+            "startWeek": 0.24,
+            "finishWeek": 1.74,
+            "slackWeeks": 3.4,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-805",
+            "startWeek": 0.83,
+            "finishWeek": 2.31,
+            "slackWeeks": 0.42,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-806",
+            "startWeek": 1.19,
+            "finishWeek": 2.87,
+            "slackWeeks": 3.18,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-811",
+            "startWeek": 1.55,
+            "finishWeek": 3.23,
+            "slackWeeks": 2.83,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-812",
+            "startWeek": 1.77,
+            "finishWeek": 3.58,
+            "slackWeeks": 2.48,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-813",
+            "startWeek": 2,
+            "finishWeek": 3.93,
+            "slackWeeks": 2.12,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-814",
+            "startWeek": 2.22,
+            "finishWeek": 4.17,
+            "slackWeeks": 1.89,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-815",
+            "startWeek": 2.36,
+            "finishWeek": 4.4,
+            "slackWeeks": 1.65,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-803",
+            "startWeek": 2.49,
+            "finishWeek": 4.78,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-807",
+            "startWeek": 2.73,
+            "finishWeek": 5.13,
+            "slackWeeks": 0.01,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "MLX-817",
+            "startWeek": 4.78,
+            "finishWeek": 5.7,
+            "slackWeeks": 0.35,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "MLX-818",
+            "startWeek": 5.14,
+            "finishWeek": 6.06,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "MLX-803",
+          "MLX-818"
+        ],
+        "risk": 0.267,
+        "confidence": 0.638,
+        "paretoOptimal": true,
+        "dominatedBy": [],
+        "tags": [],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      }
+    ],
+    "rejected": [],
+    "recommendedPlanId": "ai_heavy@0.7",
+    "named": {
+      "cheapest": "ai_heavy@0.7",
+      "fastest": "ai_heavy@0.7",
+      "lowest_risk": "engineer_only@0.7",
+      "balanced": "ai_heavy@0.7",
+      "ai_heavy": "ai_heavy@1",
+      "engineer_heavy": "engineer_only@1"
+    },
+    "warnings": []
+  },
+  "sensitivity": [
+    {
+      "variable": "effort_estimates",
+      "description": "Work-packet effort estimates",
+      "flipMultiplier": 0.5,
+      "maxCostImpactPct": 0.994,
+      "maxDurationImpactPct": 0.985
+    },
+    {
+      "variable": "ai_suitability",
+      "description": "Share of work suitable for AI execution",
+      "flipMultiplier": 0.5,
+      "maxCostImpactPct": 1.374,
+      "maxDurationImpactPct": 0.041
+    },
+    {
+      "variable": "labor_rates",
+      "description": "Loaded hourly labor rates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0.993,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "reviewer_capacity",
+      "description": "Available reviewer hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0.005,
+      "maxDurationImpactPct": 0.929
+    },
+    {
+      "variable": "ai_model_price",
+      "description": "AI model token pricing",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0.007,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "mentor_capacity",
+      "description": "Available mentor hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "uncertainty_spread",
+      "description": "Estimate uncertainty spread",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    }
+  ],
+  "clarifications": [
+    {
+      "question": "Add backlog work items to company context (work.items).",
+      "relatedPath": "work.items",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Estimate effort for \"ETA model v4: error analysis on cold-chain lanes\" (MLX-801).",
+      "relatedPath": "work.items.MLX-801",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Try gradient-boosted quantile heads vs the current point estimate\" (MLX-803).",
+      "relatedPath": "work.items.MLX-803",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Label quality: audit late-delivery ground truth\" (MLX-810).",
+      "relatedPath": "work.items.MLX-810",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Rework probability 0.2 taken from company history.",
+      "provenance": "historical_measurement"
+    },
+    {
+      "text": "AI cost for MLX-801: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-803: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-804: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-805: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-806: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-807: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-811: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-812: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-813: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-814: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-815: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-817: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI cost for MLX-818: 30k in / 15k out tokens per effort hour, retry factor 1.19 from model reliability 0.84.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "AI orchestration: 0.15 human hours per AI effort-hour (~71h at avg $103/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+      "provenance": "calculated"
+    },
+    {
+      "text": "AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.",
+      "provenance": "calculated"
+    },
+    {
+      "text": "Coordination overhead: k=0.05 across 3 people at avg $103/h.",
+      "provenance": "calculated"
+    },
+    {
+      "text": "No backlog work items in company context (work.items); defaults applied.",
+      "provenance": "configured_assumption"
+    }
+  ],
+  "warnings": [
+    "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis.",
+    "Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible — the schedule stretches to fit review capacity."
+  ],
+  "confidence": 0.732,
+  "evidence": {
+    "standing": "provisional",
+    "basis": "Estimates for 18 items: 15 from story points, 3 defaulted; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes).",
+    "effortSources": {
+      "declared": 0,
+      "storyPoints": 15,
+      "defaulted": 3,
+      "unknown": 0
+    },
+    "profileSources": {
+      "llmInferred": 0,
+      "declared": 0,
+      "defaulted": 18
+    },
+    "calibration": {
+      "calibrated": false,
+      "loggedOutcomes": 0
+    },
+    "reviewCapacityDeclared": true,
+    "robustness": "flips",
+    "flipSummary": "Work-packet effort estimates flips the recommendation at ×0.50",
+    "confirmBeforeApproval": [
+      "Estimate the 3 unestimated items (MLX-801, MLX-803, MLX-810)."
+    ]
+  },
+  "completenessScore": 0.85,
+  "contextSnapshotAt": "2026-07-30T03:14:49.225Z",
+  "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+  "includedDataCategories": [],
+  "requiresHumanReview": true,
+  "reviewStatus": "pending",
+  "createdAt": "2026-07-30T03:14:49.493Z",
+  "parentId": null,
+  "overrides": null,
+  "constraints": {
+    "budgetUsd": 240000,
+    "deadlineWeeks": null,
+    "riskTolerance": "medium"
+  },
+  "latestReviewDecision": null
+}

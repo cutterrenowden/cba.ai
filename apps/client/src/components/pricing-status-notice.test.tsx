@@ -127,12 +127,14 @@ describe("PricingStatusNotice", () => {
     render(<PricingStatusNotice status="overdue" fetchedAt="2026-07-06T06:05:00.000Z" />);
     await user.click(screen.getByRole("button", { name: /check for updates/i }));
 
-    expect(await screen.findByText("Pricing could not be refreshed. Try again.")).toBeInTheDocument();
+    expect(
+      await screen.findByText(/The pricing check failed — the pricing data could not be re-read/),
+    ).toBeInTheDocument();
     expect(screen.getByText("Pricing update failed")).toBeInTheDocument();
     expect(screen.getByRole("heading", { name: "Needs attention" })).toBeInTheDocument();
   });
 
-  it("keeps the warning when the server still reports a non-current state", async () => {
+  it("reports an honest no-newer outcome when the check succeeds but nothing changed (audit BL-19)", async () => {
     const user = userEvent.setup();
     recheckPricingStatusAction.mockResolvedValue({
       ok: true,
@@ -143,16 +145,68 @@ describe("PricingStatusNotice", () => {
     render(<PricingStatusNotice status="overdue" fetchedAt="2026-07-06T06:05:00.000Z" />);
     await user.click(screen.getByRole("button", { name: /check for updates/i }));
 
-    expect(await screen.findByText("Pricing could not be refreshed. Try again.")).toBeInTheDocument();
+    // The completed check is NOT dressed up as a failure: the outcome
+    // names the snapshot still in use.
+    expect(
+      await screen.findByText(
+        "Checked — no newer pricing has completed. Estimates still use the Jul 6, 2026 snapshot.",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/pricing check failed/i)).not.toBeInTheDocument();
     expect(screen.getByText("Pricing update overdue")).toBeInTheDocument();
   });
 
-  it("announces status changes politely rather than as an alert", () => {
+  it("shows a humanized snapshot age, never a raw ISO timestamp (audit BL-19)", () => {
     render(<PricingStatusNotice status="overdue" fetchedAt="2026-07-06T06:05:00.000Z" />);
 
-    expect(screen.getByText("Pricing update overdue").closest("[aria-live]")).toHaveAttribute(
-      "aria-live",
-      "polite",
+    expect(screen.getByText(/fetched Jul 6, 2026 — \d+ days? ago/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
+  });
+
+  it("renders an optional materiality note", () => {
+    render(
+      <PricingStatusNotice
+        status="overdue"
+        fetchedAt="2026-07-06T06:05:00.000Z"
+        materialityNote="Estimated impact of stale pricing on this analysis's totals: under 1%."
+      />,
+    );
+    expect(
+      screen.getByText(/Estimated impact of stale pricing on this analysis's totals: under 1%/),
+    ).toBeInTheDocument();
+  });
+
+  it("renders the quiet current state when showWhenCurrent is set", () => {
+    render(
+      <PricingStatusNotice
+        status="current"
+        fetchedAt="2026-07-27T06:05:00.000Z"
+        showWhenCurrent
+      />,
+    );
+    // One quiet line — no heading, icon, or button (information-overload
+    // pass): a box announcing "everything is fine" competed with warnings.
+    expect(screen.getByText("Model pricing was updated Jul 27, 2026.")).toBeInTheDocument();
+    expect(screen.queryByRole("heading")).not.toBeInTheDocument();
+    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("keeps static copy out of the live region; only check outcomes are announced (audit BL-13)", async () => {
+    const user = userEvent.setup();
+    recheckPricingStatusAction.mockResolvedValue({ ok: false });
+
+    const { container } = render(
+      <PricingStatusNotice status="overdue" fetchedAt="2026-07-06T06:05:00.000Z" />,
+    );
+
+    const liveRegion = container.querySelector("[aria-live]");
+    expect(liveRegion).not.toBeNull();
+    // The static warning copy is NOT inside the live region…
+    expect(screen.getByText("Pricing update overdue").closest("[aria-live]")).toBeNull();
+    // …but the async outcome lands there.
+    await user.click(screen.getByRole("button", { name: /check for updates/i }));
+    await waitFor(() =>
+      expect(liveRegion?.textContent).toMatch(/pricing check failed/i),
     );
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });

@@ -75,7 +75,7 @@ export function computeTimeline(
     .filter((w) => w.kind === "review")
     .reduce((sum, w) => sum + w.waitWeeks, 0);
   if (totalWait > 0 && reviewerWait >= totalWait / 2) {
-    warnings.push("Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does.");
+    warnings.push("Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible — the schedule stretches to fit review capacity.");
   } else if (totalWait > 0) {
     warnings.push("Timeline includes resource waits: some packets are delayed by resource contention, not dependencies.");
   }
@@ -115,13 +115,28 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
         ? resource.quantity * config.baseWeekHours
         : resource.quantity * config.baseWeekHours * p.availabilityPct * (1 - p.allocationPct);
     weeklyCapacity.set(resource.ref, Math.max(capacity, 1e-9));
-    const review = p.reviewHoursPerWeek !== undefined
+    // A profile with NO dedicated review budget (reviewHoursPerWeek absent
+    // OR explicitly 0) reviews within its general execution capacity — the
+    // pool logic already treats 0 and undefined identically ("not a
+    // dedicated reviewer"). Before this guard, an explicit 0 fell through
+    // to the 1e-9 clamp and a review step on that resource produced
+    // ~1e11-week durations (eval finding: zero-review-capacity absurdity).
+    const review = p.reviewHoursPerWeek !== undefined && p.reviewHoursPerWeek > 0
       ? resource.quantity * p.reviewHoursPerWeek * p.availabilityPct
       : capacity;
     weeklyReviewCapacity.set(resource.ref, Math.max(review, 1e-9));
   }
 
   const resourceFreeAt = new Map<string, number>(plan.resources.map((r) => [r.ref, 0]));
+  // Review lane: a profile with a DEDICATED review budget reviews out of
+  // hours already carved from its week (reviewHoursPerWeek), so its review
+  // queue must not block its execution queue. Before this split, every
+  // review step marked the whole resource busy and a dual-role senior pool
+  // stalled all execution while any review ran — reviewer-bound schedules
+  // inflated ~2x (eval cycle: 32.3wk for a ~15wk backlog). Profiles WITHOUT
+  // a dedicated budget review within execution capacity and keep sharing
+  // the execution lane.
+  const reviewFreeAt = new Map<string, number>(plan.resources.map((r) => [r.ref, 0]));
   const packets = new Map<string, PassPacket>();
   const waits: PassResult["waits"] = [];
 
@@ -147,7 +162,7 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
       const resource = resourceByRef.get(assignment.resourceRef);
       if (!resource) continue;
       const ramp = resource.profile.type === "intern" ? config.internEffortMultiplier : 1;
-      const work = packet.effortHours[pass] * assignment.share * plan.scopePct * ramp;
+      const work = packet.effortHours[pass] * assignment.share * ramp;
       const rate = weeklyCapacity.get(assignment.resourceRef) ?? 1e-9;
       executionWeeks = Math.max(executionWeeks, work / rate);
     }
@@ -156,14 +171,20 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
 
     // Review chain runs serially after execution, consuming reviewer capacity.
     for (const step of plan.reviewChains[packet.id] ?? []) {
-      const reviewerReady = resourceFreeAt.get(step.resourceRef) ?? 0;
+      const reviewerProfile = resourceByRef.get(step.resourceRef)?.profile;
+      const dedicatedBudget =
+        reviewerProfile !== undefined &&
+        reviewerProfile.reviewHoursPerWeek !== undefined &&
+        reviewerProfile.reviewHoursPerWeek > 0;
+      const lane = dedicatedBudget ? reviewFreeAt : resourceFreeAt;
+      const reviewerReady = lane.get(step.resourceRef) ?? 0;
       const reviewStart = Math.max(finish, reviewerReady);
       if (reviewStart > finish) {
         waits.push({ packetId: packet.id, waitWeeks: reviewStart - finish, kind: "review" });
       }
       const rate = weeklyReviewCapacity.get(step.resourceRef) ?? 1e-9;
       finish = reviewStart + step.hours[pass] / rate;
-      resourceFreeAt.set(step.resourceRef, finish);
+      lane.set(step.resourceRef, finish);
     }
 
     packets.set(packet.id, {

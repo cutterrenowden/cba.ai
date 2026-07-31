@@ -18,7 +18,10 @@
  *   --hard-cap-usd     UsagePolicy.hardCapUsd    (default env PILOT_HARD_CAP_USD or 25)
  *   --included-usd     UsagePolicy.monthlyIncludedUsd — the warning threshold
  *                      (default env PILOT_INCLUDED_USD or 20)
- *   --rate-per-minute  UsagePolicy.ratePerMinute (default env PILOT_RATE_PER_MINUTE or 10)
+ *   --rate-per-minute  UsagePolicy.ratePerMinute (default env PILOT_RATE_PER_MINUTE or 30;
+ *                      one pasted backlog costs 1 normalizer + 1 profiler call
+ *                      per item in a single request, so 10/min failed any
+ *                      >=10-item backlog wholesale)
  *   --no-overages      Block spend at the included amount instead of warning
  *                      and continuing to the hard cap (default: overages on,
  *                      so $included acts as the warning threshold and
@@ -75,7 +78,7 @@ if (!adminEmail || !adminEmail.includes("@")) fail("--admin-email is required an
 
 const hardCapUsd = numberOption(values["hard-cap-usd"], "PILOT_HARD_CAP_USD", 25);
 const includedUsd = numberOption(values["included-usd"], "PILOT_INCLUDED_USD", 20);
-const ratePerMinute = Math.trunc(numberOption(values["rate-per-minute"], "PILOT_RATE_PER_MINUTE", 10));
+const ratePerMinute = Math.trunc(numberOption(values["rate-per-minute"], "PILOT_RATE_PER_MINUTE", 30));
 if (includedUsd > hardCapUsd) fail(`--included-usd (${includedUsd}) must not exceed --hard-cap-usd (${hardCapUsd})`);
 
 const prisma = new PrismaClient();

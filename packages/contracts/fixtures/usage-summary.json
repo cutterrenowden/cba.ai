@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.7.0",
   "data": {
     "policy": {
       "monthlyIncludedUsd": 50,

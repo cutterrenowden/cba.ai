@@ -38,7 +38,7 @@ provisioning script (`pnpm --filter @cba/db provision`) for real tenants.
 `seed.ts` deletes existing demo rows, then creates:
 
 1. Company + Engineering department
-2. Four users (admin/manager/finance/reviewer), password `password123`
+2. Four users (admin/manager/finance/reviewer); the password is printed by the seed run (override with `SEED_DEMO_PASSWORD`)
 3. Admin settings and default cost assumptions
 4. Prompt versions for mock agents
 5. Integration connection rows (disconnected)

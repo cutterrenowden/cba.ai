@@ -136,7 +136,7 @@ import { prisma, db, Role, Prisma } from "@cba/db";
 `prisma/seed.ts` creates:
 
 - Company: **Acme Pilot Co**
-- Users (password `password123`): admin, manager, finance, reviewer
+- Users (password printed by the seed, or `SEED_DEMO_PASSWORD`): admin, manager, finance, reviewer
 - Default cost assumptions (intern wage, burden, supervisor/employee/contractor/AI/reviewer rates)
 - Disconnected integration rows for all providers
 - Active prompt versions for mock agents

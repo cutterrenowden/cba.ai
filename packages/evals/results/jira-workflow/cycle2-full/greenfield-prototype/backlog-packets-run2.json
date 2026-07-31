@@ -1,0 +1,411 @@
+[
+  {
+    "id": "PROTO-601",
+    "category": "frontend",
+    "taskRefs": [
+      "PROTO-601"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.75,
+    "requiredSkills": [
+      "HTML/CSS",
+      "JavaScript",
+      "Frontend framework (React/Vue/Angular or similar)",
+      "Form handling and validation",
+      "API integration",
+      "Responsive design",
+      "UI/UX design"
+    ],
+    "reviewIntensity": 0.5,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PROTO-602",
+    "category": "backend",
+    "taskRefs": [
+      "PROTO-602"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "document processing",
+      "natural language processing",
+      "file upload handling",
+      "text extraction",
+      "API design",
+      "machine learning integration"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-603",
+    "category": "backend",
+    "taskRefs": [
+      "PROTO-603"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "authentication systems",
+      "session management",
+      "email integration",
+      "security best practices",
+      "token generation and validation"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-604",
+    "category": "frontend",
+    "taskRefs": [
+      "PROTO-604"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [
+      "PROTO-602"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "frontend development",
+      "text diff algorithms",
+      "UI/UX design",
+      "document comparison logic",
+      "contract domain knowledge"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PROTO-605",
+    "category": "backend",
+    "taskRefs": [
+      "PROTO-605"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [
+      "PROTO-603"
+    ],
+    "aiSuitability": 0.5,
+    "requiredSkills": [
+      "Backend development",
+      "Stripe API integration",
+      "Payment processing",
+      "Webhook handling",
+      "Subscription management",
+      "Security best practices for payment systems"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-606",
+    "category": "data",
+    "taskRefs": [
+      "PROTO-606"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "PDF extraction/parsing",
+      "Python or relevant programming language",
+      "Data quality evaluation",
+      "Performance benchmarking",
+      "API integration",
+      "Technical documentation"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PROTO-607",
+    "category": "backend",
+    "taskRefs": [
+      "PROTO-607"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [
+      "PROTO-604"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "Document generation",
+      "Microsoft Word file format (DOCX/OpenXML)",
+      "Diff/change tracking algorithms",
+      "File format conversion",
+      "Backend development"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PROTO-608",
+    "category": "backend",
+    "taskRefs": [
+      "PROTO-608"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [
+      "PROTO-603"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "database design",
+      "authentication and authorization",
+      "API design",
+      "invitation/email systems",
+      "multi-tenancy patterns"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-609",
+    "category": "data",
+    "taskRefs": [
+      "PROTO-609"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [
+      "PROTO-602"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "Python",
+      "ML evaluation frameworks",
+      "prompt engineering",
+      "NLP/text extraction",
+      "test automation",
+      "metrics design"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PROTO-610",
+    "category": "backend",
+    "taskRefs": [
+      "PROTO-610"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "encryption/cryptography",
+      "secure file storage",
+      "data privacy compliance",
+      "database design",
+      "API development"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-611",
+    "category": "data",
+    "taskRefs": [
+      "PROTO-611"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "data curation",
+      "legal/public records research",
+      "data validation",
+      "dataset documentation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "PROTO-612",
+    "category": "frontend",
+    "taskRefs": [
+      "PROTO-612"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "Frontend development",
+      "JavaScript/TypeScript",
+      "Third-party integration",
+      "UI/UX implementation",
+      "Analytics tools",
+      "Privacy compliance"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-613",
+    "category": "infra",
+    "taskRefs": [
+      "PROTO-613"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.5,
+    "requiredSkills": [
+      "DevOps",
+      "CI/CD pipeline configuration",
+      "Infrastructure as Code",
+      "Cloud platform administration",
+      "Environment configuration management",
+      "Deployment automation"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-614",
+    "category": "docs",
+    "taskRefs": [
+      "PROTO-614"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [
+      "PROTO-610"
+    ],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "security compliance",
+      "SOC 2 framework knowledge",
+      "technical writing",
+      "information security policies",
+      "risk assessment"
+    ],
+    "reviewIntensity": 0.95,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-615",
+    "category": "docs",
+    "taskRefs": [
+      "PROTO-615"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "copywriting",
+      "marketing communication",
+      "value proposition development",
+      "stakeholder management"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "PROTO-616",
+    "category": "frontend",
+    "taskRefs": [
+      "PROTO-616"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "UI/UX design",
+      "CSS/styling",
+      "design systems",
+      "frontend frameworks",
+      "visual design",
+      "user experience principles"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  }
+]

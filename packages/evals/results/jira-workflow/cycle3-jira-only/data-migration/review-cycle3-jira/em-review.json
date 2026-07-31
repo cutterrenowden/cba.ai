@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan has zero engineering labor cost and relies entirely on AI execution with human review, but provides no evidence this is feasible for platform extraction work. The 'AI-heavy' approach assumes 70% of an undefined scope can be executed by AI agents with only $184 in token costs, which is not credible for extracting order-platform code. Critical inputs are missing ('Missing context fact: work.items'), effort estimates are 'uncalibrated defaults', and the sensitivity analysis shows the recommendation flips at 0.5x on three major variables, indicating extreme fragility. I cannot commit my team to a plan built on unvalidated assumptions about AI capability for this work type.",
+  "issues": [
+    {
+      "title": "Zero engineering labor for platform extraction is not credible",
+      "severity": "blocker",
+      "explanation": "The recommended plan shows $0 engineering labor cost. Platform extraction requires understanding existing architecture, data flows, API contracts, and migration sequencing. This cannot be done by AI agents alone, regardless of review capacity.",
+      "evidence": "Engineering labor | $0 | $0 | $0"
+    },
+    {
+      "title": "Work items are completely undefined",
+      "severity": "blocker",
+      "explanation": "I cannot assess whether 26 work items of unknown scope and complexity can be AI-executed. The document admits this is missing and applied defaults.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered)."
+    },
+    {
+      "title": "Effort estimates are uncalibrated defaults",
+      "severity": "blocker",
+      "explanation": "The plan explicitly states estimates have zero calibration data. I have no basis to believe the 5.69w timeline or that AI can execute this work.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate."
+    },
+    {
+      "title": "Extreme sensitivity to reviewer capacity",
+      "severity": "blocker",
+      "explanation": "At 0.5x reviewer capacity, the recommendation flips entirely and cost increases 516%. This means if my senior engineers have half the assumed review time available, the entire plan collapses. I need to know the assumed reviewer hours to validate this.",
+      "evidence": "reviewer capacity | Available reviewer hours per week | ×0.50 | 516% | 85%"
+    },
+    {
+      "title": "No breakdown of what AI is actually doing",
+      "severity": "major",
+      "explanation": "The plan says 'AI cost for 26 work items' but doesn't specify which items are AI-suitable vs. human-required. For platform extraction, I need to know what's being automated.",
+      "evidence": "AI cost for 26 work items: 30k in / 15k out tokens per effort hour, retry factor 1.14 from model reliability 0.88."
+    },
+    {
+      "title": "Review load assumptions are invisible",
+      "severity": "major",
+      "explanation": "Reviewer time is $8,780 expected cost but I don't know how many hours this represents, which engineers, or whether this is realistic given their other commitments. The cost breakdown doesn't show hours.",
+      "evidence": "Reviewer time | $4,929 | $8,780 | $16,925"
+    },
+    {
+      "title": "No dependency or sequencing information",
+      "severity": "major",
+      "explanation": "Platform extraction has critical sequencing: you can't migrate consumers before the new service exists. The document mentions dependencies but shows none.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Rework assumptions may not apply to AI-generated code",
+      "severity": "major",
+      "explanation": "The 0.11 rework probability is from company history, presumably human work. AI-generated platform code may have different failure modes (architectural misunderstanding, not typos).",
+      "evidence": "Rework probability 0.11 taken from company history."
+    },
+    {
+      "title": "Risk score of 0.38 is unexplained",
+      "severity": "minor",
+      "explanation": "I don't know what 0.38 risk means in practice. Is this probability of failure? Expected overrun? The comparison shows Engineer-led has 0.07 risk, but no interpretation is provided.",
+      "evidence": "AI-heavy — 70% scope | $11,916 | $6,763 – $22,337 | 5.69w | 0.38 | 0.62"
+    },
+    {
+      "title": "Coordination overhead seems low for 4 people",
+      "severity": "minor",
+      "explanation": "Only $162 expected coordination cost for 4 people over 5.69 weeks seems optimistic for platform work requiring alignment with consumers.",
+      "evidence": "Coordination overhead: k=0.05 across 4 people at avg $95/h."
+    }
+  ],
+  "what_i_trust": [
+    "The cost comparison table clearly shows relative costs across options",
+    "The sensitivity analysis identifies which assumptions matter most",
+    "The provenance section provides clear audit trail",
+    "The warning about resource waits vs. dependencies is honest",
+    "The admission that effort estimates are uncalibrated is transparent"
+  ],
+  "what_i_do_not_trust": [
+    "The feasibility of AI executing platform extraction work with zero engineering labor",
+    "The 5.69 week timeline built on uncalibrated defaults",
+    "The $11,916 cost estimate when inputs are missing and defaults applied",
+    "The reviewer capacity assumptions without seeing actual hours or names",
+    "The 'overall confidence 0.69 (Low)' when blockers exist",
+    "The recommendation itself given it flips on 0.5x changes to three variables"
+  ],
+  "missing_for_decision": [
+    "Actual work item breakdown: what are the 26 items and which are AI-suitable",
+    "Reviewer capacity in hours per week and which specific engineers",
+    "Dependency graph showing sequencing constraints for the extraction",
+    "Evidence that AI agents can execute platform extraction work at all",
+    "Calibrated effort estimates or at least human-provided estimates for key items",
+    "Definition of what 'risk 0.38' means and what failure looks like",
+    "Comparison to actual platform extraction projects this team has done",
+    "Explanation of what '70% scope' means — which 30% is cut"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front-loaded well, and the table format scans easily. However, the conceptual model is noisy: 'overall confidence' blends two different things (input completeness and plan confidence), risk is a number without interpretation, and the sensitivity table mixes flip conditions with impact percentages in ways that require re-reading. The cost breakdown shows dollars but not hours, making it hard to validate. I'd cut the provenance detail and expand the 'what is AI actually doing' section. The 'Decision support only' disclaimer at the top is good but the document then makes a firm recommendation anyway."
+  },
+  "one_sentence_summary": "This plan recommends AI agents execute a platform extraction for $11,916 with zero engineering labor, but relies on uncalibrated estimates, missing work item definitions, and unvalidated assumptions about AI capability that make it unusable for committing my team."
+}

@@ -6,6 +6,7 @@
  * Same flip-threshold approach as the original option-level sensitivity
  * module, generalized to execution plans.
  */
+import { DEFAULT_PLAN_COST_CONFIG } from "./cost";
 import { generateScenarios, type ScenarioInputs } from "./scenario";
 
 export type PlanSensitivityVariable =
@@ -13,6 +14,7 @@ export type PlanSensitivityVariable =
   | "effort_estimates"
   | "ai_suitability"
   | "ai_model_price"
+  | "ai_orchestration"
   | "reviewer_capacity"
   | "mentor_capacity"
   | "scope_pct"
@@ -23,6 +25,7 @@ export const DEFAULT_PLAN_SENSITIVITY_VARIABLES: PlanSensitivityVariable[] = [
   "effort_estimates",
   "ai_suitability",
   "ai_model_price",
+  "ai_orchestration",
   "reviewer_capacity",
   "mentor_capacity",
   "uncertainty_spread",
@@ -46,6 +49,7 @@ const DESCRIPTIONS: Record<PlanSensitivityVariable, string> = {
   effort_estimates: "Work-packet effort estimates",
   ai_suitability: "Share of work suitable for AI execution",
   ai_model_price: "AI model token pricing",
+  ai_orchestration: "Human orchestration hours per AI effort-hour",
   reviewer_capacity: "Available reviewer hours per week",
   mentor_capacity: "Available mentor hours per week",
   scope_pct: "Scope percentage",
@@ -152,6 +156,18 @@ export function applyMultiplier(
             }
           : null,
       };
+    case "ai_orchestration": {
+      // The orchestration fraction is an asserted constant, not a calibrated
+      // fact. Probing it 0.5x-2x bounds the assumption per analysis: the
+      // sensitivity output reports whether the recommendation would flip
+      // anywhere in [half, double] the default, instead of the constant
+      // silently reading as company-confirmed.
+      const base = inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG;
+      return {
+        ...inputs,
+        costConfig: { ...base, aiOrchestrationFraction: base.aiOrchestrationFraction * multiplier },
+      };
+    }
     case "reviewer_capacity":
       return {
         ...inputs,

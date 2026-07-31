@@ -1,0 +1,86 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan has no actual effort estimates for 4 out of 5 open questions, uses uncalibrated defaults with zero logged outcomes, and the 'Engineer-led — 70% scope' option provides no visibility into what 30% of scope is being cut. I cannot commit my team to a plan built on placeholder numbers where I don't know what work we're dropping or whether the estimates reflect reality.",
+  "issues": [
+    {
+      "title": "Missing effort estimates block execution",
+      "severity": "blocker",
+      "explanation": "Four work items have no effort estimates. I cannot staff a team or commit to delivery when core work packets are unmeasured. These aren't edge cases—they're explicitly called out as needing estimates.",
+      "evidence": "Estimate effort for \"Fix drift between ledger totals and settlement reports\" (PAY-105). Estimate effort for \"Refund webhooks intermittently duplicated\" (PAY-111). Estimate effort for \"Rule editor autosave loses drafts\" (PAY-121). Estimate effort for \"Investigate intermittent 502s at the edge during deploys\" (PAY-129)."
+    },
+    {
+      "title": "Uncalibrated estimates with zero historical data",
+      "severity": "blocker",
+      "explanation": "The plan explicitly states estimates are 'uncalibrated defaults' with 0 of 3 required logged outcomes. The cost range ($55k-$179k) is a 3.2x spread, which is meaningless for budget commitment. I have no basis to trust these numbers.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "No visibility into what 30% scope cut means",
+      "severity": "blocker",
+      "explanation": "The recommendation is '70% scope' but nowhere does it say which work is deferred. I cannot evaluate whether cutting 30% of scope actually meets the stated goal of 'land the payouts launch and audit work.' What if payouts IS the 30% being cut?",
+      "evidence": "Engineer-led — 70% scope — Engineer-led delivery (scope 70%, lowest-priority work deferred)."
+    },
+    {
+      "title": "Plan confidence of 0.65 is labeled 'Low'",
+      "severity": "major",
+      "explanation": "The system itself rates the recommended plan's confidence as 'Low' (0.65). I'm being asked to commit my team to a low-confidence plan with uncalibrated estimates. That's not decision support, that's a coin flip.",
+      "evidence": "Plan confidence 0.65 (Low)."
+    },
+    {
+      "title": "Missing work.items context fact",
+      "severity": "major",
+      "explanation": "The assumptions section flags that work.items context is missing and defaults were applied. This directly impacts what work is in scope, yet I have no way to verify the defaults match reality.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption"
+    },
+    {
+      "title": "Reviewer capacity assumptions not validated",
+      "severity": "major",
+      "explanation": "The cost breakdown shows $11,407 expected reviewer time, but I see no validation that my senior engineers actually have this capacity. The sensitivity table shows reviewer capacity can cause 96% duration impact, yet there's no staffing reality check.",
+      "evidence": "Reviewer time | $6,497 | $11,407 | $20,590 ... reviewer capacity | Available reviewer hours per week | No flip within tested range | 2% | 96%"
+    },
+    {
+      "title": "Resource waits hidden in timeline",
+      "severity": "major",
+      "explanation": "The warning states 'some packets are delayed by resource contention, not dependencies.' This means the 5.85 week estimate includes waiting for people, but I can't see where or how much. That's critical for staffing decisions.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "AI-heavy option is 73% cheaper but dismissed",
+      "severity": "minor",
+      "explanation": "The AI-heavy 70% scope option costs $26,800 vs $100,247 for engineer-led, yet is ranked #2. The only explanation is higher 'risk' (0.35 vs 0.08), but there's no breakdown of what that risk actually means for my team's delivery.",
+      "evidence": "2 | AI-heavy — 70% scope | $26,800 | $15,085 – $49,501 | 7.66w | 0.35 | 0.62"
+    }
+  ],
+  "what_i_trust": [
+    "The rework probability (0.14) is based on company history, not a guess",
+    "The coordination overhead calculation is transparent (k=0.05, 11 people, $104/h avg)",
+    "The sensitivity analysis shows no variable flips the recommendation within tested ranges",
+    "The cost breakdown structure is clear and separates labor, review, rework, and overhead"
+  ],
+  "what_i_do_not_trust": [
+    "Any cost or duration number—they're built on uncalibrated defaults with 0 logged outcomes",
+    "The 70% scope recommendation without knowing what 30% is being cut",
+    "The 'Low' confidence (0.65) plan being presented as the recommendation",
+    "The effort estimates for PAY-105, PAY-111, PAY-121, PAY-129 (they don't exist)",
+    "The reviewer capacity assumptions—no validation against actual senior engineer availability",
+    "The risk scores (0.08 vs 0.35)—no explanation of what drives them or what they mean operationally"
+  ],
+  "missing_for_decision": [
+    "Actual effort estimates for the 4 work items flagged in open questions",
+    "Explicit list of what work is deferred in the 70% scope option",
+    "Validation that reviewer capacity (hours/week) matches my senior engineers' actual availability",
+    "Breakdown of where resource waits occur in the timeline and how much slack exists",
+    "Explanation of what the risk scores (0.08, 0.24, 0.35) mean in practical terms",
+    "Calibration data or at least a confidence interval I can believe for the cost estimates",
+    "Dependency graph showing sequencing and critical path",
+    "Confirmation that 'payouts launch and audit work' are both in the 70% scope"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The recommendation is clear at the top, and the tables scan well. However, the critical blockers (missing estimates, uncalibrated defaults, unknown scope cuts) are buried in 'Open clarification questions' and 'Assumptions' sections at the bottom. I had to read the entire document to find the deal-breakers. Lead with what blocks execution: put missing estimates and scope cuts in a 'Blockers' section right after the recommendation. The confidence scores (0.65 'Low', overall 0.73 'Moderate') contradict the clean presentation—if the system doesn't trust this, say so up front. The sensitivity table is noise for me—I care about the conclusion ('no flip'), not the mechanics. Cut or collapse it."
+  },
+  "one_sentence_summary": "I would not use this plan because it recommends a low-confidence option built on uncalibrated effort estimates with four work items unmeasured and 30% of scope cuts unspecified, making it impossible to commit my team or validate we'll actually deliver the payouts launch."
+}

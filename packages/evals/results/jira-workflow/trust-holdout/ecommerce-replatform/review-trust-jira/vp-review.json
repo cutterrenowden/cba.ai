@@ -1,0 +1,100 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommendation is internally incoherent (recommends $31k option against $430k budget for a 15-week deadline, yet claims 6.49 weeks meets the timeline), relies entirely on uncalibrated defaults with zero historical validation, and provides no actual staffing plan despite being titled a 'quarterly staffing analysis.' I cannot defend numbers derived from 'heuristic task profiles' and 'deterministic heuristics (no AI model configured)' when the document admits '0 logged outcomes' and warns that estimates are uncalibrated.",
+  "issues": [
+    {
+      "title": "No actual staffing recommendation provided",
+      "severity": "blocker",
+      "explanation": "Document is titled 'quarterly staffing analysis' but contains no headcount, no named roles, no team composition, no hiring timeline. The 'Decision' section recommends a cost and scope level but never states how many engineers, reviewers, or other staff are needed.",
+      "evidence": "## Decision\n**AI-heavy — 70% scope** — expected cost $31,094, expected duration 6.49w."
+    },
+    {
+      "title": "Recommendation ignores stated constraints",
+      "severity": "blocker",
+      "explanation": "The goal states 'without blowing the $430k program budget' and '15 weeks' deadline. The recommended option costs $31k and takes 6.49 weeks. Either the constraints are irrelevant (why state them?) or the recommendation is solving a different problem. No explanation for the massive gap.",
+      "evidence": "Goal: Cut over the storefront before the Nov 13 freeze without blowing the $430k program budget.\nConstraints: budget $430,000, deadline 15 weeks, risk tolerance medium.\n\n## Decision\n**AI-heavy — 70% scope** — expected cost $31,094, expected duration 6.49w."
+    },
+    {
+      "title": "All estimates are uncalibrated defaults with zero validation",
+      "severity": "blocker",
+      "explanation": "The document explicitly states estimates come from uncalibrated defaults and have zero logged outcomes for calibration. This means every number is a guess. I cannot defend a $31k-$430k decision range based on guesses.",
+      "evidence": "Evidence: Estimates for 30 items: 30 from story points; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes).\n\nEffort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "AI suitability determined by labels, not analysis",
+      "severity": "blocker",
+      "explanation": "The core recommendation hinges on 'AI-heavy' execution, but AI suitability comes from 'labels and defaults' using 'deterministic heuristics' with no AI model configured. This is circular reasoning: the tool recommends AI-heavy work based on default assumptions about AI suitability.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Deferred work is unspecified",
+      "severity": "major",
+      "explanation": "The recommendation defers 11 items but only lists 8 ticket IDs plus 'and 3 more.' I need to know what's being cut to defend the 70% scope decision. The description 'lowest-priority work whose dependents are also deferred' is circular and uninformative.",
+      "evidence": "Deferred at this scope (11 items): SHOP-714, SHOP-725, SHOP-704, SHOP-706, SHOP-708, SHOP-709, SHOP-710, SHOP-712 and 3 more — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Resource contention mentioned but not quantified",
+      "severity": "major",
+      "explanation": "The document twice mentions 'resource waits' and 'resource contention' affecting timeline but provides no data on what resources are constrained, by how much, or how this affects the 6.49-week estimate. This is critical for staffing decisions.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Sensitivity analysis shows extreme fragility",
+      "severity": "major",
+      "explanation": "Three different inputs (reviewer capacity, effort estimates, AI suitability) each flip the recommendation at 0.50x multiplier, with cost impacts up to 195%. The recommendation is hypersensitive to inputs that are themselves uncalibrated defaults. Any real-world variance invalidates the analysis.",
+      "evidence": "Sensitivity: Available reviewer hours per week flips the recommendation at ×0.50.\n\n| reviewer capacity | Available reviewer hours per week | ×0.50 | 195% | 89% |\n| effort estimates | Work-packet effort estimates | ×0.50 | 119% | 98% |\n| ai suitability | Share of work suitable for AI execution | ×0.50 | 192% | 3% |"
+    },
+    {
+      "title": "AI orchestration cost is asserted, not measured",
+      "severity": "major",
+      "explanation": "The model assumes 0.15 human hours per AI effort-hour (~$13k of the $31k total) but admits this is 'Asserted constant, not yet calibrated.' This is 42% of the expected cost based on an unvalidated assumption.",
+      "evidence": "AI orchestration: 0.15 human hours per AI effort-hour (~131h at avg $100/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated. — calculated"
+    },
+    {
+      "title": "No backlog work items in context",
+      "severity": "major",
+      "explanation": "The analysis admits no actual backlog work items were provided, meaning it's operating on defaults for the actual work to be done. How can I trust a staffing recommendation when the tool doesn't know what work exists?",
+      "evidence": "No backlog work items in company context (work.items); defaults applied. — configured assumption\n\nOpen clarification questions the product surfaced\n- Add backlog work items to company context (work.items)."
+    },
+    {
+      "title": "Inputs completeness only 85%",
+      "severity": "minor",
+      "explanation": "The tool reports 15% of weighted context facts are missing. Combined with uncalibrated estimates and missing backlog items, this suggests the analysis is operating on incomplete information.",
+      "evidence": "Inputs completeness 85% (share of the weighted context facts the engine relies on that were provided)."
+    }
+  ],
+  "what_i_trust": [
+    "The document is transparent about its limitations (uncalibrated estimates, missing backlog, heuristic-based suitability)",
+    "The sensitivity analysis methodology appears sound, even if the results are damning",
+    "The cost breakdown structure is clear and includes relevant categories (labor, AI tokens, rework, coordination)",
+    "The provenance section provides auditability (who, when, version)",
+    "The warning about resource contention affecting timeline is honest",
+    "The historical rework probability (0.13) is explicitly sourced from company data"
+  ],
+  "what_i_do_not_trust": [
+    "The $31k cost estimate (based entirely on uncalibrated defaults and asserted constants)",
+    "The 6.49-week duration (ignores stated 15-week constraint, based on uncalibrated estimates)",
+    "The AI-heavy recommendation (AI suitability from labels/defaults, not analysis)",
+    "The 70% scope decision (deferred work not fully specified, no validation of priority)",
+    "The cost ranges (optimistic $19k to pessimistic $51k with zero historical calibration)",
+    "Any comparison between options (all suffer from the same uncalibrated foundation)"
+  ],
+  "missing_for_decision": [
+    "Actual staffing plan: how many engineers, reviewers, QA, when to hire/assign",
+    "Explanation of why $31k recommendation is relevant to $430k budget constraint",
+    "Complete list of deferred work (only 8 of 11 items listed)",
+    "Quantification of resource contention impact on timeline",
+    "Validation data: at least some logged outcomes to calibrate estimates",
+    "Actual backlog work items (document admits these are missing)",
+    "Risk assessment methodology: what makes this 'moderate' vs 'low' risk?",
+    "Comparison to current team capacity: do we have the reviewers this assumes?"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The decision is stated early but is meaningless without staffing details. The document repeats the goal/constraints three times. The ranked options table is useful but comes before I understand what the options mean. Critical warnings are buried at the bottom. The 'internal review-gating index 0.75' is noise ('not a calibrated probability... for auditability only'). I'd cut: duplicate goal statements, the review-gating index, the 'Next action: none' line (confusing), and half the assumptions section. I'd lead with: staffing plan (missing!), deferred work (complete list), and the sensitivity fragility as a red flag."
+  },
+  "one_sentence_summary": "This document recommends a $31k 'AI-heavy' approach based entirely on uncalibrated defaults and missing backlog data, provides no actual staffing plan despite its title, and ignores the stated $430k budget constraint without explanation."
+}

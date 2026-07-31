@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document admits all 16 work items use defaulted effort estimates with zero calibration data, making the $41,797 cost and 5.87w timeline essentially fictional. The 'Engineer-led — 70% scope' recommendation cannot be defended because I cannot explain where any number came from beyond 'the tool guessed.' The sensitivity analysis showing a flip at only 1.5× effort confirms the recommendation is fragile. I would be asked 'what are we actually building for $42k' and could only answer 'twelve items from a list of twenty, selected by an algorithm I cannot explain.'",
+  "issues": [
+    {
+      "title": "All effort estimates are uncalibrated defaults with zero historical data",
+      "severity": "blocker",
+      "explanation": "The entire cost and timeline recommendation rests on effort estimates that are admittedly guesses. With zero logged outcomes, these numbers have no empirical basis. I cannot defend a $41,797 budget derived from fabricated inputs.",
+      "evidence": "Estimates for 16 items: 16 defaulted; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes)."
+    },
+    {
+      "title": "Cannot explain which 12 items are included vs 4 deferred",
+      "severity": "blocker",
+      "explanation": "The document recommends 70% scope but only lists deferred items by ticket ID with no description. I cannot tell the CEO whether we're building auth, billing, or security features. The selection logic is opaque.",
+      "evidence": "Deferred at this scope (4 items): PROTO-615, PROTO-616, PROTO-601, PROTO-603 — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Recommendation is extremely fragile to estimate error",
+      "severity": "blocker",
+      "explanation": "A 50% increase in effort estimates flips the recommendation entirely. Given that estimates are uncalibrated defaults, this means the recommendation could easily be wrong. This is not a robust plan.",
+      "evidence": "Work-packet effort estimates: at ×1.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Cost breakdown shows $0 for AI usage despite this being an AI copilot product",
+      "severity": "major",
+      "explanation": "We're building a contract-review copilot but the cost model shows zero AI token costs. Either the model is wrong or we're not actually using AI in the prototype, which would be bizarre for a copilot product.",
+      "evidence": "AI usage (tokens) | $0 | $0 | $0"
+    },
+    {
+      "title": "Only 60% of required inputs were provided",
+      "severity": "major",
+      "explanation": "The tool is making a recommendation with 40% of its context missing. This is like asking for a staffing plan without telling the tool our team size, velocity, or deadlines. The output is necessarily speculative.",
+      "evidence": "Inputs completeness 60% (share of the weighted context facts the engine relies on that were provided)."
+    },
+    {
+      "title": "Cannot explain the $13,932 cost difference between options",
+      "severity": "major",
+      "explanation": "The document says Engineer-led 70% costs $41,797 and full Engineer-led costs $55,730, a difference of $13,932. But it doesn't explain what work accounts for this difference or why it's worth deferring. I need to know what we're cutting.",
+      "evidence": "Primary tradeoff: **Engineer-led** costs $13,932 more and is 1.95w slower, at low risk vs low."
+    },
+    {
+      "title": "Risk assessment is meaningless without calibration",
+      "severity": "major",
+      "explanation": "Both options are labeled 'Low' risk, but with zero historical data and defaulted estimates, this risk rating has no empirical basis. I cannot explain to the CFO what 'Low' means or how it was determined.",
+      "evidence": "| 1 (recommended) | Engineer-led — 70% scope | $41,797 | $17,601 – $101,182 | 5.87w | 2.93w – 11.73w | Low |"
+    },
+    {
+      "title": "Pessimistic cost is 2.4× expected cost with no explanation",
+      "severity": "major",
+      "explanation": "The cost range spans from $17,601 to $101,182 — nearly 6× spread. This suggests massive uncertainty, but the document provides no explanation of what drives the pessimistic case or how likely it is.",
+      "evidence": "Expected cost $41,797, Cost range (optimistic–pessimistic) $17,601 – $101,182"
+    },
+    {
+      "title": "Rework probability is an uncalibrated default",
+      "severity": "major",
+      "explanation": "The model assumes 15% rework probability with no historical basis. This affects the $1,641 expected rework cost, but I have no idea if 15% is realistic for our team or this type of work.",
+      "evidence": "Rework probability uses the engine's uncalibrated default (0.15); provide history.reworkRate or log outcomes to calibrate."
+    },
+    {
+      "title": "No comparison to doing nothing or alternative approaches",
+      "severity": "minor",
+      "explanation": "The document only compares two variants of 'Engineer-led' execution. It doesn't consider contractor-led, agency-led, or deferring the project entirely. I need to justify why we're staffing this at all.",
+      "evidence": "| 2 | Engineer-led | $55,730 | $23,468 – $134,909 | 7.82w | 3.91w – 15.64w | Low |"
+    }
+  ],
+  "what_i_trust": [
+    "The document is transparent about its limitations — it explicitly states estimates are defaulted and uncalibrated",
+    "The cost breakdown structure is clear and includes reasonable categories like rework and coordination overhead",
+    "The sensitivity analysis correctly identifies that small changes in estimates would flip the recommendation",
+    "The provenance section provides full auditability of who created this and when"
+  ],
+  "what_i_do_not_trust": [
+    "The $41,797 cost estimate — it's derived entirely from defaulted inputs with zero calibration",
+    "The 5.87w timeline — same problem, no empirical basis",
+    "The 'Low' risk rating — meaningless without historical data to calibrate what 'Low' means",
+    "The recommendation to defer PROTO-615, 616, 601, 603 — I cannot verify this is the right scope cut",
+    "The $0 AI token cost — implausible for an AI copilot product",
+    "The claim that this is 'the balanced pick across cost, schedule, and risk' — balanced against what baseline?"
+  ],
+  "missing_for_decision": [
+    "Actual effort estimates for the 16 work items, not defaulted guesses",
+    "Description of what the 12 included items are (not just ticket IDs for the 4 deferred)",
+    "Explanation of why AI token costs are $0 for an AI copilot",
+    "Historical velocity or cycle time data to calibrate the timeline",
+    "Comparison to alternative execution strategies (contractors, agencies, defer)",
+    "Explanation of what drives the pessimistic case (6× cost spread)",
+    "Team capacity constraints — how many engineers do we actually have available?",
+    "Justification for why this prototype is worth $42k vs other uses of that budget"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The decision is buried after a verbose header. I would cut everything before 'Decision' and move the cost breakdown higher. The 'Open clarification questions' section listing 22 missing inputs should be at the top as a warning, not buried at the bottom. The assumptions and warnings are critical but easy to miss. The document reads like a data dump rather than a decision memo. I would lead with: 'This recommendation uses defaulted estimates with zero calibration — treat as exploratory only' and put that in red at the top."
+  },
+  "one_sentence_summary": "This document recommends spending $41,797 over 5.87 weeks based entirely on uncalibrated default estimates with 60% of required inputs missing, making it unsuitable for defending to executives without substantial additional validation."
+}

@@ -1,0 +1,65 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The analysis failed to produce any actionable plan and surfaces a dependency cycle that should have been caught during backlog grooming, not during planning. The massive list of missing effort estimates (12 items) suggests the tool was run prematurely on an unprepared backlog. I cannot commit my team based on a document that says 'fix your data and try again.'",
+  "issues": [
+    {
+      "title": "Dependency cycle should have been caught earlier",
+      "severity": "blocker",
+      "explanation": "The tool found a cycle between MOB-311 and MOB-312. This is a data hygiene issue that should be caught in backlog refinement, not during quarterly planning. The tool treating this as a planning blocker wastes everyone's time—I need to know what's feasible given the backlog I have, even if imperfect.",
+      "evidence": "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+    },
+    {
+      "title": "Twelve missing effort estimates blocks all planning",
+      "severity": "blocker",
+      "explanation": "The tool lists 12 work items without effort estimates. This suggests the analysis was run on an unrefined backlog. As an EM, I need to know: can we make the date if we estimate these conservatively? Optimistically? The tool should have produced scenarios, not refused to run.",
+      "evidence": "Estimate effort for \"Fix login\" (MOB-303). Estimate effort for \"Polish UI\" (MOB-304). Estimate effort for \"Apple Watch: workout sync drops sets after backgrounding\" (MOB-305). Estimate effort for \"Improve app start time\" (MOB-309). Estimate effort for \"Crash on Android 15 when rotating during rest timer\" (MOB-310). Estimate effort for \"Share workout summary to Instagram\" (MOB-314). Estimate effort for \"Restore purchases flow fails on account switch\" (MOB-316). Estimate effort for \"Rebuild the exercise video pipeline\" (MOB-322)."
+    },
+    {
+      "title": "Missing context data makes this unusable for iteration",
+      "severity": "blocker",
+      "explanation": "The tool asks for org.budgets, work.items, velocity, and cycle time data from company context. Without knowing what data I need to provide or how to provide it, I cannot fix this and re-run. This is a setup failure, not a planning output.",
+      "evidence": "Provide org.budgets in company context. Provide work.items in company context. Provide history.velocityPerWeek in company context. Provide history.cycleTimeHoursByCategory in company context."
+    },
+    {
+      "title": "No fallback plan or risk mitigation offered",
+      "severity": "major",
+      "explanation": "Given a hard deadline (Sep 25, 8 weeks out) and medium risk tolerance, I expected the tool to say 'here's what fits if we cut scope' or 'here's the probability distribution.' Instead it says 'no plan recommended' with no alternatives. I still have to go into a planning meeting today.",
+      "evidence": "No plan is recommended: no candidate cleared every constraint and policy gate."
+    },
+    {
+      "title": "Unclear what 'policy gate' means",
+      "severity": "minor",
+      "explanation": "The document mentions 'policy gate' but never defines it. Is this a compliance requirement? A code review policy? An architectural review? I don't know if this is something I can waive or must escalate.",
+      "evidence": "no candidate cleared every constraint and policy gate"
+    }
+  ],
+  "what_i_trust": [
+    "The dependency cycle detection—that's a real issue that needs fixing",
+    "The explicit list of items missing estimates—at least I know what to go estimate"
+  ],
+  "what_i_do_not_trust": [
+    "That this analysis was ready to run—it feels like a premature execution on dirty data",
+    "That 'no plan recommended' is the right answer when I have a hard deadline in 8 weeks",
+    "That the tool couldn't produce any scenario analysis despite 'medium risk tolerance'",
+    "The missing context fields—I don't know if these are optional or critical",
+    "That this represents the best the tool can do with imperfect data"
+  ],
+  "missing_for_decision": [
+    "What happens if we break the dependency cycle—does a plan emerge?",
+    "Rough feasibility: if we estimate the 12 items at median complexity, do we hit the date?",
+    "What scope could we cut to make Sep 25 with high confidence?",
+    "Which of the missing context fields are actually blocking vs. nice-to-have?",
+    "What does 'policy gate' mean and can I override it?",
+    "Are there any items in the backlog that ARE estimated and ready? Can we plan those?",
+    "What's the critical path if we fix the data issues?",
+    "How much buffer do we need for a Sep 25 submission given 8 weeks and medium risk tolerance?"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": false,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The presentation is actually fine—clear structure, decision up front, blockers listed. The problem is the decision itself is 'I cannot help you' rather than 'here are your options.' The format would work well if the content were actionable. I'd want the missing estimates grouped by priority (must-have for v9 vs. nice-to-have) so I know what to estimate first."
+  },
+  "one_sentence_summary": "The tool correctly identified data quality issues but failed to produce any actionable planning guidance, leaving me unable to commit to the Sep 25 deadline or even understand what's feasible."
+}

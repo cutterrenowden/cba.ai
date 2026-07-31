@@ -1,0 +1,230 @@
+{
+  "tag": "cycle2",
+  "packet": "jira",
+  "model": "claude-sonnet-4-5",
+  "totalTokens": 131741,
+  "generatedAt": "2026-07-30T01:23:50.664Z",
+  "note": "Simulated reviewers; directional product feedback only.",
+  "workspaces": [
+    {
+      "workspaceId": "data-migration",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 10,
+      "majors": 8,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The recommendation is buried after metadata, disclaimers, and confidence scores. The critical issue (recommending $12k for a $300k project) is never highlighted. The 8-option comparison table is noise when only one is recommended. The cost breakdown should lead, not follow. Multiple redundant headers ('Finish the extraction...' appears twice). The sensitivity table is detailed but I need to hunt for what matters. Cut 60% of this and lead with: recommended approach, total cost vs budget, what's included/excluded, and top 3 risks."
+        },
+        "em": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": true,
+          "notes": "The recommendation is clear at the top, which is good. However, the document is verbose with too many metadata fields (export timestamps, user IDs, version info, decision history) that distract from the decision. The 8-option comparison table is useful but overwhelming—I'd lead with top 3 options only. The sensitivity table is conceptually noisy (flip multipliers, max impacts) when I just need to know 'what assumptions matter most'. The assumptions section mixes critical gaps (missing work items) with technical details (token counts, retry factors) that could be footnoted. I'd cut: all the metadata header, the full 8-option table (show top 3), the detailed sensitivity table (keep only the flip risks), and consolidate warnings/assumptions into one 'risks' section. Lead with: recommendation, cost/duration, what's being cut (30% scope), top 3 risks."
+        }
+      },
+      "actions": [
+        "Investigate why engineering labor cost is $0 in the deterministic planning layer for AI-heavy options",
+        "Require work.items context before generating recommendations (missing_info_handling should block or use better defaults)",
+        "Add explanation logic to flag and explain large budget-estimate gaps (>50% variance)",
+        "Redesign product presentation to lead with recommendation, cost vs budget, scope decisions, and top risks",
+        "Implement calibration requirements: block low-confidence recommendations or require explicit override when effort estimates have 0 logged outcomes"
+      ],
+      "disagreements": [
+        "Reviewer A says 'decision_immediately_clear: false' while Reviewer B says 'decision_immediately_clear: true'",
+        "Reviewer A frames the core issue as budget-estimate mismatch; Reviewer B frames it as zero engineering labor implausibility",
+        "Reviewer A emphasizes executive defensibility; Reviewer B emphasizes team commitment and execution feasibility"
+      ],
+      "tokens": 16069
+    },
+    {
+      "workspaceId": "greenfield-prototype",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 6,
+      "majors": 7,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The document leads with 'Status: failed' but then dumps 500+ lines of JSON for rejected plans. The critical insight (missing review capacity configuration) is buried in nested rejection reasons. A three-minute scan reveals no recommendation and no path forward. The 'Open clarification questions' section should be at the top with clear prioritization. All the cost/timeline detail for rejected plans should be cut entirely. The document needs an executive summary: 'Cannot generate plan. Missing input: review capacity. Next step: provide team.reviewCapacity in company context.'"
+        },
+        "em": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The critical information—'no valid plan exists'—is buried in a warning after a 'Status: failed' line. The JSON dump is 400+ lines of rejected plans with identical packet structures repeated 32 times. The open questions are mixed in at the end. I would lead with: 'Cannot generate plan: review capacity is zero. Provide team.reviewCapacity or confirm engineers self-review.' Then list the 16 missing effort estimates. Cut the entire JSON—show a summary table instead."
+        }
+      },
+      "actions": [
+        "Replace 'Status: failed' + JSON dump with executive summary: 'Cannot generate plan. Root cause: review capacity not configured. Next step: provide team.reviewCapacity in company context or confirm engineers self-review.'",
+        "Move the 22 open questions to the top with clear labels: 'BLOCKING: effort estimates for all 16 tasks' vs 'OPTIONAL: historical velocity for calibration'",
+        "Remove all cost/timeline detail for rejected plans—show only the rejection reason and required fix",
+        "Fix the review capacity logic: if engineers are assigned to review their own work, their review capacity should equal their availability, not zero",
+        "Add dependency modeling: require users to specify task dependencies or infer obvious ones (auth → billing, deploy → production) rather than leaving all empty"
+      ],
+      "disagreements": [
+        "Reviewer A frames this as 'configuration error' while Reviewer B frames as 'unexplained constraint'—same issue, different emphasis",
+        "Reviewer A focuses on 'cannot defend to executives' while Reviewer B focuses on 'cannot commit team'—different stakeholder concerns",
+        "Reviewer A calls synthetic data 'untrustworthy' while Reviewer B calls it 'placeholder'—same data, different severity framing"
+      ],
+      "tokens": 53344
+    },
+    {
+      "workspaceId": "mobile-release",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 11,
+      "majors": 3,
+      "presentation": {
+        "vp": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The document is mercifully short, and the failure is immediately obvious. However, the JSON dump is visual noise that obscures the actual actionable message. The 'clarification questions' section reads like a TODO list for the tool's developers, not planning guidance. If I had 3 minutes, I'd see 'Status: failed' and 'no exportable recommendation' immediately, which is good, but I'd have no path forward. Cut the JSON entirely, consolidate the missing data into a single 'Prerequisites needed' section, and provide specific guidance on resolving the dependency cycle (which tickets are involved, what they do, suggested resolution)."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The failure state is immediately clear, which is good. However, the JSON dump adds no value for a human reader—it just repeats what's already stated in prose. The 12-item bulleted list of missing estimates is noisy; a summary like '12 items lack estimates (MOB-303, 304, 305...)' would suffice. The document correctly surfaces that it cannot help, but doesn't guide me on what to do next beyond 'break the cycle.'"
+        }
+      },
+      "actions": [
+        "Remove raw JSON dump from user-facing output, replace with plain-language summary",
+        "Move foundational inputs (org.budgets, work.items, velocity, cycle time) from clarification questions to required prerequisites with validation",
+        "Implement dependency cycle detection at input validation stage before planning runs",
+        "Provide specific guidance on resolving detected dependency cycles (show ticket details, suggest merge or break options)",
+        "Generate partial plans or feasibility assessment even when some data is missing, rather than complete failure"
+      ],
+      "disagreements": [
+        "Reviewer A counts 8 missing estimates explicitly, Reviewer B states 12 total (document shows 8 in clarification questions, source of '12' unclear)",
+        "Reviewer A sees document as 'mercifully short', Reviewer B doesn't comment on length",
+        "Reviewer A trusts dependency cycle detection works correctly, Reviewer B lists nothing in 'what_i_trust'"
+      ],
+      "tokens": 11581
+    },
+    {
+      "workspaceId": "payments-platform",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 7,
+      "majors": 8,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The recommendation is buried in the third section after metadata and disclaimers. The critical issue—that a cheaper option exists with same scope—requires comparing rows in a table. The document leads with confidence scores and version IDs that don't matter for the decision. I'd cut everything before 'Recommendation' and lead with a one-sentence decision followed by the options table. The assumptions and warnings should be elevated—they invalidate the analysis. The 'Open clarification questions' at the end are actually blockers that should stop the analysis from running."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The recommendation is clear at the top, and the tables scan well. However, the critical blockers (missing estimates, uncalibrated defaults, unknown scope cuts) are buried in 'Open clarification questions' and 'Assumptions' sections at the bottom. I had to read the entire document to find the deal-breakers. Lead with what blocks execution: put missing estimates and scope cuts in a 'Blockers' section right after the recommendation. The confidence scores (0.65 'Low', overall 0.73 'Moderate') contradict the clean presentation—if the system doesn't trust this, say so up front. The sensitivity table is noise for me—I care about the conclusion ('no flip'), not the mechanics. Cut or collapse it."
+        }
+      },
+      "actions": [
+        "Block analysis from running when required effort estimates are missing (4 work items have no estimates)",
+        "Surface data quality issues (uncalibrated estimates, missing context, low confidence) as blockers before the recommendation, not in assumptions footer",
+        "Require explicit scope specification when recommending partial scope (what is in the 70% vs deferred 30%)",
+        "Provide definition and operational meaning for risk metric, or remove it from ranking criteria if unexplainable",
+        "Fix AI cost model to show non-zero costs for AI-heavy options, or rename options to reflect actual execution model"
+      ],
+      "disagreements": [
+        "Reviewer A says document is 'too verbose', Reviewer B says it is not",
+        "Reviewer A focuses on economic indefensibility of the recommendation, Reviewer B focuses on execution impossibility due to missing estimates",
+        "Reviewer A rates 'decision_immediately_clear: false', Reviewer B rates it 'true'",
+        "Reviewer A emphasizes the budget constraint mismatch as a blocker, Reviewer B does not mention it",
+        "Reviewer A calls sensitivity analysis 'uninformative', Reviewer B calls it trustworthy for showing 'no flip' conclusion"
+      ],
+      "tokens": 17028
+    },
+    {
+      "workspaceId": "platform-sre",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 7,
+      "majors": 10,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The recommendation is buried in paragraph form after metadata. Lead with: 'Recommend engineer-led, $52k, 8 weeks, 70% scope' in a callout box. The title is duplicated. The 'Decision Support Report' header and legal disclaimers add noise. The sensitivity table is detailed but the most critical insight (recommendation flips at 1.5x effort) should be in the summary. The assumptions and warnings are important but come too late. Cut the export metadata, decision history, and version info—these are audit trail, not decision support. The ranked options table is good but needs a column explaining WHY engineer-led is recommended despite highest cost."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The recommendation is front and center, which is good. The table format scans well. But there's conceptual noise: the 'overall confidence' formula (blending inputs completeness and plan confidence with weights) is explained but doesn't help me decide. The 'Decision Support Report' header and disclaimer appear twice. The sensitivity table has variables I don't care about (ai model price when AI usage is $0). The approval history section is pure metadata noise. I'd cut: the confidence formula explanation, the duplicate disclaimer, the zero-impact sensitivity rows, and the entire review decision history section. Lead with the recommendation, immediately follow with the blockers (missing estimates, deadline risk in pessimistic case)."
+        }
+      },
+      "actions": [
+        "Provide actual effort estimates for SRE-409, SRE-417, and all other work items before re-running analysis",
+        "Supply work.items context fact to replace defaults with actual scope",
+        "Add explanation layer output showing why engineer-led is recommended over AI-heavy despite 2.8x cost",
+        "Expose reviewer capacity assumptions used in the analysis and validate against actual availability",
+        "Add explicit list of deferred work items (the 30% scope cut) with justification for why they're lowest priority"
+      ],
+      "disagreements": [
+        "Reviewer A says document is 'too verbose' and 'not easy to scan'; Reviewer B says it is 'easy to scan'",
+        "Reviewer A emphasizes lack of justification for cost premium as primary issue; Reviewer B emphasizes missing effort estimates as primary blocker",
+        "Reviewer A focuses on 'cannot defend to leadership'; Reviewer B focuses on 'cannot commit my team'",
+        "Reviewer A rates coordination overhead issue as 'minor'; Reviewer B trusts the coordination overhead methodology"
+      ],
+      "tokens": 16735
+    },
+    {
+      "workspaceId": "security-compliance",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 9,
+      "majors": 10,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The recommendation is buried in the third section after metadata and confidence scores. The critical contradiction (70% scope vs 'close every finding') is not highlighted. The document leads with system metadata (export timestamps, eval IDs, version info) that's irrelevant to the decision. The cost breakdown table is useful but comes after the recommendation instead of supporting it. I'd cut: all the metadata header, the synthetic evaluation approval text, the detailed sensitivity table (keep only the summary), and half the assumptions. I'd lead with: the goal/scope contradiction, the recommendation with cost/timeline, the confidence caveat, and what's missing. The warnings section has one item about resource waits but doesn't explain the impact."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": true,
+          "notes": "The recommendation is clear at the top, but the document buries critical gaps (uncalibrated estimates, missing work items) in assumptions sections. The metadata block (exported by, analysis ID, version) adds noise for an EM reading between standups. The sensitivity table is useful but the 'flip multiplier' concept requires too much cognitive load. I'd cut the metadata, move warnings/assumptions to the top, and lead with what's missing rather than hiding it. The cost breakdown table is good. Overall it reads like a technical artifact, not a decision document."
+        }
+      },
+      "actions": [
+        "Require actual work.items list with per-item effort estimates before any planning can be validated (both reviewers, blocker severity)",
+        "Obtain calibrated effort estimates from historical data or expert estimation—current uncalibrated defaults invalidate all cost/timeline projections (both reviewers, blocker severity)",
+        "Resolve the goal/scope contradiction: either get stakeholder approval to defer 30% of findings with compliance risk assessment, or plan for 100% scope (both reviewers, blocker severity)",
+        "Surface critical gaps (uncalibrated estimates, missing work items, low confidence, goal contradiction) as blockers at document start, not buried in assumptions (both reviewers agree on presentation issue)",
+        "Obtain named reviewer commitments with confirmed available hours before assuming reviewer capacity exists (both reviewers, blocker severity)"
+      ],
+      "disagreements": [
+        "Reviewer A says document is 'too verbose'; Reviewer B says 'too_verbose: false'",
+        "Reviewer A says 'decision_immediately_clear: false'; Reviewer B says 'decision_immediately_clear: true'",
+        "Reviewer A emphasizes executive/CEO/CFO perspective on defending the plan; Reviewer B emphasizes team commitment and execution feasibility",
+        "Reviewer A focuses on compliance risk of scope cut; Reviewer B focuses on technical sequencing and work breakdown validation"
+      ],
+      "tokens": 16984
+    }
+  ]
+}

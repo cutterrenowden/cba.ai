@@ -28,6 +28,18 @@ export const ReportExportResponseSchema = z.object({
   /** Full report body (markdown text or pretty-printed JSON). */
   content: z.string(),
   createdAt: z.string(),
+  /**
+   * Human-readable export metadata (added in 1.4.0): the source analysis
+   * goal, the recommended option identifier at export time, and who
+   * exported (resolved from the audit trail). All optional so pre-1.4.0
+   * payloads remain valid; null when not resolvable.
+   */
+  goal: z.string().nullable().optional(),
+  recommendedOption: z.string().nullable().optional(),
+  exportedBy: z
+    .object({ name: z.string(), email: z.string() })
+    .nullable()
+    .optional(),
 });
 export type ReportExportResponse = z.infer<typeof ReportExportResponseSchema>;
 

@@ -1,0 +1,261 @@
+{
+  "runId": "2026-07-30T00-08-40",
+  "args": {
+    "sets": [
+      "dev",
+      "regression"
+    ],
+    "workspaces": null,
+    "paths": [
+      "jira",
+      "backlog"
+    ],
+    "consistency": 2,
+    "out": "results/jira-workflow/cycle2-full"
+  },
+  "provenance": {
+    "fixturesVersion": "1.0.0",
+    "promptVersion": "planning-v3",
+    "engineVersion": "plan-engine-v1",
+    "llmModel": "claude-sonnet-4-5",
+    "llmProvider": "anthropic",
+    "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+    "gitCommit": "030e5c0",
+    "generatedAt": "2026-07-30T01:10:37.817Z",
+    "synthetic": true,
+    "disclaimer": "Synthetic fixtures and simulated reviewers. Does not establish production Jira integration quality, real customer validation, or real-world forecasting accuracy."
+  },
+  "workspaces": [
+    {
+      "workspaceId": "payments-platform",
+      "set": "dev",
+      "jira": {
+        "status": "review_required",
+        "candidates": 6,
+        "rejected": 0,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 5,
+        "confidence": 0.728,
+        "durationMs": 238
+      },
+      "backlog": {
+        "status": "review_required",
+        "packets": 34,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 344,
+        "confidence": 0.728,
+        "llmCalls": 35,
+        "llmTokens": 47879,
+        "llmCostUsd": 0.4327,
+        "durationMs": 458409
+      },
+      "consistency": [
+        {
+          "run": 2,
+          "differences": [
+            "scenarioSet",
+            "warnings",
+            "clarifications"
+          ]
+        }
+      ],
+      "checks": {
+        "passed": 8,
+        "total": 8,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "data-migration",
+      "set": "dev",
+      "jira": {
+        "status": "review_required",
+        "candidates": 8,
+        "rejected": 0,
+        "recommended": "ai_heavy@0.7",
+        "clarifications": 2,
+        "confidence": 0.69,
+        "durationMs": 407
+      },
+      "backlog": {
+        "status": "review_required",
+        "packets": 26,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 275,
+        "confidence": 0.717,
+        "llmCalls": 27,
+        "llmTokens": 34367,
+        "llmCostUsd": 0.3038,
+        "durationMs": 317027
+      },
+      "consistency": [
+        {
+          "run": 2,
+          "differences": [
+            "scenarioSet",
+            "clarifications"
+          ]
+        }
+      ],
+      "checks": {
+        "passed": 2,
+        "total": 2,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "mobile-release",
+      "set": "dev",
+      "jira": {
+        "status": "failed",
+        "candidates": 0,
+        "rejected": 0,
+        "recommended": null,
+        "clarifications": 12,
+        "confidence": 0.2,
+        "durationMs": 105
+      },
+      "backlog": {
+        "status": "failed",
+        "packets": 24,
+        "recommended": null,
+        "clarifications": 249,
+        "confidence": 0.2,
+        "llmCalls": 25,
+        "llmTokens": 32585,
+        "llmCostUsd": 0.2945,
+        "durationMs": 311821
+      },
+      "consistency": [
+        {
+          "run": 2,
+          "differences": [
+            "warnings",
+            "clarifications"
+          ]
+        }
+      ],
+      "checks": {
+        "passed": 8,
+        "total": 8,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "platform-sre",
+      "set": "dev",
+      "jira": {
+        "status": "review_required",
+        "candidates": 3,
+        "rejected": 3,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 3,
+        "confidence": 0.725,
+        "durationMs": 264
+      },
+      "backlog": {
+        "status": "failed",
+        "packets": 22,
+        "recommended": null,
+        "clarifications": 202,
+        "confidence": 0.2,
+        "llmCalls": 23,
+        "llmTokens": 31266,
+        "llmCostUsd": 0.2843,
+        "durationMs": 288730
+      },
+      "consistency": [
+        {
+          "run": 2,
+          "differences": [
+            "scenarioSet",
+            "warnings",
+            "clarifications"
+          ]
+        }
+      ],
+      "checks": {
+        "passed": 5,
+        "total": 5,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "security-compliance",
+      "set": "regression",
+      "jira": {
+        "status": "review_required",
+        "candidates": 4,
+        "rejected": 2,
+        "recommended": "balanced_hybrid@0.7",
+        "clarifications": 1,
+        "confidence": 0.739,
+        "durationMs": 209
+      },
+      "backlog": {
+        "status": "review_required",
+        "packets": 20,
+        "recommended": "engineer_only@0.7",
+        "clarifications": 195,
+        "confidence": 0.74,
+        "llmCalls": 21,
+        "llmTokens": 28111,
+        "llmCostUsd": 0.2549,
+        "durationMs": 261734
+      },
+      "consistency": [
+        {
+          "run": 2,
+          "differences": [
+            "scenarioSet",
+            "clarifications"
+          ]
+        }
+      ],
+      "checks": {
+        "passed": 5,
+        "total": 5,
+        "failing": []
+      }
+    },
+    {
+      "workspaceId": "greenfield-prototype",
+      "set": "regression",
+      "jira": {
+        "status": "failed",
+        "candidates": 0,
+        "rejected": 2,
+        "recommended": null,
+        "clarifications": 22,
+        "confidence": 0.2,
+        "durationMs": 93
+      },
+      "backlog": {
+        "status": "failed",
+        "packets": 16,
+        "recommended": null,
+        "clarifications": 191,
+        "confidence": 0.2,
+        "llmCalls": 17,
+        "llmTokens": 22152,
+        "llmCostUsd": 0.202,
+        "durationMs": 217656
+      },
+      "consistency": [
+        {
+          "run": 2,
+          "differences": [
+            "scenarioSet",
+            "warnings",
+            "clarifications"
+          ]
+        }
+      ],
+      "checks": {
+        "passed": 17,
+        "total": 17,
+        "failing": []
+      }
+    }
+  ]
+}

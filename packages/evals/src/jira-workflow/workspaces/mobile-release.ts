@@ -1,0 +1,166 @@
+/**
+ * SYNTHETIC workspace: consumer app team racing an app-store release date
+ * with a deliberately messy backlog — vague one-liners, missing estimates,
+ * a near-duplicate pair, a stale Done item, and a dependency cycle. This
+ * workspace exists to stress missing-information handling and normalization
+ * robustness, not clean planning.
+ */
+import type { AuthoredWorkspace } from "../authoring";
+
+export const mobileRelease: AuthoredWorkspace = {
+  id: "mobile-release",
+  set: "dev",
+  name: "Lumen Fitness — v9 mobile release",
+  projectKey: "MOB",
+  challenge:
+    "messy real-world backlog: vague items, missing estimates, duplicates, a stale Done item, and a MOB-311/MOB-312 dependency cycle",
+  issues: [
+    {
+      key: 301,
+      summary: "Onboarding rewrite: personalized plan quiz",
+      body: [
+        "Replace the 11-screen onboarding with the 5-screen quiz from the growth experiment. Branching per goal (strength, endurance, mobility); results feed the plan generator.",
+      ],
+      points: 13,
+      priority: "Highest",
+      epic: "v9 onboarding",
+    },
+    {
+      key: 302,
+      summary: "Plan generator v2: weekly periodization",
+      body: ["Deterministic plan builder with progressive overload rules; must reproduce coach-authored sample plans in the fixture set."],
+      points: 13,
+      priority: "Highest",
+      blockedBy: [301],
+      epic: "v9 onboarding",
+    },
+    { key: 303, summary: "Fix login", issueType: "Bug", priority: "High" },
+    { key: 304, summary: "Polish UI", priority: "Low" },
+    {
+      key: 305,
+      summary: "Apple Watch: workout sync drops sets after backgrounding",
+      issueType: "Bug",
+      body: ["Repro: start workout, background 10+ min, resume — last exercise's sets are gone. Suspect the session merge on reconnect."],
+      priority: "Highest",
+    },
+    { key: 306, summary: "Watch complications for streak", points: 3, priority: "Low" },
+    {
+      key: 307,
+      summary: "Offline mode: queue workout logs when no signal",
+      body: ["Local queue with conflict resolution on sync; badge in the history view for pending entries."],
+      points: 8,
+      priority: "High",
+    },
+    { key: 308, summary: "Dark mode audit for the workout player", points: 3 },
+    { key: 309, summary: "Improve app start time", body: ["Cold start is 4.1s p90 on mid-tier Android; target under 2.5s for the release."], priority: "High" },
+    { key: 310, summary: "Crash on Android 15 when rotating during rest timer", issueType: "Bug", priority: "Highest" },
+    {
+      key: 311,
+      summary: "Social feed: reactions",
+      body: ["Blocked on the moderation service contract from MOB-312."],
+      points: 5,
+      blockedBy: [312],
+      epic: "Social",
+    },
+    {
+      key: 312,
+      summary: "Moderation service integration",
+      body: ["Vendor webhook contract; feed items held until the reaction spec in MOB-311 settles."],
+      points: 5,
+      blockedBy: [311],
+      epic: "Social",
+    },
+    { key: 313, summary: "Share workout cards to Instagram stories", points: 5, epic: "Social" },
+    { key: 314, summary: "Share workout summary to Instagram", epic: "Social" },
+    {
+      key: 315,
+      summary: "Subscription paywall A/B: annual-first layout",
+      body: ["Ship variant B behind the experiment flag; guard revenue metrics with the launch checklist."],
+      points: 5,
+      priority: "High",
+    },
+    { key: 316, summary: "Restore purchases flow fails on account switch", issueType: "Bug", priority: "High" },
+    { key: 317, summary: "Migrate legacy workout templates", status: "Done", points: 8 },
+    { key: 318, summary: "HealthKit: export strength sessions", points: 5 },
+    { key: 319, summary: "Accessibility: workout player VoiceOver pass", body: ["Timer announcements, set controls, and rep steppers all need labels; audit doc in the design folder."], points: 5, priority: "Medium" },
+    { key: 320, summary: "Update SDKs for store compliance", body: ["Target SDK bump for both stores; the ad-attribution SDK pin conflicts with the analytics SDK."], points: 5, priority: "Highest" },
+    { key: 321, summary: "Localize v9 strings (DE, FR, PT-BR)", points: 5, blockedBy: [301] },
+    { key: 322, summary: "Rebuild the exercise video pipeline", issueType: "Spike" },
+    { key: 323, summary: "Referral deep links break on fresh install (deferred deep linking)", issueType: "Bug", points: 3 },
+    { key: 324, summary: "App-store screenshots and release notes for v9", points: 2, blockedBy: [301, 315] },
+  ],
+  context: {
+    schemaVersion: "1.0",
+    org: {
+      goals: ["Ship v9 for the marketing launch date", "Hold crash-free sessions above 99.6%"],
+      priorities: ["v9 onboarding", "Store compliance", "Crash fixes"],
+      okrs: [],
+      budgets: [],
+      deadlines: [{ label: "v9 store submission", date: "2026-09-25" }],
+      riskTolerance: "medium",
+      securityPolicies: [],
+      privacyPolicies: ["Health data never leaves the device unencrypted"],
+      complianceRequirements: ["App Store / Play policy compliance"],
+      aiUsagePolicy: {
+        allowedUseCases: ["code generation with human review", "test generation", "localization drafts"],
+        forbiddenDataClasses: ["user health data"],
+        allowRatesInPrompts: false,
+      },
+      techStack: ["Swift", "Kotlin", "GraphQL", "Postgres"],
+      domainNotes: ["Store review turnaround is 2-4 days and must be inside the deadline."],
+    },
+    team: {
+      resourceProfiles: [
+        {
+          label: "Senior mobile engineers",
+          type: "engineer",
+          level: "senior",
+          headcount: 2,
+          availabilityPct: 0.8,
+          allocationPct: 0.3,
+          maxConcurrency: 2,
+          hourlyCostUsd: { optimistic: 100, expected: 115, pessimistic: 135 },
+          skills: ["swift", "kotlin"],
+          reviewHoursPerWeek: 6,
+          mentorHoursPerWeek: 3,
+        },
+        {
+          label: "Mobile engineers",
+          type: "engineer",
+          level: "mid",
+          headcount: 4,
+          availabilityPct: 0.9,
+          allocationPct: 0.1,
+          maxConcurrency: 2,
+          hourlyCostUsd: { optimistic: 70, expected: 82, pessimistic: 96 },
+          skills: ["swift", "kotlin", "graphql"],
+        },
+        {
+          label: "AI coding agents",
+          type: "ai_agent",
+          level: "na",
+          headcount: 4,
+          availabilityPct: 1,
+          allocationPct: 0,
+          maxConcurrency: 4,
+          skills: [],
+          aiModel: { id: "anthropic/claude-sonnet-5", capabilityTags: ["code"], reliability: 0.82 },
+        },
+      ],
+      hiringConstraints: [],
+      reviewCapacityHoursPerWeek: 12,
+      mentorCapacityHoursPerWeek: 3,
+    },
+    work: { initiatives: [{ name: "v9 release", description: "Onboarding rewrite plus store-compliance work for the fall launch." }], items: [] },
+    history: {
+      // Deliberately sparse history: no velocity, no cycle times — the team
+      // never tracked them. Missing-info handling should surface this.
+      cycleTimeHoursByCategory: {},
+      previousOutcomes: [],
+    },
+  },
+  request: {
+    goal: "Make the Sep 25 store submission with onboarding v9 and the compliance work in.",
+    constraints: { budgetUsd: null, deadlineWeeks: 8, riskTolerance: "medium" },
+  },
+};

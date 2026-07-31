@@ -1,0 +1,134 @@
+{
+  "objective_defects": [
+    {
+      "finding": "The recommended plan shows $0 engineering labor cost across all scenarios (optimistic, expected, pessimistic), which is arithmetically impossible for software development work requiring code to be written, integrated, tested, and deployed.",
+      "agreed_by_both": true,
+      "evidence": "Cost breakdown table shows 'Engineering labor | $0 | $0 | $0' while reviewer time is $5,763 expected. Both reviewers identify this as a blocker making the plan incoherent."
+    },
+    {
+      "finding": "The analysis uses uncalibrated effort estimates (0 of 3 required logged outcomes) yet produces specific cost and duration numbers, explicitly admitting the estimates are defaults with no historical validation.",
+      "agreed_by_both": true,
+      "evidence": "Assumptions section states: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.' Both reviewers cite this as making the numbers untrustworthy."
+    },
+    {
+      "finding": "The plan specifies '70% scope' but never defines which 30% of work is being cut or what impact this has on achieving the stated goal.",
+      "agreed_by_both": true,
+      "evidence": "Recommended option is 'AI-heavy — 70% scope' but no section explains what work is excluded. Both reviewers identify this as a blocker for stakeholder communication."
+    },
+    {
+      "finding": "The document lists missing effort estimates for specific work items (MLX-801, MLX-803, MLX-810) in the open questions section, yet claims to produce a complete staffing plan.",
+      "agreed_by_both": true,
+      "evidence": "Open clarification questions list: 'Estimate effort for \"ETA model v4: error analysis on cold-chain lanes\" (MLX-801)' and two other tickets. Both reviewers note this contradicts the claimed completeness."
+    },
+    {
+      "finding": "The risk metric (0.39, 0.27, 0.09) is never defined—the document does not explain whether this represents probability of failure, schedule slip, cost overrun, or another measure.",
+      "agreed_by_both": true,
+      "evidence": "Risk column in ranked options table shows numerical values but no definition appears in the document. Both reviewers identify this as uninterpretable."
+    },
+    {
+      "finding": "Reviewer time ($5,763 expected) represents 62% of total cost while engineering labor is $0, creating an impossible scenario where reviewers spend 5.89 weeks reviewing code that nobody wrote.",
+      "agreed_by_both": true,
+      "evidence": "Cost breakdown shows reviewer time as the dominant cost with zero engineering execution. Reviewer A: 'reviewers spend 5.89 weeks reviewing code that nobody wrote.' Reviewer B: 'My engineers cannot review AI output without also writing code themselves.'"
+    },
+    {
+      "finding": "The sensitivity analysis shows the recommendation flips at 0.5× reviewer capacity, but no data on actual available reviewer hours is provided to validate the assumption.",
+      "agreed_by_both": true,
+      "evidence": "Sensitivity table shows 'reviewer capacity | Available reviewer hours per week | ×0.50 | 435% | 91%' but no section validates current capacity. Reviewer B: 'I see no data on actual available reviewer hours. My senior engineers have existing commitments.'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "AI can execute ML platform work (data pipelines, model serving, monitoring) with only $116 in token costs and no engineering labor",
+    "The token usage assumptions (30k in/15k out per effort hour, 1.19 retry factor) are appropriate for ML platform code without validation",
+    "Rework cost of $3,301 adequately captures the cost of senior engineers diagnosing and fixing AI-generated code errors",
+    "The 'AI-heavy' execution model is viable for the specific work items in this project (ETA model v4, platform pieces, shadow deployment)",
+    "The coordination overhead formula (k=0.05 across 3 people) applies to this specific team structure and work type",
+    "The plan can achieve the goal 'Have v4 candidates in shadow with the platform pieces landed before Q1 review' at 70% scope"
+  ],
+  "missing_information": [
+    "Breakdown of the 18 work items with individual effort estimates and assignments",
+    "Definition of which work items constitute the 70% scope vs the cut 30%",
+    "Actual available reviewer hours per week from specific engineers",
+    "Dependency graph showing sequencing constraints and critical path for ML platform work",
+    "Definition of what 'platform pieces' specifically need to land before Q1 review",
+    "Historical data showing similar AI-heavy projects succeeded at comparable cost and quality levels",
+    "Breakdown of the $5,763 reviewer time allocation by engineer and week",
+    "Validation that 70% scope includes both 'v4 candidates in shadow' AND 'platform pieces landed'"
+  ],
+  "planning_or_ranking_problems": [
+    "The recommended option has 0.58 plan confidence (contributing to overall 0.69 'Low' confidence) yet is presented as the decision without explaining why low confidence is acceptable",
+    "The sensitivity analysis shows extreme fragility (435% cost impact at 0.5× reviewer capacity) but this doesn't trigger a recommendation change or warning escalation",
+    "The ranking methodology is stated as 'follows the organization's risk tolerance' but the risk metric itself is undefined, making the ranking criteria unclear",
+    "No explanation of why 'AI-heavy — 70% scope' is preferred over 'Balanced hybrid — 70% scope' when both have similar duration (5.89w vs 5.92w) and the hybrid has lower risk (0.27 vs 0.39)",
+    "The comparison between options assumes the baseline cost model is valid, but the $0 engineering labor invalidates all comparative analysis"
+  ],
+  "explanation_or_ux_problems": [
+    "The zero engineering labor cost should trigger immediate visual alarm (red flag, warning icon) but is presented as a normal table entry",
+    "The 'why this plan' explanation is too abstract ('balanced pick across cost, schedule, and risk') and doesn't explain what the team is actually committing to do",
+    "Confidence scores appear in multiple places (0.69 overall, 0.58 plan confidence) without explanation of what makes confidence high vs low or what threshold is acceptable",
+    "The sensitivity table uses 'flip multiplier' terminology that requires interpretation under time pressure",
+    "Critical missing information (open clarification questions) appears at the bottom rather than prominently at the top",
+    "The provenance section consumes space before critical decision information is presented",
+    "The document mixes staffing strategy (AI-heavy vs engineer-led), scope decisions (70% vs 100%), and execution details (token costs, coordination overhead) without clear conceptual separation",
+    "The assumptions section dumps configuration details that obscure the critical missing inputs (uncalibrated estimates, missing work items)"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants to cut the entire provenance section, half the assumptions, and the review history to reduce verbosity",
+    "Reviewer A finds the document 'too verbose' and 'visually or conceptually noisy' while Reviewer B finds it 'not too verbose' but 'conceptually noisy'",
+    "Reviewer A wants the cost breakdown table to have visual alarms for anomalies; Reviewer B finds the table format scans well as-is",
+    "Reviewer B would move open questions to the top; Reviewer A would lead with recommended option and work breakdown"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A finds the document 'too verbose' and 'not easy to scan' while Reviewer B finds it 'easy to scan' with 'decision immediately clear'",
+    "Reviewer A trusts 'The sensitivity analysis methodology appears sound' while Reviewer B rates the sensitivity analysis risk metric issue as only 'minor' severity vs Reviewer A's 'major'",
+    "Reviewer A rates 'Open questions undermine completeness' as major severity; Reviewer B rates the same issue ('Missing work item definitions') as blocker severity"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Zero engineering labor cost in AI-heavy execution model",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Uncalibrated effort estimates used to produce specific cost and duration numbers",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Missing definition of which 30% of scope is cut in 70% scope option",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Risk metric (0.39, 0.27, 0.09) never defined in document",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Missing effort estimates for specific tickets (MLX-801, MLX-803, MLX-810) yet plan produced",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Reviewer capacity assumption not validated against actual available hours",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Low confidence (0.58 plan, 0.69 overall) treated as acceptable without threshold explanation",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Zero engineering labor not visually flagged as anomalous in cost breakdown table",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Token usage assumptions (30k in/15k out, 1.19 retry) not validated for ML platform work",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "Critical missing information (open questions) appears at bottom rather than top of document",
+      "layer": "product_presentation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Fix the deterministic planning layer to ensure engineering labor cost is never zero when human execution or oversight is required for code delivery",
+    "Add explicit validation that prevents plan generation when effort estimates are uncalibrated (0 logged outcomes) or when critical work items lack estimates",
+    "Require scope reduction decisions (70% vs 100%) to explicitly document which work items are cut and validate goal achievement at reduced scope",
+    "Add definitions for all metrics (risk, confidence) in the explanation layer with thresholds for acceptable values",
+    "Implement visual flagging in the product presentation layer for anomalous values (zero costs, extreme sensitivity, low confidence) that require human attention"
+  ]
+}

@@ -1,53 +1,24 @@
 # Client app style guide
 
-This app has **two coexisting design systems**. Know which one you're in
-before touching styling.
+The app has **one design system**: the black/white/gold theme shared with
+`apps/marketing`, applied to every authenticated page (`/dashboard`,
+`/planning/**`, `/settings/**`, `/audit-log`, `/account`, `/login`, and the
+shared `AppShell` header). The canonical visual reference is
+[`apps/marketing/STYLE.md`](../marketing/STYLE.md) — read it before
+building here; everything in that document applies, with the client-side
+additions below.
 
-## 1. Legacy light theme - `/tasks`, `/projects`, `/programs`,
-`/assumptions`, `/recommendations`, `/reviews`, `/reports`, `/admin/*`
+History note: the app previously carried a second, legacy light theme
+(`@cba/ui` + `.card`/`.btn` classes) for the original intake routes. Those
+routes and the `@cba/ui` package were removed with the July 2026
+reposition; do not reintroduce the legacy palette
+(`ink`/`panel`/`accent`, raw `slate-*`, `.card`/`.btn`/`.input`).
 
-The original, unstyled-guide light theme: `bg-slate-50` body, Tailwind's
-default `slate`/`blue`/`red`/`amber` palette used directly, and the
-`.card`/`.btn`/`.btn-secondary`/`.input`/`.table` component classes defined
-at the top of `src/app/globals.css`. Components live in
-`@cba/ui` (`packages/ui/src/index.tsx`) and page files directly.
+### The component library
 
-**Do not restyle these pages.** They are frozen as-is. If you're building a
-new page under one of the routes above, follow the existing patterns in
-sibling pages (Tailwind utilities + `.card`/`.btn`/`.input`), not this guide.
-
-Note: `/dashboard` was removed from this frozen list by explicit product
-decision (UX redesign, July 2026) - it is now the black/gold product
-homepage and follows section 2. `/login`, `/settings`, and the shared
-`AppShell` header (`src/components/app-shell.tsx`) also use the section-2
-tokens; legacy pages render their light content beneath the themed header.
-
-## 2. Planning dark theme - `/planning/**`, `/account`, `/dashboard`,
-`/settings`, `/login`, and the `AppShell` header
-
-By explicit, confirmed product decision, this section **mirrors
-`apps/marketing`'s black/white/gold dark design system exactly**. The
-canonical reference is [`apps/marketing/STYLE.md`](../marketing/STYLE.md) -
-read it in full before building here. Everything in that document applies
-to `/planning/**` and `/account` verbatim, with one addition (see below).
-
-Do not use the legacy palette (`ink`/`panel`/`accent`, `slate-*`,
-`.card`/`.btn`/`.input`) or `@cba/ui` components inside `/planning/**` or
-`/account`. Conversely, do not use the tokens/components documented below
-inside legacy routes.
-
-### Why a separate component library
-
-`@cba/ui` (`DecisionSupportBanner`, `ConfidenceBadge`, `ReviewStatusChip`,
-`WarningList`, `Panel`) is hardcoded with inline `style` objects for the
-legacy light theme (white backgrounds, amber/blue/red accents). Dropping
-those into black/gold pages would look broken and inconsistent, and
-restyling them in place would break the legacy pages that already depend on
-their current appearance.
-
-Instead, `apps/client/src/components/planning/ui/` provides equivalents with
-the same semantics, styled with the tokens below. **Do not import `@cba/ui`
-into anything under `/planning/**` or `/account`.**
+`apps/client/src/components/planning/ui/` provides the app's primitives
+(panels, banners, badges, form fields, tables), styled with the tokens
+below. Every authenticated page imports from this barrel.
 
 ### Tokens (`tailwind.config.ts`)
 
@@ -66,7 +37,9 @@ Client copy should be **pithy, tactile, direct, persuasive, and confident**.
 
 | Token | Dark value | Light value | Usage |
 |---|---|---|---|
-| `gold` | `#D4AF37` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges |
+| `gold` | `#D4AF37` | `#D4AF37` | Accents as FILLS/BORDERS: CTAs, borders, rings, badges |
+| `gold-ink` | `#D4AF37` | `#83671A` | Gold as TEXT. `text-gold` maps here (WCAG 1.4.3, audit BL-02); identical values to apps/marketing |
+| `rose-ink` | `#E0837F` | `#A23B38` | Rose as TEXT. `text-rose` maps here (audit BL-15); `border-rose`/`bg-rose` keep the accent |
 | `background` | black | white | Dashboard/planning/account/settings backgrounds |
 | `surface` | charcoal | white | AppShell header, elevated surfaces, table headers |
 | `on-surface` | white | black | Primary text |
@@ -76,19 +49,18 @@ Client copy should be **pithy, tactile, direct, persuasive, and confident**.
 | `surface-container-low` | `#1c1b1b` | very light warm surface | Banner/alert background |
 | `rose` | `#c2534f` | same | **New.** Hard error/rejected states only - see below |
 
-Page background/text for planning routes: `bg-background text-on-surface`,
-applied by the planning route layout/pages themselves (the shared
-`<body>` in `src/app/layout.tsx` stays `bg-slate-50 text-slate-900` for the
-legacy pages and is not overridden globally).
+Page background/text: `bg-background text-on-surface`, applied by the
+route layouts/pages themselves (a historical artifact of the two-theme era;
+safe to consolidate into the root layout in a future cleanup).
 
 Spacing: `container-max` (1440px), `margin-desktop` (64px), `margin-mobile`
 (20px), `stack-sm/md/lg` (8/24/48px), `gutter` (24px) - same as marketing.
 
 Fonts: `font-display` (Playfair Display, headlines) and `font-plan-sans`
 (Inter, body/labels/data). **Note the name**: Tailwind's default `font-sans`
-utility is left pointing at the original stack so legacy pages are
-unaffected; new planning components must use `font-plan-sans` explicitly,
-not `font-sans`. Font faces are loaded once, additively, in the root
+utility still points at the original stack (historical); components must
+use `font-plan-sans` explicitly, not `font-sans`. Font faces are loaded
+once, additively, in the root
 `src/app/layout.tsx` via `next/font/google` (`--font-inter`,
 `--font-playfair` CSS variables on `<html>`).
 
@@ -96,11 +68,9 @@ Font sizes: `label-caps`, `body-sm/md/lg`, `headline-md/lg/xl`, `mono-data`
 - identical scale to marketing.
 
 Border radius: marketing overrides Tailwind's reserved `DEFAULT`/`lg`/`xl`
-borderRadius keys directly. This app can't do that safely: the legacy
-`.card` class uses `rounded-xl`, and overriding that key would silently
-change its rendered corner radius even though no CSS line changed. Instead,
-the same three radius values are exposed under **new, non-colliding key
-names**:
+borderRadius keys directly. This app instead exposes the same three radius
+values under **non-colliding key names** (a convention kept from the
+two-theme era; changing it now would churn every component):
 
 | Class | Value | Marketing equivalent |
 |---|---|---|
@@ -108,8 +78,8 @@ names**:
 | `rounded-plan-lg` | `0.25rem` | `rounded-lg` |
 | `rounded-plan-xl` | `0.5rem` | `rounded-xl` |
 
-Use `rounded-plan*` classes in planning components; never `rounded-xl` (that
-still means Tailwind's default `0.75rem` and is used by legacy `.card`).
+Use `rounded-plan*` classes in components; never `rounded-xl` (that still
+means Tailwind's default `0.75rem`).
 
 ### Error color extension: `rose`
 
@@ -168,14 +138,14 @@ import {
 | Component | Notes |
 |---|---|
 | `PlanningPageHeader` | Top of every `/planning/**` page: eyebrow, `font-display` headline, description, optional actions. |
-| `Panel` | Bordered content block (`border-outline-variant bg-surface`). Equivalent of `@cba/ui`'s `Panel`. |
+| `Panel` | Bordered content block (`border-outline-variant bg-surface`). |
 | `StatCard` | Small label/value/hint stat block. |
 | `EmptyState` | Centered neutral empty state with optional action link. |
 | `PermissionDenied` | RBAC-failure panel - "Access restricted", no hard 404. |
 | `Banner` | Gold-bordered note for concrete success/info states. It renders nothing without children. |
 | `ErrorBanner` | Renders any `@cba/contracts` `ApiError`-shaped object with friendly copy per error code, icon, optional Retry button (`retryable`), optional `actionHref`/`actionLabel` link. |
 | `WarningList` | Rose-bordered list, one icon+text row per warning. |
-| `ConfidenceBadge` | Same thresholds as `@cba/ui`'s original; rose only below 0.5 ("Insufficient"). |
+| `ConfidenceBadge` | Confidence thresholds; rose only below 0.5 ("Insufficient"). |
 | `ReviewStatusChip` | Styled per `@cba/contracts` `ReviewStatus`: gold for pending/info_requested, neutral for approved/overridden/not_required, rose for rejected. |
 | `ProvenanceChip` | Labels a fact's `@cba/contracts` `Provenance` value. |
 | `PricingFreshnessBadge` | Takes a `PricingStatus` from `lib/pricing-freshness.ts`: "Pricing current" (gold dot), "Pricing update overdue" (gold), "Pricing update failed"/"Pricing data unavailable" (rose). |

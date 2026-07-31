@@ -175,13 +175,15 @@ export function DemoRequestForm() {
               id="role"
               name="role"
               className="input-field"
-              defaultValue="manager"
+              defaultValue="vp_engineering"
             >
-              <option value="manager">Engineering / people manager</option>
-              <option value="finance">Finance analyst</option>
-              <option value="hr_legal">HR / legal reviewer</option>
-              <option value="pm">PM / operations</option>
-              <option value="executive">Executive sponsor</option>
+              <option value="vp_engineering">
+                VP Engineering / engineering leader
+              </option>
+              <option value="cto">CTO</option>
+              <option value="eng_ops">Engineering operations / PMO</option>
+              <option value="finance">CFO / finance partner</option>
+              <option value="founder">Founder / CEO</option>
               <option value="other">Other</option>
             </select>
           </div>
@@ -194,7 +196,7 @@ export function DemoRequestForm() {
               name="notes"
               rows={4}
               className="input-field"
-              placeholder="Example: compare AI, engineer, and hybrid routes for recurring platform tasks."
+              placeholder="Example: plan next quarter with a flat headcount and a doubled AI-agent budget."
             />
           </div>
           {/* Honeypot: hidden from people (and screen readers), filled by bots. */}

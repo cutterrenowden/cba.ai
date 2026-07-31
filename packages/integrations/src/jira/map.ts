@@ -8,7 +8,7 @@ import type { WorkItemInput } from "@cba/contracts";
 import type { JiraAdfNode, JiraIssue, JiraIssueFields } from "./types";
 
 /** Site-specific custom fields that commonly hold story points. */
-const STORY_POINT_FIELDS = [
+export const STORY_POINT_FIELDS = [
   "customfield_10016",
   "customfield_10026",
   "customfield_10028",

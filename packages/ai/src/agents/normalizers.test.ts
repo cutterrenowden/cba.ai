@@ -37,7 +37,7 @@ describe("runBacklogNormalizer", () => {
     expect(output.result.duplicates).toHaveLength(1);
     expect(output.result.clarifications).toContain("Which identity provider?");
     expect(output.meta.agent_name).toBe("BacklogNormalizerAgent");
-    expect(output.meta.prompt_version).toBe("planning-v1");
+    expect(output.meta.prompt_version).toBe("planning-v3");
     expect(output.result.dependencyCycles).toEqual([]);
   });
 
@@ -145,5 +145,52 @@ describe("runTaskProfiler", () => {
       item,
     );
     expect(lower.result.securitySensitivity).toBe("medium");
+  });
+
+  it("defaults reviewIntensity to the engine's historical fraction when omitted", async () => {
+    const output = await runTaskProfiler(
+      clientReturning({
+        category: "security",
+        requiredSkills: [],
+        aiSuitability: 0.5,
+        aiSuitabilityRationale: "Half automatable",
+        complexity: 0.5,
+        ambiguity: 0.5,
+        securitySensitivityGuess: "medium",
+        confidence: 0.7,
+      }),
+      item,
+    );
+    expect(output.result.reviewIntensity).toBeCloseTo(1 / 3, 5);
+    expect(output.result.evidence).toEqual([]);
+    expect(output.result.missingInformation).toEqual([]);
+    expect(output.result.provenance).toBe("llm_inferred");
+  });
+
+  it("carries review intensity, evidence, and gaps; filters known dependency hints", async () => {
+    const itemWithDep = { ...item, dependencies: ["AUTH-4"] };
+    const output = await runTaskProfiler(
+      clientReturning({
+        category: "security",
+        requiredSkills: ["crypto", "kms"],
+        aiSuitability: 0.3,
+        aiSuitabilityRationale: "Key handling needs a human",
+        reviewIntensity: 0.9,
+        complexity: 0.7,
+        ambiguity: 0.4,
+        securitySensitivityGuess: "medium",
+        evidence: ["Rotate the JWT signing keys"],
+        missingInformation: ["Which KMS holds the current keys?"],
+        dependencyHints: ["AUTH-4", "the audit pipeline"],
+        confidence: 0.65,
+      }),
+      itemWithDep,
+    );
+    expect(output.result.reviewIntensity).toBe(0.9);
+    expect(output.result.evidence).toEqual(["Rotate the JWT signing keys"]);
+    expect(output.result.missingInformation).toEqual(["Which KMS holds the current keys?"]);
+    // "AUTH-4" is already declared on the item, so only the new hint survives.
+    expect(output.result.dependencyHints).toEqual(["the audit pipeline"]);
+    expect(output.meta.confidence).toBe(0.65);
   });
 });

@@ -5,7 +5,7 @@ export default function IntegrationsLoading() {
     <div className="bg-background text-on-surface">
       <PlanningPageHeader
         eyebrow="Planning"
-        title="Integrations"
+        title="Jira integration"
         description="Connect Jira to pull backlog issues into planning analyses as normalized work items."
       />
       <div className="py-stack-lg">

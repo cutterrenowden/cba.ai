@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The analysis lacks the fundamental work breakdown needed to validate any staffing plan. Without seeing the actual work items, I cannot verify effort estimates, dependency sequencing, or whether the 70% scope cut is strategically sound versus arbitrary. The 'AI-suitable share' split is unexplained, and reviewer capacity assumptions are invisible. This is a cost model without an execution plan.",
+  "issues": [
+    {
+      "title": "Missing work breakdown blocks all validation",
+      "severity": "blocker",
+      "explanation": "I cannot commit my team without seeing what work we're actually doing. The document references 'work packets' and '6 work items' but never lists them. I have no way to verify if effort estimates are realistic, if dependencies make sense, or if the scope cut is cutting the right things.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption"
+    },
+    {
+      "title": "Uncalibrated effort estimates with no validation path",
+      "severity": "blocker",
+      "explanation": "The entire cost and timeline model rests on effort estimates that are explicitly 'uncalibrated defaults' with zero historical validation. I cannot stake my team's delivery on guesses, especially for compliance work with a hard Oct 12 deadline.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "AI/human work split is opaque",
+      "severity": "blocker",
+      "explanation": "The plan splits work between AI agents and engineers but never explains which work goes where or why. For HIPAA remediation, this matters enormously—some findings require deep system knowledge or judgment calls that agents cannot handle. I need to see the actual split to assess feasibility.",
+      "evidence": "Split execution: AI-suitable share to agents, rest to engineers (scope 70%, lowest-priority work deferred)."
+    },
+    {
+      "title": "Reviewer capacity assumptions are invisible",
+      "severity": "blocker",
+      "explanation": "The sensitivity analysis shows reviewer capacity can flip the recommendation at 0.5x, yet I see no data on who the reviewers are, how many hours they have, or whether they've agreed to this load. The cost breakdown shows $5,905 expected reviewer time but no headcount or allocation details.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Scope cut rationale is absent",
+      "severity": "blocker",
+      "explanation": "The recommended plan defers 30% of scope ('lowest-priority work deferred') but provides no visibility into what gets cut or why. For a compliance project where the goal is 'Close every mock-audit finding,' I need to understand which findings are being deprioritized and whether that creates audit risk.",
+      "evidence": "Balanced hybrid — 70% scope — Split execution: AI-suitable share to agents, rest to engineers (scope 70%, lowest-priority work deferred)."
+    },
+    {
+      "title": "Risk score lacks context",
+      "severity": "major",
+      "explanation": "The recommended option shows 'Risk 0.12' versus 'Engineer-led' at 0.07, but there's no explanation of what this risk metric measures or why hybrid execution is riskier. For HIPAA work, I need to understand if this is delivery risk, compliance risk, or quality risk.",
+      "evidence": "Balanced hybrid — 70% scope | $43,423 | $24,778 – $75,965 | 4.24w | 0.12 | 0.67"
+    },
+    {
+      "title": "Timeline waits unexplained",
+      "severity": "major",
+      "explanation": "The warning about resource waits suggests the 4.24-week timeline includes delays from contention, but I can't see what resources are contested or how to mitigate. This could mean the timeline is actually longer if I can't resolve the contention.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Low plan confidence undermines recommendation",
+      "severity": "major",
+      "explanation": "The recommended plan has 0.67 confidence labeled as 'Low,' and overall confidence is 0.74 'Moderate.' For a compliance deadline with 'risk tolerance low,' these confidence levels are concerning but not explained—what drives the low confidence and can it be improved?",
+      "evidence": "Plan confidence 0.67 (Low). ... Overall confidence: 0.74 (Moderate)"
+    },
+    {
+      "title": "Dependency sequencing invisible",
+      "severity": "major",
+      "explanation": "HIPAA remediation work typically has strict sequencing (e.g., encryption before access controls, logging before monitoring). The document mentions dependencies but never shows them, so I cannot verify the execution order makes technical sense.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Senior engineer acceptance assumption unvalidated",
+      "severity": "major",
+      "explanation": "The plan assumes reviewers will accept the load and that AI-generated work is reviewable, but there's no indication anyone on my team has agreed to review agent output for HIPAA compliance work. This is a significant execution risk.",
+      "evidence": "Reviewer time | $3,379 | $5,905 | $10,872"
+    }
+  ],
+  "what_i_trust": [
+    "The cost model structure appears methodologically sound with optimistic/expected/pessimistic ranges",
+    "Coordination overhead calculation using k=0.05 across 7 people seems reasonable",
+    "The rework probability of 0.09 from company history is grounded in actual data",
+    "The sensitivity analysis identifies the right variables to test (effort, reviewer capacity, AI suitability)"
+  ],
+  "what_i_do_not_trust": [
+    "Any timeline or cost estimate built on 'uncalibrated defaults' with zero historical validation",
+    "The AI/human work split without seeing which specific tasks go to agents",
+    "The 70% scope recommendation without understanding what gets cut",
+    "Reviewer capacity assumptions with no named reviewers or confirmed availability",
+    "The 4.24-week duration given resource contention warnings and low plan confidence",
+    "The risk scores without understanding what risk dimensions they measure"
+  ],
+  "missing_for_decision": [
+    "Actual list of work items/findings with effort estimates per item",
+    "Which specific work goes to AI agents versus engineers and why",
+    "Which 30% of findings are being deferred in the scope cut",
+    "Named reviewers with confirmed hours available per week",
+    "Dependency graph showing sequencing and critical path",
+    "What drives the 'Low' plan confidence and how to improve it",
+    "Breakdown of the 7 people in coordination overhead calculation",
+    "Historical data or benchmarks validating the effort estimates"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": true,
+    "notes": "The recommendation is clear at the top, but the document buries critical gaps (uncalibrated estimates, missing work items) in assumptions sections. The metadata block (exported by, analysis ID, version) adds noise for an EM reading between standups. The sensitivity table is useful but the 'flip multiplier' concept requires too much cognitive load. I'd cut the metadata, move warnings/assumptions to the top, and lead with what's missing rather than hiding it. The cost breakdown table is good. Overall it reads like a technical artifact, not a decision document."
+  },
+  "one_sentence_summary": "This analysis provides a cost model and recommendation but lacks the fundamental work breakdown, validated effort estimates, and reviewer commitments needed to actually execute the plan, making it unusable for committing my team to a compliance deadline."
+}

@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document cannot answer basic questions a CFO would immediately ask: what actual work is being done, why it costs $45k, what the 7 deferred items are and whether deferring them defeats the stated goal of 'closing every mock-audit finding.' The cost breakdown shows $38k in engineering labor but I cannot trace this to specific work or headcount. The recommendation is based on 'uncalibrated defaults' with '0 logged outcomes' making it fundamentally untrustworthy for a real budget commitment.",
+  "issues": [
+    {
+      "title": "Cannot determine if deferred work violates the goal",
+      "severity": "blocker",
+      "explanation": "The goal states 'Close every mock-audit finding' but the recommendation defers 7 items. I cannot tell from this document whether HEL-516, HEL-517, HEL-502, HEL-504, HEL-506, HEL-508, HEL-510 are mock-audit findings or supporting work. If they are findings, the recommendation directly contradicts the goal.",
+      "evidence": "Goal: Close every mock-audit finding before Oct 12 fieldwork without breaching policy. [...] Deferred at this scope (7 items): HEL-516, HEL-517, HEL-502, HEL-504, HEL-506, HEL-508, HEL-510 — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Estimates are admittedly untrustworthy",
+      "severity": "blocker",
+      "explanation": "The document explicitly states estimates are uncalibrated defaults with zero historical validation. I cannot defend a $45k budget request based on guesses. The sensitivity analysis shows the recommendation flips at 0.5× effort, meaning if estimates are off by 50% the entire recommendation changes.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption [...] Evidence: Estimates for 20 items: 20 from story points; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes). Sensitivity: Work-packet effort estimates flips the recommendation at ×0.50."
+    },
+    {
+      "title": "Cannot trace cost to actual work or headcount",
+      "severity": "blocker",
+      "explanation": "The cost breakdown shows $37,935 in engineering labor but provides no information about how many engineers, for how many hours, doing what specific work. A CFO will immediately ask 'what are we buying for $45k' and I cannot answer from this document.",
+      "evidence": "Engineering labor | $21,671 | $37,935 | $65,724"
+    },
+    {
+      "title": "No visibility into what work is actually included",
+      "severity": "blocker",
+      "explanation": "The document mentions '20 items' and lists 7 deferred items by ticket number, but never describes what the 13 included items are, what they entail, or why they cost what they cost. I cannot defend spending without knowing what we're building.",
+      "evidence": "Evidence: Estimates for 20 items: 20 from story points; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes)."
+    },
+    {
+      "title": "Timeline uncertainty is enormous and unexplained",
+      "severity": "major",
+      "explanation": "The expected duration is 4.34 weeks but the range is 2.89w to 6.51w — a 2.25× spread. With a hard deadline of 10 weeks mentioned in constraints, I need to understand whether 6.51w pessimistic is acceptable and what drives this uncertainty.",
+      "evidence": "Expected duration | Duration range | 4.34w | 2.89w – 6.51w"
+    },
+    {
+      "title": "Cost range is 3× spread with no risk quantification",
+      "severity": "major",
+      "explanation": "The cost ranges from $26k optimistic to $79k pessimistic — a 3× multiplier. The document labels this 'Low' risk but provides no probability distribution, confidence intervals, or explanation of what 'Low' means. I cannot budget with this uncertainty.",
+      "evidence": "Expected cost | Cost range (optimistic–pessimistic) | $45,324 | $25,993 – $78,600 | [...] | Risk | Low"
+    },
+    {
+      "title": "Comparison to alternatives lacks decision criteria",
+      "severity": "major",
+      "explanation": "Four options are presented but I cannot understand why 'Balanced hybrid — 70% scope' is recommended over 'Engineer-led — 70% scope' which costs only $3,783 more. The document says it's 'the balanced pick across cost, schedule, and risk' but all options show 'Low' risk and nearly identical schedules.",
+      "evidence": "Primary tradeoff: **Engineer-led — 70% scope** costs $3,783 more and is the same expected duration, at low risk vs low."
+    },
+    {
+      "title": "AI cost assumptions are unvalidated and potentially misleading",
+      "severity": "major",
+      "explanation": "The document shows $14 expected AI token cost but includes $9 in 'AI orchestration' labor buried in engineering labor costs. The real AI cost impact is unclear, and the assumptions (30k in/15k out tokens per effort hour, retry factor 1.18) are asserted without validation.",
+      "evidence": "AI usage (tokens) | $9 | $14 | $21 [...] AI orchestration: 0.15 human hours per AI effort-hour (~9h at avg $97/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated."
+    },
+    {
+      "title": "Reviewer capacity is critical but unspecified",
+      "severity": "major",
+      "explanation": "Sensitivity analysis shows that at 0.5× reviewer capacity the recommendation flips and duration impact is 68%. But the document never states current reviewer capacity, who the reviewers are, or whether they're available. This is a critical constraint that's invisible.",
+      "evidence": "reviewer capacity | Available reviewer hours per week | ×0.50 | 9% | 68%"
+    },
+    {
+      "title": "Provenance metadata is confusing and suggests this is test data",
+      "severity": "major",
+      "explanation": "The document shows approval by 'Eval Admin' with reason 'capacity_confirmed' described as 'Synthetic evaluation approval to exercise the review-gated export path.' This suggests the document is test data, not a real analysis, which would be embarrassing to present to executives.",
+      "evidence": "Jul 29, 2026 — Approved by Eval Admin. Reason code: capacity_confirmed. Synthetic evaluation approval to exercise the review-gated export path. [...] Exported Jul 29, 2026 by Eval Admin (eval-security-compliance-1785381218292@eval.local)"
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is comprehensive and includes often-forgotten items like coordination overhead and rework",
+    "The sensitivity analysis identifies which variables matter most (effort estimates, reviewer capacity)",
+    "The document is honest about limitations: uncalibrated estimates, deterministic heuristics, missing backlog context",
+    "The rework probability (0.09) is explicitly sourced from company history rather than asserted",
+    "The warning that 'Timeline includes resource waits' explains why duration might exceed pure dependency-chain estimates"
+  ],
+  "what_i_do_not_trust": [
+    "The $45,324 cost estimate, based on 'uncalibrated defaults (0 logged outcomes)'",
+    "The 4.34 week timeline, with the same uncalibrated foundation",
+    "The recommendation of 'Balanced hybrid' over 'Engineer-led' when the decision criteria are opaque",
+    "The 'Low' risk rating with no explanation of what it means or how it was determined",
+    "The claim that deferring 7 items still achieves 'Close every mock-audit finding'",
+    "The AI cost modeling with 'asserted constant, not yet calibrated' orchestration overhead"
+  ],
+  "missing_for_decision": [
+    "What specific work is included in the 13 non-deferred items (by name/description, not just ticket numbers)",
+    "Whether the 7 deferred items are mock-audit findings or supporting work — does deferral violate the goal?",
+    "Headcount implications: how many engineers for how long, and are they available?",
+    "Reviewer identity and confirmed availability (critical given 68% duration sensitivity)",
+    "What 'Low' risk means quantitatively (probability of cost/schedule overrun?)",
+    "Why 'Balanced hybrid' is recommended over 'Engineer-led' for $3,783 savings when both are low-risk and same duration",
+    "Validation that $260k budget constraint is satisfied (only $45k shown, what about the rest of the quarter?)",
+    "Confirmation requirements before approval — what must be verified before committing budget?"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The decision is stated early but I had to read the entire document to discover it's untrustworthy. The duplicate goal heading is confusing. Critical information is buried: the 'uncalibrated defaults' admission is in the Assumptions section, not upfront. The Provenance section with 'Synthetic evaluation' and 'eval-security-compliance-1785381218292@eval.local' reads like debug output. The sensitivity table is useful but dense. I would cut: the entire Provenance section (move to appendix), the AI token pricing details (not material at $14), the duplicate goal. I would lead with: the decision, the 7 deferred items with explicit confirmation they don't violate the goal, the estimate uncertainty warning, and the headcount/reviewer requirements."
+  },
+  "one_sentence_summary": "This document recommends $45k for 70% scope completion in 4.3 weeks but cannot be defended because estimates are uncalibrated guesses, the cost cannot be traced to specific work or headcount, and it's unclear whether deferring 7 items violates the stated goal of closing every audit finding."
+}

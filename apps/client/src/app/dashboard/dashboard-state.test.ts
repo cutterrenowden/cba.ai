@@ -3,7 +3,9 @@ import { AnalysisResponseSchema, loadFixture, type AnalysisResponse } from "@cba
 
 import {
   currentWorkflowStep,
+  exportStepDone,
   isFirstTimeUser,
+  reviewStepDone,
   selectFeaturedAnalysis,
   type WorkflowState,
 } from "./dashboard-state";
@@ -79,5 +81,29 @@ describe("dashboard state", () => {
   it("keeps setup actionable when an analysis exists without complete company context", () => {
     expect(isFirstTimeUser([analysis({ id: "active", reviewStatus: "pending" })])).toBe(false);
     expect(currentWorkflowStep(incompleteContextSteps)?.label).toBe("Company context");
+  });
+
+  describe("workflow steps scoped to the featured analysis (02-product-ux-V1-02 / 09v-n6)", () => {
+    it("does not mark the reviewer step done just because SOME analysis was decided", () => {
+      // The featured (pending) analysis is what the hero shows; an earlier
+      // approved analysis in the workspace must not complete the step.
+      const featured = analysis({ id: "featured", reviewStatus: "pending" });
+      expect(reviewStepDone(featured)).toBe(false);
+    });
+
+    it("marks the reviewer step done when the featured analysis is decided", () => {
+      expect(reviewStepDone(analysis({ id: "a", reviewStatus: "approved" }))).toBe(true);
+      expect(reviewStepDone(analysis({ id: "a", reviewStatus: "overridden" }))).toBe(true);
+      expect(reviewStepDone(analysis({ id: "a", reviewStatus: "rejected" }))).toBe(true);
+      expect(reviewStepDone(undefined)).toBe(false);
+    });
+
+    it("marks the export step done only when a report belongs to the featured analysis", () => {
+      const featured = analysis({ id: "featured", reviewStatus: "approved" });
+      expect(exportStepDone(featured, [{ analysisId: "other" }])).toBe(false);
+      expect(exportStepDone(featured, [{ analysisId: "featured" }])).toBe(true);
+      expect(exportStepDone(featured, [{ analysisId: null }])).toBe(false);
+      expect(exportStepDone(undefined, [{ analysisId: "featured" }])).toBe(false);
+    });
   });
 });

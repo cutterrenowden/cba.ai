@@ -1,0 +1,295 @@
+# Planning analysis — SYNTHETIC — Lumen Fitness — v9 mobile release
+
+Goal: Make the Sep 25 store submission with onboarding v9 and the compliance work in.
+Constraints: budget none, deadline 8 weeks, risk tolerance medium.
+
+## Raw analysis (no exportable recommendation)
+
+Status: failed
+
+Warnings:
+- Dependency cycle detected: MOB-311 -> MOB-312 -> MOB-311
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Security sensitivity raised from declared "low" to "medium" based on task content.
+- Security sensitivity raised from declared "none" to "medium" based on task content.
+- Security sensitivity raised from declared "none" to "medium" based on task content.
+- Security sensitivity raised from declared "low" to "medium" based on task content.
+- Security sensitivity raised from declared "medium" to "high" based on task content.
+- Security sensitivity raised from declared "low" to "medium" based on task content.
+- Security sensitivity raised from declared "medium" to "high" based on task content.
+- Security sensitivity raised from declared "low" to "medium" based on task content.
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Security sensitivity raised from declared "none" to "medium" based on task content.
+- Security sensitivity raised from declared "low" to "medium" based on task content.
+- Security sensitivity raised from declared "none" to "low" based on task content.
+- Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog.
+
+Scenario set (verbatim JSON):
+```json
+{
+  "candidates": [],
+  "rejected": [],
+  "recommendedPlanId": null,
+  "named": {},
+  "warnings": [
+    "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+  ]
+}
+```
+
+## Open clarification questions the product surfaced
+- Provide org.budgets in company context.
+- Provide work.items in company context.
+- Provide history.velocityPerWeek in company context.
+- Provide history.cycleTimeHoursByCategory in company context.
+- MOB-303 (Fix login): No description, acceptance criteria, or story points provided. What specific login issue needs to be fixed?
+- MOB-304 (Polish UI): No description, acceptance criteria, or story points provided. What specific UI elements need polishing?
+- MOB-308 (Dark mode audit): No priority specified. What is the priority for this work?
+- MOB-311 and MOB-312: Circular dependency detected. Both items block each other. Which should be completed first, or can they be worked in parallel?
+- MOB-314 (Share workout summary to Instagram): No story points or detailed description. Is this distinct from MOB-313, or should they be merged?
+- MOB-317 (Migrate legacy workout templates): No priority specified. What is the priority for this migration?
+- MOB-318 (HealthKit export): No priority specified. What is the priority for this feature?
+- MOB-322 (Rebuild exercise video pipeline): No description, acceptance criteria, story points, or priority provided. What needs to be rebuilt and why?
+- MOB-323 (Referral deep links): No priority specified. What is the priority for this fix?
+- Priority mapping: 'Highest' was mapped to 'critical'. Please confirm this is the correct interpretation.
+- Several items reference external resources (fixture set, audit doc, design folder, launch checklist) that are not included. Are these available for reference?
+- Specific details of the 5-screen quiz structure and content from the growth experiment ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- Technical specification of how quiz results should be formatted for the plan generator ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- API contract or interface for the plan generator integration ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- Whether the existing 11-screen onboarding code should be deprecated or removed ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- User data persistence requirements for quiz responses ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- Analytics or tracking requirements for the new quiz flow ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- Accessibility requirements for the quiz interface ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- Mobile vs desktop implementation scope ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- Error handling requirements if plan generator fails ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- Whether this affects existing users or only new signups ("Onboarding rewrite: personalized plan quiz", MOB-301)
+- Confirm whether "Onboarding rewrite: personalized plan quiz" (MOB-301) depends on "the growth experiment".
+- Confirm whether "Onboarding rewrite: personalized plan quiz" (MOB-301) depends on "the plan generator".
+- What are the specific progressive overload rules to be implemented ("Plan generator v2: weekly periodization", MOB-302)
+- How many coach-authored sample plans exist in the fixture set ("Plan generator v2: weekly periodization", MOB-302)
+- What constitutes 'weekly periodization' versus other periodization schemes ("Plan generator v2: weekly periodization", MOB-302)
+- What was the scope or limitation of v1 that necessitates v2 ("Plan generator v2: weekly periodization", MOB-302)
+- What is the acceptable tolerance for 'reproducing' plans (exact match or within parameters) ("Plan generator v2: weekly periodization", MOB-302)
+- What input parameters does the plan builder accept ("Plan generator v2: weekly periodization", MOB-302)
+- What output format is expected ("Plan generator v2: weekly periodization", MOB-302)
+- Are there performance requirements for plan generation ("Plan generator v2: weekly periodization", MOB-302)
+- What programming language or framework is being used ("Plan generator v2: weekly periodization", MOB-302)
+- What specific login functionality is broken (e.g., password authentication, OAuth, SSO, MFA)? ("Fix login", MOB-303)
+- What is the observed failure behavior (error messages, timeouts, incorrect redirects)? ("Fix login", MOB-303)
+- What are the steps to reproduce the issue? ("Fix login", MOB-303)
+- Which user segments or environments are affected? ("Fix login", MOB-303)
+- Are there any error logs or stack traces available? ("Fix login", MOB-303)
+- What is the expected behavior? ("Fix login", MOB-303)
+- When did this issue start occurring? ("Fix login", MOB-303)
+- Have there been recent changes to authentication code or infrastructure? ("Fix login", MOB-303)
+- What authentication method/provider is being used? ("Fix login", MOB-303)
+- Is this affecting all users or specific cohorts? ("Fix login", MOB-303)
+- Specific UI areas or components requiring polish ("Polish UI", MOB-304)
+- Definition of what constitutes 'polish' in this context (visual consistency, animations, spacing, typography, etc.) ("Polish UI", MOB-304)
+- Concrete acceptance criteria or quality standards ("Polish UI", MOB-304)
+- User feedback or pain points driving this work ("Polish UI", MOB-304)
+- Design specifications or mockups to implement ("Polish UI", MOB-304)
+- Scope boundaries (which pages/features are in scope) ("Polish UI", MOB-304)
+- Priority of different polish aspects ("Polish UI", MOB-304)
+- Browser/device compatibility requirements ("Polish UI", MOB-304)
+- Accessibility requirements (WCAG level, etc.) ("Polish UI", MOB-304)
+- Estimated effort or time budget ("Polish UI", MOB-304)
+- Which component owns the session merge logic (watch app, phone app, or shared framework) ("Apple Watch: workout sync drops sets after backgrounding", MOB-305)
+- Current architecture for workout data persistence during backgrounding ("Apple Watch: workout sync drops sets after backgrounding", MOB-305)
+- Whether this affects only the last exercise or potentially any exercise data ("Apple Watch: workout sync drops sets after backgrounding", MOB-305)
+- Existing test coverage for background scenarios ("Apple Watch: workout sync drops sets after backgrounding", MOB-305)
+- Whether data is lost on the watch side, phone side, or during transmission ("Apple Watch: workout sync drops sets after backgrounding", MOB-305)
+- Frequency/severity metrics (how often users encounter this) ("Apple Watch: workout sync drops sets after backgrounding", MOB-305)
+- Minimum watchOS/iOS versions that need to be supported ("Apple Watch: workout sync drops sets after backgrounding", MOB-305)
+- Whether this is a regression or long-standing issue ("Apple Watch: workout sync drops sets after backgrounding", MOB-305)
+- Which complication families should be supported (modular, graphic circular, graphic corner, etc.) ("Watch complications for streak", MOB-306)
+- How frequently should the complication update ("Watch complications for streak", MOB-306)
+- What happens when streak data is unavailable or stale ("Watch complications for streak", MOB-306)
+- Should complications be interactive (deep links to app) ("Watch complications for streak", MOB-306)
+- What is the data source for streak information (local cache, network fetch, shared container) ("Watch complications for streak", MOB-306)
+- Are there existing watch app components this integrates with ("Watch complications for streak", MOB-306)
+- Design specifications for complication appearance and formatting ("Watch complications for streak", MOB-306)
+- Minimum watchOS version to support ("Watch complications for streak", MOB-306)
+- Localization requirements ("Watch complications for streak", MOB-306)
+- What constitutes 'current streak' (days, count format, timezone handling) ("Watch complications for streak", MOB-306)
+- Target platform (iOS, Android, web, or multiple) ("Offline mode: queue workout logs when no signal", MOB-307)
+- Specific conflict resolution strategy (last-write-wins, manual resolution, merge, etc.) ("Offline mode: queue workout logs when no signal", MOB-307)
+- Maximum queue size or storage limits ("Offline mode: queue workout logs when no signal", MOB-307)
+- Sync trigger mechanism (automatic on reconnect, manual, periodic) ("Offline mode: queue workout logs when no signal", MOB-307)
+- Behavior when conflicts cannot be auto-resolved ("Offline mode: queue workout logs when no signal", MOB-307)
+- Data schema for workout logs ("Offline mode: queue workout logs when no signal", MOB-307)
+- Existing local storage solution or technology stack ("Offline mode: queue workout logs when no signal", MOB-307)
+- Whether partial sync is supported or all-or-nothing ("Offline mode: queue workout logs when no signal", MOB-307)
+- Badge design specifications (count, icon, color) ("Offline mode: queue workout logs when no signal", MOB-307)
+- Performance requirements for queue size ("Offline mode: queue workout logs when no signal", MOB-307)
+- Number of screens in the workout player ("Dark mode audit for the workout player", MOB-308)
+- Specific dark mode issues already identified or suspected ("Dark mode audit for the workout player", MOB-308)
+- Design system or style guide reference for dark mode standards ("Dark mode audit for the workout player", MOB-308)
+- Frontend framework/technology stack used ("Dark mode audit for the workout player", MOB-308)
+- Whether dark mode toggle already exists or needs implementation ("Dark mode audit for the workout player", MOB-308)
+- Browser/platform support requirements ("Dark mode audit for the workout player", MOB-308)
+- Accessibility standards to meet (WCAG level, contrast ratios) ("Dark mode audit for the workout player", MOB-308)
+- Definition of 'properly support' (functional vs. pixel-perfect) ("Dark mode audit for the workout player", MOB-308)
+- Existing test coverage for UI components ("Dark mode audit for the workout player", MOB-308)
+- What constitutes 'mid-tier Android' (specific device models, OS versions, or hardware specifications) ("Improve app start time", MOB-309)
+- Current profiling data showing where the 4.1s is spent ("Improve app start time", MOB-309)
+- Which parts of the application initialization are the primary bottlenecks ("Improve app start time", MOB-309)
+- Whether there are existing performance monitoring tools or infrastructure in place ("Improve app start time", MOB-309)
+- What 'the release' timeline is ("Improve app start time", MOB-309)
+- Whether there are constraints on architectural changes or refactoring scope ("Improve app start time", MOB-309)
+- How cold start is measured (methodology, tooling, environment) ("Improve app start time", MOB-309)
+- Whether the 2.5s target includes time-to-interactive or just time-to-first-frame ("Improve app start time", MOB-309)
+- Stack trace or crash logs showing the exception type and location ("Crash on Android 15 when rotating during rest timer", MOB-310)
+- Whether crash occurs only on Android 15 or also on earlier versions ("Crash on Android 15 when rotating during rest timer", MOB-310)
+- How the rest timer is implemented (Service, Handler, ViewModel, etc.) ("Crash on Android 15 when rotating during rest timer", MOB-310)
+- Whether the crash is reproducible 100% of the time or intermittent ("Crash on Android 15 when rotating during rest timer", MOB-310)
+- Current configuration change handling approach (if any) ("Crash on Android 15 when rotating during rest timer", MOB-310)
+- Whether the timer state needs to be preserved across rotation ("Crash on Android 15 when rotating during rest timer", MOB-310)
+- What types of reactions are supported (e.g., like, love, angry, etc.) ("Social feed: reactions", MOB-311)
+- Can users remove or change their reactions ("Social feed: reactions", MOB-311)
+- Are there rate limits on reactions ("Social feed: reactions", MOB-311)
+- Should reactions be real-time or eventually consistent ("Social feed: reactions", MOB-311)
+- What happens to reactions when content is moderated/removed ("Social feed: reactions", MOB-311)
+- Are reaction counts aggregated and displayed ("Social feed: reactions", MOB-311)
+- Database schema requirements and storage approach ("Social feed: reactions", MOB-311)
+- API endpoint specifications (REST, GraphQL, etc.) ("Social feed: reactions", MOB-311)
+- Authentication and authorization requirements ("Social feed: reactions", MOB-311)
+- Performance requirements and expected scale ("Social feed: reactions", MOB-311)
+- Frontend requirements or if this is backend-only ("Social feed: reactions", MOB-311)
+- Which moderation vendor is being integrated ("Moderation service integration", MOB-312)
+- Specific webhook contract/API specification from vendor ("Moderation service integration", MOB-312)
+- Current state of MOB-311 reaction specification ("Moderation service integration", MOB-312)
+- Expected volume of feed items requiring moderation ("Moderation service integration", MOB-312)
+- SLA requirements for moderation turnaround time ("Moderation service integration", MOB-312)
+- Error handling and retry strategy for vendor webhook failures ("Moderation service integration", MOB-312)
+- Authentication/authorization mechanism for vendor webhooks ("Moderation service integration", MOB-312)
+- Data retention requirements for held feed items ("Moderation service integration", MOB-312)
+- Fallback behavior if vendor service is unavailable ("Moderation service integration", MOB-312)
+- Target platform (iOS, Android, web, or multiple) ("Share workout cards to Instagram stories", MOB-313)
+- What data/content should appear on the workout cards ("Share workout cards to Instagram stories", MOB-313)
+- Design specifications or mockups for the card format ("Share workout cards to Instagram stories", MOB-313)
+- Instagram API version or SDK to be used ("Share workout cards to Instagram stories", MOB-313)
+- Authentication requirements (does user need to be logged into Instagram) ("Share workout cards to Instagram stories", MOB-313)
+- Privacy settings or user consent requirements ("Share workout cards to Instagram stories", MOB-313)
+- Whether this is a new feature or modification of existing sharing functionality ("Share workout cards to Instagram stories", MOB-313)
+- Performance requirements or constraints ("Share workout cards to Instagram stories", MOB-313)
+- Analytics or tracking requirements for shared content ("Share workout cards to Instagram stories", MOB-313)
+- Error handling requirements (e.g., what happens if Instagram app is not installed) ("Share workout cards to Instagram stories", MOB-313)
+- Target platform (iOS, Android, web, or multiple) ("Share workout summary to Instagram", MOB-314)
+- What specific workout data should be included in the summary (duration, distance, calories, route map, etc.) ("Share workout summary to Instagram", MOB-314)
+- Format of the share (image, story, post, or multiple options) ("Share workout summary to Instagram", MOB-314)
+- Whether this requires Instagram API authentication or uses native share sheets ("Share workout summary to Instagram", MOB-314)
+- Design specifications for the workout summary visual ("Share workout summary to Instagram", MOB-314)
+- Privacy controls - can users choose what data to share ("Share workout summary to Instagram", MOB-314)
+- Whether existing authentication system supports OAuth for Instagram ("Share workout summary to Instagram", MOB-314)
+- Performance requirements for image generation ("Share workout summary to Instagram", MOB-314)
+- Analytics/tracking requirements for shares ("Share workout summary to Instagram", MOB-314)
+- Error handling requirements (e.g., user doesn't have Instagram app installed) ("Share workout summary to Instagram", MOB-314)
+- What is 'variant B' specifically - what UI/layout changes define the annual-first layout ("Subscription paywall A/B: annual-first layout", MOB-315)
+- What is 'variant A' (the control) for comparison ("Subscription paywall A/B: annual-first layout", MOB-315)
+- Which experiment flag system/framework is used ("Subscription paywall A/B: annual-first layout", MOB-315)
+- What specific revenue metrics need to be guarded ("Subscription paywall A/B: annual-first layout", MOB-315)
+- What the 'launch checklist' contains or references ("Subscription paywall A/B: annual-first layout", MOB-315)
+- Traffic allocation percentages for the A/B test ("Subscription paywall A/B: annual-first layout", MOB-315)
+- Target platforms (web, mobile, both) ("Subscription paywall A/B: annual-first layout", MOB-315)
+- Which analytics/experimentation platform to use ("Subscription paywall A/B: annual-first layout", MOB-315)
+- Success criteria or decision metrics for the experiment ("Subscription paywall A/B: annual-first layout", MOB-315)
+- Rollout timeline or duration of the test ("Subscription paywall A/B: annual-first layout", MOB-315)
+- Which subscription provider/platform is being used (Apple App Store, Google Play, Stripe, etc.) ("Restore purchases flow fails on account switch", MOB-316)
+- What specific failure occurs (error message, silent failure, wrong account association) ("Restore purchases flow fails on account switch", MOB-316)
+- Whether this affects all account switches or specific scenarios ("Restore purchases flow fails on account switch", MOB-316)
+- Current implementation details of the restore purchases flow ("Restore purchases flow fails on account switch", MOB-316)
+- How account switching is implemented (logout/login, account picker, etc.) ("Restore purchases flow fails on account switch", MOB-316)
+- Whether purchases should transfer between accounts or remain with original account ("Restore purchases flow fails on account switch", MOB-316)
+- Expected behavior when restoring purchases across different user accounts ("Restore purchases flow fails on account switch", MOB-316)
+- Whether this is a regression or existing issue ("Restore purchases flow fails on account switch", MOB-316)
+- Platform affected (iOS, Android, web, all) ("Restore purchases flow fails on account switch", MOB-316)
+- What is the legacy format structure/schema ("Migrate legacy workout templates", MOB-317)
+- What is the new format structure/schema ("Migrate legacy workout templates", MOB-317)
+- Volume of templates to migrate (number of records) ("Migrate legacy workout templates", MOB-317)
+- Whether migration should be reversible/include rollback capability ("Migrate legacy workout templates", MOB-317)
+- Whether migration is one-time batch or incremental ("Migrate legacy workout templates", MOB-317)
+- Data validation rules for the new format ("Migrate legacy workout templates", MOB-317)
+- Whether templates are actively being used during migration ("Migrate legacy workout templates", MOB-317)
+- Performance requirements or downtime constraints ("Migrate legacy workout templates", MOB-317)
+- Testing strategy requirements ("Migrate legacy workout templates", MOB-317)
+- Definition of 'workout templates' domain model ("Migrate legacy workout templates", MOB-317)
+- Specific workout metrics to be exported (sets, reps, weight, duration, heart rate, calories, etc.) ("HealthKit: export strength sessions", MOB-318)
+- Whether this is a new feature or enhancement to existing HealthKit integration ("HealthKit: export strength sessions", MOB-318)
+- Platform scope (iOS only, or also watchOS) ("HealthKit: export strength sessions", MOB-318)
+- Required HealthKit permissions and user consent flow ("HealthKit: export strength sessions", MOB-318)
+- Data format and units for strength training metrics ("HealthKit: export strength sessions", MOB-318)
+- Error handling requirements for failed exports ("HealthKit: export strength sessions", MOB-318)
+- Whether export should be automatic, manual, or configurable ("HealthKit: export strength sessions", MOB-318)
+- Backward compatibility requirements ("HealthKit: export strength sessions", MOB-318)
+- Performance requirements for bulk export scenarios ("HealthKit: export strength sessions", MOB-318)
+- Platform (iOS, Android, web) - inferred iOS from VoiceOver but not explicitly stated ("Accessibility: workout player VoiceOver pass", MOB-319)
+- Location or link to the audit document in the design folder ("Accessibility: workout player VoiceOver pass", MOB-319)
+- Number of items in the audit document ("Accessibility: workout player VoiceOver pass", MOB-319)
+- Current implementation state (are labels partially present or completely missing) ("Accessibility: workout player VoiceOver pass", MOB-319)
+- Whether this requires native code changes or can be done in a cross-platform framework ("Accessibility: workout player VoiceOver pass", MOB-319)
+- Testing requirements (manual VoiceOver testing, automated accessibility tests, or both) ("Accessibility: workout player VoiceOver pass", MOB-319)
+- Specific VoiceOver announcement patterns or timing requirements for timer ("Accessibility: workout player VoiceOver pass", MOB-319)
+- Confirm whether "Accessibility: workout player VoiceOver pass" (MOB-319) depends on "audit doc in the design folder".
+- Which specific app stores (iOS App Store, Google Play Store, or both) ("Update SDKs for store compliance", MOB-320)
+- Current target SDK versions ("Update SDKs for store compliance", MOB-320)
+- Desired target SDK versions ("Update SDKs for store compliance", MOB-320)
+- Specific ad-attribution SDK name and version ("Update SDKs for store compliance", MOB-320)
+- Specific analytics SDK name and version ("Update SDKs for store compliance", MOB-320)
+- Nature of the SDK conflict (version incompatibility, API collision, build conflict) ("Update SDKs for store compliance", MOB-320)
+- Deadline for compliance (store enforcement date) ("Update SDKs for store compliance", MOB-320)
+- Whether this affects existing published apps or new submissions ("Update SDKs for store compliance", MOB-320)
+- Testing requirements or device coverage needed ("Update SDKs for store compliance", MOB-320)
+- Number of strings to be localized ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Location of source strings (file paths, repository structure) ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Source language (assumed English but not stated) ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Translation memory or glossary availability ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Whether professional translators or internal team will perform translations ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- File format for translation files (JSON, YAML, PO, XLIFF, etc.) ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Whether existing v8 or earlier translations can be reused ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Review/approval process for translations ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Timeline or deadline constraints ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Context documentation for translators (screenshots, usage descriptions) ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Whether this blocks v9 release or is parallel work ("Localize v9 strings (DE, FR, PT-BR)", MOB-321)
+- Confirm whether "Localize v9 strings (DE, FR, PT-BR)" (MOB-321) depends on "v9".
+- What specific problems exist with the current pipeline that necessitate a rebuild ("Rebuild the exercise video pipeline", MOB-322)
+- What components constitute the video pipeline (ingestion, processing, storage, delivery) ("Rebuild the exercise video pipeline", MOB-322)
+- What video formats and resolutions must be supported ("Rebuild the exercise video pipeline", MOB-322)
+- What scale/throughput requirements exist (videos per day, concurrent processing) ("Rebuild the exercise video pipeline", MOB-322)
+- What the target architecture or technology stack should be ("Rebuild the exercise video pipeline", MOB-322)
+- What integration points exist with other systems ("Rebuild the exercise video pipeline", MOB-322)
+- What quality, latency, or cost constraints apply ("Rebuild the exercise video pipeline", MOB-322)
+- Whether this is a complete replacement or incremental migration ("Rebuild the exercise video pipeline", MOB-322)
+- What success metrics define completion beyond 'rebuilt' ("Rebuild the exercise video pipeline", MOB-322)
+- What existing pipeline infrastructure can be reused versus must be replaced ("Rebuild the exercise video pipeline", MOB-322)
+- Target platform (iOS, Android, web, or multiple) ("Referral deep links break on fresh install (deferred deep linking)", MOB-323)
+- Current deep linking implementation approach or library in use ("Referral deep links break on fresh install (deferred deep linking)", MOB-323)
+- Specific failure mode or error symptoms on fresh install ("Referral deep links break on fresh install (deferred deep linking)", MOB-323)
+- Whether existing deep linking works for non-fresh installs ("Referral deep links break on fresh install (deferred deep linking)", MOB-323)
+- Referral system architecture and data flow requirements ("Referral deep links break on fresh install (deferred deep linking)", MOB-323)
+- Third-party attribution or deep linking SDK being used (Branch, AppsFlyer, Firebase Dynamic Links, etc.) ("Referral deep links break on fresh install (deferred deep linking)", MOB-323)
+- Testing requirements or environments ("Referral deep links break on fresh install (deferred deep linking)", MOB-323)
+- Performance or timing constraints for link resolution ("Referral deep links break on fresh install (deferred deep linking)", MOB-323)
+- Which two app stores (iOS App Store and Google Play Store assumed but not stated) ("App-store screenshots and release notes for v9", MOB-324)
+- What features or changes are included in v9 ("App-store screenshots and release notes for v9", MOB-324)
+- Target audience or marketing angle for v9 ("App-store screenshots and release notes for v9", MOB-324)
+- Screenshot requirements (number, dimensions, localization needs) ("App-store screenshots and release notes for v9", MOB-324)
+- Release notes format or length requirements ("App-store screenshots and release notes for v9", MOB-324)
+- Brand guidelines or tone of voice requirements ("App-store screenshots and release notes for v9", MOB-324)
+- Whether screenshots need localization for multiple languages ("App-store screenshots and release notes for v9", MOB-324)
+- Approval process or stakeholders for review ("App-store screenshots and release notes for v9", MOB-324)
+- Confirm whether "App-store screenshots and release notes for v9" (MOB-324) depends on "v9".
+- Estimate effort for "Fix login" (MOB-303).
+- Estimate effort for "Polish UI" (MOB-304).
+- Estimate effort for "Apple Watch: workout sync drops sets after backgrounding" (MOB-305).
+- Estimate effort for "Improve app start time" (MOB-309).
+- Estimate effort for "Crash on Android 15 when rotating during rest timer" (MOB-310).
+- Estimate effort for "Share workout summary to Instagram" (MOB-314).
+- Estimate effort for "Restore purchases flow fails on account switch" (MOB-316).
+- Estimate effort for "Rebuild the exercise video pipeline" (MOB-322).

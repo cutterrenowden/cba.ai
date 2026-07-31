@@ -1,0 +1,137 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Dependency cycle MOB-311 -> MOB-312 -> MOB-311 blocks all planning output",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog.'"
+    },
+    {
+      "finding": "Tool requests fundamental input data (org.budgets, work.items, velocity, cycle time) that should have been validated before execution",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the 'Open clarification questions' section requesting: 'Provide org.budgets in company context. Provide work.items in company context. Provide history.velocityPerWeek in company context. Provide history.cycleTimeHoursByCategory in company context.'"
+    },
+    {
+      "finding": "Twelve work items lack effort estimates, preventing any capacity analysis",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers note the list of items MOB-303 through MOB-322 missing estimates. Reviewer B counts 12 items (appears to be 8 listed plus 4 implied by gaps in numbering)."
+    },
+    {
+      "finding": "No plan, scenario, or capacity analysis produced despite that being the document's purpose",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers note the output is 'No plan is recommended' with no alternatives, scenarios, or feasibility analysis provided."
+    },
+    {
+      "finding": "Term 'policy gate' used without definition",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'never defines what policy gates exist, which ones failed, or what candidates were evaluated.' Reviewer B: 'never defines it. Is this a compliance requirement? A code review policy?'"
+    },
+    {
+      "finding": "No connection established between stated goal (onboarding v9 and compliance work) and the work items listed",
+      "agreed_by_both": false,
+      "evidence": "Reviewer A: 'The goal mentions \"onboarding v9 and the compliance work\" but none of the listed work items (MOB-303 through MOB-322) appear to relate to onboarding or compliance.'"
+    },
+    {
+      "finding": "Constraint 'budget none' is nonsensical for planning analysis",
+      "agreed_by_both": false,
+      "evidence": "Reviewer A: 'The document claims \"budget none\" which is nonsensical for a staffing analysis—every organization has budget constraints.'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That the tool performed staffing analysis (Reviewer A assumes this based on being told it's a 'quarterly staffing analysis' but document shows no evidence)",
+    "That 'budget none' is accurate rather than a placeholder value (Reviewer A)",
+    "That the listed work items are relevant to the stated goal (Reviewer A)",
+    "That 'policy gates' are properly configured (Reviewer A)",
+    "That the tool was run prematurely on dirty data (Reviewer B assumes timing issue)",
+    "That the tool cannot produce scenario analysis with imperfect data (Reviewer B)"
+  ],
+  "missing_information": [
+    "Current team size and composition",
+    "Headcount or capacity recommendation",
+    "Scope that fits in 8 weeks with current capacity",
+    "What MOB-311 and MOB-312 actually are (only IDs given, no descriptions)",
+    "Which missing context fields are blocking vs. optional",
+    "What 'policy gate' means and which specific gates failed",
+    "Priority/criticality of the 12 un-estimated items",
+    "Whether any estimated items exist that could be planned"
+  ],
+  "planning_or_ranking_problems": [
+    "Tool refuses to produce any plan rather than offering degraded/partial scenarios",
+    "No fallback options provided despite hard deadline and medium risk tolerance",
+    "No rough feasibility analysis (e.g., 'if we estimate conservatively, here's the outlook')",
+    "No scope-cutting recommendations to meet the Sep 25 deadline",
+    "No critical path analysis",
+    "No probability distribution or confidence intervals given medium risk tolerance",
+    "Missing estimates not grouped by priority to guide estimation work"
+  ],
+  "explanation_or_ux_problems": [
+    "'Open clarification questions' section reads like debug log rather than user-facing output (Reviewer A)",
+    "Recommended action is circular: mentions relaxing 'budget' constraint when constraint is 'budget none' (Reviewer A)",
+    "No guidance on how to provide the missing context data",
+    "No explanation of what 'candidates' were evaluated before all failed",
+    "Document title mismatch with actual content (says 'Planning analysis' but delivers data validation errors)",
+    "No indication of what would happen if dependency cycle is fixed"
+  ],
+  "subjective_preferences": [
+    "Reviewer A expects staffing/headcount analysis based on external context ('quarterly staffing analysis for your organization')",
+    "Reviewer A wants data quality issues caught upstream, not in planning tool",
+    "Reviewer B wants tool to produce scenarios even with imperfect data rather than refusing to run",
+    "Reviewer B wants missing estimates grouped by priority",
+    "Reviewer A considers the document 'mercifully short' (positive framing of brevity)",
+    "Reviewer B wants to know rough feasibility before doing estimation work"
+  ],
+  "reviewer_disagreements": [
+    "Severity of missing goal-to-work-item connection: Reviewer A calls it 'major', Reviewer B doesn't mention it",
+    "Whether 'budget none' is a significant issue: Reviewer A rates it 'major', Reviewer B doesn't mention it",
+    "Presentation quality: Reviewer A says 'visually_or_conceptually_noisy: true', Reviewer B says 'false'",
+    "Whether the format/structure is good: Reviewer A criticizes it as having 'nothing of value to scan', Reviewer B says 'presentation is actually fine—clear structure'"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Dependency cycle MOB-311 -> MOB-312 -> MOB-311 detected",
+      "layer": "jira_normalization"
+    },
+    {
+      "finding": "Missing org.budgets, work.items, velocity, and cycle time data",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Twelve work items lack effort estimates",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Tool refuses to produce any plan when data issues exist",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "No scenario or fallback plans generated",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Term 'policy gate' undefined",
+      "layer": "explanation"
+    },
+    {
+      "finding": "'Open clarification questions' reads like debug output",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Constraint 'budget none' appears to be placeholder",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "No connection shown between goal and work items",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Circular recommendation (relax 'budget' when it's 'none')",
+      "layer": "explanation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Fix the dependency cycle between MOB-311 and MOB-312",
+    "Provide effort estimates for the 12 listed work items (MOB-303, 304, 305, 309, 310, 314, 316, 322)",
+    "Define what 'policy gate' means or remove the undefined term from output",
+    "Move 'Open clarification questions' to a separate debug/diagnostic section or suppress from user-facing output",
+    "Implement input validation that fails fast before generating a planning document when fundamental data is missing"
+  ]
+}

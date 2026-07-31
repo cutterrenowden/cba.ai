@@ -1,0 +1,87 @@
+[
+  {
+    "id": "clarification:PROTO-601",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-601"
+  },
+  {
+    "id": "clarification:PROTO-602",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-602"
+  },
+  {
+    "id": "clarification:PROTO-603",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-603"
+  },
+  {
+    "id": "clarification:PROTO-604",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-604"
+  },
+  {
+    "id": "clarification:PROTO-605",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-605"
+  },
+  {
+    "id": "clarification:PROTO-606",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-606"
+  },
+  {
+    "id": "clarification:PROTO-607",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-607"
+  },
+  {
+    "id": "clarification:PROTO-608",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-608"
+  },
+  {
+    "id": "clarification:PROTO-609",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-609"
+  },
+  {
+    "id": "clarification:PROTO-610",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-610"
+  },
+  {
+    "id": "clarification:PROTO-611",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-611"
+  },
+  {
+    "id": "clarification:PROTO-612",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-612"
+  },
+  {
+    "id": "clarification:PROTO-613",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-613"
+  },
+  {
+    "id": "clarification:PROTO-614",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-614"
+  },
+  {
+    "id": "clarification:PROTO-615",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-615"
+  },
+  {
+    "id": "clarification:PROTO-616",
+    "passed": true,
+    "detail": "effort clarification present for PROTO-616"
+  },
+  {
+    "id": "profiling:PROTO-610:security>=medium",
+    "passed": true,
+    "detail": "PROTO-610 securitySensitivity=high (encrypt uploads / delete-on-request with a security label)"
+  }
+]

@@ -1,0 +1,132 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Document provides no actionable recommendation despite that being its stated purpose (Status: failed, recommendedPlanId: null)",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The document header promises a planning analysis but immediately states Status: failed and recommendedPlanId: null'. Reviewer B: 'The document provides no actionable plan—both candidates are rejected'"
+    },
+    {
+      "finding": "All 16 work packets have identical synthetic effort estimates (16/32/64 hours) and are labeled 'synthetic-fixture', making all cost and timeline calculations meaningless",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'All 16 work packets have identical effort estimates (16/32/64 hours) and are labeled synthetic-fixture'. Reviewer B: 'Every single task appears in the open questions asking for effort estimates. The JSON shows identical effort for all 16 tasks (16/32/64 hours), labeled synthetic-fixture'"
+    },
+    {
+      "finding": "Both plans are rejected for 'REVIEWER_CAPACITY_EXCEEDED' when org review capacity is zero, but all assignments show 'executionMode: human' with engineers reviewing their own work, creating a logical contradiction",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The top warning says Review capacity supports 0% of the proposed AI output but all assignments show executionMode: human with no AI agents used'. Reviewer B: 'The plan claims founding-engineers will review their own code, allocating 3.2 hours of review per 32-hour task. With 2 engineers doing all work and all reviews, the review capacity should equal their availability, not zero'"
+    },
+    {
+      "finding": "Document provides detailed cost ($23k-$135k) and timeline (3.91-15.64 weeks) estimates for plans that have been rejected as infeasible",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The document provides detailed cost breakdowns ($23k-$135k optimistic-pessimistic) for plans it has already rejected as infeasible'. Reviewer B: 'Any cost or duration number—all effort is synthetic placeholder data'"
+    },
+    {
+      "finding": "All 16 packets show 'dependencies: []' despite tasks having obvious real-world dependencies (e.g., auth before billing, deploy pipeline before production)",
+      "agreed_by_both": true,
+      "evidence": "Reviewer B: 'All 16 packets show dependencies: [] and the schedule is purely serial. Real work has dependencies—auth before billing, data room before upload, deploy pipeline before production'"
+    },
+    {
+      "finding": "Critical failure reason (zero review capacity configuration) is buried in nested JSON rejectionReasons arrays rather than surfaced prominently",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The actual reason for failure appears only inside rejectionReasons arrays within rejected plan objects, requiring parsing deeply nested JSON'. Reviewer B: 'The critical information—no valid plan exists—is buried in a warning after a Status: failed line'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That 'review capacity' is a meaningful constraint when engineers are assigned to review their own work",
+    "That reducing scope to 70% would help when both 100% and 70% plans fail for the identical reason (zero review capacity)",
+    "That the warning about 'AI output' needing review applies when no AI execution mode is used in any assignment",
+    "That 16/32/64 hour estimates are reasonable for tasks ranging from 'landing page' to 'SOC 2 compliance' to 'prompt eval harness'",
+    "That coordination overhead of $37 on a $55k project is meaningful enough to report to two decimal places",
+    "That 'confidence: 0.417' has consistent meaning across different scope levels (both plans show identical confidence)"
+  ],
+  "missing_information": [
+    "Actual effort estimates for all 16 tasks (currently all synthetic placeholders per open questions list)",
+    "Definition and source of 'review capacity'—what it measures and why it's zero",
+    "Dependency relationships between tasks (all show empty dependencies array)",
+    "Which specific tasks are cut in the 70% scope plan (both plans list all 16 tasks)",
+    "Historical velocity or cycle time data to validate estimates (listed in open questions)",
+    "Org deadlines that would make timeline stretch infeasible (listed in open questions)",
+    "What 'policy' is violated that makes plans invalid (rejection message references policy but none stated)",
+    "Explanation of confidence (0.417) and risk (0.15) metrics—scale, derivation, interpretation"
+  ],
+  "planning_or_ranking_problems": [
+    "Schedule shows purely serial execution with 15/16 tasks 'waitedForResources: true' despite having 2 engineers available",
+    "No critical path analysis meaningful when all dependencies are empty and execution is serial",
+    "Both plans marked 'paretoOptimal: false' and 'dominatedBy: []'—dominated by what if array is empty?",
+    "Scope reduction from 100% to 70% produces different costs/timelines but identical task lists and confidence scores",
+    "Review hours calculated as 10% of effort (3.2h review per 32h task) with no justification for this ratio",
+    "No alternative strategies explored (phasing, constraint relaxation, scope prioritization) despite high risk tolerance"
+  ],
+  "explanation_or_ux_problems": [
+    "Document leads with 'Status: failed' then dumps 500+ lines of JSON for rejected plans instead of explaining the failure",
+    "22 open clarification questions listed at end with no prioritization or indication of which are blocking",
+    "Cost breakdown includes zero-value line items (ai: 0, mentor: 0, qa: 0, securityReview: 0) that add no information",
+    "No executive summary or 'next steps' section—reader must parse JSON to understand what action is needed",
+    "Warning text is contradictory: mentions 'AI output' and 'agent execution' when all assignments are human mode",
+    "No comparison to baseline or typical projects to contextualize the estimates",
+    "Confidence and risk scores presented without definition, scale, or interpretation guidance",
+    "The phrase 'no policy-valid plan exists' appears without stating what policy is being checked"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants executive summary format suitable for VP-level meeting",
+    "Reviewer B wants dependency graph visualization rather than JSON",
+    "Reviewer A considers 22 open questions a 'data collection TODO list' (negative framing)",
+    "Reviewer B wants summary table instead of full JSON dump",
+    "Reviewer A questions whether two decimal places for $37 coordination cost is meaningful",
+    "Reviewer B questions whether 0.07% coordination overhead deserves its own line item"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A frames this as 'configuration error' while Reviewer B frames as 'unexplained constraint'—same issue, different emphasis",
+    "Reviewer A focuses on 'cannot defend to executives' while Reviewer B focuses on 'cannot commit team'—different stakeholder concerns",
+    "Reviewer A calls synthetic data 'untrustworthy' while Reviewer B calls it 'placeholder'—same data, different severity framing"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "All effort estimates are synthetic placeholders (16/32/64 hours identical across all tasks)",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Review capacity constraint logic contradicts assignment mode (engineers review own work but have zero capacity)",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "All dependencies are empty arrays despite obvious real-world task dependencies",
+      "layer": "jira_normalization"
+    },
+    {
+      "finding": "Critical failure reason buried in nested JSON instead of surfaced prominently",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Document provides detailed estimates for rejected plans instead of explaining how to unblock",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Warning about 'AI output' review when no AI execution mode is used",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Both 100% and 70% scope plans list identical 16 tasks",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "No alternative strategies explored despite high risk tolerance and no deadline",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "22 open questions listed without prioritization or blocking status",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Confidence score (0.417) identical across different scope levels with no explanation",
+      "layer": "calibration"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Replace 'Status: failed' + JSON dump with executive summary: 'Cannot generate plan. Root cause: review capacity not configured. Next step: provide team.reviewCapacity in company context or confirm engineers self-review.'",
+    "Move the 22 open questions to the top with clear labels: 'BLOCKING: effort estimates for all 16 tasks' vs 'OPTIONAL: historical velocity for calibration'",
+    "Remove all cost/timeline detail for rejected plans—show only the rejection reason and required fix",
+    "Fix the review capacity logic: if engineers are assigned to review their own work, their review capacity should equal their availability, not zero",
+    "Add dependency modeling: require users to specify task dependencies or infer obvious ones (auth → billing, deploy → production) rather than leaving all empty"
+  ]
+}

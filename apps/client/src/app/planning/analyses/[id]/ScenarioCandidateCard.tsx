@@ -1,7 +1,8 @@
+import { allocateWholeDollars, deadlineRiskSentence } from "@cba/api";
 import type { PublicExecutionPlan, PublicScenarioSet } from "@cba/contracts";
-import Link from "next/link";
+import { scenarioDisplayName } from "@cba/contracts";
 
-import { ConfidenceBadge, Panel, TripletBar } from "@/components/planning/ui";
+import { Panel, TripletBar } from "@/components/planning/ui";
 import { AlertIcon } from "@/components/planning/ui/icons";
 import { formatUsd, formatWeeks } from "../format";
 import { capacityWaitNotice } from "./scenario-notices";
@@ -12,41 +13,188 @@ function riskLabel(risk: number): string {
   return "Low";
 }
 
-/** Named tags (cheapest/fastest/etc.) whose value matches this plan's id. */
+/**
+ * Human labels for the decision-relevant named picks (audit qa-c2-N3).
+ * The engine also emits family-echo tags ("engineer_heavy", "ai_heavy",
+ * "intern_friendly") and "balanced"; those are deliberately NOT badges —
+ * the card's own title already names the family, and the balanced pick is
+ * exactly the Recommended chip. Rendering the raw engine key here is what
+ * put a third "ENGINEER HEAVY" family name on the card titled
+ * "Engineer-led".
+ */
+const NAMED_TAG_LABELS: Record<string, string> = {
+  cheapest: "Cheapest",
+  fastest: "Fastest",
+  lowest_risk: "Lowest risk",
+};
+
+/** Badge labels for named picks (cheapest/fastest/…) matching this plan. */
 function namedTagsFor(planId: string, named: PublicScenarioSet["named"]): string[] {
   return Object.entries(named)
-    .filter(([, id]) => id === planId)
-    .map(([tag]) => tag);
+    .filter(([tag, id]) => id === planId && tag in NAMED_TAG_LABELS)
+    .map(([tag]) => NAMED_TAG_LABELS[tag]);
+}
+
+/**
+ * Human labels for the engine's eight cost buckets (audit BL-16). The
+ * bucket data has always been in the response; this table just renders it
+ * so "what's in the number?" is answerable from the card.
+ */
+const COST_BUCKETS: Array<[keyof PublicExecutionPlan["cost"] & string, string]> = [
+  ["labor", "Engineering labor"],
+  ["ai", "AI usage (tokens)"],
+  ["mentor", "Mentoring time"],
+  ["reviewer", "Reviewer time"],
+  ["qa", "QA time"],
+  ["securityReview", "Security review"],
+  ["coordination", "Coordination overhead"],
+  ["rework", "Rework"],
+];
+
+function CostBreakdown({ plan }: { plan: PublicExecutionPlan }) {
+  // Whole-dollar display that reconciles exactly: largest-remainder
+  // allocation keeps the visible buckets summing to the visible total
+  // (raw engine values sum to the cent; independent rounding would not).
+  const bucketTriplets = COST_BUCKETS.map(
+    ([key]) => plan.cost[key] as PublicExecutionPlan["cost"]["labor"],
+  );
+  const columns = (["optimistic", "expected", "pessimistic"] as const).map((band) =>
+    allocateWholeDollars(
+      bucketTriplets.map((triplet) => triplet[band]),
+      plan.cost.total[band],
+    ),
+  );
+  return (
+    <details className="mt-stack-sm rounded-plan-lg border border-outline-variant/60">
+      <summary className="cursor-pointer rounded-plan px-3 py-2 font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+        Cost breakdown — what&apos;s in the {formatUsd(plan.cost.total.expected)}?
+      </summary>
+      <div className="overflow-x-auto px-3 pb-3">
+        <table className="w-full min-w-[28rem] border-collapse font-plan-sans text-body-sm">
+          <thead>
+            <tr className="border-b border-outline-variant text-left">
+              <th scope="col" className="py-1.5 pr-3 font-medium text-on-surface-variant">
+                Cost bucket
+              </th>
+              <th scope="col" className="py-1.5 pr-3 text-right font-medium text-on-surface-variant">
+                Optimistic
+              </th>
+              <th scope="col" className="py-1.5 pr-3 text-right font-medium text-on-surface-variant">
+                Expected
+              </th>
+              <th scope="col" className="py-1.5 text-right font-medium text-on-surface-variant">
+                Pessimistic
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {COST_BUCKETS.map(([key, label], bucketIndex) => {
+              // A $0 row for an unstaffed function read as "they forgot
+              // QA" to blind reviewers; say what it means instead.
+              const unstaffed =
+                columns[2][bucketIndex] === 0 &&
+                (key === "qa" || key === "securityReview" || key === "mentor");
+              return (
+                <tr key={key} className="border-b border-outline-variant/40">
+                  <td className="py-1.5 pr-3 text-on-surface">{label}</td>
+                  {unstaffed ? (
+                    <td
+                      colSpan={3}
+                      className="py-1.5 text-right text-on-surface-variant"
+                    >
+                      not staffed in this plan
+                    </td>
+                  ) : (
+                    <>
+                      <td className="py-1.5 pr-3 text-right text-on-surface-variant">
+                        {formatUsd(columns[0][bucketIndex])}
+                      </td>
+                      <td className="py-1.5 pr-3 text-right text-on-surface">
+                        {formatUsd(columns[1][bucketIndex])}
+                      </td>
+                      <td className="py-1.5 text-right text-on-surface-variant">
+                        {formatUsd(columns[2][bucketIndex])}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              );
+            })}
+            <tr>
+              <td className="py-1.5 pr-3 font-medium text-on-surface">Total</td>
+              <td className="py-1.5 pr-3 text-right font-medium text-on-surface">
+                {formatUsd(plan.cost.total.optimistic)}
+              </td>
+              <td className="py-1.5 pr-3 text-right font-medium text-on-surface">
+                {formatUsd(plan.cost.total.expected)}
+              </td>
+              <td className="py-1.5 text-right font-medium text-on-surface">
+                {formatUsd(plan.cost.total.pessimistic)}
+              </td>
+            </tr>
+          </tbody>
+        </table>
+        <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+          The eight buckets sum to the plan total. Optimistic / expected /
+          pessimistic follow the same range convention as the card above.
+        </p>
+      </div>
+    </details>
+  );
 }
 
 export function ScenarioCandidateCard({
   plan,
   named,
   recommended,
+  deadlineWeeks = null,
 }: {
   plan: PublicExecutionPlan;
   named: PublicScenarioSet["named"];
   recommended: boolean;
+  /**
+   * The deadline this analysis was evaluated against (override-aware),
+   * for the recommended card's deadline-risk note (audit BL-51). Null =
+   * no deadline. Display comparison of already-displayed numbers only.
+   */
+  deadlineWeeks?: number | null;
 }) {
   const tags = namedTagsFor(plan.id, named);
   const capacityNotice = capacityWaitNotice(plan);
+  const deadlineNotice = recommended
+    ? deadlineRiskSentence(deadlineWeeks, plan.durationWeeks)
+    : null;
 
   return (
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-headline-md text-on-surface">{plan.label}</h3>
-          <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.id}</p>
+          <h3 className="font-display text-headline-md text-on-surface">
+            {scenarioDisplayName(plan.id)}
+          </h3>
+          <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.label}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {recommended ? <Tag label="Recommended" /> : null}
           {tags.map((tag) => (
-            <Tag key={tag} label={tag.replace(/_/g, " ")} />
+            <Tag key={tag} label={tag} />
           ))}
-          {plan.paretoOptimal ? (
-            <Tag label="Pareto optimal" />
-          ) : plan.dominatedBy.length > 0 ? (
-            <Tag label={`Dominated by ${plan.dominatedBy.length}`} muted />
+          {/* Pareto-optimal cards carry no badge (non-dominated is the
+              default state; flagging it on almost every card was noise —
+              information-overload pass). Dominance is still disclosed. */}
+          {plan.dominatedBy.length > 0 ? (
+            // Quoted names (audit 09v-n1): "AI-heavy — 70% scope" contains
+            // an em dash, so unquoted it reads as a clause of the badge
+            // sentence — on the AI-heavy card that parses as self-reference.
+            // The title states the cross-scope caveat (04-cto-v2-N2,
+            // 05-cfo-v1-01); the visible legend above the cards repeats it.
+            <Tag
+              label={`Bettered by ${plan.dominatedBy
+                .map((dominatorId) => `“${scenarioDisplayName(dominatorId)}”`)
+                .join(", ")} on cost, time, or risk`}
+              title="The comparison covers cost, time, and risk — not delivered scope. A reduced-scope plan can better a full-scope one by delivering less."
+              muted
+            />
           ) : null}
         </div>
       </div>
@@ -74,35 +222,54 @@ export function ScenarioCandidateCard({
             format={formatWeeks}
           />
           {capacityNotice ? (
-            <div
-              role="status"
-              aria-live="polite"
-              className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface"
-            >
+            // Static informational note — deliberately NOT a live region
+            // (audit BL-13). Plain muted text, no box or icon: this note
+            // appears on nearly every card, and five identical gold
+            // callouts made nothing stand out (information-overload pass).
+            <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+              {capacityNotice}
+            </p>
+          ) : null}
+          {deadlineNotice ? (
+            // Deadline-risk note (audit BL-51): same static-note treatment
+            // as the capacity notice — icon + text, no live region.
+            <div className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
               <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-              <div>
-                <p>{capacityNotice}</p>
-                <Link
-                  href="/planning/capacity"
-                  className="mt-1 inline-block rounded-plan text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  Review capacity
-                </Link>
-              </div>
+              <p>{deadlineNotice}</p>
             </div>
           ) : null}
         </div>
       </div>
 
       <div className="mt-stack-md flex flex-wrap items-center gap-stack-md">
-        <ConfidenceBadge value={plan.confidence} />
-        <span className="font-plan-sans text-body-sm text-on-surface-variant">
-          Risk: {plan.risk.toFixed(2)} ({riskLabel(plan.risk)})
+        {/* Banded words only: the underlying risk value is a composite
+            index, and "plan confidence" was estimate-range tightness —
+            neither is a probability, so neither renders as a decimal here
+            (trust cycle). The raw indices stay in Technical details. */}
+        <span
+          className="font-plan-sans text-body-sm text-on-surface-variant"
+          title="Composite of AI/intern effort share, security-sensitive assignment, and schedule spread — raw index in Technical details."
+        >
+          Risk: {riskLabel(plan.risk)}
         </span>
         <span className="font-plan-sans text-body-sm text-on-surface-variant">
           Scope: {Math.round(plan.scopePct * 100)}%
+          {plan.scopePct < 1 && (plan.deferredPacketIds?.length ?? 0) > 0
+            ? ` — defers ${plan.deferredPacketIds!.length} ${plan.deferredPacketIds!.length === 1 ? "item" : "items"}`
+            : null}
         </span>
       </div>
+
+      {plan.scopePct < 1 && (plan.deferredPacketIds?.length ?? 0) > 0 ? (
+        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          Deferred at this scope:{" "}
+          {plan.deferredPacketIds!.slice(0, 6).join(", ")}
+          {plan.deferredPacketIds!.length > 6
+            ? ` and ${plan.deferredPacketIds!.length - 6} more`
+            : ""}{" "}
+          — lowest-priority work whose dependents are also deferred.
+        </p>
+      ) : null}
 
       {plan.resources.length > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
@@ -110,13 +277,55 @@ export function ScenarioCandidateCard({
           {plan.resources.map((resource) => `${resource.quantity}x ${resource.label}`).join(", ")}
         </p>
       ) : null}
+
+      <CostBreakdown plan={plan} />
+
+      <details className="mt-stack-sm border-t border-outline-variant/60 pt-3">
+        <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
+          Technical details
+        </summary>
+        <dl className="mt-2 flex flex-col gap-1 font-plan-sans text-body-sm text-on-surface-variant">
+          <div className="flex flex-wrap gap-x-2">
+            <dt>Scenario identifier</dt>
+            <dd className="break-all text-on-surface">{plan.id}</dd>
+          </div>
+          <div className="flex flex-wrap gap-x-2">
+            <dt>Template</dt>
+            <dd className="break-all text-on-surface">{plan.templateId}</dd>
+          </div>
+          <div className="flex flex-wrap gap-x-2">
+            <dt>Risk index (composite, 0-1)</dt>
+            <dd className="text-on-surface">{plan.risk.toFixed(2)}</dd>
+          </div>
+          <div className="flex flex-wrap gap-x-2">
+            <dt>Estimate-tightness index (0-1, uncalibrated heuristic)</dt>
+            <dd className="text-on-surface">{plan.confidence.toFixed(2)}</dd>
+          </div>
+          {plan.aiModelId ? (
+            <div className="flex flex-wrap gap-x-2">
+              <dt>AI model</dt>
+              <dd className="break-all text-on-surface">{plan.aiModelId}</dd>
+            </div>
+          ) : null}
+        </dl>
+      </details>
     </Panel>
   );
 }
 
-function Tag({ label, muted = false }: { label: string; muted?: boolean }) {
+function Tag({
+  label,
+  muted = false,
+  title,
+}: {
+  label: string;
+  muted?: boolean;
+  /** Optional hover/AT gloss; a visible gloss lives in the page legend. */
+  title?: string;
+}) {
   return (
     <span
+      title={title}
       className={`inline-flex items-center rounded-plan-xl border px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest ${
         muted ? "border-outline-variant text-on-surface-variant" : "border-gold/60 text-gold"
       }`}

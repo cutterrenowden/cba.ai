@@ -124,11 +124,36 @@ describe("generateScenarios", () => {
     }
   });
 
-  it("includes scope-cut variants as explicit alternatives", () => {
-    const set = generateScenarios(inputs());
+  it("includes scope-cut variants that DEFER named low-priority work", () => {
+    // Add a small low-priority packet so the (1 - scope) effort budget has
+    // something dependency-safe to defer; with three equal packets nothing
+    // fits the 30% budget and no @0.7 variant is emitted (by design).
+    const set = generateScenarios(
+      inputs({
+        packets: [
+          packet("P1"),
+          packet("P2", { aiSuitability: 0.8 }),
+          packet("P3", { aiSuitability: 0.1, dependencies: ["P1"] }),
+          packet("P4", {
+            priority: "low",
+            effortHours: { optimistic: 10, expected: 20, pessimistic: 35 },
+          }),
+        ],
+      }),
+    );
     const scoped = [...set.candidates, ...set.rejected].filter((c) => c.plan.scopePct === 0.7);
     expect(scoped.length).toBeGreaterThan(0);
     expect(scoped[0].plan.label).toContain("scope 70%");
+    // The deferral is concrete and named: the low-priority packet is out,
+    // and it is not among the planned packets.
+    expect(scoped[0].plan.deferredPacketIds).toEqual(["P4"]);
+    expect(scoped[0].plan.packets.map((p) => p.id)).not.toContain("P4");
+  });
+
+  it("emits no scope-cut variant when nothing can be deferred", () => {
+    const set = generateScenarios(inputs());
+    const scoped = [...set.candidates, ...set.rejected].filter((c) => c.plan.scopePct === 0.7);
+    expect(scoped).toHaveLength(0);
   });
 
   it("is deterministic: identical inputs produce identical JSON", () => {

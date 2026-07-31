@@ -1,0 +1,140 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Goal states 'Close every mock-audit finding' but recommended plan defers 7 items without clarifying whether they are findings or supporting work",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite identical evidence: 'Goal: Close every mock-audit finding before Oct 12 fieldwork without breaching policy. [...] Deferred at this scope (7 items): HEL-516, HEL-517, HEL-502, HEL-504, HEL-506, HEL-508, HEL-510'"
+    },
+    {
+      "finding": "Estimates are explicitly uncalibrated with zero logged outcomes, yet presented as decision-ready numbers",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers quote: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes)' and 'forecasts not yet calibrated (0 logged outcomes)'"
+    },
+    {
+      "finding": "Document contains test/synthetic data markers that suggest it is not production-ready",
+      "agreed_by_both": false,
+      "evidence": "Reviewer A notes: 'Synthetic evaluation approval to exercise the review-gated export path' and 'eval-security-compliance-1785381218292@eval.local' suggesting test data"
+    },
+    {
+      "finding": "No work breakdown provided - cannot see what the 20 items are or what work is included",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'never describes what the 13 included items are, what they entail, or why they cost what they cost.' Reviewer B: 'I cannot see what the 20 work items are, what they involve, how they sequence'"
+    },
+    {
+      "finding": "Duplicate goal heading in document structure",
+      "agreed_by_both": false,
+      "evidence": "Reviewer A notes: 'The duplicate goal heading is confusing' - appears twice at document start"
+    },
+    {
+      "finding": "AI execution in HIPAA compliance context with no risk or policy discussion",
+      "agreed_by_both": false,
+      "evidence": "Reviewer B: 'The plan includes AI execution for 3 work items in a HIPAA remediation project, but provides no discussion of whether AI-generated code in a compliance context creates review, audit, or policy risks'"
+    },
+    {
+      "finding": "Sensitivity analysis shows recommendation flips at 0.5× effort estimates, indicating fragility",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Work-packet effort estimates flips the recommendation at ×0.50' - Reviewer A calls this 'meaning if estimates are off by 50% the entire recommendation changes'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "AI orchestration overhead of 0.15 human hours per AI effort-hour is 'asserted constant, not yet calibrated'",
+    "Task profiles use 'deterministic heuristics' and 'labels and defaults, not per-item analysis' for AI suitability",
+    "Rework probability 0.09 from company history may not apply to HIPAA remediation work specifically",
+    "AI token usage assumptions (30k in/15k out per effort hour, retry factor 1.18) are unvalidated",
+    "85% input completeness with no identification of what the missing 15% is or whether it matters",
+    "Reviewer capacity assumptions with no validation of actual availability or current utilization",
+    "No backlog work items in context - 'defaults applied' but defaults not specified"
+  ],
+  "missing_information": [
+    "Whether the 7 deferred items (HEL-516, 517, 502, 504, 506, 508, 510) are mock-audit findings or supporting work",
+    "Descriptions of what the 20 work items actually are and what work they involve",
+    "Headcount breakdown: how many engineers for how many hours doing what specific work",
+    "Reviewer identity, availability, and current workload to validate $5,734 review time assumption",
+    "What differentiates 'Balanced hybrid' from 'Engineer-led' options beyond $3,783 cost difference",
+    "Which 3 items are planned for AI execution and why they are suitable for AI in HIPAA context",
+    "What the missing 15% of input context is (from 85% completeness metric)",
+    "Work sequencing, dependencies, and critical path information"
+  ],
+  "planning_or_ranking_problems": [
+    "Recommendation of 'Balanced hybrid' over 'Engineer-led' unexplained when both show same duration, same risk, only $3,783 (8%) cost difference",
+    "All four options labeled 'Low' risk despite uncalibrated estimates and wide cost/duration ranges - no differentiation",
+    "No quantification of what 'Low' risk means (probability, confidence interval, or threshold definition)",
+    "Cost range of $26k-$79k (3× spread) and duration range of 2.89w-6.51w (2.25× spread) with no probability distribution",
+    "Deferral decision for 7 items described only as 'lowest-priority work whose dependents are also deferred' - no impact analysis",
+    "No validation that $260k budget constraint is satisfied (only $45k of quarter shown)",
+    "Timeline includes 'resource waits' from contention but no visibility into resource allocation or conflicts"
+  ],
+  "explanation_or_ux_problems": [
+    "Critical limitation (uncalibrated estimates) buried in Assumptions section rather than front-loaded as warning",
+    "Provenance section includes unexplained internal metrics ('review-gating index 0.74') that read like debug output",
+    "Sensitivity table shows zero-impact variables (AI model price, mentor capacity) - visual noise",
+    "Cost breakdown shows $14 AI tokens but $9 AI orchestration labor is buried in engineering labor line",
+    "Assumptions section mixes critical gaps with implementation details (e.g., 'Cached-token discounts are not modeled')",
+    "Decision rationale 'the balanced pick across cost, schedule, and risk' is vague when all options show same risk level",
+    "No clear call-out of what must be validated or confirmed before committing to this plan",
+    "Coordination overhead formula 'k=0.05 across 7 people at avg $97/h' unexplained"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants Provenance section moved to appendix; Reviewer B finds provenance tracking valuable",
+    "Reviewer A finds document 'too verbose' and 'visually or conceptually noisy'; Reviewer B says 'not too verbose' but agrees on conceptual noise",
+    "Reviewer A would cut AI token pricing details as 'not material at $14'; Reviewer B doesn't mention this",
+    "Reviewer A wants to lead with deferred items and estimate warnings; Reviewer B wants to lead with goal contradiction and estimates",
+    "Reviewer A finds tables 'dense'; Reviewer B finds tables 'scan well'"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A rates 'easy_to_scan: false' and 'decision_immediately_clear: false'; Reviewer B rates both as true",
+    "Reviewer A emphasizes CFO/budget defense perspective; Reviewer B emphasizes delivery execution and team capacity",
+    "Reviewer A focuses on cost traceability to headcount; Reviewer B focuses on work breakdown and sequencing",
+    "Reviewer A treats synthetic/test data markers as major issue; Reviewer B doesn't mention them",
+    "Reviewer A rates rework from company history as trustworthy; Reviewer B rates it as minor issue for this project type"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "No work breakdown - cannot see what 20 items are or what work is included",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Estimates uncalibrated with zero logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Task profiles use deterministic heuristics, not per-item analysis",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "Goal contradiction: deferred items vs 'close every finding' unclear",
+      "layer": "explanation"
+    },
+    {
+      "finding": "85% input completeness with missing 15% unidentified",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "No differentiation between options all labeled 'Low' risk",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "AI orchestration overhead 'asserted constant, not yet calibrated'",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Reviewer capacity assumptions not validated against actual availability",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "No backlog work items in context - defaults applied but unspecified",
+      "layer": "jira_normalization"
+    },
+    {
+      "finding": "Provenance section includes unexplained internal metrics as debug output",
+      "layer": "product_presentation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Add explicit statement of whether deferred items HEL-516, 517, 502, 504, 506, 508, 510 are mock-audit findings and whether deferral violates the goal",
+    "Front-load warning that estimates are uncalibrated defaults with zero validation before presenting specific cost/duration numbers",
+    "Include work breakdown showing what the 20 items are, what work they involve, and how they map to cost",
+    "Remove or explain synthetic/test data markers (eval-security-compliance email, 'exercise the review-gated export path') if this is production output",
+    "Explain what differentiates 'Balanced hybrid' from 'Engineer-led' options and why $3,783 savings justifies the recommendation"
+  ]
+}

@@ -1,0 +1,526 @@
+[
+  {
+    "id": "HEL-501",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-501"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.25,
+    "requiredSkills": [
+      "access control systems",
+      "attribute-based access control (ABAC)",
+      "healthcare compliance (HIPAA)",
+      "security architecture",
+      "audit logging",
+      "policy engine design",
+      "backend development"
+    ],
+    "reviewIntensity": 0.95,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-502",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-502"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "HEL-501"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "access control systems",
+      "audit logging",
+      "workflow automation",
+      "healthcare compliance (HIPAA)",
+      "security engineering",
+      "task scheduling/queuing"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-503",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-503"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "backend development",
+      "audit logging",
+      "security compliance",
+      "event-driven architecture",
+      "authentication/authorization systems"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-504",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-504"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "HEL-503"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "cryptographic hash functions",
+      "data structures (linked lists/chains)",
+      "backend development",
+      "audit logging systems",
+      "security engineering",
+      "integrity verification algorithms"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-505",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-505"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "API design",
+      "API versioning strategies",
+      "distributed systems",
+      "cache invalidation",
+      "security engineering",
+      "healthcare compliance (PHI/HIPAA)"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-506",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-506"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "HEL-505"
+    ],
+    "aiSuitability": 0.5,
+    "requiredSkills": [
+      "backend development",
+      "job scheduling/cron",
+      "database queries",
+      "data retention policies",
+      "healthcare compliance (HIPAA/PHI)",
+      "logging and monitoring"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-507",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-507"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "cryptography",
+      "key management",
+      "backend development",
+      "database/storage systems",
+      "security engineering",
+      "compliance (HIPAA/PHI)"
+    ],
+    "reviewIntensity": 0.95,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-508",
+    "category": "infra",
+    "taskRefs": [
+      "HEL-508"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [
+      "HEL-507"
+    ],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "security operations",
+      "cryptographic key management",
+      "incident response procedures",
+      "technical documentation",
+      "infrastructure operations",
+      "disaster recovery planning"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-509",
+    "category": "frontend",
+    "taskRefs": [
+      "HEL-509"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "frontend development",
+      "document management systems",
+      "file upload/storage",
+      "UI/UX design",
+      "compliance workflows",
+      "indexing/search functionality"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-510",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-510"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "workflow automation",
+      "compliance frameworks",
+      "notification systems",
+      "reporting and analytics",
+      "database design",
+      "scheduling/cron jobs"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-511",
+    "category": "data",
+    "taskRefs": [
+      "HEL-511"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "HIPAA compliance",
+      "data privacy regulations",
+      "data engineering",
+      "ETL/data transformation",
+      "healthcare data standards",
+      "testing and validation"
+    ],
+    "reviewIntensity": 0.95,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-512",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-512"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "database design",
+      "automated notification systems",
+      "compliance domain knowledge",
+      "HIPAA/healthcare regulations"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-513",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-513"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "session management",
+      "authentication/authorization",
+      "security best practices",
+      "configuration management",
+      "frontend integration"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-514",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-514"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "audit logging systems",
+      "authentication/authorization",
+      "service account architecture",
+      "debugging",
+      "security best practices"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-515",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-515"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "authentication systems",
+      "password policy implementation",
+      "security standards compliance",
+      "database schema modification",
+      "user notification systems"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-516",
+    "category": "frontend",
+    "taskRefs": [
+      "HEL-516"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "frontend development",
+      "dashboard/data visualization",
+      "authentication/authorization",
+      "data integration/API consumption",
+      "scheduling/automation"
+    ],
+    "reviewIntensity": 0.6,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "HEL-517",
+    "category": "docs",
+    "taskRefs": [
+      "HEL-517"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 12,
+      "optimistic": 8,
+      "pessimistic": 18
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "technical writing",
+      "knowledge of current engineering processes",
+      "understanding of onboarding workflows",
+      "documentation tools"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "HEL-518",
+    "category": "data",
+    "taskRefs": [
+      "HEL-518"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "data engineering",
+      "synthetic data generation",
+      "healthcare data modeling",
+      "HIPAA/PHI compliance",
+      "database management",
+      "data validation"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-519",
+    "category": "backend",
+    "taskRefs": [
+      "HEL-519"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "security engineering",
+      "penetration testing remediation",
+      "secure coding practices",
+      "vulnerability assessment",
+      "security documentation"
+    ],
+    "reviewIntensity": 0.95,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "HEL-520",
+    "category": "infra",
+    "taskRefs": [
+      "HEL-520"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.15,
+    "requiredSkills": [
+      "disaster recovery planning",
+      "EHR system integration",
+      "infrastructure operations",
+      "RTO/RPO analysis",
+      "compliance documentation",
+      "system testing"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  }
+]

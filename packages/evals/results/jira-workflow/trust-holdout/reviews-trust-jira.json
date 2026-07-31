@@ -1,0 +1,86 @@
+{
+  "tag": "trust",
+  "packet": "jira",
+  "model": "claude-sonnet-4-5",
+  "totalTokens": 38995,
+  "generatedAt": "2026-07-30T03:28:46.147Z",
+  "note": "Simulated reviewers; directional product feedback only.",
+  "workspaces": [
+    {
+      "workspaceId": "ecommerce-replatform",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 7,
+      "majors": 11,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The decision is stated early but is meaningless without staffing details. The document repeats the goal/constraints three times. The ranked options table is useful but comes before I understand what the options mean. Critical warnings are buried at the bottom. The 'internal review-gating index 0.75' is noise ('not a calibrated probability... for auditability only'). I'd cut: duplicate goal statements, the review-gating index, the 'Next action: none' line (confusing), and half the assumptions section. I'd lead with: staffing plan (missing!), deferred work (complete list), and the sensitivity fragility as a red flag."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded and clear ('AI-heavy — 70% scope'), and the tables scan well. But there's conceptual noise: the document mixes decision-support content (ranked options, cost breakdown) with meta-commentary (provenance, internal review-gating index, synthetic approval notes) that distracts. The 'internal review-gating index 0.75' is called out as 'not a calibrated probability' but then why show it? The duplicate goal statement at the top is redundant. I'd cut the provenance details to a footer, remove the synthetic approval from 'Next action', and drop the review-gating index entirely. The sensitivity table is useful but the 'Max cost impact' percentages need context — 195% of what baseline?"
+        }
+      },
+      "actions": [
+        "Require at least 3 logged outcomes before presenting cost/duration estimates as decision-ready",
+        "Complete the deferred work list (show all 11 items, not '8 and 3 more')",
+        "Remove or relocate the internal review-gating index (explicitly non-calibrated)",
+        "Add explicit confirmation whether 70% scope achieves the cutover goal",
+        "Surface calibration warnings and sensitivity fragility at top of document, not buried in assumptions/warnings sections"
+      ],
+      "disagreements": [
+        "Reviewer A says 'no actual staffing recommendation provided' (blocker); Reviewer B focuses on 'impossible reviewer demand' but doesn't call out missing staffing plan as primary issue",
+        "Reviewer A finds document 'too verbose'; Reviewer B finds it 'not too verbose'",
+        "Reviewer A rates 'easy to scan' as false; Reviewer B rates it true",
+        "Reviewer A emphasizes the $31k vs $430k budget gap as incoherent; Reviewer B doesn't highlight this as a major issue",
+        "Reviewer B identifies rework probability mismatch (human vs AI rates) as major; Reviewer A doesn't mention this",
+        "Reviewer A trusts the sensitivity analysis methodology; Reviewer B trusts it identifies 'real fragility' but both agree results are damning"
+      ],
+      "tokens": 20023
+    },
+    {
+      "workspaceId": "ml-experimentation",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 8,
+      "majors": 9,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The decision is stated early but buried in qualifications. The cost breakdown table is helpful but the numbers are so low they distract rather than inform. The sensitivity table is dense and hard to interpret quickly. The 'Open clarification questions' at the very end should be surfaced earlier—they're critical gaps. I'd cut: the entire provenance section (move to appendix), the detailed sensitivity table (keep only the flip points), the assumptions list (keep only uncalibrated warning). I'd lead with: recommended option, total cost vs budget, scope delivered vs deferred (with descriptions), and critical gaps requiring resolution."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded and clear, which is good. The table format scans well. However, the document is conceptually noisy—too many caveats, assumptions, and warnings scattered throughout. The 'Provenance' section with internal IDs and review-gating indices adds no decision value. The sensitivity table is useful but the 'flip multiplier' concept requires explanation. I'd cut: the provenance section, the internal review-gating index, the version note, and consolidate all the calibration warnings into one prominent callout at the top."
+        }
+      },
+      "actions": [
+        "Require effort estimates for MLX-801, MLX-803, and MLX-810 before generating recommendations",
+        "Surface missing information and critical gaps at the top of the document, not buried in 'Open clarification questions'",
+        "When budget constraint is not binding, explain why scope is being deferred or recommend full-scope options",
+        "Provide functional descriptions of deferred items and impact analysis on stated goals",
+        "Consolidate all calibration warnings (uncalibrated estimates, asserted constants, heuristic profiles) into one prominent callout"
+      ],
+      "disagreements": [
+        "Verbosity: Reviewer A says 'too_verbose: true', Reviewer B says 'too_verbose: false'",
+        "Scannability: Reviewer A says 'easy_to_scan: false', Reviewer B says 'easy_to_scan: true'",
+        "Decision clarity: Reviewer A says 'decision_immediately_clear: false', Reviewer B says 'decision_immediately_clear: true'",
+        "Severity of rework probability issue: Reviewer A rates 'major', Reviewer B rates 'minor'"
+      ],
+      "tokens": 18972
+    }
+  ]
+}

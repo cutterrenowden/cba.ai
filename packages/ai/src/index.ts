@@ -1,5 +1,4 @@
 export * from "./schemas";
-export * from "./mock-agents";
 export * from "./llm/deployment";
 export * from "./llm/errors";
 export * from "./llm/client";

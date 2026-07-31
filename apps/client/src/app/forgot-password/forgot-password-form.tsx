@@ -28,18 +28,18 @@ export function ForgotPasswordForm() {
     );
   }
 
+  const fieldError = state.status === "field_error" ? state.message : undefined;
+
   return (
     <form action={formAction}>
-      <FormField
-        label="Work email"
-        htmlFor="email"
-        error={state.status === "field_error" ? state.message : undefined}
-      >
+      <FormField label="Work email" htmlFor="email" error={fieldError}>
         <Input
           id="email"
           name="email"
           type="email"
           autoComplete="email"
+          aria-invalid={fieldError ? true : undefined}
+          aria-describedby={fieldError ? "email-error" : undefined}
           disabled={pending}
           required
         />

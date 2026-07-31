@@ -14,7 +14,6 @@ import { describe, expect, it } from "vitest";
 
 import {
   ALL_HUB_LINKS,
-  CLASSIC_LINKS,
   HUB_SECTIONS,
   PEOPLE_LINKS,
   resolveHubLinks,
@@ -30,9 +29,7 @@ const APP_DIR = path.join(
 /** Mirrors the RBAC answers for the seeded admin and manager roles. */
 const adminAllows = () => true;
 const managerAllows = (permission: Permission) =>
-  ["manageTasks", "manageProjects", "managePrograms", "logOutcomes"].includes(
-    permission,
-  );
+  ["runAnalysis", "viewRecommendations", "exportReports"].includes(permission);
 
 function hrefFor(label: string): string | undefined {
   return ALL_HUB_LINKS.find((link) => link.label === label)?.href;
@@ -94,20 +91,8 @@ describe("resolveHubLinks", () => {
       (link) => link.href,
     );
 
-    expect(hrefs).not.toContain("/admin");
-    expect(hrefs).not.toContain("/admin/policies");
     expect(hrefs).not.toContain("/audit-log");
     expect(hrefs).toContain("/planning/reviews");
-  });
-
-  it("only shows classic tools whose actions the role may perform", () => {
-    const hrefs = resolveHubLinks(CLASSIC_LINKS, managerAllows).map(
-      (link) => link.href,
-    );
-
-    expect(hrefs).toContain("/tasks/new");
-    expect(hrefs).not.toContain("/assumptions");
-    expect(hrefs).not.toContain("/reports");
   });
 
   it("leaves ungated links untouched", () => {
