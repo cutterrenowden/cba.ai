@@ -99,7 +99,7 @@ describe("POST /api/demo-request", () => {
     demoRequestIpRateLimiter.clear();
     demoRequestEmailRateLimiter.clear();
     vi.stubEnv("RESEND_API_KEY", "re_test");
-    vi.stubEnv("DEMO_REQUEST_FROM_EMAIL", "onboarding@resend.dev");
+    vi.stubEnv("DEMO_REQUEST_FROM_EMAIL", "no-reply@mail.architectai.pro");
     vi.stubEnv("DEMO_REQUEST_TO_EMAIL", "architectai.support@gmail.com");
     vi.stubEnv("RECAPTCHA_SECRET_KEY", "captcha-secret");
     vi.spyOn(console, "info").mockImplementation(() => {});
@@ -120,15 +120,45 @@ describe("POST /api/demo-request", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ ok: true });
     expect(siteverifyCalls).toHaveLength(1);
-    expect(resendCalls).toHaveLength(1);
+    expect(resendCalls).toHaveLength(2);
 
     const payload = JSON.parse(resendCalls[0].init.body);
     expect(payload.to).toEqual(["architectai.support@gmail.com"]);
-    expect(payload.from).toBe("onboarding@resend.dev");
+    expect(payload.from).toBe("no-reply@mail.architectai.pro");
     expect(payload.reply_to).toBe("jane@corp.com");
     expect(payload.bcc).toBeUndefined();
     expect(payload.subject).toContain("Jane Doe");
     expect(payload.text).toContain("Company: Corp Inc");
+    expect(payload.html).toContain("Corp Inc");
+  });
+
+  it("also confirms to the requester, with replies routed to the team inbox", async () => {
+    const { resendCalls } = stubFetch();
+
+    const response = await POST(makeRequest(validBody));
+
+    expect(response.status).toBe(200);
+    expect(resendCalls).toHaveLength(2);
+
+    const payload = JSON.parse(resendCalls[1].init.body);
+    expect(payload.to).toEqual(["jane@corp.com"]);
+    expect(payload.from).toBe("no-reply@mail.architectai.pro");
+    expect(payload.reply_to).toBe("architectai.support@gmail.com");
+    expect(payload.bcc).toEqual(["architectai.support@gmail.com"]);
+    expect(payload.subject).toBe("We got your ARCHITECT demo request");
+    expect(payload.text).toContain("Hi Jane,");
+    expect(payload.html).toContain("Hi Jane,");
+  });
+
+  it("still succeeds when only the confirmation fails to send", async () => {
+    const { resendCalls } = stubFetch({ resend: { failCallIndexes: [1] } });
+
+    const response = await POST(makeRequest(validBody));
+
+    // The team was notified, so the visitor must not be told to retry.
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ ok: true });
+    expect(resendCalls).toHaveLength(2);
   });
 
   it("rejects missing or invalid fields without contacting any provider", async () => {
@@ -209,7 +239,7 @@ describe("POST /api/demo-request", () => {
     );
 
     expect(response.status).toBe(200);
-    expect(resendCalls).toHaveLength(1);
+    expect(resendCalls).toHaveLength(2);
   });
 
   it("rejects when the token was minted on another hostname", async () => {
@@ -293,16 +323,17 @@ describe("POST /api/demo-request", () => {
   it("rate limits repeated submissions for one email address", async () => {
     const { resendCalls } = stubFetch();
 
+    // Two sends per accepted submission: team notification + confirmation.
     for (let i = 0; i < 3; i += 1) {
       const response = await POST(makeRequest(validBody));
       expect(response.status).toBe(200);
     }
-    expect(resendCalls).toHaveLength(3);
+    expect(resendCalls).toHaveLength(6);
 
     const limited = await POST(makeRequest(validBody));
     expect(limited.status).toBe(429);
     expect((await limited.json()).error.code).toBe("RATE_LIMITED");
-    expect(resendCalls).toHaveLength(3);
+    expect(resendCalls).toHaveLength(6);
   });
 
   it("rejects cross-origin submissions", async () => {

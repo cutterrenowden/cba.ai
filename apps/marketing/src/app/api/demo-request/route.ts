@@ -3,7 +3,8 @@
  *
  * Flow: guards (origin, content type, rate limits) -> Zod validation ->
  * honeypot -> server-side reCAPTCHA verification -> team notification
- * email (reply-to = form work email).
+ * email (reply-to = form work email) -> best-effort confirmation to the
+ * requester (reply-to = team inbox).
  *
  * Responses are intentionally generic: no provider errors, tokens, or form
  * contents are echoed back or logged.
@@ -12,6 +13,7 @@ import { NextResponse } from "next/server";
 import { ZodError } from "zod";
 
 import {
+  buildDemoRequestConfirmationEmail,
   buildDemoRequestEmail,
   DemoRequestSchema,
   RECAPTCHA_ACTION,
@@ -229,6 +231,27 @@ async function handleDemoRequest(request: Request): Promise<NextResponse> {
       502,
       "EMAIL_FAILED",
       "We could not submit your request right now. Retry in a few minutes.",
+    );
+  }
+
+  // Confirmation to the requester. Best effort: the team notification above
+  // already succeeded, so a failure here must not tell the visitor their
+  // request was lost. It fails when the sender domain is not verified with
+  // Resend (the sandbox sender can only reach the Resend account address).
+  try {
+    await sendEmail(
+      buildDemoRequestConfirmationEmail({
+        request: parsed,
+        from: env.fromEmail,
+        replyTo: env.toEmail,
+        bcc: env.toEmail,
+      }),
+      { apiKey: env.resendApiKey },
+    );
+  } catch (err) {
+    logOutcome(
+      "confirmation_failed",
+      err instanceof EmailDeliveryError ? err.message : undefined,
     );
   }
 

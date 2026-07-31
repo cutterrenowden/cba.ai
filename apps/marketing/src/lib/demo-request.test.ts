@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  buildDemoRequestConfirmationEmail,
   buildDemoRequestEmail,
   DemoRequestSchema,
   roleLabel,
 } from "./demo-request";
+
+const FROM = "no-reply@mail.architectai.pro";
+const TEAM_INBOX = "architectai.support@gmail.com";
 
 const validInput = {
   name: "  Jane Doe  ",
@@ -57,12 +61,12 @@ describe("buildDemoRequestEmail", () => {
   it("sends to the team inbox with reply-to set to the work email", () => {
     const email = buildDemoRequestEmail({
       request,
-      from: "onboarding@resend.dev",
-      to: "architectai.support@gmail.com",
+      from: FROM,
+      to: TEAM_INBOX,
       submittedAt,
     });
-    expect(email.to).toEqual(["architectai.support@gmail.com"]);
-    expect(email.from).toBe("onboarding@resend.dev");
+    expect(email.to).toEqual([TEAM_INBOX]);
+    expect(email.from).toBe(FROM);
     expect(email.replyTo).toBe("jane.doe@corp.com");
     expect(email.bcc).toBeUndefined();
     expect(email.subject).toBe("Demo request: Jane Doe (Corp Inc)");
@@ -83,12 +87,83 @@ describe("buildDemoRequestEmail", () => {
     });
     const email = buildDemoRequestEmail({
       request: minimal,
-      from: "onboarding@resend.dev",
-      to: "architectai.support@gmail.com",
+      from: FROM,
+      to: TEAM_INBOX,
       submittedAt,
     });
     expect(email.text).toContain("Role: Not specified");
     expect(email.text).toContain("(not provided)");
+    expect(email.html).toContain("Not specified");
+  });
+
+  it("escapes submitted values in the HTML body", () => {
+    const hostile = DemoRequestSchema.parse({
+      name: "Jane",
+      email: "jane@corp.com",
+      company: "<script>alert(1)</script>",
+      notes: "line one\nline two",
+    });
+    const email = buildDemoRequestEmail({
+      request: hostile,
+      from: FROM,
+      to: TEAM_INBOX,
+      submittedAt,
+    });
+    expect(email.html).not.toContain("<script>");
+    expect(email.html).toContain("&lt;script&gt;");
+    expect(email.html).toContain("line one<br />line two");
+  });
+});
+
+describe("buildDemoRequestConfirmationEmail", () => {
+  const request = DemoRequestSchema.parse(validInput);
+
+  it("goes to the requester with replies routed back to the team", () => {
+    const email = buildDemoRequestConfirmationEmail({
+      request,
+      from: FROM,
+      replyTo: TEAM_INBOX,
+    });
+    expect(email.to).toEqual(["jane.doe@corp.com"]);
+    expect(email.from).toBe(FROM);
+    expect(email.replyTo).toBe(TEAM_INBOX);
+    expect(email.subject).toBe("We got your ARCHITECT demo request");
+    expect(email.bcc).toBeUndefined();
+  });
+
+  it("blind-copies the team inbox when one is given", () => {
+    const email = buildDemoRequestConfirmationEmail({
+      request,
+      from: FROM,
+      replyTo: TEAM_INBOX,
+      bcc: TEAM_INBOX,
+    });
+    expect(email.bcc).toEqual([TEAM_INBOX]);
+    // The requester's own headers must not expose the internal address.
+    expect(email.to).toEqual(["jane.doe@corp.com"]);
+  });
+
+  it("greets by first name and names the company in both bodies", () => {
+    const email = buildDemoRequestConfirmationEmail({
+      request,
+      from: FROM,
+      replyTo: TEAM_INBOX,
+    });
+    expect(email.text).toContain("Hi Jane,");
+    expect(email.text).toContain("Corp Inc");
+    expect(email.text).toContain("https://www.architectai.pro/sample-analysis");
+    expect(email.html).toContain("Hi Jane,");
+    expect(email.html).toContain("Corp Inc");
+  });
+
+  it("never echoes the submitted notes back to the requester", () => {
+    const email = buildDemoRequestConfirmationEmail({
+      request,
+      from: FROM,
+      replyTo: TEAM_INBOX,
+    });
+    expect(email.text).not.toContain("Compare AI vs engineer routes.");
+    expect(email.html).not.toContain("Compare AI vs engineer routes.");
   });
 });
 

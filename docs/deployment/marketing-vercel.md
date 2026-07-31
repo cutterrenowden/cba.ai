@@ -41,8 +41,8 @@ Set in Vercel → Project → Settings → Environment Variables for **Productio
 | Variable | Notes | Status on `architect6/marketing` |
 |---|---|---|
 | `RESEND_API_KEY` | Resend API key | Set (from local `.env.local`) |
-| `DEMO_REQUEST_FROM_EMAIL` | `onboarding@resend.dev` until a custom domain is verified in Resend | Set |
-| `DEMO_REQUEST_TO_EMAIL` | Inbox for notifications; with the sandbox sender, must be the Resend account email | Set |
+| `DEMO_REQUEST_FROM_EMAIL` | `no-reply@mail.architectai.pro`. Must be a **bare** address on the Resend-verified `mail.architectai.pro` subdomain — `collectProductionEnvIssues` rejects the `Name <addr>` form and the server then refuses to start | Set |
+| `DEMO_REQUEST_TO_EMAIL` | Inbox for notifications. (Only while using the `onboarding@resend.dev` sandbox sender does this have to be the Resend account email.) | Set |
 | `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` | reCAPTCHA v3 site key (public; baked in at build time) | **Missing — add manually** |
 | `RECAPTCHA_SECRET_KEY` | reCAPTCHA v3 secret | **Missing — add manually** |
 
@@ -58,16 +58,27 @@ In [Google reCAPTCHA Admin](https://www.google.com/recaptcha/admin), allow:
 
 - `localhost`
 - `*.vercel.app` / your project’s `*.vercel.app` host
-- Custom domain once attached
+- `architectai.pro` and `www.architectai.pro`
 
 ## Post-deploy checks
 
 1. Open `/`, `/product`, `/safety`, `/sample-analysis`.
-2. Submit `/request-demo` and confirm the notification email arrives.
+2. Submit `/request-demo`. `DEMO_REQUEST_TO_EMAIL` receives two messages per
+   submission: the notification (reply-to = the submitted work email) and a
+   blind copy of the confirmation sent to the requester (reply-to = the team
+   inbox). The confirmation is best effort — if only it fails, the submission
+   still succeeds and the server logs `confirmation_failed`.
 3. If the deployment never becomes Ready, check Runtime Logs for
    `Refusing to start with unsafe production configuration`.
 
 ## Custom domain
+
+`architectai.pro` and `www.architectai.pro` are attached to this project; DNS
+is hosted at Squarespace (apex `A` → Vercel, `www` `CNAME` → Vercel). The
+client app is **not** on these hostnames — it lives on `app.architectai.pro`
+(Railway, see the [client runbook](README.md#custom-domain)).
+
+To attach a further domain:
 
 1. Vercel → Project → Settings → Domains.
 2. Add DNS records Vercel shows.

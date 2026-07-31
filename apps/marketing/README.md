@@ -71,7 +71,7 @@ npx pnpm --filter @cba/marketing test
 | `/use-cases` | Redirects to `/product` |
 | `/safety` | Trust controls and rollout confidence |
 | `/sample-analysis` | Scenario-driven demo using deterministic placeholder math |
-| `/request-demo` | Demo request form (POSTs to `/api/demo-request`; reCAPTCHA v3 + email delivery) |
+| `/request-demo` | Demo request form (POSTs to `/api/demo-request`; reCAPTCHA v3, then two emails: team notification + requester confirmation blind-copied to the team) |
 
 ## Sample analysis behavior
 

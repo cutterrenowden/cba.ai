@@ -19,7 +19,10 @@ export interface EmailMessage {
   bcc?: string[];
   replyTo?: string;
   subject: string;
+  /** Always set: the plain-text alternative, and the whole message for text clients. */
   text: string;
+  /** Optional rich alternative; recipients whose client blocks HTML see `text`. */
+  html?: string;
 }
 
 export class EmailDeliveryError extends Error {
@@ -56,6 +59,7 @@ export async function sendEmail(
         reply_to: message.replyTo,
         subject: message.subject,
         text: message.text,
+        ...(message.html ? { html: message.html } : {}),
       }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
