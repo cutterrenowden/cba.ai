@@ -2,6 +2,9 @@
 # Vercel Ignored Build Step for apps/marketing.
 # Exit 0 = skip build; exit 1 = build.
 # Docs: https://vercel.com/docs/project-configuration/git-settings#ignored-build-step
+#
+# Runs with cwd = apps/marketing when Root Directory is set. Use :(top) so
+# pathspecs are always repo-root-relative (plain paths are cwd-relative).
 set -euo pipefail
 
 # Always build the first commit on a branch / empty history.
@@ -11,14 +14,14 @@ fi
 
 # Build when marketing or its workspace dependencies change.
 if git diff --quiet HEAD^ HEAD -- \
-  apps/marketing \
-  packages/core \
-  packages/ui \
-  packages/contracts \
-  pnpm-lock.yaml \
-  package.json \
-  pnpm-workspace.yaml \
-  scripts/vercel-ignore-marketing.sh
+  ':(top)apps/marketing' \
+  ':(top)packages/core' \
+  ':(top)packages/ui' \
+  ':(top)packages/contracts' \
+  ':(top)pnpm-lock.yaml' \
+  ':(top)package.json' \
+  ':(top)pnpm-workspace.yaml' \
+  ':(top)scripts/vercel-ignore-marketing.sh'
 then
   echo "No marketing-related changes; skipping build."
   exit 0

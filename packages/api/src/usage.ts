@@ -12,7 +12,7 @@
 import { createHash } from "node:crypto";
 
 import { PROMPT_VERSION, type CompleteRequest, type CompleteResult, type LlmClient } from "@cba/ai";
-import { prisma } from "@cba/db";
+import { isUniqueConstraintViolation, prisma } from "@cba/db";
 import { findModel, loadPricingTable, type PricingResult } from "@cba/pricing";
 import type { ZodTypeAny } from "zod";
 
@@ -26,7 +26,11 @@ export interface UsagePolicyView {
 export const DEFAULT_USAGE_POLICY: UsagePolicyView = {
   monthlyIncludedUsd: 50,
   hardCapUsd: 100,
-  ratePerMinute: 10,
+  // One pasted backlog costs 1 normalizer + 1 profiler call per item inside
+  // a single request; at 10/min any >=10-item backlog failed wholesale after
+  // paying for the calls already made. 30/min still stops runaway loops
+  // (spend is separately capped) without failing ordinary pilot backlogs.
+  ratePerMinute: 30,
   overagesEnabled: false,
 };
 
@@ -284,18 +288,26 @@ export async function meteredComplete<S extends ZodTypeAny>(
     },
   });
 
-  await prisma.llmAnalysisCache.upsert({
-    where: { companyId_agentName_inputHash: { companyId, agentName, inputHash: hash } },
-    create: {
-      companyId,
-      agentName,
-      inputHash: hash,
-      model: result.model,
-      provider: result.provider,
-      outputJson: result.parsed as object,
-    },
-    update: {},
-  });
+  try {
+    await prisma.llmAnalysisCache.upsert({
+      where: { companyId_agentName_inputHash: { companyId, agentName, inputHash: hash } },
+      create: {
+        companyId,
+        agentName,
+        inputHash: hash,
+        model: result.model,
+        provider: result.provider,
+        outputJson: result.parsed as object,
+      },
+      update: {},
+    });
+  } catch (err) {
+    // Two identical concurrent calls can both miss the cache and race this
+    // upsert; the loser's P2002 means an identical row already landed. The
+    // caller still has a valid provider result — surfacing a 500 for a
+    // successful call was the defect, not the race itself.
+    if (!isUniqueConstraintViolation(err)) throw err;
+  }
 
   return { cached: false, costUsd, result };
 }

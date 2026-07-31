@@ -2,7 +2,7 @@ import type { ResourceProfile } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
 import type { PolicyContext } from "./policy";
-import type { ScenarioInputs } from "./scenario";
+import { generateScenarios, type ScenarioInputs } from "./scenario";
 import {
   applyMultiplier,
   DEFAULT_PLAN_SENSITIVITY_VARIABLES,
@@ -83,6 +83,12 @@ describe("applyMultiplier", () => {
     expect(applyMultiplier(inputs, "reviewer_capacity", 0.5).policy.reviewerHoursPerWeekAvailable).toBeCloseTo(8.625);
     expect(applyMultiplier(inputs, "mentor_capacity", 0.5).policy.mentorHoursPerWeekAvailable).toBe(3.2);
   });
+
+  it("scales the AI orchestration fraction from the default when no costConfig is set", () => {
+    const scaled = applyMultiplier(inputs, "ai_orchestration", 2);
+    expect(scaled.costConfig?.aiOrchestrationFraction).toBeCloseTo(0.3);
+    expect(inputs.costConfig).toBeUndefined();
+  });
 });
 
 describe("runPlanSensitivity", () => {
@@ -111,5 +117,20 @@ describe("runPlanSensitivity", () => {
     const a = JSON.stringify(runPlanSensitivity(inputs, ["labor_rates", "ai_suitability"]));
     const b = JSON.stringify(runPlanSensitivity(inputs, ["labor_rates", "ai_suitability"]));
     expect(a).toBe(b);
+  });
+
+  it("bounds the orchestration assumption: the ai_orchestration driver is probed by default and moves AI-plan labor", () => {
+    expect(DEFAULT_PLAN_SENSITIVITY_VARIABLES).toContain("ai_orchestration");
+    const drivers = runPlanSensitivity(inputs, ["ai_orchestration"]);
+    expect(drivers).toHaveLength(1);
+    expect(drivers[0].description).toContain("orchestration");
+    // The probe must actually reprice AI-executed work: doubling the
+    // fraction raises an ai_heavy candidate's labor cost.
+    const base = generateScenarios(inputs);
+    const probed = generateScenarios(applyMultiplier(inputs, "ai_orchestration", 2));
+    const baseAi = base.candidates.find((c) => c.plan.templateId === "ai_heavy" && c.plan.scopePct === 1);
+    const probedAi = probed.candidates.find((c) => c.plan.templateId === "ai_heavy" && c.plan.scopePct === 1);
+    expect(baseAi && probedAi).toBeTruthy();
+    expect(probedAi!.cost.labor.expected).toBeGreaterThan(baseAi!.cost.labor.expected);
   });
 });

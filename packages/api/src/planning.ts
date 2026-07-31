@@ -25,36 +25,42 @@ import {
   type WorkItemSource,
   WorkItemInputSchema,
 } from "@cba/contracts";
+import { createHash } from "node:crypto";
+
 import {
   applyMultiplier,
+  DEFAULT_PLAN_COST_CONFIG,
   detectMisuse,
   detectProhibitedData,
   generateScenarios,
+  PLAN_ENGINE_VERSION,
   runPlanSensitivity,
   T,
+  type PlanCostConfig,
   type PolicyContext,
   type ScenarioInputs,
   type WorkPacket,
   computeCapacityReport,
+  type AbsorptionCeiling,
 } from "@cba/core";
 import { prisma } from "@cba/db";
 import {
-  redactForLlm,
   runBacklogNormalizer,
   runTaskProfiler,
   type LlmClient,
 } from "@cba/ai";
 import { loadPricingTable, type PricingResult } from "@cba/pricing";
 
+import { costAssumptionProvenance } from "./assumption-presentation";
 import { writeAuditLog } from "./audit";
 import { IntegrationNotConnectedError } from "./jira";
 import { assertCan, type SessionUser } from "./rbac";
-import { meteredComplete } from "./usage";
+import { matchPricingModel, meteredComplete } from "./usage";
 import { toPublicScenarioSet } from "./planning-map";
 
-const STORY_POINT_HOURS = 6;
-const DEFAULT_EFFORT_HOURS = 32;
-const DEFAULT_UNCERTAINTY = 2;
+import { STORY_POINT_HOURS, toWorkPacket, type WorkItemWithProfile } from "./packets";
+import { loadCalibrationForPlanning } from "./calibration";
+import { deriveEvidence, deriveEvidenceFromStored, friendlyFactName } from "./evidence";
 
 export interface PlanningOptions {
   /** Injected LLM client (tests use a scripted mock). */
@@ -70,6 +76,37 @@ interface NormalizedInputs {
   policy: PolicyContext;
   goal: string;
   constraints: { budgetUsd: number | null; deadlineWeeks: number | null };
+  /**
+   * Effective cost config, ALWAYS pinned at creation (defaults spread plus
+   * any calibrated overrides) so recompute replays the constants the
+   * analysis was priced with instead of whatever the current build ships.
+   * Absent only on legacy rows, which recompute with the live defaults and
+   * an explicit warning.
+   */
+  costConfig?: PlanCostConfig;
+  /** PLAN_ENGINE_VERSION the engines ran under. Absent on legacy rows. */
+  engineVersion?: string;
+  /**
+   * Company-parameter effort correction applied to the packet triplets at
+   * creation (null = none). Stored numerically so calibration can recover
+   * the raw baseline — prose labels are for humans, not parsers.
+   */
+  calibrationApplied?: {
+    effortCorrectionFactor: number;
+    parameterId: string;
+    parameterVersion: number;
+    sampleCount: number;
+  } | null;
+  /** Calibration provenance labels, replayed verbatim on recompute. */
+  calibrationAssumptions?: AnalysisResponse["assumptions"];
+  /**
+   * AI token pricing resolved when the analysis was created, pinned so a
+   * recompute replays the original prices instead of silently repricing
+   * from whatever snapshot is current. Absent only on legacy rows.
+   */
+  aiPricing?: { inputPer1M: number; outputPer1M: number } | null;
+  /** Effective date of the pricing snapshot those prices came from. */
+  pricingFetchedAt?: string | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -105,7 +142,9 @@ export async function createPlanningAnalysis(
   const clarifications: Array<{ question: string; relatedPath?: string; reason: string }> = [];
   for (const path of context.missingFacts) {
     clarifications.push({
-      question: `Provide ${path} in company context.`,
+      // Human words first; the dotted fact path stays for auditability
+      // (eval finding: raw "work.items"-style paths read as jargon).
+      question: `Add ${friendlyFactName(path)} to company context (${path}).`,
       relatedPath: path,
       reason: "Missing context lowers plan confidence; it is never treated as fact.",
     });
@@ -119,8 +158,15 @@ export async function createPlanningAnalysis(
 
   if (request.workItemSource) {
     // Canonical tracker path: load stored normalized items server-side.
-    // Fully deterministic - never triggers LLM normalization.
-    items = await loadSourcedWorkItems(user.companyId, request.workItemSource);
+    // Normalization never touches the LLM (items are already structured);
+    // task PROFILING runs exactly like the pasted path whenever a model is
+    // configured, so equivalent work gets equivalent profiles regardless
+    // of how it entered (measured eval finding: heuristic-vs-LLM profiles
+    // silently flipped recommendations between ingestion paths). Keyless
+    // deployments keep the deterministic heuristics, labeled provenance
+    // "default".
+    const sourced = await loadSourcedWorkItems(user.companyId, request.workItemSource);
+    items = sourced.items;
     const sourcedScan = detectProhibitedData(
       items.map((item) => `${item.title}\n${item.description}`).join("\n"),
     );
@@ -134,7 +180,24 @@ export async function createPlanningAnalysis(
       provider: request.workItemSource.provider,
       itemCount: items.length,
       externalKeys: request.workItemSource.externalKeys ?? null,
+      // Per-item source fingerprint: lets a later reader prove which synced
+      // content this forecast consumed and DETECT post-cutoff drift (the
+      // ExternalWorkItem row itself is overwritten in place on re-sync).
+      // Title restores human meaning months later; hash enables the diff.
+      items: sourced.fingerprints,
     };
+    if (options.llmClient) {
+      // Data-minimization record: what the prompts actually carry is work-item
+      // text (title, description, acceptance criteria, labels) — company
+      // context never leaves the deterministic engine on this path.
+      includedDataCategories = ["work_item_text"];
+      await profileItems(items, user.companyId, options.llmClient, warnings, clarifications);
+      llmMeta.taskProfiler = { itemCount: items.length, source: request.workItemSource.provider };
+    } else {
+      warnings.push(
+        "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis.",
+      );
+    }
   } else if (request.workItems && request.workItems.length > 0) {
     items = request.workItems.map((item, index) => ({
       ...item,
@@ -145,8 +208,12 @@ export async function createPlanningAnalysis(
     if (!client) {
       throw new Error("backlogText normalization requires an LLM client; provide structured workItems instead.");
     }
-    // Record which data categories LLM prompts include (data minimization).
-    includedDataCategories = redactForLlm(context).includedDataCategories;
+    // Data-minimization record: the normalizer prompt carries the pasted
+    // backlog text and the profiler carries per-item text; company context is
+    // not sent to the model. (This list previously mirrored redactForLlm's
+    // category list even though that payload was never included in a prompt —
+    // an over-declaring compliance record.)
+    includedDataCategories = ["backlog_text", "work_item_text"];
 
     const normalization = await meteredLlm(user.companyId, "BacklogNormalizerAgent", client, (c) =>
       runBacklogNormalizer(c, request.backlogText ?? ""),
@@ -163,27 +230,52 @@ export async function createPlanningAnalysis(
     };
 
     // Profile each normalized item (metered + cached per input hash).
-    for (const item of items) {
-      const profile = await meteredLlm(user.companyId, "TaskProfilerAgent", client, (c) =>
-        runTaskProfiler(c, item),
-      );
-      item.securitySensitivity = profile.result.securitySensitivity;
-      (item as WorkItemWithProfile).profiled = {
-        aiSuitability: profile.result.aiSuitability,
-        category: profile.result.category,
-        complexity: profile.result.complexity,
-      };
-      warnings.push(...profile.meta.warnings);
-    }
+    await profileItems(items, user.companyId, client, warnings, clarifications);
   }
 
   // --- Deterministic packet construction ---
-  const packets = items.map((item) => toWorkPacket(item, clarifications));
+  const rawPackets = items.map((item) => toWorkPacket(item, clarifications));
+
+  // --- Calibration: observed stats always; corrections applied ONLY from
+  // an approved, versioned company parameter (never straight from the
+  // rolling window — a median of a handful of ratios is evidence, not a
+  // mandate).
+  const planningCalibration = await loadCalibrationForPlanning(user.companyId, context);
+  const { calibration } = planningCalibration;
+  const appliedFactor = planningCalibration.appliedFactor;
+  const packets =
+    appliedFactor !== null && appliedFactor !== 1
+      ? rawPackets.map((p) => ({
+          ...p,
+          effortHours: T.scale(p.effortHours, appliedFactor),
+        }))
+      : rawPackets;
+  // The effective cost config is ALWAYS pinned so recompute replays these
+  // constants (previously pinned only when a rework rate existed, which
+  // let a core-constant change silently move recomputed totals).
+  const costConfig: PlanCostConfig = {
+    ...DEFAULT_PLAN_COST_CONFIG,
+    ...(calibration.reworkProbabilityDefault !== null
+      ? { defaultReworkProbability: calibration.reworkProbabilityDefault }
+      : {}),
+  };
+  const calibrationLabels = planningCalibration.labels;
+  // Input-provenance disclosure: story points become hours through a
+  // configured conversion, and the rate must be visible wherever the
+  // resulting estimates are.
+  const storyPointCount = packets.filter((p) => p.effortProvenance === "story_points").length;
+  if (storyPointCount > 0) {
+    calibrationLabels.push({
+      text: `Effort for ${storyPointCount} work item${storyPointCount === 1 ? "" : "s"} converted from story points at ${STORY_POINT_HOURS} hours per point (with a ±50% range) — a configured assumption, not calibrated to your team's velocity.`,
+      provenance: "configured_assumption",
+    });
+  }
 
   // --- Scenario inputs ---
   const pricing = options.pricing ?? loadPricingTable();
   const scenarioInputs = buildScenarioInputs({
     packets,
+    costConfig,
     profiles,
     context,
     pricing,
@@ -199,6 +291,28 @@ export async function createPlanningAnalysis(
   } else if (pricing.isStale) {
     warnings.push(`Model pricing snapshot is stale (fetched ${pricing.fetchedAt}); review AI cost assumptions.`);
   }
+  // Surface the absorption ceiling on the analysis itself when it binds:
+  // the single most decision-relevant capacity fact for AI-heavy plans.
+  // When review capacity was never configured, the honest statement is
+  // "not configured", not "supports 0%" — plans proceed provisionally and
+  // the question is asked instead.
+  const ceiling = scenarioInputs.absorptionCeiling;
+  if (scenarioInputs.policy.reviewCapacityDeclared === false) {
+    warnings.push(
+      "Review capacity is not configured, so the absorption ceiling cannot be computed. Plans assume reviews consume general engineering time; add weekly review capacity to check how much AI output your team can absorb.",
+    );
+    if (!clarifications.some((c) => c.relatedPath === "team.reviewCapacity")) {
+      clarifications.push({
+        question: "Confirm weekly review capacity (hours per week available for reviewing finished work).",
+        relatedPath: "team.reviewCapacity",
+        reason: "No review capacity is declared; the reviewer-capacity check and absorption ceiling are disabled until it is.",
+      });
+    }
+  } else if (ceiling.maxAiThroughputMultiplier !== null && ceiling.maxAiThroughputMultiplier < 1) {
+    warnings.push(...ceiling.notes);
+  }
+
+  if (scenarioInputs.aiPricingWarning) warnings.push(scenarioInputs.aiPricingWarning);
 
   const normalizedInputs: NormalizedInputs = {
     packets,
@@ -206,6 +320,19 @@ export async function createPlanningAnalysis(
     policy: scenarioInputs.policy,
     goal: request.goal,
     constraints: { budgetUsd: request.constraints.budgetUsd, deadlineWeeks: request.constraints.deadlineWeeks },
+    costConfig,
+    engineVersion: PLAN_ENGINE_VERSION,
+    calibrationApplied: planningCalibration.appliedParameter
+      ? {
+          effortCorrectionFactor: planningCalibration.appliedParameter.value,
+          parameterId: planningCalibration.appliedParameter.id,
+          parameterVersion: planningCalibration.appliedParameter.version,
+          sampleCount: planningCalibration.appliedParameter.sampleCount,
+        }
+      : null,
+    calibrationAssumptions: calibrationLabels,
+    aiPricing: scenarioInputs.aiPricing,
+    pricingFetchedAt: pricing.available ? pricing.fetchedAt : null,
   };
 
   return runEnginesAndPersist({
@@ -217,16 +344,13 @@ export async function createPlanningAnalysis(
     warnings,
     includedDataCategories,
     llmMeta,
-    pricing,
+    pricingFetchedAt: pricing.available ? pricing.fetchedAt : null,
     parentId: null,
     overrides: null,
     now,
   });
 }
 
-interface WorkItemWithProfile extends WorkItemInput {
-  profiled?: { aiSuitability: number; category: string; complexity: number };
-}
 
 // ---------------------------------------------------------------------------
 // Deterministic recompute — never calls the LLM
@@ -248,13 +372,42 @@ export async function recomputePlanningAnalysis(
 
   const stored = existing.normalizedInputsJson as unknown as NormalizedInputs;
   const context = existing.contextSnapshotJson as unknown as CompanyContext;
-  const pricing = options.pricing ?? loadPricingTable();
+
+  // Replays use the pricing pinned at analysis time — a recompute must never
+  // silently reprice AI costs because the snapshot moved. Only legacy rows
+  // (created before pinning) fall back to the current snapshot, and say so.
+  const warnings: string[] = [];
+  let aiPricing = stored.aiPricing ?? null;
+  let pricingFetchedAt = stored.pricingFetchedAt ?? null;
+  if (stored.aiPricing === undefined) {
+    const pricing = options.pricing ?? loadPricingTable();
+    const resolved = aiPricingFrom(pricing, stored.profiles);
+    aiPricing = resolved.pricing;
+    pricingFetchedAt = pricing.available ? pricing.fetchedAt : null;
+    warnings.push(
+      "This analysis predates pricing pinning: AI token prices were re-resolved from the current snapshot, so AI costs may differ from the original run.",
+    );
+    if (resolved.warning) warnings.push(resolved.warning);
+  }
+
+  // Same pinning rule for engine constants: replay the stored cost config.
+  // Legacy rows (created before config pinning) fall back to the current
+  // build's defaults — and say so, because a constant change between then
+  // and now can move their recomputed totals.
+  let costConfig = stored.costConfig;
+  if (costConfig === undefined) {
+    costConfig = { ...DEFAULT_PLAN_COST_CONFIG };
+    warnings.push(
+      "This analysis predates cost-config pinning: engine cost constants were re-resolved from the current build, so recomputed totals may differ from the original run.",
+    );
+  }
 
   let scenarioInputs: ScenarioInputs = {
     packets: stored.packets,
     profiles: stored.profiles,
-    aiPricing: aiPricingFrom(pricing, stored.profiles),
+    aiPricing,
     policy: { ...stored.policy },
+    costConfig,
   };
   scenarioInputs = applyOverrides(scenarioInputs, overrides);
 
@@ -267,12 +420,19 @@ export async function recomputePlanningAnalysis(
       packets: scenarioInputs.packets,
       profiles: scenarioInputs.profiles,
       policy: scenarioInputs.policy,
+      aiPricing: scenarioInputs.aiPricing,
+      pricingFetchedAt,
+      // Pin what this recompute actually ran with: legacy rows get the
+      // resolved config stored (mirroring the pricing-pinning pattern) and
+      // the child row records the engine version that produced it.
+      costConfig: scenarioInputs.costConfig,
+      engineVersion: PLAN_ENGINE_VERSION,
     },
     clarifications: existing.clarificationsJson as AnalysisResponse["clarifications"],
-    warnings: [],
+    warnings,
     includedDataCategories: existing.includedDataCategoriesJson as string[],
     llmMeta: { ...(existing.llmMetaJson as Record<string, unknown>), recomputedFrom: existing.id },
-    pricing,
+    pricingFetchedAt,
     parentId: existing.id,
     overrides,
     now,
@@ -317,11 +477,32 @@ export function applyOverrides(inputs: ScenarioInputs, overrides: RecomputeOverr
 // Read
 // ---------------------------------------------------------------------------
 
+/**
+ * Includes the latest review decision (with its human reviewer) so read
+ * surfaces can attribute the decision without a second query. Read-side
+ * only; nothing here feeds a computation.
+ */
+const ANALYSIS_READ_INCLUDE = {
+  analysisRun: {
+    include: {
+      recommendation: {
+        include: {
+          reviewDecisions: {
+            orderBy: { createdAt: "desc" as const },
+            take: 1,
+            include: { reviewer: { select: { name: true, email: true } } },
+          },
+        },
+      },
+    },
+  },
+};
+
 export async function getPlanningAnalysis(user: SessionUser, id: string): Promise<AnalysisResponse | null> {
   assertCan(user, "viewRecommendations");
   const row = await prisma.planningAnalysis.findFirst({
     where: { id, companyId: user.companyId },
-    include: { analysisRun: { include: { recommendation: true } } },
+    include: ANALYSIS_READ_INCLUDE,
   });
   if (!row) return null;
   return rowToResponse(row);
@@ -331,7 +512,7 @@ export async function listPlanningAnalyses(user: SessionUser): Promise<AnalysisR
   assertCan(user, "viewRecommendations");
   const rows = await prisma.planningAnalysis.findMany({
     where: { companyId: user.companyId },
-    include: { analysisRun: { include: { recommendation: true } } },
+    include: ANALYSIS_READ_INCLUDE,
     orderBy: { createdAt: "desc" },
     take: 50,
   });
@@ -341,6 +522,56 @@ export async function listPlanningAnalyses(user: SessionUser): Promise<AnalysisR
 // ---------------------------------------------------------------------------
 // Internals
 // ---------------------------------------------------------------------------
+
+/**
+ * Per-item AI task profiling, shared by BOTH work-item entry paths (pasted
+ * backlog and tracker-synced items) so equivalent work gets equivalent
+ * profiles. LLM proposals only: security sensitivity can only be raised,
+ * gaps become clarification questions, dependency hints never mutate the
+ * DAG, and every decision-critical number is recomputed deterministically
+ * downstream.
+ */
+async function profileItems(
+  items: Array<WorkItemInput & { externalKey: string }>,
+  companyId: string,
+  client: LlmClient,
+  warnings: string[],
+  clarifications: Array<{ question: string; relatedPath?: string; reason: string }>,
+): Promise<void> {
+  for (const item of items) {
+    const profile = await meteredLlm(companyId, "TaskProfilerAgent", client, (c) =>
+      runTaskProfiler(c, item),
+    );
+    item.securitySensitivity = profile.result.securitySensitivity;
+    (item as WorkItemWithProfile).profiled = {
+      aiSuitability: profile.result.aiSuitability,
+      category: profile.result.category,
+      complexity: profile.result.complexity,
+      reviewIntensity: profile.result.reviewIntensity,
+      requiredSkills: profile.result.requiredSkills,
+      evidence: profile.result.evidence,
+      confidence: profile.meta.confidence,
+    };
+    warnings.push(...profile.meta.warnings);
+    // Profiler-reported gaps become clarification questions, never
+    // invented values (missing info lowers confidence downstream).
+    for (const gap of profile.result.missingInformation) {
+      clarifications.push({
+        question: `${gap} ("${item.title}", ${item.externalKey})`,
+        relatedPath: `work.items.${item.externalKey}`,
+        reason: "The task profiler needed this fact and the item does not state it.",
+      });
+    }
+    // Dependency hints are surfaced for humans; they never mutate the DAG.
+    for (const hint of profile.result.dependencyHints) {
+      clarifications.push({
+        question: `Confirm whether "${item.title}" (${item.externalKey}) depends on "${hint}".`,
+        relatedPath: `work.items.${item.externalKey}`,
+        reason: "The task profiler saw a possible dependency that is not declared on the item.",
+      });
+    }
+  }
+}
 
 async function meteredLlm<Result>(
   companyId: string,
@@ -364,10 +595,21 @@ async function meteredLlm<Result>(
  * IntegrationNotConnectedError when the provider is not connected and
  * NotFound when no (or not all requested) synced items exist.
  */
+export interface SourcedItemFingerprint {
+  externalKey: string;
+  title: string;
+  contentHash: string;
+  syncedAt: string;
+  remoteUpdatedAt: string | null;
+}
+
 async function loadSourcedWorkItems(
   companyId: string,
   source: WorkItemSource,
-): Promise<Array<WorkItemInput & { externalKey: string }>> {
+): Promise<{
+  items: Array<WorkItemInput & { externalKey: string }>;
+  fingerprints: SourcedItemFingerprint[];
+}> {
   const connection = await prisma.integrationConnection.findUnique({
     where: { companyId_provider: { companyId, provider: source.provider } },
   });
@@ -395,10 +637,18 @@ async function loadSourcedWorkItems(
     throw new Error("NotFound: no synced work items for this provider. Run a sync first.");
   }
 
-  return rows.map((row) => {
+  const items = rows.map((row) => {
     const item = WorkItemInputSchema.parse(row.normalizedJson);
     return { ...item, externalKey: item.externalKey ?? row.externalKey };
   });
+  const fingerprints: SourcedItemFingerprint[] = rows.map((row) => ({
+    externalKey: row.externalKey,
+    title: row.title,
+    contentHash: row.contentHash,
+    syncedAt: row.syncedAt.toISOString(),
+    remoteUpdatedAt: row.remoteUpdatedAt ? row.remoteUpdatedAt.toISOString() : null,
+  }));
+  return { items, fingerprints };
 }
 
 async function loadStoredContext(companyId: string, now: Date): Promise<CompanyContext> {
@@ -456,53 +706,29 @@ async function loadResourceProfiles(companyId: string, context: CompanyContext):
   return context.team.resourceProfiles;
 }
 
-function toWorkPacket(
-  item: WorkItemWithProfile & { externalKey: string },
-  clarifications: Array<{ question: string; relatedPath?: string; reason: string }>,
-): WorkPacket {
-  let effortHours = item.estimatedHours;
-  if (!effortHours && item.storyPoints !== undefined) {
-    effortHours = T.fromNumber(item.storyPoints * STORY_POINT_HOURS, 1.5);
-  }
-  if (!effortHours) {
-    effortHours = T.fromNumber(DEFAULT_EFFORT_HOURS, DEFAULT_UNCERTAINTY);
-    clarifications.push({
-      question: `Estimate effort for "${item.title}" (${item.externalKey}).`,
-      relatedPath: `work.items.${item.externalKey}`,
-      reason: `No estimate provided; defaulted to ${DEFAULT_EFFORT_HOURS}h expected with widened uncertainty.`,
-    });
-  }
-
-  const aiSuitability =
-    item.profiled?.aiSuitability ??
-    (item.securitySensitivity === "high" ? 0.1 : item.securitySensitivity === "medium" ? 0.3 : 0.6);
-
-  return {
-    id: item.externalKey,
-    taskRefs: [item.externalKey],
-    category: item.profiled?.category ?? item.labels[0] ?? "general",
-    effortHours,
-    aiSuitability,
-    requiredSkills: item.labels,
-    securitySensitivity: item.securitySensitivity,
-    blastRadius: item.blastRadius,
-    dependencies: item.dependencies,
-  };
-}
-
-function aiPricingFrom(pricing: PricingResult, profiles: ResourceProfile[]) {
-  if (!pricing.available) return null;
+export function aiPricingFrom(
+  pricing: PricingResult,
+  profiles: ResourceProfile[],
+): { pricing: { inputPer1M: number; outputPer1M: number } | null; warning: string | null } {
+  if (!pricing.available) return { pricing: null, warning: null };
   const aiProfile = profiles.find((p) => p.type === "ai_agent" && p.aiModel);
-  if (!aiProfile?.aiModel) return null;
-  const model =
-    pricing.models.find((m) => m.id === aiProfile.aiModel?.id) ??
-    pricing.models.find((m) => normalize(m.id).includes(normalize(aiProfile.aiModel?.id ?? "")));
-  if (!model || model.inputPer1M === null || model.outputPer1M === null) return null;
-  return { inputPer1M: model.inputPer1M, outputPer1M: model.outputPer1M };
-}
-
-function normalize(id: string): string {
-  return id.toLowerCase().replace(/[^a-z0-9]/g, "");
+  if (!aiProfile?.aiModel) return { pricing: null, warning: null };
+  const requested = aiProfile.aiModel.id;
+  // Exact id, else suffix equality after separator normalization — the same
+  // matching the usage meter applies. Never substring containment: pricing
+  // tables carry variant ids ("model:batch"), and containment silently
+  // priced one model at another's rates depending on snapshot order.
+  const model = matchPricingModel(pricing, requested);
+  if (!model || model.inputPer1M === null || model.outputPer1M === null) {
+    return {
+      pricing: null,
+      warning: `No usable pricing entry for AI model ${requested} (missing or unpriced); AI costs use fallback blended rates.`,
+    };
+  }
+  return {
+    pricing: { inputPer1M: model.inputPer1M, outputPer1M: model.outputPer1M },
+    warning: model.id === requested ? null : `AI model ${requested} priced from pricing entry ${model.id}.`,
+  };
 }
 
 function buildScenarioInputs(args: {
@@ -512,10 +738,18 @@ function buildScenarioInputs(args: {
   pricing: PricingResult;
   constraints: { budgetUsd: number | null; deadlineWeeks: number | null; riskTolerance?: "low" | "medium" | "high" };
   prohibitedDataDetected: boolean;
-}): ScenarioInputs {
+  costConfig?: PlanCostConfig;
+}): ScenarioInputs & { absorptionCeiling: AbsorptionCeiling; aiPricingWarning: string | null } {
   const { packets, profiles, context, pricing, constraints } = args;
 
   const capacity = computeCapacityReport({ profiles, plans: [], packets, horizonWeeks: 12 });
+
+  // "Zero review capacity" and "review capacity never provided" are
+  // different facts. Only reject plans against the number when someone
+  // actually declared one (per-profile hours or the team aggregate).
+  const reviewCapacityDeclared =
+    profiles.some((profile) => (profile.reviewHoursPerWeek ?? 0) > 0) ||
+    context.team.reviewCapacityHoursPerWeek !== undefined;
 
   const policy: PolicyContext = {
     riskTolerance: constraints.riskTolerance ?? context.org.riskTolerance ?? "medium",
@@ -527,15 +761,20 @@ function buildScenarioInputs(args: {
     deadlineWeeks: constraints.deadlineWeeks,
     mentorHoursPerWeekAvailable: capacity.internPlanning.mentorHoursPerWeekAvailable,
     reviewerHoursPerWeekAvailable: capacity.reviewer.availableHoursPerWeek,
+    reviewCapacityDeclared,
     maxSupportedInterns: capacity.internPlanning.recommendedInternRange[1],
     prohibitedDataDetected: args.prohibitedDataDetected,
   };
 
+  const resolvedAiPricing = aiPricingFrom(pricing, profiles);
   return {
     packets,
     profiles,
-    aiPricing: aiPricingFrom(pricing, profiles),
+    aiPricing: resolvedAiPricing.pricing,
     policy,
+    costConfig: args.costConfig,
+    absorptionCeiling: capacity.absorptionCeiling,
+    aiPricingWarning: resolvedAiPricing.warning,
   };
 }
 
@@ -548,7 +787,8 @@ async function runEnginesAndPersist(args: {
   warnings: string[];
   includedDataCategories: string[];
   llmMeta: Record<string, unknown>;
-  pricing: PricingResult;
+  /** Effective date of the pricing the analysis was priced with (pinned on recompute). */
+  pricingFetchedAt: string | null;
   parentId: string | null;
   overrides: RecomputeOverrides | null;
   now: Date;
@@ -570,93 +810,133 @@ async function runEnginesAndPersist(args: {
     : 0.2;
 
   const assumptions: AnalysisResponse["assumptions"] = [
-    ...(recommended?.cost.assumptions ?? []).map((text) => ({ text, provenance: "calculated" as const })),
+    ...(args.normalizedInputs.calibrationAssumptions ?? []),
+    // Honest provenance per assumption (audit BL-18 / register BLR-08):
+    // configured heuristics (token throughput, ramp factors, fallback
+    // rates) are tagged configured_assumption; genuinely derived figures
+    // keep "calculated". Metadata only — values are untouched.
+    ...(recommended?.cost.assumptions ?? []).map((text) => ({
+      text,
+      provenance: costAssumptionProvenance(text),
+    })),
     ...args.context.missingFacts.map((path) => ({
-      text: `Missing context fact: ${path} (defaults applied, confidence lowered).`,
+      text: `No ${friendlyFactName(path)} in company context (${path}); defaults applied.`,
       provenance: "configured_assumption" as const,
     })),
   ];
 
   const warnings = [...args.warnings, ...(recommended?.warnings ?? []), ...scenarioSet.warnings];
 
-  const run = await prisma.analysisRun.create({
-    data: {
-      companyId: user.companyId,
-      initiatedById: user.id,
-      mode: "project_level",
-      status: status === "failed" ? "failed" : status === "review_required" ? "review_required" : "complete",
-      modelVersions: {
-        core: "plan-engine-v1",
-        llm: args.llmMeta,
-      } as object,
-      completedAt: now,
-    },
-  });
+  // One transaction for run + recommendation + analysis + audit row: a crash
+  // mid-sequence used to leave a Recommendation with reviewStatus="pending"
+  // and no PlanningAnalysis — a ghost review that surfaced in the queue but
+  // could never be decided (the only decision endpoint keys on analysis id).
+  const planningAnalysis = await prisma.$transaction(async (tx) => {
+    const run = await tx.analysisRun.create({
+      data: {
+        companyId: user.companyId,
+        initiatedById: user.id,
+        mode: "project_level",
+        status: status === "failed" ? "failed" : status === "review_required" ? "review_required" : "complete",
+        modelVersions: {
+          core: PLAN_ENGINE_VERSION,
+          llm: args.llmMeta,
+        } as object,
+        completedAt: now,
+      },
+    });
 
-  await prisma.recommendation.create({
-    data: {
-      analysisRunId: run.id,
-      recommendedOption: recommended?.plan.templateId ?? null,
-      rankedOptionsJson: publicSet.candidates.map((c) => ({
-        planId: c.id,
-        label: c.label,
-        expectedCost: c.cost.total.expected,
-        expectedWeeks: c.durationWeeks.expected,
-        risk: c.risk,
-        tags: c.tags,
-      })) as object,
-      sensitivityJson: sensitivity as unknown as object,
-      assumptionsJson: assumptions as unknown as object,
-      warningsJson: warnings as unknown as object,
-      confidence,
-      requiresHumanReview,
-      reviewStatus: requiresHumanReview ? "pending" : "not_required",
-      explanation: buildExplanation(publicSet, args.context),
-      jsonSummary: {
-        recommended_plan: scenarioSet.recommendedPlanId,
-        candidates: publicSet.candidates.length,
-        rejected: publicSet.rejected.length,
+    await tx.recommendation.create({
+      data: {
+        analysisRunId: run.id,
+        recommendedOption: recommended?.plan.templateId ?? null,
+        rankedOptionsJson: publicSet.candidates.map((c) => ({
+          planId: c.id,
+          label: c.label,
+          expectedCost: c.cost.total.expected,
+          expectedWeeks: c.durationWeeks.expected,
+          risk: c.risk,
+          tags: c.tags,
+        })) as object,
+        sensitivityJson: sensitivity as unknown as object,
+        assumptionsJson: assumptions as unknown as object,
+        warningsJson: warnings as unknown as object,
         confidence,
-      } as object,
-    },
+        requiresHumanReview,
+        reviewStatus: requiresHumanReview ? "pending" : "not_required",
+        explanation: buildExplanation(publicSet, args.context),
+        jsonSummary: {
+          recommended_plan: scenarioSet.recommendedPlanId,
+          candidates: publicSet.candidates.length,
+          rejected: publicSet.rejected.length,
+          confidence,
+        } as object,
+      },
+    });
+
+    const created = await tx.planningAnalysis.create({
+      data: {
+        companyId: user.companyId,
+        initiatedById: user.id,
+        analysisRunId: run.id,
+        parentId: args.parentId,
+        goal: args.normalizedInputs.goal,
+        status,
+        contextSnapshotJson: args.context as unknown as object,
+        normalizedInputsJson: args.normalizedInputs as unknown as object,
+        overridesJson: (args.overrides ?? undefined) as object | undefined,
+        scenarioSetJson: publicSet as unknown as object,
+        sensitivityJson: sensitivity as unknown as object,
+        clarificationsJson: args.clarifications as unknown as object,
+        assumptionsJson: assumptions as unknown as object,
+        warningsJson: warnings as unknown as object,
+        includedDataCategoriesJson: args.includedDataCategories as unknown as object,
+        llmMetaJson: args.llmMeta as object,
+        confidence,
+        completenessScore: args.context.completenessScore,
+        pricingFetchedAt: args.pricingFetchedAt ? new Date(args.pricingFetchedAt) : null,
+        engineVersion: PLAN_ENGINE_VERSION,
+        // Answerable later without recomputing: does today's engine still
+        // reproduce this row's outputs? Hashed over the in-memory engine
+        // result; JSONB persists floats at ~15 significant digits, so
+        // compare a candidate recompute's hash against this one (like for
+        // like), not a hash of the stored JSON.
+        outputHash: createHash("sha256")
+          .update(JSON.stringify({ scenarioSet: publicSet, sensitivity }))
+          .digest("hex"),
+      },
+    });
+
+    await writeAuditLog(
+      {
+        companyId: user.companyId,
+        actorId: user.id,
+        eventType: args.parentId ? "plan.recomputed" : "planning_analysis.created",
+        targetId: created.id,
+        payload: {
+          goal: args.normalizedInputs.goal,
+          parentId: args.parentId,
+          candidates: publicSet.candidates.length,
+          recommended: scenarioSet.recommendedPlanId,
+          includedDataCategories: args.includedDataCategories,
+        },
+      },
+      tx,
+    );
+
+    return created;
   });
 
-  const planningAnalysis = await prisma.planningAnalysis.create({
-    data: {
-      companyId: user.companyId,
-      initiatedById: user.id,
-      analysisRunId: run.id,
-      parentId: args.parentId,
-      goal: args.normalizedInputs.goal,
-      status,
-      contextSnapshotJson: args.context as unknown as object,
-      normalizedInputsJson: args.normalizedInputs as unknown as object,
-      overridesJson: (args.overrides ?? undefined) as object | undefined,
-      scenarioSetJson: publicSet as unknown as object,
-      sensitivityJson: sensitivity as unknown as object,
-      clarificationsJson: args.clarifications as unknown as object,
-      assumptionsJson: assumptions as unknown as object,
-      warningsJson: warnings as unknown as object,
-      includedDataCategoriesJson: args.includedDataCategories as unknown as object,
-      llmMetaJson: args.llmMeta as object,
-      confidence,
-      completenessScore: args.context.completenessScore,
-      pricingFetchedAt: args.pricing.available ? new Date(args.pricing.fetchedAt) : null,
-    },
-  });
-
-  await writeAuditLog({
-    companyId: user.companyId,
-    actorId: user.id,
-    eventType: args.parentId ? "plan.recomputed" : "planning_analysis.created",
-    targetId: planningAnalysis.id,
-    payload: {
-      goal: args.normalizedInputs.goal,
-      parentId: args.parentId,
-      candidates: publicSet.candidates.length,
-      recommended: scenarioSet.recommendedPlanId,
-      includedDataCategories: args.includedDataCategories,
-    },
+  const evidence = deriveEvidence({
+    packets: args.normalizedInputs.packets,
+    policy: args.normalizedInputs.policy,
+    sensitivity,
+    completenessScore: args.context.completenessScore,
+    missingFacts: args.context.missingFacts,
+    calibrationAssumptions: args.normalizedInputs.calibrationAssumptions ?? [],
+    // Same input the read path uses (deriveEvidenceFromStored): omitting it
+    // made the POST response deny an applied correction the GET reported.
+    calibrationApplied: args.normalizedInputs.calibrationApplied ?? null,
   });
 
   return {
@@ -669,13 +949,18 @@ async function runEnginesAndPersist(args: {
     assumptions,
     warnings,
     confidence,
+    evidence,
     completenessScore: args.context.completenessScore,
     contextSnapshotAt: args.context.updatedAt,
-    pricingFetchedAt: args.pricing.available ? args.pricing.fetchedAt : null,
+    pricingFetchedAt: args.pricingFetchedAt,
     includedDataCategories: args.includedDataCategories,
     requiresHumanReview,
     reviewStatus: requiresHumanReview ? "pending" : "not_required",
     createdAt: planningAnalysis.createdAt.toISOString(),
+    parentId: args.parentId,
+    overrides: args.overrides,
+    constraints: effectiveConstraints(args.normalizedInputs.policy),
+    latestReviewDecision: null,
   };
 }
 
@@ -698,10 +983,41 @@ function buildExplanation(set: ReturnType<typeof toPublicScenarioSet>, context: 
   return parts.join(" ");
 }
 
+interface AnalysisReadReviewDecision {
+  id: string;
+  decision: string;
+  reasonCode: string;
+  reason: string;
+  selectedOption: string | null;
+  createdAt: Date;
+  reviewer: { name: string; email: string };
+}
+
+/**
+ * The effective constraints an analysis was evaluated against (audit
+ * BL-51): the stored policy carries the deadline/budget the engine
+ * actually enforced — override-aware on recomputes, because
+ * `runEnginesAndPersist` persists the post-override policy. Read-side
+ * surfacing of stored inputs only; nothing here feeds a computation.
+ */
+function effectiveConstraints(
+  policy: Partial<PolicyContext> | undefined,
+): AnalysisResponse["constraints"] {
+  if (!policy) return null;
+  return {
+    budgetUsd: policy.budgetUsd ?? null,
+    deadlineWeeks: policy.deadlineWeeks ?? null,
+    riskTolerance: policy.riskTolerance,
+  };
+}
+
 function rowToResponse(row: {
   id: string;
   goal: string;
   status: string;
+  parentId: string | null;
+  overridesJson: unknown;
+  normalizedInputsJson: unknown;
   scenarioSetJson: unknown;
   sensitivityJson: unknown;
   clarificationsJson: unknown;
@@ -713,10 +1029,21 @@ function rowToResponse(row: {
   pricingFetchedAt: Date | null;
   includedDataCategoriesJson: unknown;
   createdAt: Date;
-  analysisRun: { recommendation: { requiresHumanReview: boolean; reviewStatus: string } | null };
+  analysisRun: {
+    recommendation: {
+      requiresHumanReview: boolean;
+      reviewStatus: string;
+      reviewDecisions?: AnalysisReadReviewDecision[];
+    } | null;
+  };
 }): AnalysisResponse {
   const context = row.contextSnapshotJson as CompanyContext;
+  const latestDecision = row.analysisRun.recommendation?.reviewDecisions?.[0] ?? null;
+  // Evidence derives from stored state, so re-reads (and analyses created
+  // before the field existed) get the same deterministic summary.
+  const evidence = deriveEvidenceFromStored(row);
   return {
+    evidence,
     id: row.id,
     goal: row.goal,
     status: row.status as AnalysisResponse["status"],
@@ -733,5 +1060,24 @@ function rowToResponse(row: {
     requiresHumanReview: row.analysisRun.recommendation?.requiresHumanReview ?? true,
     reviewStatus: (row.analysisRun.recommendation?.reviewStatus ?? "pending") as AnalysisResponse["reviewStatus"],
     createdAt: row.createdAt.toISOString(),
+    parentId: row.parentId,
+    overrides: (row.overridesJson ?? null) as AnalysisResponse["overrides"],
+    constraints: effectiveConstraints(
+      (row.normalizedInputsJson as { policy?: Partial<PolicyContext> } | null)?.policy,
+    ),
+    latestReviewDecision: latestDecision
+      ? {
+          decisionId: latestDecision.id,
+          decision: latestDecision.decision as NonNullable<
+            AnalysisResponse["latestReviewDecision"]
+          >["decision"],
+          reasonCode: latestDecision.reasonCode,
+          reason: latestDecision.reason,
+          selectedOption: latestDecision.selectedOption,
+          decidedByName: latestDecision.reviewer.name,
+          decidedByEmail: latestDecision.reviewer.email,
+          decidedAt: latestDecision.createdAt.toISOString(),
+        }
+      : null,
   };
 }

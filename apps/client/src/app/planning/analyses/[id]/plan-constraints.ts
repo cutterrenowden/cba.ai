@@ -56,7 +56,7 @@ const CATEGORY_BY_CODE: Record<PolicyRejection["code"], ConstraintCategory> = {
   PROHIBITED_DATA: "policy",
 };
 
-const CAPACITY_ROUTE = { href: "/planning/capacity", label: "Review capacity" };
+const CAPACITY_ROUTE = { href: "/planning/capacity", label: "Open capacity board" };
 const CONTEXT_ROUTE = { href: "/planning/context", label: "Open company context" };
 
 function round(value: number, places = 2): number {

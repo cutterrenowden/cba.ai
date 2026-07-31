@@ -6,12 +6,13 @@ Shared libraries used by applications. Packages are TypeScript source consumed d
 
 | Package | Name | Responsibility |
 |---|---|---|
-| [`core/`](./core/) | `@cba/core` | Pure deterministic economics, scoring, sensitivity, safety |
+| [`core/`](./core/) | `@cba/core` | Pure deterministic planning engine: cost, capacity, absorption ceiling, timeline, scenarios, policy, sensitivity, calibration, safety |
+| [`contracts/`](./contracts/) | `@cba/contracts` | Public Zod schemas, error codes, fixtures, API envelopes |
 | [`db/`](./db/) | `@cba/db` | Prisma client, schema, seed |
 | [`api/`](./api/) | `@cba/api` | Domain services, RBAC, audit, orchestration |
-| [`ai/`](./ai/) | `@cba/ai` | Agent contracts + mock implementations |
-| [`integrations/`](./integrations/) | `@cba/integrations` | External system provider interfaces/mocks |
-| [`ui/`](./ui/) | `@cba/ui` | Shared React UI primitives |
+| [`ai/`](./ai/) | `@cba/ai` | LLM client + normalizer/profiler agents (proposals only) |
+| [`integrations/`](./integrations/) | `@cba/integrations` | Jira Cloud client + issue mapper (DB-free) |
+| [`pricing/`](./pricing/) | `@cba/pricing` | Model-pricing snapshot adapter |
 
 ## Dependency rules
 
@@ -19,22 +20,19 @@ Preferred direction (dependents point downward):
 
 ```text
 apps/client
-    → @cba/api → @cba/ai, @cba/core, @cba/db, @cba/integrations
-    → @cba/ui
+    → @cba/api → @cba/ai, @cba/core, @cba/db, @cba/integrations, @cba/contracts, @cba/pricing
     → @cba/db (auth/session reads)
-    → @cba/core (intake safety checks in server actions)
+    → @cba/contracts (types for client components)
 
 apps/marketing
-    → @cba/core (sample analysis only)
-    → local components in src/components/marketing/ (not @cba/ui)
+    → no workspace packages (fully self-contained)
 ```
 
 Guidelines:
 
 - `@cba/core` must stay free of DB, network, and React dependencies.
-- `@cba/ai` may depend on `@cba/core` types/schemas only.
+- `@cba/ai` may depend on `@cba/contracts` schemas and `@cba/core` safety checks only.
 - `@cba/integrations` must stay free of DB; persistence of connection state lives in `@cba/api` + `@cba/db`.
-- `@cba/ui` is presentation-only (no business logic). Used by `apps/client`; **not** used by `apps/marketing` (see [apps/marketing/STYLE.md](../apps/marketing/STYLE.md)).
 
 ## Testing packages
 

@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The analysis has no actual effort estimates for critical work items (SRE-409, SRE-417 explicitly listed as needing estimates), uses 'uncalibrated defaults' with zero logged outcomes, and the cost ranges are so wide as to be meaningless ($28k-$95k for the recommended option). I cannot commit my team to a plan built on placeholder numbers, especially when the pessimistic case already exceeds our deadline by 2 weeks.",
+  "issues": [
+    {
+      "title": "Critical work items have no effort estimates",
+      "severity": "blocker",
+      "explanation": "Two of the work items explicitly need effort estimates, meaning the entire cost and duration analysis is built on missing data. I cannot commit resources without knowing the scope of the work.",
+      "evidence": "Estimate effort for \"Root-cause the weekly latency spike on the routing API\" (SRE-409). Estimate effort for \"Fix flaky deploy pipeline on Mondays\" (SRE-417)."
+    },
+    {
+      "title": "Effort estimates are uncalibrated defaults with zero validation",
+      "severity": "blocker",
+      "explanation": "The system admits it's using defaults with no historical validation. This means every cost and timeline number is essentially fictional.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate."
+    },
+    {
+      "title": "Cost uncertainty is absurdly wide",
+      "severity": "blocker",
+      "explanation": "The recommended option ranges from $29k to $95k - a 3.3x spread. This isn't a plan, it's a guess. I need tighter bounds to commit budget.",
+      "evidence": "Expected cost $52,349 (optimistic $28,977 – pessimistic $95,069)"
+    },
+    {
+      "title": "Pessimistic timeline already misses the deadline",
+      "severity": "blocker",
+      "explanation": "The recommended option's pessimistic case is 12.98 weeks against an 11-week deadline. If I pick this and hit the pessimistic case, we miss peak readiness by 2 weeks - unacceptable for a 'low risk tolerance' constraint.",
+      "evidence": "Deadline risk: expected duration 8.42w meets the 11-week deadline; pessimistic duration 12.98w exceeds it by 1.98 weeks."
+    },
+    {
+      "title": "No visibility into what the 30% descoped work actually is",
+      "severity": "major",
+      "explanation": "The plan is '70% scope' but I have no idea what got cut. If it's critical observability work or key rotation, that's a problem. I need to see what's deferred to judge if this is acceptable.",
+      "evidence": "Engineer-led — 70% scope — Engineer-led delivery (scope 70%, lowest-priority work deferred)."
+    },
+    {
+      "title": "Missing work.items context fact",
+      "severity": "major",
+      "explanation": "The system applied defaults because it doesn't have the actual work items. This compounds the effort estimation problem - it's guessing at both what the work is and how long it takes.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered)."
+    },
+    {
+      "title": "Reviewer capacity assumption is invisible",
+      "severity": "major",
+      "explanation": "The sensitivity analysis shows reviewer capacity is critical (flips recommendation at 0.5x), but I don't see what capacity was assumed. If it assumes my senior engineers can do 20 hours/week of reviews, that's fantasy.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "No breakdown of what work packets exist or their sequencing",
+      "severity": "major",
+      "explanation": "I see aggregate numbers but no visibility into the actual work structure. Are there 5 packets or 50? What's the critical path? What are the dependencies mentioned in the warnings?",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Plan confidence of 0.64 is labeled 'Low' but recommended anyway",
+      "severity": "major",
+      "explanation": "The system itself has low confidence in this plan, yet it's the recommendation. Why am I being asked to commit to something the analysis engine doesn't trust?",
+      "evidence": "Plan confidence 0.64 (Low)."
+    },
+    {
+      "title": "No explanation of why engineer-led beats AI-heavy when it costs 2.8x more",
+      "severity": "minor",
+      "explanation": "Engineer-led is $52k vs AI-heavy at $19k, but the rationale for the recommendation isn't explained. Is it the risk score? Duration? I need to understand the tradeoff logic.",
+      "evidence": "Engineer-led — 70% scope | $52,349 | ... | 0.08 | ... AI-heavy — 70% scope | $18,850 | ... | 0.33"
+    }
+  ],
+  "what_i_trust": [
+    "The rework probability of 0.18 from company history - that's actual data",
+    "The coordination overhead calculation methodology (k=0.05, 4 people, avg rate) - the formula is transparent",
+    "The sensitivity analysis identifying effort estimates and reviewer capacity as critical variables - that's useful to know",
+    "The honest disclosure that estimates are uncalibrated and work items are missing - at least it's not hiding the problems"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the cost numbers - they're built on uncalibrated defaults and missing effort estimates",
+    "Any of the duration numbers - same foundation problem",
+    "The 70% scope claim without seeing what was cut",
+    "The recommendation itself given the 0.64 'Low' confidence score",
+    "The reviewer capacity assumptions (not disclosed but critical per sensitivity)",
+    "The claim that 8.42 weeks is achievable when pessimistic is 12.98 weeks"
+  ],
+  "missing_for_decision": [
+    "Actual effort estimates for SRE-409 and SRE-417 at minimum",
+    "Complete list of work items with individual estimates",
+    "Explicit statement of what 30% of scope was deferred and why",
+    "Reviewer capacity assumptions (hours/week per person, who specifically)",
+    "Work packet dependency graph or critical path analysis",
+    "Breakdown of the $42k engineering labor (how many people, how many weeks each)",
+    "Explanation of why engineer-led is recommended over AI-heavy despite 2.8x cost",
+    "Tighter confidence bounds - what would it take to get the pessimistic case under 11 weeks"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The recommendation is front and center, which is good. The table format scans well. But there's conceptual noise: the 'overall confidence' formula (blending inputs completeness and plan confidence with weights) is explained but doesn't help me decide. The 'Decision Support Report' header and disclaimer appear twice. The sensitivity table has variables I don't care about (ai model price when AI usage is $0). The approval history section is pure metadata noise. I'd cut: the confidence formula explanation, the duplicate disclaimer, the zero-impact sensitivity rows, and the entire review decision history section. Lead with the recommendation, immediately follow with the blockers (missing estimates, deadline risk in pessimistic case)."
+  },
+  "one_sentence_summary": "This analysis recommends a $52k, 8-week plan to hit 70% of scope, but it's built on uncalibrated effort defaults, missing estimates for critical work items, and a pessimistic timeline that already misses the deadline by 2 weeks - I cannot commit my team to this."
+}

@@ -1,0 +1,791 @@
+[
+  {
+    "id": "SHOP-701",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-701"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "server-side rendering",
+      "headless commerce architecture",
+      "SEO (structured data, canonical URLs)",
+      "frontend templating",
+      "HTML/CSS",
+      "JavaScript",
+      "e-commerce domain knowledge"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SHOP-702",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-702"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [
+      "SHOP-701"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "frontend development",
+      "state management",
+      "form validation",
+      "payment gateway integration",
+      "API integration",
+      "UX/UI implementation"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-703",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-703"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "backend development",
+      "database design",
+      "API development",
+      "authentication/authorization",
+      "business logic implementation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-704",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-704"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "search engine integration",
+      "API migration",
+      "synonym/NLP configuration",
+      "backend development",
+      "testing"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-705",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-705"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "distributed systems",
+      "data synchronization",
+      "ERP integration",
+      "database design",
+      "monitoring and alerting",
+      "event-driven architecture",
+      "data consistency patterns"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-706",
+    "category": "infra",
+    "taskRefs": [
+      "SHOP-706"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "image processing",
+      "CDN configuration",
+      "pipeline architecture",
+      "media optimization",
+      "cloud infrastructure"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-707",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-707"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "business logic implementation",
+      "pricing/promotion domain knowledge",
+      "data migration",
+      "testing strategy",
+      "financial systems integration",
+      "stakeholder communication"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-708",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-708"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "payment processing",
+      "database design",
+      "transaction management",
+      "API development",
+      "financial systems integration"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-709",
+    "category": "infra",
+    "taskRefs": [
+      "SHOP-709"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "SEO",
+      "URL mapping and redirect configuration",
+      "Web server configuration (nginx/Apache/CDN)",
+      "Scripting for bulk operations",
+      "Testing and validation",
+      "Revenue impact analysis"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-710",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-710"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "HTML/CSS email templating",
+      "email renderer systems",
+      "cross-client email compatibility",
+      "template migration"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SHOP-711",
+    "category": "data",
+    "taskRefs": [
+      "SHOP-711"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "analytics implementation",
+      "event tracking systems",
+      "attribution modeling",
+      "data engineering",
+      "QA/testing"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-712",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-712"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-711"
+    ],
+    "aiSuitability": 0.5,
+    "requiredSkills": [
+      "A/B testing frameworks",
+      "backend integration",
+      "configuration management",
+      "system architecture"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-713",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-713"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "frontend development",
+      "UI/UX implementation",
+      "business logic",
+      "inventory systems",
+      "conditional rendering"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SHOP-714",
+    "category": "data",
+    "taskRefs": [
+      "SHOP-714"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "data migration",
+      "database management",
+      "ETL processes",
+      "testing/QA",
+      "backend development"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-715",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-715"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-703"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "API integration",
+      "database design",
+      "transaction handling",
+      "system integration"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-716",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-716"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "data migration",
+      "database design",
+      "backend development",
+      "content moderation systems",
+      "data validation",
+      "ETL processes"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-717",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-717"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "JavaScript/TypeScript",
+      "Payment SDK integration",
+      "Apple Pay API",
+      "Google Pay API",
+      "Frontend checkout flows",
+      "Mobile web development",
+      "PCI compliance awareness"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-718",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-718"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-701"
+    ],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "frontend performance optimization",
+      "Core Web Vitals (LCP)",
+      "browser rendering optimization",
+      "performance profiling and measurement",
+      "JavaScript optimization",
+      "image optimization",
+      "critical rendering path optimization"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SHOP-719",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-719"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-701"
+    ],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "accessibility (WCAG 2.x)",
+      "HTML/semantic markup",
+      "CSS",
+      "JavaScript",
+      "screen reader testing",
+      "keyboard navigation",
+      "ARIA attributes",
+      "automated accessibility testing tools"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SHOP-720",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-720"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "fraud detection systems",
+      "business rules migration",
+      "security engineering",
+      "system integration",
+      "testing/QA"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-721",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-721"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "Frontend development",
+      "Content management systems",
+      "Rich text editor integration",
+      "Admin UI/UX design",
+      "Form validation",
+      "API integration"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-722",
+    "category": "infra",
+    "taskRefs": [
+      "SHOP-722"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 12,
+      "optimistic": 8,
+      "pessimistic": 18
+    },
+    "dependencies": [],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "configuration management",
+      "version control",
+      "change management processes",
+      "documentation",
+      "policy enforcement"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-723",
+    "category": "data",
+    "taskRefs": [
+      "SHOP-723"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "database migration",
+      "ETL/data pipeline development",
+      "SQL",
+      "data integrity verification",
+      "scripting (Python/Bash)",
+      "performance optimization for large datasets"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-724",
+    "category": "infra",
+    "taskRefs": [
+      "SHOP-724"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-702",
+      "SHOP-723"
+    ],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "DNS management",
+      "infrastructure operations",
+      "deployment strategy",
+      "cache systems",
+      "incident response",
+      "technical documentation"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-725",
+    "category": "docs",
+    "taskRefs": [
+      "SHOP-725"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "content strategy",
+      "calendar planning",
+      "template design",
+      "copywriting"
+    ],
+    "reviewIntensity": 0.5,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-726",
+    "category": "frontend",
+    "taskRefs": [
+      "SHOP-726"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-703"
+    ],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "frontend development",
+      "UI/UX implementation",
+      "web application development",
+      "integration with backend APIs",
+      "testing"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "SHOP-727",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-727"
+    ],
+    "blastRadius": "high",
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "backend development",
+      "third-party API integration",
+      "tax calculation systems",
+      "testing and verification",
+      "vendor SDK/library management"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-728",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-728"
+    ],
+    "blastRadius": "medium",
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "backend development",
+      "subscription/recurring billing logic",
+      "database design",
+      "payment gateway integration",
+      "API development"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-729",
+    "category": "infra",
+    "taskRefs": [
+      "SHOP-729"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "observability/monitoring platforms",
+      "SLO/SLI definition",
+      "dashboard design",
+      "metrics instrumentation",
+      "storefront system knowledge"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "SHOP-730",
+    "category": "backend",
+    "taskRefs": [
+      "SHOP-730"
+    ],
+    "blastRadius": "low",
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "backend development",
+      "email systems",
+      "debugging",
+      "data synchronization",
+      "database queries"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  }
+]

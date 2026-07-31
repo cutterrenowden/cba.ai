@@ -35,6 +35,7 @@ async function deleteTenantData(companyId: string): Promise<void> {
   await prisma.integrationConnection.deleteMany({ where: { companyId } });
   await prisma.reportExport.deleteMany({ where: { recommendation: { analysisRun: { companyId } } } });
   await prisma.reviewDecision.deleteMany({ where: { recommendation: { analysisRun: { companyId } } } });
+  await prisma.calibrationParameter.deleteMany({ where: { companyId } });
   await prisma.outcomeRecord.deleteMany({ where: { analysisRun: { companyId } } });
   await prisma.planningAnalysis.deleteMany({ where: { companyId } });
   await prisma.recommendation.deleteMany({ where: { analysisRun: { companyId } } });

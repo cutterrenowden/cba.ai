@@ -1,3 +1,11 @@
+> **HISTORICAL — PRE-PIVOT MATERIAL (July 18-19, 2026). NOT the current strategy.**
+> This document targets the pre-pivot ICP (US software agencies, 10-30 engineers,
+> proposal pricing). ARCHITECT has since repositioned to **capacity planning for
+> hybrid human + AI engineering teams** (buyer: VP Engineering/CTO at 50-500-engineer
+> product companies). The current strategy source of truth is
+> [`docs/strategy/hybrid-capacity-planning.md`](../strategy/hybrid-capacity-planning.md).
+> Kept for its research method (falsifiable hypotheses, kill criteria) and prospect data.
+
 # ARCHITECT — Live Demo Playbook (10–15 minutes)
 
 Companion to [pilot-prospects.md](./pilot-prospects.md) and

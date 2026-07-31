@@ -12,6 +12,7 @@ export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
     templateId: plan.templateId,
     label: plan.label,
     scopePct: plan.scopePct,
+    deferredPacketIds: plan.deferredPacketIds ?? [],
     aiModelId: plan.aiModelId,
     resources: plan.resources.map((r) => ({
       ref: r.ref,
@@ -58,4 +59,23 @@ export function toPublicScenarioSet(set: ScenarioSet): PublicScenarioSet {
     named: set.named,
     warnings: set.warnings,
   };
+}
+
+/**
+ * The recommended plan id stored with a planning analysis
+ * ("ai_heavy@0.7"), for summary surfaces that must render the full display
+ * name including the scope qualifier (audit 03-vp-eng-buyer-V1-N3 /
+ * 05-cfo-v1-02). The Recommendation row stores only the template id
+ * ("ai_heavy"), which silently drops "— 70% scope" from queue and reports
+ * labels. Read-side presentation only; falls back to null when the
+ * analysis or its stored scenario set is absent (legacy runs).
+ */
+export function storedRecommendedPlanId(
+  planningAnalysis: { scenarioSetJson: unknown } | null | undefined,
+): string | null {
+  const set = planningAnalysis?.scenarioSetJson as
+    | { recommendedPlanId?: string | null }
+    | null
+    | undefined;
+  return set?.recommendedPlanId ?? null;
 }

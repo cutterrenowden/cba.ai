@@ -1,0 +1,53 @@
+{
+  "runId": "2026-07-30T00-03-46",
+  "args": {
+    "sets": [
+      "dev",
+      "regression"
+    ],
+    "workspaces": [
+      "greenfield-prototype"
+    ],
+    "paths": [
+      "backlog"
+    ],
+    "consistency": 1,
+    "out": "results/jira-workflow/probe-llm"
+  },
+  "provenance": {
+    "fixturesVersion": "1.0.0",
+    "promptVersion": "planning-v3",
+    "engineVersion": "plan-engine-v1",
+    "llmModel": "claude-sonnet-4-5",
+    "llmProvider": "anthropic",
+    "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+    "gitCommit": "cd24058",
+    "generatedAt": "2026-07-30T00:07:32.585Z",
+    "synthetic": true,
+    "disclaimer": "Synthetic fixtures and simulated reviewers. Does not establish production Jira integration quality, real customer validation, or real-world forecasting accuracy."
+  },
+  "workspaces": [
+    {
+      "workspaceId": "greenfield-prototype",
+      "set": "regression",
+      "jira": null,
+      "backlog": {
+        "status": "failed",
+        "packets": 16,
+        "recommended": null,
+        "clarifications": 192,
+        "confidence": 0.2,
+        "llmCalls": 17,
+        "llmTokens": 22698,
+        "llmCostUsd": 0.2089,
+        "durationMs": 226139
+      },
+      "consistency": [],
+      "checks": {
+        "passed": 1,
+        "total": 1,
+        "failing": []
+      }
+    }
+  ]
+}

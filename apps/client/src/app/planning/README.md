@@ -1,27 +1,24 @@
 # `apps/client/src/app/planning`
 
-The **Planning Copilot** section: a client UI over the previously-headless `/api/v1/**`
-cost-benefit-analysis backend (19 route handlers, `packages/core`'s deterministic
-engines, `PlanningAnalysis`/`CompanyContext`/`ResourceProfile` in Postgres). Coexists
-with the legacy pages one level up (`dashboard/`, `tasks/new/`, etc.) without touching
-them - see [`../README.md`](../README.md) for how the two sections relate.
+The planning section: the client UI over the `/api/v1/**` backend (~20
+route handlers, `packages/core`'s deterministic engines,
+`PlanningAnalysis`/`CompanyContext`/`ResourceProfile` in Postgres).
 
-Read [`../../../STYLE.md`](../../../STYLE.md) before touching anything here: this
-section uses a black/gold dark theme (mirroring `apps/marketing`), not the legacy
-light theme.
+Read [`../../../STYLE.md`](../../../STYLE.md) before touching anything
+here: every authenticated page uses the black/gold design system.
 
 ## Routes
 
 | Folder | URL | Permission | Purpose |
 |---|---|---|---|
-| `page.tsx` | `/planning` | any session | Hub: pricing freshness, admin-only usage stats, quick links to every section |
+| `page.tsx` | `/planning` | any session | Redirects to `/dashboard` (the former hub was folded into the dashboard) |
 | `context/` | `/planning/context` | `viewRecommendations` | Company context: completeness score, missing/contradictory facts, org/team facts, import form |
-| `capacity/` | `/planning/capacity` | `viewRecommendations` | Utilization table, bottlenecks, intern planning, reviewer capacity |
+| `capacity/` | `/planning/capacity` | `viewRecommendations` | Absorption ceiling, utilization table, bottlenecks, intern planning, reviewer capacity |
 | `analyses/` | `/planning/analyses` | `viewRecommendations` | List of analyses (goal, status, confidence) |
 | `analyses/new/` | `/planning/analyses/new` | `runAnalysis` | Plan Composer: create an analysis from pasted backlog text, structured work items, or synced Jira items |
-| `analyses/[id]/` | `/planning/analyses/:id` | `viewRecommendations` (+ `reviewRecommendations` to review, `runAnalysis` to recompute) | Scenario Simulator: ranked/rejected candidates, sensitivity, recompute, review, export |
-| `reviews/` | `/planning/reviews` | `viewRecommendations` (+ `reviewRecommendations` to act) | Pending review queue; entries route to `/planning/analyses/[id]` (analysis-backed) or the legacy `/recommendations/[id]/review` (legacy-origin) |
-| `reports/` | `/planning/reports` | `viewRecommendations` | Previously exported decision-support reports, linking back to source analyses |
+| `analyses/[id]/` | `/planning/analyses/:id` | `viewRecommendations` (+ `reviewRecommendations` to review, `runAnalysis` to recompute, `logOutcomes` to log actuals) | Scenario Simulator: ranked/rejected candidates, sensitivity, recompute, review, export, log actuals (calibration) |
+| `reviews/` | `/planning/reviews` | `viewRecommendations` (+ `reviewRecommendations` to act) | Pending review queue; entries route to `/planning/analyses/[id]` |
+| `reports/` | `/planning/reports` | `exportReports` | Previously exported decision-support reports, linking back to source analyses |
 | `integrations/` | `/planning/integrations` | `manageIntegrations` | Jira connect/disconnect/sync |
 | `usage/` | `/planning/usage` | `adminSettings` | Month-to-date AI spend vs. policy cap |
 | `../account/` | `/account` | any session | Password change (not under `/planning` for URL-hygiene reasons, but part of this design system) |
@@ -112,7 +109,7 @@ npx pnpm dev:client
 # → http://localhost:3000
 ```
 
-Seeded logins (password `password123`):
+Seeded logins (password printed by `pnpm db:seed`, or `SEED_DEMO_PASSWORD`):
 
 | Email | Role | What you can do in Planning |
 |---|---|---|

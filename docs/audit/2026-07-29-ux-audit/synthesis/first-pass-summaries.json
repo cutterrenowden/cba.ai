@@ -1,0 +1,1269 @@
+[
+  {
+    "findings": [],
+    "journeysTested": [],
+    "limitations": [
+      "No browser access to the local ARCHITECT apps; recommendations are grounded in external research plus the stated product context (capacity planning, hybrid human+AI teams, black/gold design), not direct inspection.",
+      "Reference-site observations (Linear, Stripe, Vercel, Datadog, Retool, Snowflake) are single-day homepage fetches on 2026-07-29 via text extraction; JS-rendered details, personalization variants, and visual nuance may be missed, and convergent patterns are category conventions, not proof of conversion performance.",
+      "Some sources are search-surfaced rather than fully fetched (marked in sources.md), including the W3C Understanding page for SC 2.4.11 and two NN/g navigation articles; NN/g's full B2B report and Baymard's premium research are paywalled, so only publicly available findings were used.",
+      "Google's PAIR guidebook index and Microsoft HAX overview pages required fallback URLs; HAX guideline wording was verified via the HAX library page rather than the primary CHI 2019 paper.",
+      "Third-party claims about a 2026 Core Web Vitals methodology tightening appeared only in secondary SEO blogs and were NOT relied on; recommendations use the verified web.dev thresholds (LCP 2.5s, INP 200ms, CLS 0.1 at p75).",
+      "Per audit design, other reviewers' reports were not read; overlap or conflict resolution with their findings is left to the orchestrator."
+    ],
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/research/recommendations.md",
+    "role": "research",
+    "verdict": "The strongest cross-source themes for ARCHITECT are transparency and disciplined complexity management. First, disclosure is the dominant B2B trust lever: NN/g's research shows pricing opacity, registration walls, and unexplained jargon are the most damaging failures for buyers, and for a data/decision product this extends to publishing the capacity-modeling methodology publicly (PAIR/HAX guidance on explaining what the AI can do, how well, and why) — the same math must then be surfaced in-app next to every AI-derived estimate with calibrated confidence, not bare numbers. Second, the planning app fits NN/g's \"complex application\" profile exactly, so progressive disclosure (defaults-first, max two levels), safe experimentation (preview, undo, scenario comparison), and one-salient-answer-per-view hierarchy are the highest-leverage app patterns. Third, the black/gold aesthetic and animated hero carry concrete standards risk: WCAG 2.2 AA contrast (1.4.3/1.4.11) on dark surfaces, visible unobscured focus (2.4.7/2.4.11), reflow at 320px (1.4.10), 24px targets and drag alternatives (2.5.8/2.5.7), prefers-reduced-motion plus pause controls for auto-playing motion (2.3.3/2.2.2), and INP <=200ms at p75 for computation-heavy interactions. Finally, current enterprise sites (Linear, Stripe, Vercel, Datadog, Retool, Snowflake) converge on a repeatable marketing grammar — outcome headline, real product UI in the hero, dual self-serve/sales CTAs, top-nav Pricing and Docs, quantified third-party trust signals — which signals buyer familiarity but should be cited as convention, not conversion evidence."
+  },
+  {
+    "role": "01-marketing-ux — Marketing UX reviewer (first-time visitor, localhost:3001)",
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/01-marketing-ux.md",
+    "verdict": "The marketing site communicates what ARCHITECT does, who it is for, and why it is different within one hero screen, and its factual honesty is exemplary — illustrative-data labels everywhere, roadmap items labeled as roadmap, a verified real Jira integration, and zero fake logos, testimonials, or metrics; the sample-analysis walkthrough (recorded on video) is the strongest proof asset, with Skip, Replay, reduced-motion bypass, and a genuinely transparent methodology disclosure. The defects cluster in four places: mobile loses primary navigation entirely (no menu button, hidden nav links, a clipped header CTA at 375px), the signature gold fails WCAG contrast at 2.1:1 across the default light theme including the honesty labels themselves, the \"View methodology\" CTA lands on a page with no methodology, and the central \"absorption ceiling / 1.4x\" concept is used before it is ever defined, with its excellent plain-language definition buried inside a collapsed disclosure. All are fixable without touching the positioning, which should be preserved.",
+    "findings": [
+      {
+        "id": "01-marketing-ux-01",
+        "title": "Mobile drops primary nav: Product/Sample links hidden, no menu button; inner pages become dead-ends",
+        "severity": "major",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Navigate site on a phone",
+        "evidence": "01-marketing-ux--mobile-home-hero-light.png; site-header.tsx:62"
+      },
+      {
+        "id": "01-marketing-ux-02",
+        "title": "Gold text on light theme measures 2.10:1 (WCAG fail), including 'ILLUSTRATIVE SAMPLE' labels and sample answer headline",
+        "severity": "major",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Read key labels and the sample's core insight in default theme",
+        "evidence": "01-marketing-ux--home-scroll1-light.png; computed-style contrast probe"
+      },
+      {
+        "id": "01-marketing-ux-03",
+        "title": "375px header cramped: REQUEST DEMO clipped 5px offscreen; theme toggle touches wordmark",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Use header CTA on a phone",
+        "evidence": "01-marketing-ux--mobile-header-cramped.png"
+      },
+      {
+        "id": "01-marketing-ux-04",
+        "title": "'VIEW METHODOLOGY' CTA links to /product, whose body never mentions methodology; real methodology hidden on sample page",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Skeptical evaluator inspecting the math",
+        "evidence": "link dump: VIEW METHODOLOGY -> /product; product page text capture"
+      },
+      {
+        "id": "01-marketing-ux-05",
+        "title": "Absorption ceiling used before defined; '1.4x' baseline never stated on homepage; home says 1.4x, sample says 57%",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "First-time visitor understanding the core concept",
+        "evidence": "01-marketing-ux--sample-methodology.png; sample-analysis.ts:71"
+      },
+      {
+        "id": "01-marketing-ux-06",
+        "title": "No privacy policy anywhere while demo form collects name, email, company, notes",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Deciding whether to submit PII on a trust-positioned site",
+        "evidence": "01-marketing-ux--legal-light.png"
+      },
+      {
+        "id": "01-marketing-ux-07",
+        "title": "Jira/GitHub data cards carry link-arrow icons and hover affordance but are not clickable",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Exploring integration claims",
+        "evidence": "01-marketing-ux--home-scroll1-light.png; DOM probe clickableAncestor=none"
+      },
+      {
+        "id": "01-marketing-ux-08",
+        "title": "Form success card says 'explore the sample analysis' as plain text — no link",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Continuing after demo request",
+        "evidence": "01-marketing-ux--demo-form-duplicate.png; demo-request-form.tsx:117"
+      },
+      {
+        "id": "01-marketing-ux-09",
+        "title": "404 is unstyled framework default with no recovery links",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Recovering from dead links",
+        "evidence": "01-marketing-ux--404-light.png"
+      },
+      {
+        "id": "01-marketing-ux-10",
+        "title": "Mobile omits the hero visualization that best explains the absorption concept",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Mobile visitor grasping the concept",
+        "evidence": "01-marketing-ux--mobile-home-full-light.png"
+      },
+      {
+        "id": "01-marketing-ux-11",
+        "title": "Footer 'TRUST CONTROLS' tap target is 12px tall, below WCAG 24px minimum",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Reaching trust page on touch devices",
+        "evidence": "mobile tap-target measurement dump"
+      },
+      {
+        "id": "01-marketing-ux-12",
+        "title": "Bordered eyebrow chips (GET STARTED, PILOT) read as non-functional buttons above real CTAs",
+        "severity": "subjective",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "Scanning CTA sections",
+        "evidence": "01-marketing-ux--home-scroll2-light.png; cta-section.tsx:21"
+      }
+    ],
+    "journeysTested": [
+      "Cold landing -> full home scroll -> hero CTA -> sample analysis run to result -> methodology expand -> Replay (video recorded)",
+      "Home -> View methodology -> /product -> /safety -> /request-demo cross-links",
+      "Demo form: empty submit, invalid email, valid submit (200), duplicate submit",
+      "Mobile 375x812 walk of all six routes, light + dark, incl. sample run and form",
+      "Theme toggle + persistence; keyboard tab order; reduced-motion on home and sample; intentional 404"
+    ],
+    "limitations": [
+      "Dev servers only: production bundling, SEO, reCAPTCHA live path, and email delivery not exercised (dev bypass returns 200 without sending)",
+      "Contrast computed from getComputedStyle + WCAG formula; animated gradient word not measured frame-by-frame",
+      "Chromium only; no Safari/Firefox, screen-reader end-to-end, 400% zoom, or real touch hardware",
+      "Client app source read only to verify the Jira 'available today' claim, not audited"
+    ]
+  },
+  {
+    "role": "Product UX reviewer (02-product-ux) — authenticated client app end-to-end as manager@acme.test with reviewer/finance/admin cross-checks",
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/02-product-ux.md",
+    "verdict": "The planning engine is honest and deterministic — overrides change results explainably, infeasible plans say why, calibration is labeled, and there is no fake data — but a new manager cannot get from login to a defensible exported decision without help: the guided workflow drives them to a \"Choose a route\" step only reviewer/admin roles can perform, never says so, and blocks export behind it with a misleading \"Conflict\" error; around that dead-end, post-approval status labels contradict each other, what-if recomputes pile up as indistinguishable duplicate analyses with no override provenance, the pasted-backlog golden path fails on this environment's mock LLM, and the promised client-facing report is unreopenable raw markdown. Presentation-layer fixes (status reconciliation, version labeling, role guidance, export as a real document, humanized identifiers) would let the genuinely trustworthy engine underneath carry the product.",
+    "findings": [
+      {
+        "id": "02-product-ux-01",
+        "title": "Manager workflow dead-ends: cannot choose route or export; UI never explains reviewer/admin must approve",
+        "severity": "blocker",
+        "confidence": "high",
+        "app": "client",
+        "task": "Login to defensible staffing decision and export",
+        "evidence": "02-product-ux--export-after.png"
+      },
+      {
+        "id": "02-product-ux-02",
+        "title": "After approval, STATUS 'Review required' sits beside REVIEW 'Approved'; header never updates",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Trusting decision state",
+        "evidence": "02-product-ux--analyses-list-post-approval.png"
+      },
+      {
+        "id": "02-product-ux-03",
+        "title": "Recomputes create identical-titled duplicate analyses; applied overrides shown nowhere; queue fills with dupes",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "What-if comparison and approving the right version",
+        "evidence": "02-product-ux--analyses-list-after-recompute.png"
+      },
+      {
+        "id": "02-product-ux-04",
+        "title": "Pasted-backlog path fails: 'Unexpected AI response' (mock LLM env); sample/structured path works",
+        "severity": "major",
+        "confidence": "medium",
+        "app": "client",
+        "task": "First analysis from a real backlog",
+        "evidence": "02-product-ux--new-analysis-result-top.png"
+      },
+      {
+        "id": "02-product-ux-05",
+        "title": "Export dumps raw markdown inline; Reports history cannot reopen or download the exported document",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Producing the client-facing report",
+        "evidence": "02-product-ux--export-success.png"
+      },
+      {
+        "id": "02-product-ux-06",
+        "title": "First run opens on unresolvable 'Pricing update overdue'; alert triplicated per analysis with raw ISO timestamp",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "client",
+        "task": "First impressions; trusting cost estimates",
+        "evidence": "02-product-ux--pricing-check-updates.png"
+      },
+      {
+        "id": "02-product-ux-07",
+        "title": "Capacity board self-contradicts: reviewer 'required 0.0 h/wk' beside 'demand 4.2'; all rows 0% utilized unexplained",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Understanding the absorption ceiling",
+        "evidence": "02-product-ux--planning-capacity.png"
+      },
+      {
+        "id": "02-product-ux-08",
+        "title": "Internal IDs and jargon on decision surfaces: balanced_hybrid, engineer_only@1, DOMINATED BY 1, override via typed plan id",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Reading scenarios; recording decisions",
+        "evidence": "02-product-ux--scenario-cards.png"
+      },
+      {
+        "id": "02-product-ux-09",
+        "title": "Scenario cost/duration triplets unlabeled — card never says what the three numbers are",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Choosing a number to budget",
+        "evidence": "02-product-ux--scenario-cards.png"
+      },
+      {
+        "id": "02-product-ux-11",
+        "title": "Audit log shows truncated internal IDs for actors/targets; two users display identical actor prefix",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Auditing who did what",
+        "evidence": "02-product-ux--audit-log-after-approve.png"
+      },
+      {
+        "id": "02-product-ux-12",
+        "title": "Review panel stays enabled after approval, accepts duplicate decisions, never shows prior decision's author/reason",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Reviewer governance flow",
+        "evidence": "02-product-ux--review-approved-final.png"
+      },
+      {
+        "id": "02-product-ux-10",
+        "title": "Assumptions section repeats one identical line 32 times, burying the distinct assumptions",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Reviewing methodology/assumptions",
+        "evidence": "02-product-ux--analysis-detail-full.png"
+      }
+    ],
+    "journeysTested": [
+      "Login incl. wrong password",
+      "First-run dashboard + Load demo project",
+      "IA walk of all /planning routes + settings/account/audit-log/legal",
+      "Context hub (manager) + context import (finance)",
+      "Capacity/absorption ceiling at 1440/768/375 + dark",
+      "New analysis: empty submit, pasted backlog (fails), sample fill (works), structured/Jira tabs",
+      "Analysis detail: cards, technical details, sensitivity",
+      "Recompute: invalid scope, reviewer x1.5, effort x1.2, version pileup",
+      "Export blocked pre-approval and inline-markdown post-approval; Reports history",
+      "Log actuals: invalid then valid; calibration count advanced",
+      "Reviewer approve with reason + duplicate-decision probe; post-approval state as manager",
+      "Audit log (manager denied, reviewer allowed)",
+      "Admin integrations/usage/team; finance nav",
+      "Sign out + forgot password"
+    ],
+    "limitations": [
+      "Dev servers: compile latency and Next dev overlay excluded; one warm-up hydration pageerror likely dev-only",
+      "Mock LLM environment: pasted-backlog failure and pricing-refresh failure may not reproduce in production with real keys/network",
+      "Email flows (reset link, invitation accept) not completable — no mailbox",
+      "No systematic accessibility audit (keyboard/screen reader/contrast)",
+      "Screenshots only, no videos",
+      "Single seeded workspace; multi-workspace and large-data behavior untested"
+    ]
+  },
+  {
+    "role": "Adversarial QA Reviewer (10-adversarial-qa)",
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/10-adversarial-qa.md",
+    "verdict": "I attacked both apps hard and they mostly held. No dead links, no 404s in navigation, no auth bypass (all protected routes redirect logged-out, bogus ids fail gracefully), RBAC enforced in the UI, forms hardened (honeypot + recaptcha field, no XSS reflection, neutral forgot-password with no user enumeration, password-change disabled until valid), zero horizontal overflow at 375/320/dark, clean consoles, and no prohibited content (only Jira integration, real metered usage, real hashed audit log, illustrative data clearly labeled, scenario O/E/P math internally consistent). Core Export/Recompute CTAs work and persist. The real issues are modest: the capacity board shows differently-rounded and differently-scoped review-hour numbers on one screen (4.2/+1.0 vs 4.15/0.95, plus \"required 0.0\"/all-under-utilized beside \"demand exceeds capacity\"), and the flagship \"absorption ceiling\" is a multiplier on marketing but a percentage in the product. Several hypotheses (confidence \"contradiction\", export \"broken\", plan \"mismatch\") were disproved via source and are documented as non-defects. Nothing rises to blocker or major.",
+    "findings": [
+      {
+        "id": "10-adversarial-qa-01",
+        "title": "Capacity board: differently-rounded/scoped review-hour numbers on one screen",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Read absorption ceiling / reviewer bottleneck on /planning/capacity",
+        "evidence": "10-adversarial-qa--cli-320-planning_capacity.png; capacity-sections.tsx:214,218,162",
+        "title_short": "capacity-board-coherence"
+      },
+      {
+        "id": "10-adversarial-qa-02",
+        "title": "Absorption ceiling is a multiplier on marketing but a percentage in product",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "both",
+        "task": "Buyer moving from marketing promise to product number",
+        "evidence": "10-adversarial-qa--mkt-home.png vs mkt-sample-methodology.png vs cli-320-planning_capacity.png"
+      },
+      {
+        "id": "10-adversarial-qa-03",
+        "title": "'Confidence' means different things in decision queue vs scenario cards",
+        "severity": "minor",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Judge trust in a recommendation before approving",
+        "evidence": "10-adversarial-qa--client-analysis-queuelinked.png; planning.ts:586"
+      },
+      {
+        "id": "10-adversarial-qa-04",
+        "title": "'Check for updates' leaves pricing banner unchanged with no confirmation",
+        "severity": "minor",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Resolve the 'pricing update overdue' dashboard warning",
+        "evidence": "10-adversarial-qa--client-dashboard-current.png; pricing-status-copy.ts:8-10"
+      },
+      {
+        "id": "10-adversarial-qa-05",
+        "title": "Manager shown review affordances the role cannot complete",
+        "severity": "minor",
+        "confidence": "low",
+        "app": "client",
+        "task": "Manager acting on 'plans ready for a decision'",
+        "evidence": "10-adversarial-qa--cli-dark-dashboard.png; rbac.ts:23"
+      },
+      {
+        "id": "10-adversarial-qa-06",
+        "title": "Transient SSR page error after Export (likely dev/concurrency artifact)",
+        "severity": "minor",
+        "confidence": "low",
+        "app": "client",
+        "task": "Export a report",
+        "evidence": "10-adversarial-qa--client-export-gate.png; console __webpack_modules__ error, not reproduced 3x"
+      },
+      {
+        "id": "10-adversarial-qa-07",
+        "title": "'VIEW METHODOLOGY' CTA lands on general product page, not a method section",
+        "severity": "subjective",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "Buyer clicking VIEW METHODOLOGY from hero",
+        "evidence": "CTA enumeration; 10-adversarial-qa--mkt-product.png"
+      }
+    ],
+    "journeysTested": [
+      "Marketing crawl logged-out: all 6 routes, links + CTAs",
+      "Sample-analysis interactive walkthrough end-to-end + methodology expand",
+      "Request-demo form: empty, hostile (XSS/long/invalid email), valid",
+      "Client logged-out auth probe: all protected routes + fabricated id",
+      "Client logged-in crawl (manager): dashboard, analyses, capacity, context, reviews, reports, settings, account",
+      "Admin-only pages as admin: integrations, usage, audit-log, team, context import",
+      "Authenticated CTAs: Export x3, Recompute, Check-for-updates, review-queue link, new-analysis",
+      "Login (wrong pw, XSS/SQL-shaped), forgot-password (real+junk), account password-change validation",
+      "Responsive 375x812 + 320x568 sweep both apps",
+      "Dark-theme sweep both apps"
+    ],
+    "limitations": [
+      "Heavy concurrent DB mutation by other audit agents: some states transient, new analyses/ids appeared mid-run, dashboard workflow advanced between visits",
+      "Dev servers not production: net::ERR_ABORTED and __webpack_modules__ errors are dev-mode-shaped and attributed as such",
+      "Mutating CTAs (Recompute/Export) exercised lightly; Log-actuals/Invite/Review-submission inferred from audit log, not fully driven, to avoid polluting shared demo data",
+      "No axe/keyboard-only a11y pass; contrast judged visually, not by measured ratio",
+      "XSS reporting limited to DOM-reflection observation; no actual exploitation attempted"
+    ]
+  },
+  {
+    "findings": [
+      {
+        "id": "04-cto-skeptic-01",
+        "title": "Audit log cannot attribute actions: truncated colliding actor IDs; recorded rationale never viewable",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Governance: determine who approved/changed what, when, and why",
+        "evidence": "04-cto-skeptic--audit-after-review.png"
+      },
+      {
+        "id": "04-cto-skeptic-02",
+        "title": "Same analysis shows three unreconciled confidence values (list 0.75 vs cards 0.58; report 0.727 vs 0.545)",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Trusting and defending a recommendation to finance",
+        "evidence": "04-cto-skeptic--export-inline-report.png; packages/api/src/planning.ts:585-587"
+      },
+      {
+        "id": "04-cto-skeptic-03",
+        "title": "Central constraint (3.2 review h/wk) has no visible derivation; same page shows 32.0 for same reviewer",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Verifying the absorption ceiling against inputs",
+        "evidence": "04-cto-skeptic--capacity-board.png"
+      },
+      {
+        "id": "04-cto-skeptic-04",
+        "title": "\"View methodology\" CTA lands on marketing prose; strong docs/cost-model.md unreachable from any UI",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "both",
+        "task": "Technical evaluator inspecting the planning math",
+        "evidence": "04-cto-skeptic--mkt-home.png"
+      },
+      {
+        "id": "04-cto-skeptic-05",
+        "title": "33 duplicate assumption rows bury key assumptions; configured constants mislabeled CALCULATED",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Auditing what the numbers rest on",
+        "evidence": "04-cto-skeptic--analysis-detail-full.png"
+      },
+      {
+        "id": "04-cto-skeptic-06",
+        "title": "After Generate scenarios, analysis page renders blank with no loading state until manual reload",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "client",
+        "task": "First-run analysis creation",
+        "evidence": "04-cto-skeptic--new-analysis-result.png"
+      },
+      {
+        "id": "04-cto-skeptic-07",
+        "title": "Raw internal IDs/slugs in decision surfaces: Reports Recommendation column shows CUIDs; \"DOMINATED BY 1\" badges",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Reading export history; presenting scenarios to non-engineers",
+        "evidence": "04-cto-skeptic--reports-raw-ids.png"
+      },
+      {
+        "id": "04-cto-skeptic-08",
+        "title": "Home \"-$412k vs naive plan\" contradicted by adjacent table (recommended plan $500k more); basis on another page",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "First-touch credibility scan of hero example",
+        "evidence": "04-cto-skeptic--mkt-home.png"
+      },
+      {
+        "id": "04-cto-skeptic-09",
+        "title": "LLM involvement invisible: structuring provenance stored but never shown; AI-service failure dead-ends",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Knowing whether a language model touched an analysis",
+        "evidence": "04-cto-skeptic--paste-backlog-result.png"
+      },
+      {
+        "id": "04-cto-skeptic-10",
+        "title": "Export block shows raw \"Conflict\" HTTP boilerplate above the correct review-gate explanation",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "client",
+        "task": "Understanding why export was refused",
+        "evidence": "04-cto-skeptic--export-attempt-pending.png"
+      },
+      {
+        "id": "04-cto-skeptic-11",
+        "title": "Approved analyses still headed \"Review required\"; lifecycle vs review state vocabulary collides",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "client",
+        "task": "Scanning which plans are cleared to use",
+        "evidence": "04-cto-skeptic--approved-analysis.png"
+      },
+      {
+        "id": "04-cto-skeptic-12",
+        "title": "Hero stat \"1.4x absorption ceiling\" lacks a referent (1.4x of what) on the page",
+        "severity": "minor",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "Understanding the flagship metric at first contact",
+        "evidence": "04-cto-skeptic--mkt-home.png"
+      }
+    ],
+    "journeysTested": [
+      "Marketing sweep incl. interactive sample run + methodology expand",
+      "Determinism test: blank-override recompute x2, byte-compared scenario outputs",
+      "Export gate: blocked on pending, succeeded on approved; report content inspected",
+      "New analysis via sample fill (blank-page repro) and via pasted backlog (LLM failure path)",
+      "Reviewer decision: approve with reason code, verified status + audit event",
+      "Admin: Jira integration posture, usage/policy limits, audit log, team",
+      "Security: logged-out redirects, cookie flags, role gating, forgot-password",
+      "Capacity board and context hub provenance tracing",
+      "Pricing freshness refresh attempt"
+    ],
+    "limitations": [
+      "Dev servers: blank post-generate page and hydration pageerror may be partly dev artifacts; recompute latency not judged for this reason",
+      "Shared mutable demo environment: other audit sessions created data concurrently (determinism test was within-lineage, unaffected)",
+      "Single seeded tenant: per-tenant isolation claim untested",
+      "Append-only storage, credential encryption, and production cookie flags verified only via code/schema reading, not independently",
+      "Pre-existing 2 failed AI calls attributed to missing local LLM by code reading plus one reproduced failure"
+    ],
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/04-cto-skeptic.md",
+    "role": "CTO / Technical Skeptic (04-cto-skeptic)",
+    "verdict": "ARCHITECT is technically real and unusually honest at the core: I verified byte-identical deterministic recomputes across two runs, a genuinely enforced human-review gate on export, a working append-only audit trail that captured my own actions, an honest API-token-only Jira pilot posture with no phantom integrations, labeled illustrative data, surfaced pricing staleness, and refusal (not fabrication) when the LLM fails — and found zero fake logos, testimonials, or invented metrics. The trust leaks are presentational, not foundational, but two rise to major for this buyer: the audit log cannot attribute actions to a person (truncated colliding actor IDs, rationale recorded but never viewable), and the same analysis carries three unreconciled confidence numbers including 0.727 vs 0.545 in the same exported report — fatal for a product selling \"math a CFO can sign.\" The remaining findings are traceability gaps (the 3.2 review-h/wk ceiling input is invisible; the methodology CTA lands on marketing prose while the excellent cost-model doc stays buried; assumption walls and raw CUIDs/slugs leak into decision artifacts). Fix attribution, confidence reconciliation, and number-to-input tracing and this product would survive a hostile technical evaluation; today it would stumble in the last mile of one it deserves to pass."
+  },
+  {
+    "findings": [
+      {
+        "id": "05-cfo-01",
+        "title": "No per-bucket cost breakdown anywhere in UI or export",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Understanding why one plan is cheaper; defending numbers in a budget meeting",
+        "evidence": "05-cfo-buyer--scenario-card-closeup.png",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-02",
+        "title": "Labor rates, $250k budget, deadlines invisible in UI despite labor_rates driving 100% of cost",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Verifying the rate card and budget before signing",
+        "evidence": "05-cfo-buyer--planning-context.png vs /api/v1/context rate card",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-03",
+        "title": "Reviewer cost identical to the cent at 100% and 70% scope; distorts CHEAPEST comparison",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Comparing full vs reduced-scope plan economics",
+        "evidence": "$14,380.80 in all six scenarios; cost.ts:94 vs :144",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-06",
+        "title": "Finance role blocked from Usage and audit log, yet can rewrite company context",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Financial oversight of AI spend and decision trail",
+        "evidence": "05-cfo-buyer--fin-usage.png",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-04",
+        "title": "Displayed 'avg $111/h across 4 people' is wrong; head-weighted average is $96.50",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Spot-checking displayed assumptions",
+        "evidence": "cost.ts:206-209; coordination $1,089.91 matches inflated average",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-05",
+        "title": "Optimistic/expected/pessimistic triplets unlabeled; range semantics never defined",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Quoting a cost number in a budget document",
+        "evidence": "05-cfo-buyer--scenario-card-closeup.png",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-07",
+        "title": "Headline confidence 0.75 Moderate vs every scenario 0.58-0.59 Low, unexplained",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Deciding how much to trust the recommendation",
+        "evidence": "planning.ts:584-588 blend; 05-cfo-buyer--analyses-list.png",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-08",
+        "title": "Recommended plan's pessimistic duration misses stated 12-week deadline by 50%, unflagged",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Committing a deadline-bound plan",
+        "evidence": "05-cfo-buyer--12wk-analysis-detail.png",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-09",
+        "title": "Capacity board self-contradicts: 4.2 vs 4.15 rounding, 0% utilization vs wait-time warnings, 704.0 hrs/wk",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Validating the absorption ceiling story",
+        "evidence": "05-cfo-buyer--planning-capacity.png",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-11",
+        "title": "Homepage -$412k vs naive plan unreconcilable; ceiling framed 1.4x vs 57% across pages",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "First-touch credibility check by a finance reader",
+        "evidence": "05-cfo-buyer--mkt-home.png",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-12",
+        "title": "Markdown export has raw JSON, unformatted dollars, unranked 'Ranked options'; reports/audit show opaque CUIDs",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Taking the plan to a budget meeting; audit review",
+        "evidence": "export markdown of cms5lpa0c0005sfeouxtw4vj0",
+        "verdict": ""
+      },
+      {
+        "id": "05-cfo-10",
+        "title": "Pricing staleness warning permanent and dead-ended; refresh always fails, prices in use not viewable",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Clearing data-quality warnings before sign-off",
+        "evidence": "05-cfo-buyer--pricing-check-updates.png",
+        "verdict": ""
+      }
+    ],
+    "journeysTested": [
+      "Manager login, demo analysis detail, scenario comparison",
+      "Recompute all 6 scenarios x O/E/P from API buckets vs UI totals (reconciled to the cent)",
+      "Export gating on pending vs approved analysis; markdown/JSON content review",
+      "Pricing freshness warning and failed refresh",
+      "Capacity board absorption ceiling cross-check vs analysis warnings",
+      "Context hub as manager and finance; rate card/budget vs context API",
+      "Finance role sweep: usage, audit log, reviews, reports, team settings",
+      "Admin usage page; reviewer audit log and approval panel",
+      "12-week deadline analysis: rejections vs recommended plan tail risk",
+      "Marketing home/product/safety/sample-analysis full staged run; dollar reconciliation"
+    ],
+    "limitations": [
+      "Shared dev tenant mutated by concurrent audit sessions; counts and audit entries changed mid-review",
+      "Dev-server strain caused timeouts/resets (51s /api/health); performance not judged, dev artifacts excluded",
+      "Did not run recompute or submit review decisions to avoid polluting shared state; my 3 exports are recorded",
+      "Jira sync, invitations, and Load-demo action untested; demo data pre-seeded",
+      "05-cfo-03 mechanism certain from source; intended-vs-bug requires product-owner confirmation"
+    ],
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/05-cfo-buyer.md",
+    "role": "CFO / Financial Buyer (05-cfo-buyer)",
+    "verdict": "The arithmetic backbone earns real trust: every scenario total reconciles to the cent against its eight cost buckets, exports are genuinely review-gated, the audit log is hash-chained, assumptions carry provenance, and staleness/uncalibrated defaults are honestly disclosed — but the presentation layer hides exactly what a CFO must see before signing. Cost composition, the rate card, and the budget are all in the data yet invisible in the UI; the reviewer bucket ignores scope reduction (identical to the cent at 100% and 70%), the one checkable displayed average ($111/h) fails a 30-second check, money ranges are unlabeled, two confidence numbers disagree on every screen, the finance role is locked out of spend and audit visibility, and the marketing homepage's -$412k tile cannot be derived from its own figures. Nothing here is fabricated — the product's honesty values clearly held — but as an instrument a finance leader would sign, it currently requires database access and source code to verify what the interface should simply show; fix the visibility and consistency gaps and the underlying determinism becomes a genuine differentiator."
+  },
+  {
+    "findings": [
+      {
+        "id": "03-vp-eng-buyer-01",
+        "title": "Exported decision report is raw JSON dump with CUIDs, unformatted dollars; not finance-readable",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Produce the brief for finance that the whole workflow funnels toward",
+        "evidence": "03-vp-eng-buyer--client-export-success.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-02",
+        "title": "Recomputed what-if versions show no override lineage; hypothetical plans indistinguishable from baseline, approvable",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Trust that the approved/exported plan is the baseline",
+        "evidence": "03-vp-eng-buyer--client-analyses-list-dups.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-03",
+        "title": "Exported reports cannot be reopened or downloaded; Reports page shows raw CUIDs only",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Retrieve the approved artifact later to send to finance",
+        "evidence": "03-vp-eng-buyer--client-reports.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-04",
+        "title": "Manager persona hits 'Conflict' export wall; GO TO REVIEW anchor dead; dashboard says 'Needs your review'",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Complete the workflow as the primary demo account",
+        "evidence": "03-vp-eng-buyer--client-go-to-review-dead.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-05",
+        "title": "Demo scenarios: near-identical timelines across all mixes, all 'Low' confidence; decision reads cost-only",
+        "severity": "major",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Decide what staffing mix ships the roadmap",
+        "evidence": "03-vp-eng-buyer--client-analysis-detail-full.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-06",
+        "title": "Absorption ceiling never appears on the analysis/decision page, only on Capacity",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Cite 'can we absorb more agent output' while choosing a plan",
+        "evidence": "03-vp-eng-buyer--client-analysis-detail-full.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-07",
+        "title": "Capacity board: all-zero 'under utilized' table, demanded 4.2 vs required 0.0 contradiction, 'AI packets' jargon",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Understand current capacity and the reviewer constraint",
+        "evidence": "03-vp-eng-buyer--client-planning-capacity.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-08",
+        "title": "Flagship '1.4x absorption ceiling' baseline undefined on homepage; conflicts with 57%/hours framings elsewhere",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Cold visitor explaining the core concept internally",
+        "evidence": "03-vp-eng-buyer--mkt-home.png; sample-analysis.ts:71"
+      },
+      {
+        "id": "03-vp-eng-buyer-09",
+        "title": "Approval requires hand-typed machine-readable reason code; post-approval header still says 'Review required'",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Reviewer signing off a staffing-affecting plan",
+        "evidence": "03-vp-eng-buyer--client-review-approved.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-10",
+        "title": "Permanent 'Pricing update overdue' warning with failing 'Check for updates' retry colors all cost figures",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Trust cost outputs during first evaluation session",
+        "evidence": "03-vp-eng-buyer--client-pricing-after-check.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-11",
+        "title": "Demo is a ~6-person team with $7k plans and 3.2 review h/wk vs marketing's 120-engineer story",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "both",
+        "task": "Buyer rehearsing a 60-person staffing decision on demo data",
+        "evidence": "03-vp-eng-buyer--client-composer-result.png"
+      },
+      {
+        "id": "03-vp-eng-buyer-12",
+        "title": "Internal ids leak (ai_heavy@0.7, DOMINATED BY 1); audit log actors truncated so all users look identical",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Directors reading outputs; auditing who approved what",
+        "evidence": "03-vp-eng-buyer--admin-audit-log.png"
+      }
+    ],
+    "journeysTested": [
+      "Cold marketing visit: home, product, sample walkthrough + methodology expand, request-demo, safety, legal",
+      "Manager: login, dashboard, context, capacity, open demo analysis, export gate, dead GO TO REVIEW, 2x reviewer-capacity recompute",
+      "Manager: Plan Composer sample backlog + $150k budget + 12-week deadline, generate, read rejections/sensitivity",
+      "Reviewer: approve (reason-code stumble), export Markdown, attempt report retrieval from Reports",
+      "Admin: usage, Jira integrations form, audit log",
+      "Mobile 390x844 spot check: dashboard + analysis detail",
+      "Manager permission-denial sweep: integrations, usage, audit-log, team, context import"
+    ],
+    "limitations": [
+      "Dev servers: cold compiles caused 20-120s stalls; judged flows on warm loads (0.5-5.8s); production performance unverified",
+      "Shared demo workspace mutated concurrently by another audit session; counts and lists include others' actions",
+      "Stale post-submit review status coincided with dev Fast Refresh; medium confidence it reproduces in production",
+      "Dark mode, accessibility, finance persona, forgot-password, and real Jira connect not tested"
+    ],
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/03-vp-eng-buyer.md",
+    "role": "VP Engineering buyer (03-vp-eng-buyer)",
+    "verdict": "ARCHITECT pitches a problem I actually have and backs it with rare honesty (labeled illustrative data, no fake proof, Jira-only claims) and a genuinely deterministic engine — recomputing with 2x reviewer capacity halved every delivery estimate in ~4 seconds, the single best answer to \"reviewers are my constraint\" I saw. But the buyer journey collapses at the outputs: the primary manager account dead-ends at a developer-worded export wall with a broken GO TO REVIEW anchor, the eventual \"CFO-ready\" report is raw JSON with CUIDs that can never be reopened from Reports, what-if versions carry no visible lineage so a hypothetical can be approved as the baseline, and the seeded demo (6-person team, 3.2 review h/wk, near-identical timelines, all-Low confidence) never reproduces the decision-changing drama the marketing sample sells. Warm demo-to-value is a strong 2-3 minutes to ranked scenarios, yet I could not finish \"what do I tell finance\" without switching roles and still had nothing I would forward. I would keep exploring, but would not pilot with real data until the report artifact, version lineage, and demo dataset are fixed — those are presentation and seeding failures sitting on top of an engine that appears sound."
+  },
+  {
+    "findings": [
+      {
+        "id": "06-vc-category-01",
+        "title": "Flagship metric has no stable unit: 1.4x vs 57% vs 77%, and 1.4x is never defined",
+        "severity": "major",
+        "confidence": "high",
+        "app": "both",
+        "task": "Buyer evaluating the absorption-ceiling claim across homepage, sample, and product",
+        "evidence": "06-vc-category--marketing-home.png"
+      },
+      {
+        "id": "06-vc-category-02",
+        "title": "Pre-pivot intern machinery dominates product demo; promised contractor scenarios absent",
+        "severity": "major",
+        "confidence": "high",
+        "app": "both",
+        "task": "Buyer verifying marketed hybrid (engineers/contractors/agents) story in product",
+        "evidence": "06-vc-category--planning-capacity.png"
+      },
+      {
+        "id": "06-vc-category-03",
+        "title": "Recomputed what-if versions never display the overrides that created them",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Defending a plan; tracing why two identical-titled analyses differ",
+        "evidence": "06-vc-category--recompute-result.png"
+      },
+      {
+        "id": "06-vc-category-04",
+        "title": "Audit log and reports show raw CUIDs for actor and recommendation",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Auditing decisions; reading the audit-ready brief",
+        "evidence": "06-vc-category--admin-audit-log.png"
+      },
+      {
+        "id": "06-vc-category-05",
+        "title": "One exported report shows two unlabeled conflicting confidence numbers (0.727 vs 0.545)",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Trusting numbers in the CFO-facing decision brief",
+        "evidence": "06-vc-category--export-report-inline.png"
+      },
+      {
+        "id": "06-vc-category-06",
+        "title": "Absorption ceiling appears in-product only on a Settings-hub page; dashboard never shows it",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Pilot user finding the marketed hero concept after login",
+        "evidence": "06-vc-category--client-dashboard.png"
+      },
+      {
+        "id": "06-vc-category-07",
+        "title": "VIEW METHODOLOGY CTA links to /product, which contains no methodology",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Skeptical buyer verifying the math",
+        "evidence": "06-vc-category--marketing-product.png"
+      },
+      {
+        "id": "06-vc-category-08",
+        "title": "Demo tenant permanently shows 'Pricing update overdue' with 19-day-old snapshot",
+        "severity": "minor",
+        "confidence": "medium",
+        "app": "client",
+        "task": "First impression of product health in a trial",
+        "evidence": "06-vc-category--client-dashboard.png"
+      },
+      {
+        "id": "06-vc-category-09",
+        "title": "Assumptions ledger repeats 32 identical AI-cost lines, burying material assumptions",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "client",
+        "task": "Reviewing assumptions before plan sign-off",
+        "evidence": "06-vc-category--analysis-detail-expanded.png"
+      },
+      {
+        "id": "06-vc-category-10",
+        "title": "100x scale gap between marketing sample (120 engineers, $3.9M) and demo tenant (3.2 review h/wk)",
+        "severity": "subjective",
+        "confidence": "medium",
+        "app": "both",
+        "task": "Buyer feeling the marketed enterprise scenario in the demo",
+        "evidence": "06-vc-category--planning-capacity.png"
+      }
+    ],
+    "journeysTested": [
+      "Marketing: all 6 routes warmed and captured",
+      "Marketing: interactive sample analysis run + methodology accordion",
+      "Marketing: request-demo form submit (POST 200, honeypot/recaptcha verified in source)",
+      "Client manager: login, dashboard, all /planning routes, settings, account, legal, RBAC denials",
+      "Client manager: analysis detail deep-dive with expanded assumptions/sensitivity",
+      "Client manager: what-if recompute (reviewer capacity x0.5) -> new version in ~2s, durations doubled",
+      "Client manager: export blocked on pending review; export succeeded on approved analysis; report content read",
+      "Client manager: new analysis from sample fill -> ranked scenarios in <1s",
+      "Client admin: audit log (my recompute present), integrations (Jira, not connected), usage metering"
+    ],
+    "limitations": [
+      "Simulated persona; no real users observed",
+      "Dev servers under heavy concurrent load from parallel audit agents; performance excluded from findings",
+      "Demo DB mutated concurrently by other audit sessions; counts are as-observed",
+      "LLM layer ran on mock provider locally ($0 spend); production LLM, messy-input normalization, and live Jira sync not evaluated",
+      "Reviewer approval flow, forgot-password, dark mode, mobile, and pricing-refresh outcome not exercised",
+      "One early repo-wide grep surfaced two snippet lines from other reviews before search scope was narrowed; the 1.4x observation was formed independently beforehand from the running UI"
+    ],
+    "role": "VC / Category Reviewer (06-vc-category)",
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/06-vc-category.md",
+    "verdict": "ARCHITECT passes the facade test decisively: the category is stateable in one sentence (\"capacity planning for hybrid human + AI engineering teams\"), the absorption-ceiling wedge is sharp, specific, and no spreadsheet/BI/engineering-intelligence tool makes the claim, and the product behind the site is demonstrably real — a deterministic engine that recomputed a halved-reviewer-capacity what-if in ~2s with correctly doubled timelines, review-gated exports actually enforced, an append-only hash-stamped audit log that captured my own actions, real RBAC, real usage metering, and a Jira integration matching the marketing claim exactly, all without a single fake logo, testimonial, or invented metric. The gaps are narrative rather than structural and cluster where diligence looks hardest: the flagship metric changes units three times across the funnel with \"1.4x\" never defined; pre-pivot intern machinery fronts the product demo while the promised contractor scenarios are absent; and audit-facing surfaces leak raw CUIDs and unlabeled conflicting confidence numbers. Fund-ability hinges on wedge discipline, and every one of these is a fixable copy/IA/seed-data problem, not an engineering rebuild."
+  },
+  {
+    "findings": [
+      {
+        "id": "07-accessibility-01",
+        "title": "Light theme gold-on-white text fails contrast product-wide (measured 2.10:1)",
+        "severity": "major",
+        "confidence": "high",
+        "app": "both",
+        "task": "Reading absorption-ceiling result, nav, table links in light mode",
+        "evidence": "07-accessibility--client-capacity-light.png"
+      },
+      {
+        "id": "07-accessibility-02",
+        "title": "Light-mode login mixes hardcoded black bg with light ink: 2.03:1 tagline/disclaimer",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Signing in with OS light preference",
+        "evidence": "07-accessibility--client-login-light.png"
+      },
+      {
+        "id": "07-accessibility-03",
+        "title": "Recompute drops focus to body, scrolls to top, announces nothing (4.1.3, 2.4.3)",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Recompute with overrides via keyboard/screen reader",
+        "evidence": "07-accessibility--detail-recompute-after.png"
+      },
+      {
+        "id": "07-accessibility-04",
+        "title": "New-analysis 'Goal is required' error has no aria-invalid/describedby/alert; focus unmoved",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Creating an analysis, recovering from validation error",
+        "evidence": "07-accessibility--new-analysis-validation.png"
+      },
+      {
+        "id": "07-accessibility-05",
+        "title": "Every client route titled just 'ARCHITECT'; SPA route announcer says same word (2.4.2)",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Orientation across pages, tabs, screen-reader navigation",
+        "evidence": "title dump: 12 routes identical"
+      },
+      {
+        "id": "07-accessibility-06",
+        "title": "Footer 'Legal notice' link 1.34:1 vs surrounding text, no rest underline, every page (1.4.1)",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "both",
+        "task": "Finding the legal/disclaimer notice",
+        "evidence": "axe link-in-text-block, 21 routes dark mode"
+      },
+      {
+        "id": "07-accessibility-07",
+        "title": "Eight role=progressbar elements have no accessible name (capacity x6, context, detail)",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Reading utilization per role on capacity board",
+        "evidence": "axe aria-progressbar-name serious"
+      },
+      {
+        "id": "07-accessibility-08",
+        "title": "Login error text 3.77:1 (needs 4.5:1) and not associated with fields",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Recovering from failed sign-in",
+        "evidence": "07-accessibility--login-error-state.png"
+      },
+      {
+        "id": "07-accessibility-09",
+        "title": "Marketing mobile hides Product/Sample nav links with no menu button at 375px",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "Navigating to sample analysis on a phone",
+        "evidence": "07-accessibility--mobile-mkt--home.png"
+      },
+      {
+        "id": "07-accessibility-10",
+        "title": "Targets under 24px: TRUST CONTROLS 127x12, sample-fill button 164x21, history links h=21 (2.5.8)",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "both",
+        "task": "Tapping footer/utility controls on mobile",
+        "evidence": "measured at 375x812"
+      },
+      {
+        "id": "07-accessibility-13",
+        "title": "Hero animates indefinitely without pause control; reduced-motion does stop it (2.2.2)",
+        "severity": "minor",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "Reading hero without distraction",
+        "evidence": "07-accessibility--hero-frame1-reduce.png pixel-diff"
+      },
+      {
+        "id": "07-accessibility-12",
+        "title": "Missing autocomplete tokens on login and request-demo identity fields (1.3.5)",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "both",
+        "task": "Filling sign-in and demo forms with assistive autofill",
+        "evidence": "DOM audit: autocomplete null on email/password/name"
+      }
+    ],
+    "journeysTested": [
+      "Keyboard-only login incl. wrong-password recovery (dark+light)",
+      "Dashboard 45-stop tab walk + theme toggle semantics",
+      "Capacity board reading, dark and light",
+      "New analysis: empty-submit validation, sample fill, generate (keyboard, live regions monitored)",
+      "Analysis detail RECOMPUTE via keyboard with focus/scroll/live-region tracking",
+      "Marketing sample-analysis staged run, both motion modes, keyboard trigger",
+      "Request-demo empty and successful submit",
+      "Mobile 375x812 browse of 7 routes with target-size measurement",
+      "Reviewer account: audit-log table and decision queue",
+      "Axe scan of 23 routes in light and dark"
+    ],
+    "limitations": [
+      "No real screen reader run (NVDA/JAWS/VoiceOver); SR impact inferred from DOM/ARIA and live-region mutation tracking",
+      "Chromium only; UA focus-ring visibility and reduced-motion behavior not cross-checked in Safari/Firefox",
+      "Contrast computed over solid composited backgrounds; text over hero gradient glow not point-sampled",
+      "Dashboard 'Load demo project' empty state not observed (workspace pre-seeded by earlier sessions)",
+      "Reviewer approval submit flow inspected but not executed to completion",
+      "Dev-server artifacts (nextjs-portal tab stop, compile latency) excluded from findings"
+    ],
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/07-accessibility.md",
+    "role": "Accessibility reviewer (WCAG 2.2 AA), key 07-accessibility",
+    "verdict": "In its default dark theme ARCHITECT is genuinely strong on accessibility fundamentals — measured contrast of 8.8-21:1, full keyboard operability of the login-to-recompute journey with no traps, visible gold focus rings, correct landmarks, labeled forms, a textbook switch-role theme toggle, and an exemplary reduced-motion-aware, live-region-announced sample analysis — but the light theme is a systemic failure (gold #d4af37 text at 2.10:1 on all 23 routes, plus a half-themed login rendering its tagline and legal disclaimer at 2.03:1), and the product's core async loop is silent and disorienting for assistive tech: recompute dumps focus to body and scrolls to top with zero status announcement, validation errors are visual-only, all client pages share the title \"ARCHITECT\", eight progressbars are unnamed, and the ubiquitous footer legal link is distinguishable only by 1.34:1 color. The fixes are narrow (a light-mode gold token, underlines, aria wiring, per-route titles) rather than a redesign, and nothing observed conflicts with the product's honesty and auditability values."
+  },
+  {
+    "findings": [
+      {
+        "id": "08-performance-motion-01",
+        "title": "Hero animation drops to ~39fps avg under 4x CPU throttle (worst frame 117ms)",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "First impression of landing page on ordinary laptop",
+        "evidence": "08pm-hero-results.json; 08-performance-motion--marketing-hero-absorption-flow.webm"
+      },
+      {
+        "id": "08-performance-motion-04",
+        "title": "Recompute what-if takes 3.5s warm (6.6s @4x) vs marketing claim 'recomputes instantly'",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "both",
+        "task": "Iterating on plan assumptions; trusting marketing claims",
+        "evidence": "08-performance-motion--recompute-pending.png"
+      },
+      {
+        "id": "08-performance-motion-02",
+        "title": "Staged sample run forces ~8s wait with wobble-simulated progress over fixed data",
+        "severity": "moderate",
+        "confidence": "medium",
+        "app": "marketing",
+        "task": "Evaluating product via /sample-analysis",
+        "evidence": "08-performance-motion--sample-analysis-staged-loading.webm"
+      },
+      {
+        "id": "08-performance-motion-03",
+        "title": "Stage rows bounce during staged run: 0.035 CLS/run from detail-line insert/remove",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Watching the sample analysis run",
+        "evidence": "08pm-sample-results.json finalCls entries"
+      },
+      {
+        "id": "08-performance-motion-05",
+        "title": "Dashboard slowest warm soft-nav: median 932ms vs 299-393ms sibling routes",
+        "severity": "minor",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Returning to home surface between planning tasks",
+        "evidence": "08pm-navtrials.json"
+      },
+      {
+        "id": "08-performance-motion-07",
+        "title": "Headline gradient text paints continuously, never pauses offscreen, ignores reduced motion",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Reading hero; battery on long-open tabs",
+        "evidence": "08pm-hero-results.json animationsWhileOffscreen"
+      },
+      {
+        "id": "08-performance-motion-08",
+        "title": "/planning/analyses is the only client route with nonzero load CLS (0.023)",
+        "severity": "minor",
+        "confidence": "medium",
+        "app": "client",
+        "task": "Scanning analyses list",
+        "evidence": "08pm-misc.json clientCls"
+      },
+      {
+        "id": "08-performance-motion-06",
+        "title": "Non-reproducing warm-load outliers on dev server (reports once 16.5s; repeats 134-466ms TTFB)",
+        "severity": "minor",
+        "confidence": "low",
+        "app": "client",
+        "task": "Any client navigation",
+        "evidence": "08pm-warmup-results.json vs 08pm-misc.json reportsTtfb"
+      },
+      {
+        "id": "08-performance-motion-09",
+        "title": "Dormant interactive-grid component lacks visibility gating; landmine if remounted",
+        "severity": "minor",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "None today (component not mounted)",
+        "evidence": "apps/marketing/src/components/ui/interactive-grid-pattern.tsx:185-241"
+      }
+    ],
+    "journeysTested": [
+      "Marketing warm sweep of all 6 routes with console/network capture",
+      "Home hero FPS @1x/@4x, offscreen pause, hidden-tab pause, reduced-motion static frame, video",
+      "/sample-analysis staged run @1x/@4x, Skip, Replay, reduced-motion bypass, CLS, video",
+      "Client login -> dashboard -> soft-nav median trials (analyses/reports/dashboard/capacity/context) @1x/@4x",
+      "Analyses list -> analysis detail -> Recompute with overrides @1x/@4x with pending-state timing",
+      "Long-page scroll @4x CPU on /product, home with hero, and 6721px analysis detail"
+    ],
+    "limitations": [
+      "Next.js dev servers: unminified, on-demand compilation; all latencies are upper bounds and need production-build verification",
+      "Another audit session hit the same servers during part of my window; countered with repeated trials and medians",
+      "Hidden-tab test simulated via document.hidden override, not real background-tab throttling",
+      "CDP 4x CPU throttle in headless Chromium approximates but is not an ordinary laptop; GPU cost not directly profiled",
+      "INP not properly measured; used pending-feedback latency, rAF gaps, and long tasks as proxies",
+      "Did not click Load demo project (data already seeded); dark mode not separately perf-profiled"
+    ],
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/08-performance-motion.md",
+    "role": "08-performance-motion (Performance and Motion Reviewer)",
+    "verdict": "Measured against the running dev servers, ARCHITECT's performance and motion discipline is unusually good: the canvas hero holds a flat 60fps, pauses to 0 rAF calls/sec when offscreen or hidden, honors reduced motion with a static frame, and motion genuinely encodes the absorption-ceiling concept; CLS is effectively zero on nearly every route in both apps, console and network are clean, and recompute shows pending feedback in 49ms. The real issues are bounded: the hero degrades to ~39fps under 4x CPU throttle (dev-mode caveat; cache static canvas layers), the sample-analysis walkthrough costs ~8 seconds of computation theater over fixed data (labeled and skippable, but long, with small repeated layout bounces), and the what-if recompute loop takes 3.5s warm — 6.6s throttled — against a marketing sentence promising it \"recomputes instantly,\" a claim/behavior gap that must be retested on a production build before shipping either the code or the copy."
+  },
+  {
+    "findings": [
+      {
+        "id": "09-content-ia-01",
+        "title": "Export-block banner says \"Conflict\" (wrong cause) and its GO TO REVIEW CTA targets #review-panel, which doesn't exist for managers",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Exporting a decision report",
+        "evidence": "09-content-ia--client-export-result.png"
+      },
+      {
+        "id": "09-content-ia-02",
+        "title": "Goal-only new-analysis submit fails with \"Unexpected AI response\" instead of telling the user to add work items",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Creating a new analysis",
+        "evidence": "09-content-ia--client-newanalysis-goal-only.png"
+      },
+      {
+        "id": "09-content-ia-03",
+        "title": "One decision surface has six names: Reviews, Decision queue, Review queue, Pending reviews, Choose a route, Scenario Simulator",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Finding where plan decisions happen",
+        "evidence": "09-content-ia--client-planning-reviews.png"
+      },
+      {
+        "id": "09-content-ia-04",
+        "title": "Raw machine IDs at decision moments: \"Recommended: ai_heavy\" in queue; Reports RECOMMENDATION column shows cuids like cms5lp9ym0003sfeo2bdlqs56",
+        "severity": "major",
+        "confidence": "high",
+        "app": "client",
+        "task": "Choosing scenarios and auditing exports",
+        "evidence": "09-content-ia--client-planning-reports.png"
+      },
+      {
+        "id": "09-content-ia-05",
+        "title": "Absorption ceiling changes units per surface (1.4x home, 57% sample, 77% capacity board); \"1.4x\" referent never stated",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "both",
+        "task": "Understanding the flagship concept",
+        "evidence": "09-content-ia--client-planning-capacity.png"
+      },
+      {
+        "id": "09-content-ia-06",
+        "title": "Scenario cost/duration triplets are three unlabeled numbers; O/E/P convention never taught in the client app",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Reading scenario ranges",
+        "evidence": "09-content-ia--client-scenario-cards.png"
+      },
+      {
+        "id": "09-content-ia-07",
+        "title": "Marketing sample hides the only FEASIBLE alternative (Contractor boost) and flip points inside collapsed methodology details",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "marketing",
+        "task": "Evaluating the sample analysis",
+        "evidence": "09-content-ia--sample-methodology.png"
+      },
+      {
+        "id": "09-content-ia-08",
+        "title": "Analyses list shows STATUS \"Review required\" beside REVIEW \"Approved\" — contradictory status vocabulary",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Scanning analysis status",
+        "evidence": "09-content-ia--client-planning-analyses.png"
+      },
+      {
+        "id": "09-content-ia-09",
+        "title": "Home says \"review-bound\" once; everywhere else \"reviewer-bound\"; marketing scenario names never appear in the product",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "both",
+        "task": "Carrying vocabulary from marketing into product",
+        "evidence": "apps/marketing/src/app/page.tsx:17"
+      },
+      {
+        "id": "09-content-ia-10",
+        "title": "Assumptions card repeats one identical \"AI cost for ITEM-N\" line eight times, with undefined retry-factor/k jargon",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Auditing plan assumptions",
+        "evidence": "09-content-ia--client-scenario-cards.png"
+      },
+      {
+        "id": "09-content-ia-11",
+        "title": "Pricing staleness stated three ways incl. raw ISO timestamp; \"Check for updates\" dead-ends with \"Try again\"",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "client",
+        "task": "Trusting and resolving cost warnings",
+        "evidence": "09-content-ia--client-check-updates.png"
+      },
+      {
+        "id": "09-content-ia-12",
+        "title": "Undefined jargon at point of use: \"VS. NAIVE PLAN\", \"DOMINATED BY 1\", \"MAX AI PACKETS/WK\", sensitivity \"N/A\"",
+        "severity": "moderate",
+        "confidence": "high",
+        "app": "both",
+        "task": "Reading headline numbers and badges",
+        "evidence": "09-content-ia--mkt-home.png"
+      }
+    ],
+    "journeysTested": [
+      "Marketing cold read: home, product, sample run + methodology expand, request-demo validation, safety, legal, 404",
+      "Client auth errors: bad login, unknown user, logged-out redirect, forgot-password",
+      "Manager sweep of all 15 client routes with content dumps",
+      "Analysis detail deep dive: expanders, sensitivity, recompute validation, export gate, log actuals",
+      "New analysis: empty submit, goal-only submit, all three add-work tabs",
+      "Dashboard Check-for-updates failure path",
+      "Reviewer pass: decision panel wording and Decision queue"
+    ],
+    "limitations": [
+      "Demo workspace pre-seeded/mutated by earlier sessions; never saw pristine Load-demo empty state (cited from source only)",
+      "Did not complete approve-then-export, so exported report prose unjudged",
+      "One repo grep unintentionally surfaced snippet lines from other reviewers' reports; observations were already independently formed and subsequent greps excluded docs/audit",
+      "Confidence-semantics finding is medium confidence: dual scales may be defined in docs not consulted",
+      "Light-mode desktop only; performance and visual design left to other roles"
+    ],
+    "reportPath": "C:/Users/fenlei/Downloads/cba/cba.ai/docs/audit/2026-07-29-ux-audit/reviews/09-content-ia.md",
+    "role": "Content and information-architecture reviewer (09-content-ia)",
+    "verdict": "ARCHITECT's content foundations are unusually honest — disciplined illustrative-data labeling, reasons attached to every rejection, competent auth/error pages, and a real review gate that matches marketing claims — but the vocabulary layer is fraying at exactly the moments that matter: the flagship \"absorption ceiling\" changes units across three surfaces, one decision surface carries six different names, raw machine identifiers (ai_heavy, database cuids) stand in for human content in the decision queue and Reports table, and the two worst error messages (\"Conflict\" on the export gate with a dead CTA anchor for managers, \"Unexpected AI response\" for a missing-backlog form) misdescribe policy and validation situations as system failures. Most fixes are copy-level and cheap; the terminology consolidation (scenario/plan/route/review-queue naming, marketing-to-product scenario names) needs one deliberate editorial decision applied across both apps."
+  }
+]

@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-import { RiskToleranceSchema } from "./common";
+import { RecomputeOverridesSchema, RiskToleranceSchema } from "./common";
 import { ContextImportSchema, WorkItemInputSchema } from "./context";
 import { WorkItemSourceSchema } from "./integrations";
 import {
@@ -10,6 +10,13 @@ import {
   SensitivityResultSchema,
 } from "./plan";
 import { ResourceTypeSchema, RoleLevelSchema } from "./resources";
+import { ReviewDecisionSummarySchema } from "./reviews";
+
+// NOTE: RecomputeOverridesSchema historically lived in this module; it now
+// sits in common.ts so reviews.ts can reference it without an import cycle.
+// The package barrel re-exports common.ts, so consumers importing it from
+// "@cba/contracts" are unaffected. Do not re-export it here as well - two
+// `export *` sources for one name would make the barrel binding ambiguous.
 
 // ---------------------------------------------------------------------------
 // POST /api/v1/analyses
@@ -47,6 +54,52 @@ export type CreateAnalysisRequest = z.infer<typeof CreateAnalysisRequestSchema>;
 
 export const AnalysisStatusSchema = z.enum(["complete", "review_required", "failed"]);
 
+/**
+ * Evidence summary (added in 1.6.0): what actually supports the analysis,
+ * derived deterministically from stored state. This is the honest
+ * replacement for presenting the internal confidence heuristic as a
+ * probability-like decimal: it says where estimates came from, whether
+ * forecasts are calibrated by real outcomes, whether the recommendation
+ * survives the tested sensitivity range, and what to confirm before
+ * approval. Presentation metadata only — nothing here feeds a computation.
+ */
+export const EvidenceSummarySchema = z.object({
+  /** "provisional" when material inputs are defaulted or missing. */
+  standing: z.enum(["grounded", "provisional"]),
+  /** One-sentence basis statement for the primary surface. */
+  basis: z.string(),
+  effortSources: z.object({
+    declared: z.number().int().min(0),
+    storyPoints: z.number().int().min(0),
+    defaulted: z.number().int().min(0),
+    /** Analyses stored before effort provenance existed. */
+    unknown: z.number().int().min(0),
+  }),
+  profileSources: z.object({
+    llmInferred: z.number().int().min(0),
+    declared: z.number().int().min(0),
+    defaulted: z.number().int().min(0),
+  }),
+  calibration: z.object({
+    calibrated: z.boolean(),
+    /** Logged outcomes counted toward calibration; null when calibrated. */
+    loggedOutcomes: z.number().int().min(0).nullable(),
+    /** Applied company-parameter correction factor (additive 1.7.0). */
+    appliedFactor: z.number().nullable().optional(),
+    /** Version of the applied company parameter (additive 1.7.0). */
+    parameterVersion: z.number().int().nullable().optional(),
+    /** Distinct outcomes behind the applied factor (additive 1.7.0). */
+    sampleCount: z.number().int().nullable().optional(),
+  }),
+  reviewCapacityDeclared: z.boolean(),
+  /** Whether the recommendation survives the tested sensitivity range. */
+  robustness: z.enum(["holds", "flips", "unknown"]),
+  flipSummary: z.string().nullable(),
+  /** At most three actions that would most change the numbers. */
+  confirmBeforeApproval: z.array(z.string()).max(3),
+});
+export type EvidenceSummary = z.infer<typeof EvidenceSummarySchema>;
+
 export const AnalysisResponseSchema = z.object({
   id: z.string(),
   goal: z.string(),
@@ -67,29 +120,42 @@ export const AnalysisResponseSchema = z.object({
   requiresHumanReview: z.boolean(),
   reviewStatus: z.enum(["not_required", "pending", "approved", "rejected", "overridden", "info_requested"]),
   createdAt: z.string(),
+  /**
+   * Version lineage (added in 1.4.0). Non-null when this analysis is a
+   * deterministic recompute of another: `parentId` names the source
+   * analysis, `overrides` records exactly the what-if overrides applied
+   * (an empty object = a blank-override replay). Optional so pre-1.4.0
+   * payloads remain valid.
+   */
+  parentId: z.string().nullable().optional(),
+  overrides: RecomputeOverridesSchema.nullable().optional(),
+  /**
+   * The effective constraints this analysis was evaluated against (added in
+   * 1.5.0): the stored values after any recompute overrides were applied.
+   * Presentation surfacing of stored inputs — display layers use it to
+   * relate scenario durations/costs to the deadline and budget the engine
+   * enforced (audit BL-51); nothing here feeds a computation. Optional so
+   * pre-1.5.0 payloads remain valid.
+   */
+  constraints: AnalysisConstraintsSchema.nullable().optional(),
+  /**
+   * The most recent recorded review decision (added in 1.4.0), so decision
+   * surfaces can show who decided, when, and why without a separate query.
+   * Null when no decision has been recorded yet.
+   */
+  latestReviewDecision: ReviewDecisionSummarySchema.nullable().optional(),
+  /**
+   * Evidence summary (added in 1.6.0). Optional so pre-1.6.0 payloads
+   * remain valid; readers must treat absence as "derive it or omit the
+   * evidence panel", never as "grounded".
+   */
+  evidence: EvidenceSummarySchema.optional(),
 });
 export type AnalysisResponse = z.infer<typeof AnalysisResponseSchema>;
 
 // ---------------------------------------------------------------------------
 // POST /api/v1/analyses/:id/recompute — deterministic, never calls the LLM
 // ---------------------------------------------------------------------------
-
-export const RecomputeOverridesSchema = z.object({
-  laborRateMultiplier: z.number().gt(0).optional(),
-  effortMultiplier: z.number().gt(0).optional(),
-  aiSuitabilityMultiplier: z.number().min(0).optional(),
-  aiPriceMultiplier: z.number().gt(0).optional(),
-  reviewerCapacityMultiplier: z.number().min(0).optional(),
-  mentorCapacityMultiplier: z.number().min(0).optional(),
-  uncertaintyMultiplier: z.number().gt(0).optional(),
-  scopePct: z.number().gt(0).max(1).optional(),
-  budgetUsd: z.number().min(0).nullable().optional(),
-  deadlineWeeks: z.number().gt(0).nullable().optional(),
-  riskTolerance: RiskToleranceSchema.optional(),
-  /** false removes ai_agent profiles from candidate generation. */
-  aiToolingAvailable: z.boolean().optional(),
-});
-export type RecomputeOverrides = z.infer<typeof RecomputeOverridesSchema>;
 
 export const RecomputeRequestSchema = z.object({
   overrides: RecomputeOverridesSchema,
@@ -138,6 +204,19 @@ export const CapacityReportResponseSchema = z.object({
     availableHoursPerWeek: z.number(),
     requiredHoursPerWeek: z.number(),
     maxAiPacketsPerWeek: z.number().int(),
+  }),
+  /**
+   * The absorption ceiling (added in 1.3.0): how much AI-agent output the
+   * org's review capacity can merge, computed deterministically from
+   * resource profiles and the synced backlog.
+   */
+  absorptionCeiling: z.object({
+    reviewHoursPerWeekAvailable: z.number(),
+    reviewHoursPerWeekRequiredAtFullAi: z.number(),
+    /** < 1 = reviewer-bound; null = no AI-suitable work in the backlog. */
+    maxAiThroughputMultiplier: z.number().nullable(),
+    bindingConstraint: z.enum(["reviewer_capacity", "ai_suitable_work_volume"]),
+    notes: z.array(z.string()),
   }),
   requiresHumanReview: z.literal(true),
 });

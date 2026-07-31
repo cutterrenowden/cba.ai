@@ -32,12 +32,7 @@ export function formatPct(value: number): string {
   return `${Math.round(value * 100)}%`;
 }
 
-const STATUS_LABEL: Record<string, string> = {
-  complete: "Complete",
-  review_required: "Review required",
-  failed: "Failed",
-};
-
-export function formatAnalysisStatus(status: string): string {
-  return STATUS_LABEL[status] ?? status;
-}
+// NOTE: the former formatAnalysisStatus helper was removed with audit
+// BL-07: raw run status is no longer shown beside the review decision.
+// Surfaces render the single derived lifecycle status from
+// "@/lib/analysis-lifecycle" instead.

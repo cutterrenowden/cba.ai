@@ -1,0 +1,200 @@
+{
+  "id": "cms6xvo0c00acsfu4u7vqv89l",
+  "goal": "Make the Sep 25 store submission with onboarding v9 and the compliance work in.",
+  "status": "failed",
+  "scenarioSet": {
+    "candidates": [],
+    "rejected": [],
+    "recommendedPlanId": null,
+    "named": {},
+    "warnings": [
+      "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+    ]
+  },
+  "sensitivity": [
+    {
+      "variable": "ai_model_price",
+      "description": "AI model token pricing",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "ai_suitability",
+      "description": "Share of work suitable for AI execution",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "effort_estimates",
+      "description": "Work-packet effort estimates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "labor_rates",
+      "description": "Loaded hourly labor rates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "mentor_capacity",
+      "description": "Available mentor hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "reviewer_capacity",
+      "description": "Available reviewer hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "uncertainty_spread",
+      "description": "Estimate uncertainty spread",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    }
+  ],
+  "clarifications": [
+    {
+      "question": "Add budgets to company context (org.budgets).",
+      "relatedPath": "org.budgets",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Add backlog work items to company context (work.items).",
+      "relatedPath": "work.items",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Add historical velocity to company context (history.velocityPerWeek).",
+      "relatedPath": "history.velocityPerWeek",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Add historical cycle times to company context (history.cycleTimeHoursByCategory).",
+      "relatedPath": "history.cycleTimeHoursByCategory",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Estimate effort for \"Fix login\" (MOB-303).",
+      "relatedPath": "work.items.MOB-303",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Polish UI\" (MOB-304).",
+      "relatedPath": "work.items.MOB-304",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Apple Watch: workout sync drops sets after backgrounding\" (MOB-305).",
+      "relatedPath": "work.items.MOB-305",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Improve app start time\" (MOB-309).",
+      "relatedPath": "work.items.MOB-309",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Crash on Android 15 when rotating during rest timer\" (MOB-310).",
+      "relatedPath": "work.items.MOB-310",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Share workout summary to Instagram\" (MOB-314).",
+      "relatedPath": "work.items.MOB-314",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Restore purchases flow fails on account switch\" (MOB-316).",
+      "relatedPath": "work.items.MOB-316",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Rebuild the exercise video pipeline\" (MOB-322).",
+      "relatedPath": "work.items.MOB-322",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Rework probability uses the engine's uncalibrated default (0.15); provide history.reworkRate or log outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "No budgets in company context (org.budgets); defaults applied.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "No backlog work items in company context (work.items); defaults applied.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "No historical velocity in company context (history.velocityPerWeek); defaults applied.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "No historical cycle times in company context (history.cycleTimeHoursByCategory); defaults applied.",
+      "provenance": "configured_assumption"
+    }
+  ],
+  "warnings": [
+    "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis.",
+    "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+  ],
+  "confidence": 0.2,
+  "evidence": {
+    "standing": "provisional",
+    "basis": "Estimates for 24 items: 16 from story points, 8 defaulted; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes).",
+    "effortSources": {
+      "declared": 0,
+      "storyPoints": 16,
+      "defaulted": 8,
+      "unknown": 0
+    },
+    "profileSources": {
+      "llmInferred": 0,
+      "declared": 0,
+      "defaulted": 24
+    },
+    "calibration": {
+      "calibrated": false,
+      "loggedOutcomes": 0
+    },
+    "reviewCapacityDeclared": true,
+    "robustness": "holds",
+    "flipSummary": null,
+    "confirmBeforeApproval": [
+      "Estimate the 8 unestimated items (MOB-303, MOB-304, MOB-305 and 5 more).",
+      "Add budgets to company context.",
+      "Add historical velocity to company context."
+    ]
+  },
+  "completenessScore": 0.7,
+  "contextSnapshotAt": "2026-07-30T03:13:37.125Z",
+  "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+  "includedDataCategories": [],
+  "requiresHumanReview": true,
+  "reviewStatus": "pending",
+  "createdAt": "2026-07-30T03:13:37.355Z",
+  "parentId": null,
+  "overrides": null,
+  "constraints": {
+    "budgetUsd": null,
+    "deadlineWeeks": 8,
+    "riskTolerance": "medium"
+  },
+  "latestReviewDecision": null
+}

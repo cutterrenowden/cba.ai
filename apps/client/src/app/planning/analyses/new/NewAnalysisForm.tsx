@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import type { ExternalWorkItemResponse } from "@cba/contracts";
 
 import {
   Button,
   ErrorBanner,
+  fieldErrorId,
   FormField,
   Input,
   Select,
@@ -40,15 +41,57 @@ const INPUT_MODE_TABS: { value: InputMode; label: string; hint: string }[] = [
   },
   {
     value: "jira",
-    label: "From Jira (optional)",
-    hint: "Use synced Jira work when the backlog is already connected.",
+    label: "From Jira",
+    hint: "Optional: use synced Jira work when the backlog is already connected.",
   },
 ];
 
 /**
- * One-click realistic sample (an agency-style client-portal rebuild) so a
- * first-time user or a live demo never starts from a blank form. Fills the
- * deterministic structured-items mode: no Jira, no LLM, no setup.
+ * Field ids in visual order, used to move focus to the first invalid field
+ * after a failed submit (GOV.UK error pattern; audit BL-33). `workItems`
+ * errors point at the first structured-item title input.
+ */
+const FIELD_FOCUS_ORDER: Array<{ key: string; id: string }> = [
+  { key: "goal", id: "goal" },
+  { key: "backlogText", id: "backlogText" },
+  { key: "workItems", id: "item-title-0" },
+  { key: "constraints.budgetUsd", id: "budgetUsd" },
+  { key: "constraints.deadlineWeeks", id: "deadlineWeeks" },
+  { key: "constraints.riskTolerance", id: "riskTolerance" },
+];
+
+function focusFirstInvalidField(errors: FieldErrors) {
+  const first = FIELD_FOCUS_ORDER.find((field) => errors[field.key]);
+  if (!first) return;
+  document.getElementById(first.id)?.focus();
+}
+
+/**
+ * Genuine AI-service failures get honest next steps (audit BL-12): the
+ * refusal to fabricate stays, and the banner names the two working
+ * alternatives. Form input is preserved by React state, so nothing typed
+ * is lost.
+ */
+const AI_FAILURE_COPY: Record<string, { title?: string; description: string }> = {
+  LLM_INVALID_OUTPUT: {
+    title: "The AI service could not process the backlog",
+    description:
+      "The AI service could not turn the pasted backlog into work items, and nothing was fabricated in its place. Try Structured items or “Fill with a sample project” — both compute without the AI service.",
+  },
+  LLM_UNAVAILABLE: {
+    description:
+      "The AI service is temporarily unreachable, so the pasted backlog was not processed. Retry, or try Structured items or “Fill with a sample project” — both compute without the AI service.",
+  },
+  TIMEOUT: {
+    description:
+      "The AI service took too long to answer, so the pasted backlog was not processed. Retry, or try Structured items or “Fill with a sample project” — both compute without the AI service.",
+  },
+};
+
+/**
+ * One-click realistic sample (a client-portal rebuild) so a first-time user
+ * or a live demo never starts from a blank form. Fills the deterministic
+ * structured-items mode: no Jira, no LLM, no setup.
  */
 const SAMPLE_PROJECT: {
   goal: string;
@@ -86,8 +129,24 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
   const [state, formAction, isPending] = useActionState(createAnalysisAction, IDLE_STATE);
   const [values, setValues] = useState<ComposerFormValues>(emptyComposerFormValues());
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
+  const formRef = useRef<HTMLFormElement>(null);
 
   const fieldErrors = { ...clientErrors, ...state.fieldErrors };
+
+  // Server-side validation results move focus to the first invalid field
+  // (audit BL-33), matching the client-side path in handleSubmit.
+  useEffect(() => {
+    if (state.fieldErrors && Object.keys(state.fieldErrors).length > 0) {
+      focusFirstInvalidField(state.fieldErrors);
+    }
+  }, [state]);
+
+  /** aria-invalid / aria-describedby pair for an errored field (BL-33). */
+  function errorProps(key: string, id: string) {
+    return fieldErrors[key]
+      ? { "aria-invalid": true as const, "aria-describedby": fieldErrorId(id) }
+      : {};
+  }
 
   function update<K extends keyof ComposerFormValues>(key: K, value: ComposerFormValues[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
@@ -131,18 +190,31 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
     if (Object.keys(errors).length > 0) {
       event.preventDefault();
       setClientErrors(errors);
+      focusFirstInvalidField(errors);
     } else {
       setClientErrors({});
     }
   }
 
   const activeTab = INPUT_MODE_TABS.find((tab) => tab.value === values.inputMode);
+  const aiFailureCopy = state.formError ? AI_FAILURE_COPY[state.formError.code] : undefined;
 
   return (
-    <form action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-stack-lg">
+    <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-stack-lg">
       <input type="hidden" name="values" value={JSON.stringify(values)} readOnly />
 
-      {state.formError ? <ErrorBanner error={state.formError} /> : null}
+      {state.formError ? (
+        <ErrorBanner
+          error={state.formError}
+          title={aiFailureCopy?.title}
+          description={aiFailureCopy?.description}
+          onRetry={
+            aiFailureCopy && state.formError.retryable
+              ? () => formRef.current?.requestSubmit()
+              : undefined
+          }
+        />
+      ) : null}
 
       <div>
         <StepLabel n={1}>Name the goal</StepLabel>
@@ -158,6 +230,7 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
             value={values.goal}
             onChange={(event) => update("goal", event.target.value)}
             placeholder="e.g. Ship portal v2 before the fall conference"
+            {...errorProps("goal", "goal")}
           />
         </FormField>
       </div>
@@ -183,7 +256,7 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
           <button
             type="button"
             onClick={fillSampleProject}
-            className="ml-auto font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline"
+            className="ml-auto inline-flex min-h-6 items-center rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
           >
             Fill with a sample project
           </button>
@@ -207,6 +280,7 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
               value={values.backlogText}
               onChange={(event) => update("backlogText", event.target.value)}
               placeholder="Paste ticket titles, notes, or a rough backlog description..."
+              {...errorProps("backlogText", "backlogText")}
             />
           </FormField>
         ) : null}
@@ -229,6 +303,7 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
                       value={item.title}
                       onChange={(event) => updateStructuredItem(index, { title: event.target.value })}
                       placeholder="Work item title"
+                      {...(index === 0 ? errorProps("workItems", "item-title-0") : {})}
                     />
                   </FormField>
                   <FormField label="Est. hours" htmlFor={`item-hours-${index}`} className="mb-0">
@@ -266,7 +341,12 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
               Add work item
             </Button>
             {fieldErrors.workItems ? (
-              <p className="mt-1 font-plan-sans text-body-sm text-rose">{fieldErrors.workItems}</p>
+              <p
+                id={fieldErrorId("item-title-0")}
+                className="mt-1 font-plan-sans text-body-sm text-rose"
+              >
+                {fieldErrors.workItems}
+              </p>
             ) : null}
           </div>
         ) : null}
@@ -297,6 +377,7 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
               value={values.budgetUsd}
               onChange={(event) => update("budgetUsd", event.target.value)}
               placeholder="e.g. 25000"
+              {...errorProps("constraints.budgetUsd", "budgetUsd")}
             />
           </FormField>
           <FormField
@@ -312,6 +393,7 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
               value={values.deadlineWeeks}
               onChange={(event) => update("deadlineWeeks", event.target.value)}
               placeholder="e.g. 6"
+              {...errorProps("constraints.deadlineWeeks", "deadlineWeeks")}
             />
           </FormField>
           <FormField
@@ -337,8 +419,12 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
         <Button type="submit" variant="primary" pending={isPending}>
           Generate scenarios
         </Button>
-        <p className="font-plan-sans text-body-sm text-on-surface-variant">
-          Runs in seconds. You&apos;ll land on the ranked scenario comparison next.
+        {/* Polite live region announcing the in-flight state (audit BL-13);
+            the visible text doubles as the sighted progress indicator. */}
+        <p aria-live="polite" className="font-plan-sans text-body-sm text-on-surface-variant">
+          {isPending
+            ? "Generating scenarios — computing ranked staffing plans…"
+            : "Runs in seconds. You'll land on the ranked scenario comparison next."}
         </p>
       </div>
     </form>

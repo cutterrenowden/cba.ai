@@ -1,13 +1,14 @@
 import { z } from "zod";
 
 import {
+  AnalysisConstraintsSchema,
   AnalysisResponseSchema,
   CapacityReportResponseSchema,
   PricingModelsResponseSchema,
   UsageSummaryResponseSchema,
 } from "./api";
 import { ChangePasswordResponseSchema } from "./auth";
-import { CompanyContextSchema, ContextImportSchema } from "./context";
+import { CompanyContextSchema, ContextImportSchema, WorkItemInputSchema } from "./context";
 import { apiResponseSchema, ApiErrorResponseSchema } from "./errors";
 import {
   IntegrationsResponseSchema,
@@ -22,6 +23,21 @@ import { ReviewDecisionResponseSchema, ReviewsResponseSchema } from "./reviews";
 const PlanFixtureSchema = z.object({
   schemaVersion: z.string(),
   plan: ExecutionPlanSchema,
+});
+
+/**
+ * The seeded demo backlog (added in 1.3.0): sized so the capacity board's
+ * absorption ceiling reads reviewer-bound and the AI-heavy scenario's cost
+ * advantage buys no schedule - the reviewer-bound story, computed live.
+ * Shared by the dashboard's "Load demo project" and the local seed.
+ */
+const DemoBacklogFixtureSchema = z.object({
+  schemaVersion: z.string(),
+  data: z.object({
+    goal: z.string(),
+    constraints: AnalysisConstraintsSchema,
+    items: z.array(WorkItemInputSchema.extend({ externalKey: z.string() })),
+  }),
 });
 
 export const CAPACITY_FIXTURE_SCHEMA = apiResponseSchema(CapacityReportResponseSchema);
@@ -44,6 +60,15 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
 
   // Context
   "context-import-template": ContextImportSchema,
+  "demo-backlog": DemoBacklogFixtureSchema,
+  // Deadline-bound companion demo (audit BL-37, added in 1.4.0): the same
+  // portal program sliced into 24 sprint-sized tickets under a 16-week
+  // deadline, so the constraint bites — agent-heavy plans stretch past the
+  // deadline on the 3.2 review-h/wk rotation (full-scope AI-heavy is
+  // rejected) while engineer-led and hybrid mixes fit, with expected
+  // durations differing by >25% across mixes. Demo CONTENT only: the
+  // engine computes everything live from these items.
+  "demo-deadline-backlog": DemoBacklogFixtureSchema,
   "context-complete": CompanyContextSchema,
   "context-missing-fields": CompanyContextSchema,
   "context-contradictory": CompanyContextSchema,

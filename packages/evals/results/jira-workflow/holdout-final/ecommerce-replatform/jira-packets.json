@@ -1,0 +1,600 @@
+[
+  {
+    "id": "SHOP-701",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-701"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-702",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-702"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [
+      "SHOP-701"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-703",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-703"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-704",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-704"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-705",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-705"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-706",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-706"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-707",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-707"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-708",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-708"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-709",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-709"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-710",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-710"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-711",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-711"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-712",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-712"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-711"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-713",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-713"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-714",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-714"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-715",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-715"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-703"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-716",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-716"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-717",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-717"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-718",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-718"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-701"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-719",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-719"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-701"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-720",
+    "category": "security",
+    "taskRefs": [
+      "SHOP-720"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SHOP-721",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-721"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-722",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-722"
+    ],
+    "effortHours": {
+      "expected": 12,
+      "optimistic": 8,
+      "pessimistic": 18
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-723",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-723"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-724",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-724"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SHOP-702",
+      "SHOP-723"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-725",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-725"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-726",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-726"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SHOP-703"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-727",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-727"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-728",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-728"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [
+      "SHOP-702"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-729",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-729"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SHOP-730",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SHOP-730"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  }
+]

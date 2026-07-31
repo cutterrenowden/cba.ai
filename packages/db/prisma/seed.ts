@@ -1,6 +1,9 @@
 import { PrismaClient, Role } from "@prisma/client";
 import bcrypt from "bcryptjs";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
+import { readFileSync, writeFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 import { buildCompanyContext, ContextImportSchema, loadFixture } from "@cba/contracts";
 
@@ -15,7 +18,56 @@ function hashPayload(payload: unknown): string {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
+/**
+ * Freshen the demo pricing snapshot's `fetchedAt` (audit BL-19): the
+ * snapshot is fixed demo pricing data, but its recorded fetch date decays,
+ * so an untouched checkout eventually opens every demo session with a
+ * "Pricing update overdue" alarm. Re-dating it to the most recent
+ * scheduled weekly run (Mondays 06:00 UTC — the schedule in
+ * packages/pricing/src/freshness.ts) at seed time keeps a freshly seeded
+ * demo workspace reading "Pricing current" (age <= 7 days) without
+ * touching any price. Only the fetchedAt line is rewritten, so the file
+ * stays byte-identical otherwise. Local-dev only (seed-guard above).
+ */
+function freshenPricingSnapshotDate(): void {
+  const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
+  const snapshotPath =
+    process.env.PRICING_SNAPSHOT_PATH ??
+    resolve(repoRoot, "tools", "docs-agents", "data", "pricing-snapshot.json");
+
+  // Most recent Monday 06:00 UTC at or before now (mirrors
+  // lastScheduledPricingUpdate in @cba/pricing, which @cba/db cannot
+  // depend on without a workspace cycle).
+  const now = new Date();
+  const scheduled = new Date(
+    Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 6, 0, 0, 0),
+  );
+  const daysSinceMonday = (scheduled.getUTCDay() - 1 + 7) % 7;
+  scheduled.setUTCDate(scheduled.getUTCDate() - daysSinceMonday);
+  if (scheduled.getTime() > now.getTime()) scheduled.setUTCDate(scheduled.getUTCDate() - 7);
+
+  try {
+    const raw = readFileSync(snapshotPath, "utf8");
+    const updated = raw.replace(
+      /"fetchedAt":\s*"[^"]*"/,
+      `"fetchedAt": "${scheduled.toISOString()}"`,
+    );
+    if (updated === raw) {
+      console.log(`Pricing snapshot date already ${scheduled.toISOString()} (${snapshotPath}).`);
+      return;
+    }
+    writeFileSync(snapshotPath, updated, "utf8");
+    console.log(`Pricing snapshot fetchedAt -> ${scheduled.toISOString()} (${snapshotPath}).`);
+  } catch (err) {
+    // Best-effort: a missing snapshot only means the app reports pricing
+    // unavailable, exactly as before this step existed.
+    console.warn(`Could not freshen pricing snapshot at ${snapshotPath}:`, err);
+  }
+}
+
 async function main() {
+  freshenPricingSnapshotDate();
+
   await prisma.contextFactLog.deleteMany();
   await prisma.companyContext.deleteMany();
   await prisma.resourceProfile.deleteMany();
@@ -31,6 +83,7 @@ async function main() {
   await prisma.integrationConnection.deleteMany();
   await prisma.reportExport.deleteMany();
   await prisma.reviewDecision.deleteMany();
+  await prisma.calibrationParameter.deleteMany();
   await prisma.outcomeRecord.deleteMany();
   await prisma.recommendation.deleteMany();
   await prisma.analysisRun.deleteMany();
@@ -56,9 +109,17 @@ async function main() {
     data: { companyId: company.id, name: "Engineering" },
   });
 
-  const passwordHash = await bcrypt.hash("password123", 10);
+  // Demo credential: SEED_DEMO_PASSWORD when explicitly configured, else a
+  // random per-seed value printed once below. Never a fixed string: a
+  // shared well-known password trips browser breached-password warnings
+  // and leaks into docs and screenshots.
+  const demoPassword = process.env.SEED_DEMO_PASSWORD ?? randomBytes(12).toString("base64url");
+  const demoPasswordSource = process.env.SEED_DEMO_PASSWORD
+    ? "from SEED_DEMO_PASSWORD"
+    : "generated for this seed";
+  const passwordHash = await bcrypt.hash(demoPassword, 10);
 
-  const [admin, manager, finance, reviewer] = await Promise.all([
+  const [admin] = await Promise.all([
     prisma.user.create({
       data: {
         companyId: company.id,
@@ -120,93 +181,6 @@ async function main() {
     },
   });
 
-  const assumptions = [
-    { key: "intern_hourly_wage", baseValue: 25, unit: "USD/hour", lowValue: 20, highValue: 35 },
-    { key: "payroll_burden_rate", baseValue: 0.12, unit: "ratio", lowValue: 0.1, highValue: 0.2 },
-    { key: "supervisor_hourly_cost", baseValue: 90, unit: "USD/hour", lowValue: 80, highValue: 120 },
-    { key: "employee_hourly_cost", baseValue: 110, unit: "USD/hour", lowValue: 90, highValue: 140 },
-    { key: "contractor_hourly_rate", baseValue: 125, unit: "USD/hour", lowValue: 100, highValue: 160 },
-    { key: "ai_blended_usage_cost", baseValue: 40, unit: "USD/task-hour", lowValue: 8, highValue: 60 },
-    { key: "reviewer_hourly_cost", baseValue: 90, unit: "USD/hour", lowValue: 80, highValue: 120 },
-  ];
-
-  for (const a of assumptions) {
-    await prisma.costAssumption.create({
-      data: {
-        companyId: company.id,
-        scope: "global",
-        key: a.key,
-        baseValue: a.baseValue,
-        lowValue: a.lowValue,
-        highValue: a.highValue,
-        unit: a.unit,
-        source: "Finance FY2026 placeholder",
-        owner: finance.email,
-        staleAfterDays: 90,
-        version: 1,
-      },
-    });
-  }
-
-  const agents = [
-    "TaskIntakeAgent",
-    "TaskDecompositionAgent",
-    "HumanLaborEstimatorAgent",
-    "AICapabilityEstimatorAgent",
-    "CostModelAgent",
-    "DeadlineRiskAgent",
-    "ComplianceAgent",
-    "RecommendationExplanationAgent",
-    "CriticVerifierAgent",
-  ];
-
-  for (const agentName of agents) {
-    await prisma.promptVersion.create({
-      data: {
-        companyId: company.id,
-        agentName,
-        version: "v1",
-        template: `You are ${agentName}. Return structured JSON only. Never use protected characteristics. Never make hiring decisions.`,
-        active: true,
-      },
-    });
-  }
-
-  const providers = [
-    "slack",
-    "hris",
-    "payroll",
-    "project_management",
-    "jira",
-    "time_tracking",
-    "finance",
-    "google_workspace",
-    "microsoft_365",
-    "ai_provider_pricing",
-  ] as const;
-
-  for (const provider of providers) {
-    await prisma.integrationConnection.create({
-      data: {
-        companyId: company.id,
-        provider,
-        status: "disconnected",
-        scopes: [] as string[],
-        dataCategories: [] as string[],
-        notificationConfig:
-          provider === "slack"
-            ? {
-                analysis_completed: true,
-                human_review_requested: true,
-                review_decision: true,
-                report_exported: true,
-                prohibited_data_warning: true,
-              }
-            : {},
-      },
-    });
-  }
-
   // Provenance-tagged planning context from the shared contracts template,
   // so local dev matches the fixture the frontend builds against.
   const contextImport = ContextImportSchema.parse(loadFixture("context-import-template"));
@@ -264,126 +238,67 @@ async function main() {
     });
   }
 
-  const task = await prisma.task.create({
+  // Demo backlog as synced work items (shared `demo-backlog` fixture, also
+  // used by the dashboard's "Load demo project"), so the capacity board's
+  // absorption ceiling and the work-items list are populated out of the box.
+  // The anchoring Jira connection stays "disconnected": no credentials exist.
+  const demoBacklog = loadFixture("demo-backlog") as {
+    data: { items: Array<{ externalKey: string; title: string } & Record<string, unknown>> };
+  };
+  const demoConnection = await prisma.integrationConnection.create({
     data: {
       companyId: company.id,
-      createdById: manager.id,
-      title: "Build internal KPI dashboard",
-      description:
-        "Create an internal KPI dashboard from SQL data with simple charts.",
-      taskType: "software_engineering",
-      businessValue: 12_000,
-      deadlineAt: new Date("2026-08-01T17:00:00Z"),
-      qualityThreshold: 0.8,
-      regulatorySensitivity: "low",
-      securitySensitivity: "medium",
-      expectedUsers: "Internal ops and finance",
-      dependencies: "SQL warehouse access",
-      reviewRequirements: "Security and code review required",
-      complexity: 0.65,
-      ambiguity: 0.45,
-      requiresHumanReview: true,
-      profileJson: {
-        task_type: "software_engineering",
-        complexity: 0.65,
-        ambiguity: 0.45,
-        required_skills: ["Python", "SQL", "dashboarding"],
-      },
+      provider: "jira",
+      status: "disconnected",
+      scopes: [] as string[],
+      dataCategories: ["seeded demo backlog"],
+      notificationConfig: {},
     },
   });
-
-  const run = await prisma.analysisRun.create({
-    data: {
-      companyId: company.id,
-      initiatedById: manager.id,
-      taskId: task.id,
-      mode: "task_level",
-      status: "review_required",
-      modelVersions: { agents: "mock-v1", core: "0.1.0" },
-      completedAt: new Date(),
-    },
-  });
-
-  const recommendation = await prisma.recommendation.create({
-    data: {
-      analysisRunId: run.id,
-      recommendedOption: "hybrid_intern_ai",
-      rankedOptionsJson: [
-        {
-          optionType: "hybrid_intern_ai",
-          expectedTotalCost: 3390,
-          expectedQuality: 0.84,
-          confidence: 0.72,
-        },
-        {
-          optionType: "employee_only",
-          expectedTotalCost: 3850,
-          expectedQuality: 0.9,
-          confidence: 0.8,
-        },
-      ],
-      sensitivityJson: [
-        {
-          assumption: "supervision_hours",
-          base: 8,
-          flipThreshold: 14,
-          impactOnScore: 0.18,
-        },
-      ],
-      assumptionsJson: assumptions,
-      warningsJson: [
-        "Decision support only. Human review required for staffing allocation.",
-      ],
-      confidence: 0.72,
-      requiresHumanReview: true,
-      reviewStatus: "pending",
-      explanation:
-        "Hybrid intern + AI balances cost, learning value, and quality for an internal dashboard. AI-only falls below the quality threshold.",
-      jsonSummary: {
-        recommended_option: "hybrid_intern_ai",
-        expected_cost: 3390,
-        expected_roi: 2.54,
-        confidence: 0.72,
-        requires_human_review: true,
-      },
-    },
-  });
-
-  const auditEvents = [
-    { eventType: "task.created", targetId: task.id, actorId: manager.id },
-    {
-      eventType: "analysis_run.created",
-      targetId: run.id,
-      actorId: manager.id,
-    },
-    {
-      eventType: "recommendation.generated",
-      targetId: recommendation.id,
-      actorId: manager.id,
-    },
-  ];
-
-  for (const event of auditEvents) {
-    const payload = { ...event, companyId: company.id };
-    await prisma.auditLog.create({
+  for (const workItem of demoBacklog.data.items) {
+    await prisma.externalWorkItem.create({
       data: {
         companyId: company.id,
-        actorId: event.actorId,
-        eventType: event.eventType,
-        targetId: event.targetId,
-        payloadHash: hashPayload(payload),
-        eventPayload: payload,
+        connectionId: demoConnection.id,
+        provider: "jira",
+        externalKey: workItem.externalKey,
+        title: workItem.title,
+        status: "todo",
+        contentHash: hashPayload(workItem),
+        normalizedJson: workItem as object,
+        rawJson: { seeded: true } as object,
       },
     });
   }
 
+  const seededEvent = {
+    eventType: "company.seeded",
+    targetId: company.id,
+    actorId: admin.id,
+    companyId: company.id,
+  };
+  await prisma.auditLog.create({
+    data: {
+      companyId: company.id,
+      actorId: admin.id,
+      eventType: seededEvent.eventType,
+      targetId: seededEvent.targetId,
+      payloadHash: hashPayload(seededEvent),
+      eventPayload: seededEvent,
+    },
+  });
+
   console.log("Seeded company:", company.name);
-  console.log("Users (password: password123):");
+  console.log(
+    `Users (password ${demoPasswordSource}: ${process.env.SEED_DEMO_PASSWORD ? "<your configured value>" : demoPassword}):`,
+  );
   console.log("- admin@acme.test (admin)");
   console.log("- manager@acme.test (manager)");
   console.log("- finance@acme.test (finance_analyst)");
   console.log("- reviewer@acme.test (reviewer)");
-  console.log("Example recommendation:", recommendation.id);
+  console.log(
+    "Next: sign in as manager@acme.test and use 'Load demo project' on the dashboard.",
+  );
 }
 
 main()

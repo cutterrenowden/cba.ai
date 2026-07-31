@@ -10,6 +10,11 @@
 # (Railway preDeployCommand, see railway.json):
 #   /opt/prisma-cli/node_modules/.bin/prisma migrate deploy --schema /app/packages/db/prisma/schema.prisma
 
+# Client production build output directory. Must match the
+# NODE_ENV=production branch of `distDir` in apps/client/next.config.ts
+# (COPY cannot execute the config, so the value is mirrored here once).
+ARG CLIENT_DIST_DIR=.next-build
+
 # ---------- build ----------
 FROM node:22-slim AS build
 
@@ -38,9 +43,10 @@ RUN pnpm --filter @cba/client build
 # Next's output tracing drops the generated Prisma client (`.prisma/client`,
 # including the native query engine). Mirror it into the standalone tree at
 # the same pnpm store path, which is where the runtime resolves it.
+ARG CLIENT_DIST_DIR
 RUN SRC="$(find /app/node_modules/.pnpm -type d -path '*@prisma+client*/node_modules/.prisma' -print -quit)" \
   && test -n "$SRC" \
-  && DEST="/app/apps/client/.next/standalone/${SRC#/app/}" \
+  && DEST="/app/apps/client/${CLIENT_DIST_DIR}/standalone/${SRC#/app/}" \
   && mkdir -p "$(dirname "$DEST")" \
   && cp -r "$SRC" "$DEST"
 
@@ -69,9 +75,12 @@ ENV NODE_ENV=production \
 WORKDIR /app
 
 # Standalone output is rooted at the repo root (outputFileTracingRoot), so it
-# already contains apps/client/server.js plus the traced node_modules.
-COPY --from=build --chown=node:node /app/apps/client/.next/standalone ./
-COPY --from=build --chown=node:node /app/apps/client/.next/static ./apps/client/.next/static
+# already contains apps/client/server.js plus the traced node_modules. The
+# server resolves static assets under its configured distDir, so the static
+# copy must land in <distDir>/static, not .next/static.
+ARG CLIENT_DIST_DIR
+COPY --from=build --chown=node:node /app/apps/client/${CLIENT_DIST_DIR}/standalone ./
+COPY --from=build --chown=node:node /app/apps/client/${CLIENT_DIST_DIR}/static ./apps/client/${CLIENT_DIST_DIR}/static
 
 # Prisma schema + migrations + CLI for the release-phase migrate step.
 COPY --from=build --chown=node:node /app/packages/db/prisma ./packages/db/prisma

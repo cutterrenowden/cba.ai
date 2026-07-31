@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document fails to establish basic credibility: it uses uncalibrated effort estimates ('0 of 3 required logged outcomes'), produces a recommendation with 'Low' confidence (0.67), and contains critical missing context ('work.items'). The cost savings ($43k vs $70k) and timeline (4.24w vs 6.17w) appear to come primarily from cutting 30% of scope, but there's no analysis of which findings get deferred or whether deferring HIPAA remediation work is even permissible given the stated goal to 'close every mock-audit finding.' I cannot defend a plan that explicitly abandons the stated objective without explaining the compliance implications.",
+  "issues": [
+    {
+      "title": "Recommendation contradicts the stated goal",
+      "severity": "blocker",
+      "explanation": "The goal is 'Close every mock-audit finding before Oct 12 fieldwork' but the recommended option is '70% scope' with 'lowest-priority work deferred.' This is a fundamental contradiction—you cannot close every finding while deferring 30% of the work. No analysis explains which findings are deferred or whether this creates compliance risk.",
+      "evidence": "Goal: Close every mock-audit finding before Oct 12 fieldwork without breaching policy. [...] Recommendation: Balanced hybrid — 70% scope — Split execution: AI-suitable share to agents, rest to engineers (scope 70%, lowest-priority work deferred)."
+    },
+    {
+      "title": "Effort estimates are uncalibrated and unreliable",
+      "severity": "blocker",
+      "explanation": "The entire cost and timeline analysis rests on effort estimates that the system itself flags as uncalibrated defaults with zero historical validation. This makes all downstream numbers (cost, duration, resource needs) fundamentally untrustworthy.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Low plan confidence undermines the recommendation",
+      "severity": "blocker",
+      "explanation": "The recommended option has 'Plan confidence 0.67 (Low)' and overall confidence is only 0.74 (Moderate). I cannot take a 'Low' confidence plan to the CEO/CFO for a compliance-critical initiative with a hard regulatory deadline.",
+      "evidence": "Plan confidence 0.67 (Low). [...] Overall confidence: 0.74 (Moderate)"
+    },
+    {
+      "title": "Missing critical work item context",
+      "severity": "blocker",
+      "explanation": "The system explicitly flags that work.items context is missing and defaults were applied. Without knowing what the actual remediation work entails, I cannot validate whether the AI suitability assumptions, effort estimates, or scope cuts make sense.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption [...] Provide work.items in company context."
+    },
+    {
+      "title": "Extreme cost uncertainty range is not explained",
+      "severity": "major",
+      "explanation": "The recommended option shows expected cost of $43k but pessimistic case of $76k—a 75% increase. The optimistic case is $25k—a 43% decrease. This 3x spread from optimistic to pessimistic is enormous and unexplained. What drives this uncertainty?",
+      "evidence": "Expected cost $43,423 (optimistic $24,778 – pessimistic $75,965)"
+    },
+    {
+      "title": "No staffing headcount or allocation provided",
+      "severity": "major",
+      "explanation": "This is labeled a 'quarterly staffing analysis' but contains zero information about how many engineers are needed, who they are, what their allocation percentages should be, or whether we have the people available. Just labor cost buckets.",
+      "evidence": "Cost breakdown shows 'Engineering labor $20,423 / $35,887 / $62,364' but no headcount, names, or FTE allocation."
+    },
+    {
+      "title": "Sensitivity analysis shows the recommendation is fragile",
+      "severity": "major",
+      "explanation": "The recommendation flips if effort estimates are 50% of current values, or if reviewer capacity is 50% of current, or if AI suitability is 25% higher. Given that effort estimates are uncalibrated defaults, this fragility is concerning—small calibration changes could completely change the recommendation.",
+      "evidence": "Work-packet effort estimates: at ×0.50 of the current value, the recommendation flips. [...] Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips. [...] Share of work suitable for AI execution: at ×1.25 of the current value, the recommendation flips."
+    },
+    {
+      "title": "AI agent assumptions lack justification",
+      "severity": "major",
+      "explanation": "The plan assumes AI agents can handle HIPAA remediation work with 85% reliability and specific token usage patterns, but provides no evidence this is appropriate for security/compliance work. The assumption appears to be a generic default rather than domain-specific validation.",
+      "evidence": "AI cost for 6 work items: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85. — configured assumption"
+    },
+    {
+      "title": "Timeline vs deadline mismatch not addressed",
+      "severity": "major",
+      "explanation": "The document states a 10-week deadline but the recommended option shows 4.24 weeks expected duration (pessimistic 6.36w). There's no discussion of the 3-6 week buffer, whether it's needed for contingency, or what happens in the pessimistic case that still finishes early.",
+      "evidence": "Constraints: budget $260,000, deadline 10 weeks [...] expected duration 4.24w (2.83w–6.36w)"
+    },
+    {
+      "title": "Risk scores are unexplained",
+      "severity": "minor",
+      "explanation": "Options show risk values like 0.12 and 0.07 but there's no explanation of what these numbers mean, how they're calculated, or what risk dimensions they cover (schedule risk? quality risk? compliance risk?).",
+      "evidence": "Balanced hybrid — 70% scope [...] Risk 0.12 [...] Engineer-led — 70% scope [...] Risk 0.07"
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is clear and covers reasonable categories (labor, review, rework, coordination)",
+    "The sensitivity analysis methodology appears sound—testing which variables flip the recommendation",
+    "The comparison table format makes it easy to see the trade-offs between options",
+    "The rework probability (0.09) is based on company history rather than defaults"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the cost or timeline numbers, given they rest on uncalibrated effort estimates",
+    "The 70% scope recommendation, which contradicts the 'close every finding' goal without explaining compliance impact",
+    "The AI suitability assumptions for HIPAA compliance work—no domain-specific validation provided",
+    "The 'Low' confidence (0.67) plan as a basis for executive decision-making",
+    "The missing work.items context means I can't validate whether any of this makes sense",
+    "The recommendation's stability, given it flips with small changes to already-uncertain inputs"
+  ],
+  "missing_for_decision": [
+    "Which specific mock-audit findings would be deferred in the 70% scope option and what compliance risk that creates",
+    "Actual headcount and named resource allocation (who works on what, at what percentage)",
+    "Calibrated effort estimates based on historical data, not defaults",
+    "Validation that AI agents are appropriate for HIPAA remediation work, with security review",
+    "Explanation of what the risk scores (0.12, 0.07) actually measure",
+    "Contingency plan if we hit the pessimistic timeline (6.36 weeks) or cost ($76k)",
+    "Stakeholder alignment on whether partial scope is acceptable for a compliance deadline",
+    "Resource availability confirmation—do we have the reviewers and engineers the plan assumes?"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The recommendation is buried in the third section after metadata and confidence scores. The critical contradiction (70% scope vs 'close every finding') is not highlighted. The document leads with system metadata (export timestamps, eval IDs, version info) that's irrelevant to the decision. The cost breakdown table is useful but comes after the recommendation instead of supporting it. I'd cut: all the metadata header, the synthetic evaluation approval text, the detailed sensitivity table (keep only the summary), and half the assumptions. I'd lead with: the goal/scope contradiction, the recommendation with cost/timeline, the confidence caveat, and what's missing. The warnings section has one item about resource waits but doesn't explain the impact."
+  },
+  "one_sentence_summary": "This analysis recommends cutting 30% of HIPAA remediation scope to save money and time, directly contradicting the stated goal to close every finding, and rests on uncalibrated effort estimates that produce a 'Low confidence' plan I cannot defend to executives."
+}

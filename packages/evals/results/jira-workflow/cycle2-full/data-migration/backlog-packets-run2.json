@@ -1,0 +1,668 @@
+[
+  {
+    "id": "MIG-201",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-201"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.35,
+    "requiredSkills": [
+      "system architecture",
+      "domain-driven design",
+      "protobuf",
+      "database design",
+      "microservices patterns",
+      "strangler fig pattern",
+      "data modeling"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-202",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-202"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [
+      "MIG-201"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "distributed systems",
+      "transactional outbox pattern",
+      "idempotency",
+      "database transactions",
+      "event-driven architecture",
+      "metrics/observability",
+      "data consistency patterns"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-203",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-203"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-202"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "backend development",
+      "feature flag implementation",
+      "database/data access patterns",
+      "system migration",
+      "testing"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-204",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-204"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-203"
+    ],
+    "aiSuitability": 0.2,
+    "requiredSkills": [
+      "database migration",
+      "distributed systems",
+      "data consistency",
+      "backend architecture",
+      "SQL/database administration",
+      "deployment orchestration",
+      "rollback procedures"
+    ],
+    "reviewIntensity": 0.95,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "MIG-205",
+    "category": "data",
+    "taskRefs": [
+      "MIG-205"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "database schema design",
+      "SQL migration scripting",
+      "data modeling",
+      "rollback strategy design",
+      "database testing and verification"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-206",
+    "category": "data",
+    "taskRefs": [
+      "MIG-206"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-205"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "database engineering",
+      "batch processing",
+      "data migration",
+      "SQL",
+      "checkpoint/resume patterns",
+      "performance optimization"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-207",
+    "category": "infra",
+    "taskRefs": [
+      "MIG-207"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-202"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "test infrastructure",
+      "CI/CD pipeline configuration",
+      "data replay mechanisms",
+      "diff/comparison tooling",
+      "distributed systems testing",
+      "production data handling"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-208",
+    "category": "data",
+    "taskRefs": [
+      "MIG-208"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "SQL",
+      "data migration",
+      "billing domain knowledge",
+      "ETL/data pipeline development",
+      "financial reconciliation",
+      "data validation and testing"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "MIG-209",
+    "category": "data",
+    "taskRefs": [
+      "MIG-209"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-208"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "SQL or data querying",
+      "ETL/data pipeline development",
+      "Financial reconciliation logic",
+      "Alerting/monitoring systems",
+      "Report generation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-210",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-210"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-201"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "contract testing",
+      "API testing",
+      "service integration",
+      "test automation",
+      "order-service domain knowledge"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-211",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-211"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.85,
+    "requiredSkills": [
+      "code generation tooling",
+      "repository pattern",
+      "database schema understanding",
+      "code review"
+    ],
+    "reviewIntensity": 0.4,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-212",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-212"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-202"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "event-driven architecture",
+      "search indexing",
+      "service integration",
+      "data migration",
+      "message queuing/event streaming"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-213",
+    "category": "infra",
+    "taskRefs": [
+      "MIG-213"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-203"
+    ],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "incident response",
+      "system operations",
+      "runbook development",
+      "disaster recovery planning",
+      "cross-team coordination"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-214",
+    "category": "data",
+    "taskRefs": [
+      "MIG-214"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-205"
+    ],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "ETL development",
+      "SQL",
+      "data warehouse architecture",
+      "database integration",
+      "data pipeline engineering"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-215",
+    "category": "infra",
+    "taskRefs": [
+      "MIG-215"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [
+      "MIG-204"
+    ],
+    "aiSuitability": 0.2,
+    "requiredSkills": [
+      "DevOps",
+      "System Administration",
+      "Cron/Job Scheduling",
+      "Legacy System Knowledge",
+      "Deployment/Release Management"
+    ],
+    "reviewIntensity": 0.9,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-216",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-216"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.75,
+    "requiredSkills": [
+      "CSV generation/serialization",
+      "Data export pipelines",
+      "Backend development",
+      "Integration testing"
+    ],
+    "reviewIntensity": 0.65,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MIG-217",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-217"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "SQL",
+      "stored procedure analysis",
+      "backend service development",
+      "business logic translation",
+      "code refactoring"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-218",
+    "category": "infra",
+    "taskRefs": [
+      "MIG-218"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-203"
+    ],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "load testing",
+      "performance engineering",
+      "infrastructure monitoring",
+      "test automation",
+      "data analysis"
+    ],
+    "reviewIntensity": 0.8,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-219",
+    "category": "infra",
+    "taskRefs": [
+      "MIG-219"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "distributed tracing",
+      "observability platforms",
+      "metrics instrumentation",
+      "dashboard creation",
+      "backend service instrumentation",
+      "RED metrics (Rate, Errors, Duration)"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-220",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-220"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-202"
+    ],
+    "aiSuitability": 0.65,
+    "requiredSkills": [
+      "message queue systems",
+      "error handling patterns",
+      "distributed systems",
+      "backend development",
+      "outbox pattern implementation"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-221",
+    "category": "data",
+    "taskRefs": [
+      "MIG-221"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "data architecture",
+      "database administration",
+      "data retention policy",
+      "SQL/database querying",
+      "documentation",
+      "compliance/regulatory knowledge"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "MIG-222",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-222"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.4,
+    "requiredSkills": [
+      "integration testing",
+      "test debugging",
+      "inventory system knowledge",
+      "test framework expertise",
+      "concurrency/timing issues",
+      "CI/CD pipeline understanding"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "low"
+  },
+  {
+    "id": "MIG-223",
+    "category": "frontend",
+    "taskRefs": [
+      "MIG-223"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "frontend development",
+      "dashboard/data visualization",
+      "UI/UX design",
+      "authentication/authorization",
+      "API integration"
+    ],
+    "reviewIntensity": 0.7,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-224",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-224"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-204"
+    ],
+    "aiSuitability": 0.55,
+    "requiredSkills": [
+      "backend development",
+      "API design",
+      "service integration",
+      "routing logic",
+      "order management systems"
+    ],
+    "reviewIntensity": 0.75,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  },
+  {
+    "id": "MIG-225",
+    "category": "backend",
+    "taskRefs": [
+      "MIG-225"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.45,
+    "requiredSkills": [
+      "backend development",
+      "payment processing logic",
+      "gift card systems",
+      "order management systems",
+      "transaction handling",
+      "edge case debugging",
+      "integration testing"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "MIG-226",
+    "category": "frontend",
+    "taskRefs": [
+      "MIG-226"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-224"
+    ],
+    "aiSuitability": 0.3,
+    "requiredSkills": [
+      "frontend development",
+      "UI/UX migration",
+      "user access management",
+      "deployment and rollback procedures",
+      "legacy system knowledge"
+    ],
+    "reviewIntensity": 0.85,
+    "profileProvenance": "llm_inferred",
+    "securitySensitivity": "medium"
+  }
+]

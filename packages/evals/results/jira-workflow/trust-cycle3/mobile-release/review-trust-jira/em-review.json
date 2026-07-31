@@ -1,0 +1,85 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document provides no actionable plan, no workload analysis, no capacity assessment, and no staffing recommendation. It only reports configuration errors and missing data. I cannot commit my team based on a list of what the tool couldn't do.",
+  "issues": [
+    {
+      "title": "No plan delivered despite being a planning analysis",
+      "severity": "blocker",
+      "explanation": "The document is titled 'Planning analysis' but explicitly states 'No plan is recommended: no candidate cleared every constraint and policy gate.' There is no staffing analysis, no workload breakdown, no timeline, no resource allocation—nothing to execute against.",
+      "evidence": "No plan is recommended: no candidate cleared every constraint and policy gate."
+    },
+    {
+      "title": "Dependency cycle blocks all planning but provides no resolution guidance",
+      "severity": "blocker",
+      "explanation": "A circular dependency (MOB-311 -> MOB-312 -> MOB-311) prevents any plan from being generated, but the document offers no analysis of which dependency is likely incorrect, what the tasks actually are, or how breaking the cycle would affect scope or timeline.",
+      "evidence": "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+    },
+    {
+      "title": "Twelve work items lack effort estimates with no prioritization guidance",
+      "severity": "blocker",
+      "explanation": "The document lists 12 unestimated items but provides no indication of which are critical path, which block the Sep 25 deadline, or which could be descoped. As EM, I cannot determine if these are 2-hour bugs or 2-week features.",
+      "evidence": "Estimate effort for 'Fix login' (MOB-303). Estimate effort for 'Polish UI' (MOB-304). Estimate effort for 'Apple Watch: workout sync drops sets after backgrounding' (MOB-305). Estimate effort for 'Improve app start time' (MOB-309). Estimate effort for 'Crash on Android 15 when rotating during rest timer' (MOB-310). Estimate effort for 'Share workout summary to Instagram' (MOB-314). Estimate effort for 'Restore purchases flow fails on account switch' (MOB-316). Estimate effort for 'Rebuild the exercise video pipeline' (MOB-322)."
+    },
+    {
+      "title": "Missing foundational data prevents any capacity or velocity analysis",
+      "severity": "blocker",
+      "explanation": "The tool requests budgets, work items, historical velocity, and cycle times—all baseline inputs for staffing analysis. Without these, there's no basis for determining if 8 weeks is feasible or how many engineers are needed.",
+      "evidence": "Add budgets to company context (org.budgets). Add backlog work items to company context (work.items). Add historical velocity to company context (history.velocityPerWeek). Add historical cycle times to company context (history.cycleTimeHoursByCategory)."
+    },
+    {
+      "title": "No explanation of what 'policy gate' means or which policies failed",
+      "severity": "major",
+      "explanation": "The document states no candidate cleared 'every constraint and policy gate' but never defines what these gates are, which ones failed, or whether they're negotiable. I cannot assess if this is a tooling quirk or a genuine planning constraint.",
+      "evidence": "No plan is recommended: no candidate cleared every constraint and policy gate."
+    },
+    {
+      "title": "Deterministic heuristics disclaimer undermines trust without quantifying impact",
+      "severity": "major",
+      "explanation": "The tool warns that task profiles use 'deterministic heuristics' instead of AI analysis, but doesn't explain what this means for accuracy, which tasks are affected, or whether the output would be materially different with AI enabled.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "No assessment of whether Sep 25 deadline is achievable",
+      "severity": "major",
+      "explanation": "The stated goal is 'Make the Sep 25 store submission' but the document provides zero analysis of feasibility—no timeline, no critical path, no risk assessment. The only guidance is to 'relax the binding deadline' with no data on by how much.",
+      "evidence": "Goal: Make the Sep 25 store submission with onboarding v9 and the compliance work in. [...] Next action: resolve the blockers above (or relax the binding deadline, budget, capacity, or policy) and run the analysis again."
+    },
+    {
+      "title": "No indication of what work is actually in scope",
+      "severity": "major",
+      "explanation": "Beyond the goal statement mentioning 'onboarding v9 and the compliance work,' there's no inventory of what's included, what the 12+ unestimated items represent, or what the total scope is. I cannot assess team capacity without knowing the workload.",
+      "evidence": "Goal: Make the Sep 25 store submission with onboarding v9 and the compliance work in. [followed by list of unestimated items with no context]"
+    }
+  ],
+  "what_i_trust": [
+    "The dependency cycle detection appears legitimate—MOB-311 and MOB-312 genuinely need investigation",
+    "The list of unestimated work items is probably accurate (though I'd verify against Jira)",
+    "The tool is correctly identifying missing configuration data rather than hallucinating a plan"
+  ],
+  "what_i_do_not_trust": [
+    "That this represents a 'quarterly staffing analysis'—it's a configuration error report",
+    "That 'deterministic heuristics' is a meaningful limitation without seeing what it affects",
+    "That 'policy gates' are real constraints vs. tool defaults I've never configured",
+    "Any implied feasibility of the Sep 25 deadline—there's no analysis to support or refute it",
+    "That the 'open clarification questions' are the only missing inputs",
+    "That running the analysis again after fixing these issues would produce a usable plan"
+  ],
+  "missing_for_decision": [
+    "Actual workload breakdown: what tasks are in scope, estimated effort for each",
+    "Capacity analysis: current team size, availability, velocity",
+    "Timeline: critical path, sequencing, milestone dates",
+    "Staffing recommendation: headcount needed, roles, when to hire",
+    "Risk assessment: what could slip, contingency plans, descope options",
+    "Review load: how much senior engineer time is required, when",
+    "Cost breakdown: what's included in budget (if any), what's deferred",
+    "Dependency resolution: which MOB-311/312 link to break and why"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": false,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The presentation is actually fine—clear structure, scannable, decision up front. The problem is the decision is 'I have no plan for you' and the content is a configuration checklist, not a staffing analysis. It's well-formatted failure."
+  },
+  "one_sentence_summary": "This is a configuration error report, not a staffing analysis—it provides no plan, no workload assessment, no capacity analysis, and no actionable recommendation beyond 'fix your data and try again.'"
+}

@@ -1,0 +1,555 @@
+[
+  {
+    "id": "MIG-201",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-201"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-202",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-202"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [
+      "MIG-201"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-203",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-203"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-202"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-204",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-204"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-203"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-205",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-205"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-206",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-206"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-205"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-207",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-207"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-202"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-208",
+    "category": "finance-critical",
+    "taskRefs": [
+      "MIG-208"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "finance-critical",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-209",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-209"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-208"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-210",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-210"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-201"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-211",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-211"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-212",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-212"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-202"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-213",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-213"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-203"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-214",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-214"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-205"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-215",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-215"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [
+      "MIG-204"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-216",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-216"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-217",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-217"
+    ],
+    "effortHours": {
+      "expected": 78,
+      "optimistic": 52,
+      "pessimistic": 117
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-218",
+    "category": "infra",
+    "taskRefs": [
+      "MIG-218"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-203"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-219",
+    "category": "infra",
+    "taskRefs": [
+      "MIG-219"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-220",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-220"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-202"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-221",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-221"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-222",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-222"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-223",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-223"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-224",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-224"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "MIG-204"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-225",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-225"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "MIG-226",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "MIG-226"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "MIG-224"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  }
+]

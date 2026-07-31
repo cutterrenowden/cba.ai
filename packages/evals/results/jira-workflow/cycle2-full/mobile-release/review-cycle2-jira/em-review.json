@@ -1,0 +1,75 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "This document provides zero actionable planning information. It contains a fatal dependency cycle that blocks all scenario generation, no staffing analysis, no workload distribution, no timeline, and no recommendation. The 12 open clarification questions indicate the system lacks basic input data. I cannot commit my team based on a document that explicitly states 'Status: failed' and offers no path forward.",
+  "issues": [
+    {
+      "title": "Complete planning failure with no output",
+      "severity": "blocker",
+      "explanation": "The analysis explicitly failed and generated zero planning scenarios. The document states 'Status: failed' and shows empty candidate/rejected arrays with null recommendation.",
+      "evidence": "Status: failed\n\n\"candidates\": [],\n\"rejected\": [],\n\"recommendedPlanId\": null"
+    },
+    {
+      "title": "Dependency cycle blocks all planning",
+      "severity": "blocker",
+      "explanation": "MOB-311 and MOB-312 have circular dependencies that prevent any scenario generation. This is a data quality issue that must be fixed before planning can proceed.",
+      "evidence": "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+    },
+    {
+      "title": "Missing all foundational planning inputs",
+      "severity": "blocker",
+      "explanation": "The system lacks org budgets, work items, velocity data, and cycle time data. Without these, no staffing or timeline analysis is possible.",
+      "evidence": "Provide org.budgets in company context.\nProvide work.items in company context.\nProvide history.velocityPerWeek in company context.\nProvide history.cycleTimeHoursByCategory in company context."
+    },
+    {
+      "title": "12 items lack effort estimates",
+      "severity": "blocker",
+      "explanation": "A third to half of the backlog has no effort estimates. Cannot assess feasibility, staffing needs, or timeline without knowing the size of major work items.",
+      "evidence": "Estimate effort for \"Fix login\" (MOB-303).\nEstimate effort for \"Polish UI\" (MOB-304).\nEstimate effort for \"Apple Watch: workout sync drops sets after backgrounding\" (MOB-305).\nEstimate effort for \"Improve app start time\" (MOB-309).\nEstimate effort for \"Crash on Android 15 when rotating during rest timer\" (MOB-310).\nEstimate effort for \"Share workout summary to Instagram\" (MOB-314).\nEstimate effort for \"Restore purchases flow fails on account switch\" (MOB-316).\nEstimate effort for \"Rebuild the exercise video pipeline\" (MOB-322)."
+    },
+    {
+      "title": "No staffing analysis present",
+      "severity": "blocker",
+      "explanation": "The document title promises 'quarterly staffing analysis' but contains zero information about team size, allocation, hiring needs, or capacity planning.",
+      "evidence": "## Raw analysis (no exportable recommendation)"
+    },
+    {
+      "title": "No timeline or milestone information",
+      "severity": "blocker",
+      "explanation": "Despite an 8-week deadline to Sep 25, there's no breakdown of when work happens, what ships when, or whether the deadline is achievable.",
+      "evidence": "Constraints: budget none, deadline 8 weeks, risk tolerance medium."
+    },
+    {
+      "title": "No risk assessment despite medium risk tolerance",
+      "severity": "major",
+      "explanation": "The goal specifies medium risk tolerance but the document provides no risk analysis, contingency plans, or identification of high-risk items.",
+      "evidence": "Constraints: budget none, deadline 8 weeks, risk tolerance medium."
+    }
+  ],
+  "what_i_trust": [],
+  "what_i_do_not_trust": [
+    "The planning system's ability to generate scenarios without complete input data",
+    "That this represents a 'quarterly staffing analysis' as titled",
+    "Any timeline feasibility assessment",
+    "The completeness of the backlog data",
+    "That the dependency cycle is the only data quality issue",
+    "The system's readiness for production use"
+  ],
+  "missing_for_decision": [
+    "Actual staffing plan: how many engineers, what roles, current vs needed capacity",
+    "Timeline breakdown: what ships when across the 8 weeks",
+    "Effort estimates for the 12 unestimated items",
+    "Resolution of the MOB-311/MOB-312 dependency cycle",
+    "Risk analysis and mitigation strategies",
+    "Review load distribution and senior engineer availability",
+    "Dependencies on other teams or systems",
+    "Feasibility assessment: can we make Sep 25 or not"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The failure state is immediately clear, which is good. However, the JSON dump adds no value for a human reader—it just repeats what's already stated in prose. The 12-item bulleted list of missing estimates is noisy; a summary like '12 items lack estimates (MOB-303, 304, 305...)' would suffice. The document correctly surfaces that it cannot help, but doesn't guide me on what to do next beyond 'break the cycle.'"
+  },
+  "one_sentence_summary": "This planning analysis completely failed due to a dependency cycle and missing foundational data, producing zero scenarios, no staffing plan, and no actionable information for the Sep 25 deadline."
+}

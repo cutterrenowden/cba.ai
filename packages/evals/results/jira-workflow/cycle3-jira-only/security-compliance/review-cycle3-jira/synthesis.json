@@ -1,0 +1,127 @@
+{
+  "objective_defects": [
+    {
+      "finding": "The stated goal is 'Close every mock-audit finding' but the recommended option is '70% scope', creating a direct logical contradiction between goal and recommendation",
+      "agreed_by_both": true,
+      "evidence": "Goal: Close every mock-audit finding before Oct 12 fieldwork without breaching policy. [...] Decision: Balanced hybrid — 70% scope"
+    },
+    {
+      "finding": "Effort estimates are explicitly uncalibrated (0 of 3 required logged outcomes) yet the document presents precise cost and duration figures as decision-ready",
+      "agreed_by_both": true,
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate."
+    },
+    {
+      "finding": "Work items are missing from the analysis, acknowledged in warnings, yet a confident recommendation is still produced",
+      "agreed_by_both": true,
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). [...] Open clarification questions the product surfaced: Provide work.items in company context."
+    },
+    {
+      "finding": "The sensitivity analysis shows the recommendation flips at 0.5× effort estimates, indicating extreme fragility in the core planning input",
+      "agreed_by_both": true,
+      "evidence": "Work-packet effort estimates: at ×0.50 of the current value, the recommendation flips. [...] Max cost impact 99%, Max duration impact 100%"
+    },
+    {
+      "finding": "The document contains a duplicate goal heading in the structure",
+      "agreed_by_both": false,
+      "evidence": "Reviewer A notes 'The duplicate goal heading is sloppy' - appears twice in document structure"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That 70% scope can satisfy a goal of closing 'every' mock-audit finding without explicit reconciliation",
+    "That AI execution is appropriate for 6 work items in a HIPAA compliance context with low risk tolerance, without justification",
+    "That 7 people are available for the stated timeline without named individuals or availability confirmation",
+    "That reviewer capacity assumptions are valid without identifying specific reviewers or their available hours",
+    "That coordination overhead of $432 (4.5 hours total) is sufficient for 7 people over 4+ weeks",
+    "That uncalibrated effort estimates with zero logged outcomes provide sufficient basis for a $43k commitment"
+  ],
+  "missing_information": [
+    "List of specific mock-audit findings and which ones are included/excluded in the 70% scope option",
+    "Work packet breakdown showing tasks, effort estimates, dependencies, and assignments",
+    "Definition of what 'Balanced hybrid' vs 'Engineer-led' means operationally",
+    "Named team members with confirmed availability and assigned roles/tasks",
+    "Definition and acceptable thresholds for the risk metric (0.12, 0.07)",
+    "Explanation of which compliance tasks are suitable for AI execution and what quality controls exist",
+    "Critical path analysis showing what drives the 4.24 week duration",
+    "Clarification of whether 4.24w is calendar time or work time and how resource contention was modeled"
+  ],
+  "planning_or_ranking_problems": [
+    "The ranking follows 'organization's risk tolerance' but doesn't explain how risk values (0.07 vs 0.12) map to the stated 'low risk tolerance' constraint",
+    "Resource contention delays are mentioned but not quantified or shown in the timeline",
+    "The plan is highly sensitive to reviewer capacity (flips at 0.5×, 67% duration impact) but this critical dependency is not surfaced prominently",
+    "No explanation of why the 70% scope option is ranked first when it contradicts the stated goal",
+    "The sensitivity analysis shows three variables that flip the recommendation, but there's no discussion of which is most likely to be wrong"
+  ],
+  "explanation_or_ux_problems": [
+    "Key terms ('Balanced hybrid', 'Engineer-led', risk values, confidence scores) are used without definition",
+    "The risk metric appears as a dimensionless number (0.12) without units, definition, or context for interpretation",
+    "The confidence score calculation is explained but not what confidence means or what threshold is acceptable",
+    "The primary tradeoff comparison lacks context on what operational difference causes the cost and risk delta",
+    "Critical warnings (uncalibrated estimates, missing work items) are buried in assumptions section rather than prominently displayed",
+    "The sensitivity table uses multipliers (×0.50, ×1.25) without explaining what these mean practically",
+    "Provenance section consumes space but adds little decision value for the intended audience",
+    "The document presents false precision (4.24w, $43,423) given the acknowledged data quality issues"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants the entire provenance section cut and assumptions section reduced",
+    "Reviewer A suggests the document is appropriate length but conceptually noisy",
+    "Reviewer B wants provenance section cut entirely and critical warnings moved to top",
+    "Both reviewers find the table format scans well and decision is clear at top (positive)",
+    "Reviewer A suggests cutting to a 3-minute read by removing certain sections",
+    "Reviewer B finds the sensitivity table 'overwhelming for a quick read'"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A calls coordination overhead 'minor' severity while Reviewer B doesn't flag it as an issue",
+    "Reviewer A focuses on 'indefensible in executive meeting' while Reviewer B focuses on 'cannot commit team to delivery'",
+    "Reviewer A rates confidence score as 'minor' issue while Reviewer B includes it in 'what_i_do_not_trust' but doesn't list as separate issue",
+    "Reviewer A explicitly notes the duplicate heading as sloppy; Reviewer B doesn't mention it"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Work items missing from analysis (acknowledged in warnings)",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Effort estimates are uncalibrated with 0 logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Goal contradiction: 'every finding' vs '70% scope' recommendation",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "Terms like 'Balanced hybrid' and 'Engineer-led' are undefined",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Risk metric (0.12, 0.07) presented without definition or acceptable thresholds",
+      "layer": "explanation"
+    },
+    {
+      "finding": "No work breakdown or task assignments visible in output",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Sensitivity analysis shows recommendation flips at 0.5× effort estimates",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Resource contention mentioned but not quantified or shown in timeline",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "AI suitability for HIPAA work not justified despite low risk tolerance",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "Critical warnings buried in assumptions section rather than prominent",
+      "layer": "product_presentation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Resolve the goal vs 70% scope contradiction: either change the goal or explain how 70% scope satisfies 'every finding' requirement",
+    "Do not present this plan as decision-ready until work items are provided and effort estimates are calibrated or at least sanity-checked",
+    "Define 'Balanced hybrid' vs 'Engineer-led' and the risk metric prominently before presenting options",
+    "Move critical data quality warnings (uncalibrated estimates, missing work items) to a prominent position at the top of the document",
+    "Add a work breakdown section showing which findings are in/out of scope and which tasks are assigned to which team members"
+  ]
+}

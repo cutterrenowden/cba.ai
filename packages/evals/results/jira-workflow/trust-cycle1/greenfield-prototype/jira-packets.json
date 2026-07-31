@@ -1,0 +1,324 @@
+[
+  {
+    "id": "PROTO-601",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-601"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-602",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-602"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-603",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-603"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-604",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-604"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-605",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-605"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-606",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-606"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-607",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-607"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-608",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-608"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-609",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-609"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-610",
+    "category": "security",
+    "taskRefs": [
+      "PROTO-610"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "PROTO-611",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-611"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-612",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-612"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-613",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-613"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-614",
+    "category": "compliance",
+    "taskRefs": [
+      "PROTO-614"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "compliance",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-615",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-615"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "PROTO-616",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "PROTO-616"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  }
+]

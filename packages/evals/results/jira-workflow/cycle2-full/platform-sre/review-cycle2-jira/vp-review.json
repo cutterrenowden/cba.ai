@@ -1,0 +1,100 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommendation is internally contradictory (recommends the most expensive option while claiming cost optimization), lacks critical staffing details (who does the work, what headcount is needed), and the numbers don't support the conclusion. The 'Engineer-led' option costs $52k vs $19k for 'AI-heavy' but is recommended despite no clear justification for nearly 3x the cost. I cannot defend spending an extra $33k with 'Low' confidence (0.64) when a cheaper option exists.",
+  "issues": [
+    {
+      "title": "Recommended option is most expensive, not explained",
+      "severity": "blocker",
+      "explanation": "The document recommends 'Engineer-led — 70% scope' at $52,349 expected cost, but ranks 'AI-heavy — 70% scope' second at only $18,850. That's a $33,499 difference (177% more expensive) for 1.54 weeks faster delivery. No justification is provided for why this cost premium is worth it, especially given the 'Low' plan confidence.",
+      "evidence": "Rank 1 (recommended) | Engineer-led — 70% scope | $52,349 | $28,977 – $95,069 | 8.42w | 0.08 | 0.64\nRank 2 | AI-heavy — 70% scope | $18,850 | $10,351 – $35,674 | 9.96w | 0.33 | 0.60"
+    },
+    {
+      "title": "No actual staffing plan provided",
+      "severity": "blocker",
+      "explanation": "This is labeled a 'quarterly staffing analysis' but contains zero information about who will do the work, how many engineers are needed, whether we have them, or whether we need to hire. The cost breakdown shows $42,721 in engineering labor but doesn't translate that to FTEs or named individuals.",
+      "evidence": "Engineering labor | $23,587 | $42,721 | $77,630"
+    },
+    {
+      "title": "Plan confidence is 'Low' (0.64) for recommended option",
+      "severity": "blocker",
+      "explanation": "The system itself rates the recommended plan confidence as 0.64, which it labels 'Low'. I cannot go to the CEO/CFO recommending we spend $52k on a plan the tool itself has low confidence in, especially when effort estimates are 'uncalibrated defaults'.",
+      "evidence": "Plan confidence 0.64 (Low)... Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Pessimistic case exceeds deadline by 2 weeks",
+      "severity": "major",
+      "explanation": "The recommended option has a pessimistic duration of 12.98 weeks against an 11-week deadline. That's an 18% overrun risk. The document mentions this but doesn't explain mitigation or whether this is acceptable given 'low risk tolerance'.",
+      "evidence": "Deadline risk: expected duration 8.42w meets the 11-week deadline; pessimistic duration 12.98w exceeds it by 1.98 weeks... risk tolerance low"
+    },
+    {
+      "title": "Risk metric contradicts risk tolerance",
+      "severity": "major",
+      "explanation": "The constraint says 'risk tolerance low' but the AI-heavy option shows 0.33 risk vs 0.08 for engineer-led. However, there's no explanation of what this risk metric means (schedule? quality? security?) or why 0.08 vs 0.33 matters enough to justify $33k extra spend.",
+      "evidence": "Constraints: budget $180,000, deadline 11 weeks, risk tolerance low... Engineer-led — 70% scope... Risk 0.08... AI-heavy — 70% scope... Risk 0.33"
+    },
+    {
+      "title": "Scope reduction to 70% not explained",
+      "severity": "major",
+      "explanation": "All three options show '70% scope' with 'lowest-priority work deferred' but the document never explains what 30% of the goal is being cut, which work items are deferred, or whether the goal can still be met. Can we be 'peak-ready' with only 70% scope?",
+      "evidence": "Engineer-led — 70% scope — Engineer-led delivery (scope 70%, lowest-priority work deferred)"
+    },
+    {
+      "title": "Missing work items undermines entire analysis",
+      "severity": "major",
+      "explanation": "The assumptions section reveals 'Missing context fact: work.items (defaults applied, confidence lowered)' and clarification questions ask for effort estimates on specific tickets. If the tool doesn't know what work needs to be done, how can it estimate cost and duration?",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption... Estimate effort for 'Root-cause the weekly latency spike on the routing API' (SRE-409). Estimate effort for 'Fix flaky deploy pipeline on Mondays' (SRE-417)."
+    },
+    {
+      "title": "Sensitivity analysis shows fragility",
+      "severity": "major",
+      "explanation": "The recommendation flips if effort estimates increase by only 50% or reviewer capacity drops by 50%. Given that effort estimates are 'uncalibrated defaults', a 50% miss is entirely plausible, making this recommendation unstable.",
+      "evidence": "Work-packet effort estimates: at ×1.50 of the current value, the recommendation flips... Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips... Effort estimates are uncalibrated defaults"
+    },
+    {
+      "title": "Cost breakdown doesn't explain $0 AI usage for 'Engineer-led'",
+      "severity": "minor",
+      "explanation": "The engineer-led option shows $0 AI usage, $0 mentoring, $0 QA, and $0 security review. This seems unrealistic for a production SRE project involving security (removing static keys). Are these truly zero or just not modeled?",
+      "evidence": "AI usage (tokens) | $0 | $0 | $0\nMentoring time | $0 | $0 | $0\nQA time | $0 | $0 | $0\nSecurity review | $0 | $0 | $0"
+    },
+    {
+      "title": "Coordination overhead calculation is opaque",
+      "severity": "minor",
+      "explanation": "Coordination overhead is calculated as 'k=0.05 across 4 people at avg $113/h' but this formula is unexplained. What does k=0.05 mean? Why 4 people? This seems like it should be higher for an 8-week project.",
+      "evidence": "Coordination overhead: k=0.05 across 4 people at avg $113/h. — calculated\nCoordination overhead | $185 | $284 | $438"
+    }
+  ],
+  "what_i_trust": [
+    "The goal statement is clear and measurable: 'alert noise halved, static keys gone, capacity plan approved'",
+    "The budget constraint of $180,000 is well within all options (highest pessimistic is $95k)",
+    "The rework probability of 0.18 is based on company history, not a guess",
+    "The sensitivity analysis methodology appears sound, showing which variables matter most",
+    "The document is honest about limitations: uncalibrated estimates, missing context, low confidence",
+    "The deadline math is correct: 8.42 weeks expected does meet 11 weeks, 12.98 pessimistic exceeds by 1.98"
+  ],
+  "what_i_do_not_trust": [
+    "The recommendation to choose the most expensive option without justification",
+    "Any cost or duration estimate, given 'uncalibrated defaults' and missing work items",
+    "The plan confidence score of 0.64 ('Low') for the recommended option",
+    "The risk metric (0.08 vs 0.33) without definition or context",
+    "The feasibility of 70% scope achieving the stated goal",
+    "The $0 values for AI, mentoring, QA, and security review in the cost breakdown"
+  ],
+  "missing_for_decision": [
+    "Actual staffing plan: how many engineers, which engineers, do we have them or need to hire?",
+    "What 30% of scope is being cut and can we still meet the goal with 70%?",
+    "Justification for why engineer-led at $52k is better than AI-heavy at $19k",
+    "Definition of the 'risk' metric and why 0.08 vs 0.33 matters",
+    "Complete work item list with effort estimates (currently missing per assumptions)",
+    "Mitigation plan for the 2-week pessimistic deadline overrun",
+    "What 'AI-heavy' and 'Balanced hybrid' actually mean operationally",
+    "Reviewer capacity: who are the reviewers and do they have the required hours available?"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The recommendation is buried in paragraph form after metadata. Lead with: 'Recommend engineer-led, $52k, 8 weeks, 70% scope' in a callout box. The title is duplicated. The 'Decision Support Report' header and legal disclaimers add noise. The sensitivity table is detailed but the most critical insight (recommendation flips at 1.5x effort) should be in the summary. The assumptions and warnings are important but come too late. Cut the export metadata, decision history, and version info—these are audit trail, not decision support. The ranked options table is good but needs a column explaining WHY engineer-led is recommended despite highest cost."
+  },
+  "one_sentence_summary": "This document recommends the most expensive option ($52k vs $19k alternatives) with low confidence (0.64) and no staffing details, making it indefensible to leadership despite having an honest goal statement and reasonable sensitivity analysis."
+}

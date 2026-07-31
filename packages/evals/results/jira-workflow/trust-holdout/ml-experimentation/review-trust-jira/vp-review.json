@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommendation is indefensible: it proposes spending $16,898 to deliver only 70% of scope when the budget is $240,000, with no explanation for why we're leaving $223,000 unspent. The cost figures are absurdly low (AI tokens at $118, total engineering at $7,293) and don't match any realistic software project. Critical inputs are missing or defaulted, the model is uncalibrated, and I cannot explain to executives why this tool recommends abandoning 30% of our work to save money we're not constrained by.",
+  "issues": [
+    {
+      "title": "Recommendation contradicts stated constraints",
+      "severity": "blocker",
+      "explanation": "Budget constraint is $240,000, yet the tool recommends a $16,898 plan that defers 30% of scope. No explanation for why we wouldn't spend more to deliver full scope when we have 14x the budget available.",
+      "evidence": "Constraints: budget $240,000, deadline none, risk tolerance medium. ... AI-heavy — 70% scope — expected cost $16,898, expected duration 5.91w. ... Deferred at this scope (5 items): MLX-816, MLX-802, MLX-808, MLX-809, MLX-810"
+    },
+    {
+      "title": "Cost figures are implausibly low and unexplained",
+      "severity": "blocker",
+      "explanation": "Engineering labor of $7,293 for 5.91 weeks suggests roughly 1 person at ~$25/hour, which doesn't match 'VP of Engineering' context. AI tokens at $118 total is negligible. These numbers need justification or are wrong.",
+      "evidence": "Engineering labor | $4,696 | $7,293 | $11,433 ... AI usage (tokens) | $76 | $118 | $185"
+    },
+    {
+      "title": "Estimates are uncalibrated defaults",
+      "severity": "blocker",
+      "explanation": "The model admits it has zero logged outcomes and is using defaults. I cannot defend a staffing recommendation built on uncalibrated assumptions to the CFO.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. ... forecasts not yet calibrated (0 logged outcomes). ... Estimates for 18 items: 15 from story points, 3 defaulted"
+    },
+    {
+      "title": "Missing work items and effort estimates",
+      "severity": "blocker",
+      "explanation": "Three work items have no effort estimates, and the backlog context is empty. The recommendation is built on incomplete data.",
+      "evidence": "Estimate effort for 'ETA model v4: error analysis on cold-chain lanes' (MLX-801). Estimate effort for 'Try gradient-boosted quantile heads vs the current point estimate' (MLX-803). Estimate effort for 'Label quality: audit late-delivery ground truth' (MLX-810). ... No backlog work items in company context (work.items); defaults applied."
+    },
+    {
+      "title": "AI suitability from heuristics, not analysis",
+      "severity": "major",
+      "explanation": "The core premise—that AI can do this work cheaper—rests on heuristic labels, not actual assessment of the work. This is a critical input that's essentially guessed.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Sensitivity analysis shows model is fragile",
+      "severity": "major",
+      "explanation": "The recommendation flips at 0.5x effort estimates or 0.5x AI suitability. Given that estimates are uncalibrated and suitability is heuristic, this means the recommendation is unstable.",
+      "evidence": "Work-packet effort estimates: at ×0.50 of the current value, the recommendation flips. ... Share of work suitable for AI execution: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "No explanation of what work is deferred",
+      "severity": "major",
+      "explanation": "Five items are deferred but I only get ticket IDs. I cannot tell executives what capabilities we're giving up or whether they're actually low priority.",
+      "evidence": "Deferred at this scope (5 items): MLX-816, MLX-802, MLX-808, MLX-809, MLX-810 — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Reviewer capacity is the bottleneck but not explained",
+      "severity": "major",
+      "explanation": "The document states timeline is reviewer-bound and reviewer capacity has 93% duration impact, but doesn't tell me current reviewer capacity, who the reviewers are, or how to address this constraint.",
+      "evidence": "Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. ... reviewer capacity | Available reviewer hours per week | No flip within tested range | 1% | 93%"
+    },
+    {
+      "title": "Rework cost is 22% of total but basis is unclear",
+      "severity": "major",
+      "explanation": "Rework is $3,779 of $16,898 (22%) based on 0.2 probability from 'company history,' but no detail on what history, how recent, or whether it applies to AI-heavy work.",
+      "evidence": "Rework | $2,106 | $3,779 | $6,813 ... Rework probability 0.2 taken from company history."
+    },
+    {
+      "title": "Input completeness only 85%",
+      "severity": "minor",
+      "explanation": "The model is missing 15% of weighted context facts it needs. Combined with uncalibrated estimates and heuristic suitability, confidence should be very low.",
+      "evidence": "Inputs completeness 85% (share of the weighted context facts the engine relies on that were provided)."
+    }
+  ],
+  "what_i_trust": [
+    "The document is honest about its limitations (uncalibrated, defaults, heuristics)",
+    "The sensitivity analysis showing fragility at 0.5x multipliers",
+    "The warning that task profiles use deterministic heuristics",
+    "The provenance and audit trail information",
+    "The acknowledgment that this is 'decision support only' requiring human review"
+  ],
+  "what_i_do_not_trust": [
+    "The cost figures—they're implausibly low for a software engineering project",
+    "The recommendation to defer 30% of scope when budget allows full delivery",
+    "AI suitability assessments based on heuristic labels rather than work analysis",
+    "Effort estimates built on uncalibrated defaults with 0 logged outcomes",
+    "The 'balanced pick across cost, schedule, and risk' claim when constraints aren't binding",
+    "The rework probability applied to AI-heavy work without AI-specific calibration"
+  ],
+  "missing_for_decision": [
+    "Why we should leave $223,000 of budget unspent",
+    "What capabilities/features are lost by deferring those 5 items",
+    "Actual effort estimates for the 3 items currently defaulted",
+    "Current reviewer capacity and who the reviewers are",
+    "What 'AI orchestration: 0.15 human hours per AI effort-hour' means in practice",
+    "Calibration data or confidence intervals on the uncalibrated estimates",
+    "Whether the 18 work items represent the complete scope for the stated goal",
+    "How 'story points' convert to hours and whether that conversion is validated"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The decision is stated early but buried in qualifications. The cost breakdown table is helpful but the numbers are so low they distract rather than inform. The sensitivity table is dense and hard to interpret quickly. The 'Open clarification questions' at the very end should be surfaced earlier—they're critical gaps. I'd cut: the entire provenance section (move to appendix), the detailed sensitivity table (keep only the flip points), the assumptions list (keep only uncalibrated warning). I'd lead with: recommended option, total cost vs budget, scope delivered vs deferred (with descriptions), and critical gaps requiring resolution."
+  },
+  "one_sentence_summary": "This tool recommends spending $17k of a $240k budget to deliver 70% scope using uncalibrated estimates and heuristic AI-suitability labels, which is indefensible without explaining why we're leaving money unspent and work undelivered."
+}

@@ -1,14 +1,14 @@
-import { can } from "@cba/api";
-import type { AnalysisResponse } from "@cba/contracts";
+import { can, describeOverrides } from "@cba/api";
+import type { AnalysisResponse, CapacityReportResponse } from "@cba/contracts";
 import Link from "next/link";
 
 import { AppShell } from "@/components/app-shell";
 import {
+  AnalysisLifecycleChip,
   Button,
   ButtonLink,
   ErrorBanner,
   Panel,
-  ReviewStatusChip,
   StatCard,
 } from "@/components/planning/ui";
 import { CheckCircleIcon, DotIcon } from "@/components/planning/ui/icons";
@@ -19,13 +19,20 @@ import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
 import { contextViewState } from "@/app/planning/context/context-sections";
 
 import { loadDemoProjectAction } from "./actions";
+import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime } from "@/app/planning/analyses/format";
+import { recomputeVersionLabels } from "@/app/planning/analyses/version-labels";
 import {
   currentWorkflowStep,
+  exportStepDone,
   isFirstTimeUser,
+  reviewStepDone,
   selectFeaturedAnalysis,
   type WorkflowState,
 } from "./dashboard-state";
+
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Dashboard" };
 
 /**
  * The product homepage after login. Answers, within seconds: what ARCHITECT
@@ -46,7 +53,9 @@ function projectDetails(goal: string) {
 
   return {
     project: project ? project.charAt(0).toUpperCase() + project.slice(1) : goal,
-    target: target ? `${target}-week target` : "Target not specified",
+    // Rendered after a "Delivery target:" label — "Not specified" avoids
+    // the doubled "target: Target not specified" (audit BL-43).
+    target: target ? `${target}-week target` : "Not specified",
   };
 }
 
@@ -136,7 +145,7 @@ function ChecklistItem({
       <span className="font-plan-sans text-body-sm">{label}</span>
       <Link
         href={href}
-        className="ml-auto rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        className="ml-auto inline-flex min-h-6 items-center rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
       >
         {linkLabel}
       </Link>
@@ -154,7 +163,9 @@ export default async function DashboardPage({
   const canRun = can(user, "runAnalysis");
   const canView = can(user, "viewRecommendations");
 
-  const [contextResult, analysesResult, reviewsResult, reportsResult, pricingResult] =
+  const canReview = can(user, "reviewRecommendations");
+
+  const [contextResult, analysesResult, reviewsResult, reportsResult, pricingResult, capacityResult] =
     canView
       ? await Promise.all([
           dataSource.getContext(),
@@ -162,13 +173,18 @@ export default async function DashboardPage({
           dataSource.getReviews(),
           dataSource.getReports(),
           dataSource.getPricingModels(),
+          dataSource.getCapacity(),
         ])
-      : [null, null, null, null, null];
+      : [null, null, null, null, null, null];
 
   const analyses: AnalysisResponse[] = analysesResult?.ok
     ? [...analysesResult.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     : [];
   const featured = selectFeaturedAnalysis(analyses);
+  // Same family ordinals the analyses list shows (audit ux-c2-03): a
+  // what-if version's "No viable plan" must not read as the baseline of
+  // the same title failing.
+  const versionLabels = recomputeVersionLabels(analyses);
   const hasAnalyses = analyses.length > 0;
   const latestDetails = featured ? projectDetails(featured.goal) : null;
   const analysisHistory = featured
@@ -183,10 +199,15 @@ export default async function DashboardPage({
     contextResult !== null && contextViewState(contextResult) === "ready";
   const teamProfiled =
     (contextResult?.ok && contextResult.data.team.resourceProfiles.length > 0) ?? false;
-  const reviewedOnce = analyses.some((a) =>
-    ["approved", "overridden"].includes(a.reviewStatus),
+  // Steps 5-6 track the FEATURED analysis, not workspace lifetime (audit
+  // 02-product-ux-V1-02 / 09v-n6): "any analysis was ever decided" made the
+  // strip read "Completed" while the hero card above said the latest
+  // analysis was still awaiting that decision.
+  const featuredReviewed = reviewStepDone(featured);
+  const featuredExported = exportStepDone(
+    featured,
+    reportsResult?.ok ? reportsResult.data.reports : [],
   );
-  const exportedOnce = (reportsResult?.ok && reportsResult.data.reports.length > 0) ?? false;
   const pendingReviews = reviewsResult?.ok ? reviewsResult.data.reviews.length : 0;
 
   const steps: WorkflowStep[] = [
@@ -214,17 +235,27 @@ export default async function DashboardPage({
       href: hasAnalyses && featured ? `/planning/analyses/${featured.id}` : "/planning/analyses/new",
       done: hasAnalyses,
     },
-    {
-      label: "Choose a route",
-      hint: "Pick the plan your team can defend.",
-      href: "/planning/reviews",
-      done: reviewedOnce,
-    },
+    // Step 5 is permission-aware (audit BL-01): only reviewers/admins can
+    // record the decision, so other roles see honest hand-off copy instead
+    // of "Choose a route".
+    canReview
+      ? {
+          label: "Choose a route",
+          hint: "Pick the plan your team can defend.",
+          href: "/planning/reviews",
+          done: featuredReviewed,
+        }
+      : {
+          label: "Reviewer decision",
+          hint: "A reviewer or admin approves the plan; the queue shows what is waiting.",
+          href: "/planning/reviews",
+          done: featuredReviewed,
+        },
     {
       label: "Export report",
       hint: "The document you show a client.",
       href: "/planning/reports",
-      done: exportedOnce,
+      done: featuredExported,
     },
   ];
 
@@ -237,8 +268,15 @@ export default async function DashboardPage({
   const welcomeDescription = firstTimeUser
     ? "Start a planning scenario to turn a backlog into a staffing decision."
     : hasActionableAnalysis
-      ? "Continue the analysis that needs your attention or start a new planning scenario."
+      ? canReview
+        ? "Continue the analysis that needs your attention or start a new planning scenario."
+        : "Your latest analysis is awaiting a reviewer or admin decision. Explore its scenarios or start a new one."
       : "Review your planning history or start a new scenario.";
+
+  const ceiling: CapacityReportResponse["absorptionCeiling"] | null = capacityResult?.ok
+    ? capacityResult.data.absorptionCeiling
+    : null;
+  const ceilingRatio = ceiling?.maxAiThroughputMultiplier ?? null;
 
   return (
     <div className="min-h-screen bg-background text-on-surface">
@@ -273,9 +311,16 @@ export default async function DashboardPage({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-3">
                     <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
-                      {hasActionableAnalysis ? "Needs your review" : "Most recent analysis"}
+                      {hasActionableAnalysis
+                        ? canReview
+                          ? "Needs your review"
+                          : "Awaiting reviewer decision"
+                        : "Most recent analysis"}
                     </p>
-                    <ReviewStatusChip status={featured.reviewStatus} />
+                    <AnalysisLifecycleChip
+                      status={featured.status}
+                      reviewStatus={featured.reviewStatus}
+                    />
                   </div>
                   <h2 className="mt-2 font-display text-headline-lg text-on-surface">
                     {latestDetails.project}
@@ -297,7 +342,7 @@ export default async function DashboardPage({
                     variant="primary"
                     className="w-full normal-case tracking-normal sm:w-auto"
                   >
-                    {hasActionableAnalysis ? "Continue analysis" : "Open analysis"}
+                    {hasActionableAnalysis && canReview ? "Continue analysis" : "Open analysis"}
                   </ButtonLink>
                   {canRun ? (
                     <ButtonLink
@@ -364,6 +409,11 @@ export default async function DashboardPage({
               <h2 className="mt-1 font-plan-sans text-body-md font-semibold text-on-surface">
                 Your planning progress
               </h2>
+              {featured ? (
+                <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
+                  Decision and export steps track the analysis shown above.
+                </p>
+              ) : null}
             </div>
             {checklistDone ? (
               <span className="font-plan-sans text-body-sm text-on-surface-variant">
@@ -381,46 +431,74 @@ export default async function DashboardPage({
         </section>
 
         <section className="mt-6 grid gap-stack-md lg:grid-cols-3">
-          {!checklistDone ? (
-            <Panel className="lg:col-span-1">
-              <h2 className="font-plan-sans text-body-md font-semibold text-on-surface">
-                {firstTimeUser ? "Getting started" : "Planning setup"}
-              </h2>
-              <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-                {firstTimeUser
-                  ? "Your first analysis takes about two minutes. Paste a backlog and get a ranked answer."
-                  : "Your workspace is configured. Continue the active analysis or complete the remaining review steps."}
-              </p>
-              {!firstTimeUser ? (
-                <p className="mb-2 font-plan-sans text-xs text-on-surface-variant">
-                  {completedStepCount} of {steps.length} setup steps completed
+          <div className="flex flex-col gap-stack-md lg:col-span-1">
+            {!checklistDone ? (
+              <Panel>
+                <h2 className="font-plan-sans text-body-md font-semibold text-on-surface">
+                  {firstTimeUser ? "Getting started" : "Planning setup"}
+                </h2>
+                <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+                  {firstTimeUser
+                    ? "Your first analysis takes about two minutes. Paste a backlog and get a ranked answer."
+                    : "Your workspace is configured. Continue the active analysis or complete the remaining review steps."}
                 </p>
-              ) : null}
-              <ul>
-                {(firstTimeUser ? steps : remainingSteps).map((step, index) => (
-                  <ChecklistItem
-                    key={step.label}
-                    label={step.label}
-                    href={step.href}
-                    linkLabel={index === 0 ? "Open" : "View"}
-                    current={index === 0}
-                  />
-                ))}
-              </ul>
-            </Panel>
-          ) : (
-            <div className="flex flex-col gap-stack-md lg:col-span-1">
-              <StatCard
-                label="Pending reviews"
-                value={pendingReviews}
-                hint={pendingReviews > 0 ? "Plans ready for a decision" : "Queue is clear"}
-              />
-              <StatCard
-                label="Reports exported"
-                value={reportsResult?.ok ? reportsResult.data.reports.length : "-"}
-              />
-            </div>
-          )}
+                {!firstTimeUser ? (
+                  <p className="mb-2 font-plan-sans text-xs text-on-surface-variant">
+                    {completedStepCount} of {steps.length} setup steps completed
+                  </p>
+                ) : null}
+                <ul>
+                  {(firstTimeUser ? steps : remainingSteps).map((step, index) => (
+                    <ChecklistItem
+                      key={step.label}
+                      label={step.label}
+                      href={step.href}
+                      linkLabel={index === 0 ? "Open" : "View"}
+                      current={index === 0}
+                    />
+                  ))}
+                </ul>
+              </Panel>
+            ) : (
+              <>
+                <StatCard
+                  label="Review queue"
+                  value={pendingReviews}
+                  hint={
+                    pendingReviews > 0
+                      ? "Plans awaiting a reviewer decision"
+                      : "Review queue is clear"
+                  }
+                />
+                <StatCard
+                  label="Reports exported"
+                  value={reportsResult?.ok ? reportsResult.data.reports.length : "-"}
+                />
+              </>
+            )}
+            {ceiling && ceilingRatio !== null ? (
+              <Panel>
+                <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
+                  Absorption ceiling
+                </p>
+                <p className="mt-1 font-plan-sans text-body-md font-semibold text-on-surface">
+                  {ceilingRatio >= 1
+                    ? `Review capacity supports the full proposed AI output (${formatCapacityHours(ceilingRatio)}x headroom)`
+                    : `Review capacity supports ${Math.round(ceilingRatio * 100)}% of proposed AI output`}
+                </p>
+                <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+                  {formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained vs{" "}
+                  {formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} needed.
+                </p>
+                <Link
+                  href="/planning/capacity"
+                  className="mt-2 inline-block rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  Open capacity board
+                </Link>
+              </Panel>
+            ) : null}
+          </div>
 
           <Panel className="lg:col-span-2">
             <h2 className="mb-stack-sm font-plan-sans text-body-md font-semibold text-on-surface">
@@ -436,25 +514,47 @@ export default async function DashboardPage({
               </p>
             ) : (
               <ul className="flex flex-col">
-                {analysisHistory.map((analysis) => (
-                  <li
-                    key={analysis.id}
-                    className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-outline-variant/50 py-2 last:border-b-0"
-                  >
-                    <Link
-                      href={`/planning/analyses/${encodeURIComponent(analysis.id)}`}
-                      className="rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                {analysisHistory.map((analysis) => {
+                  const overrideParts = analysis.parentId
+                    ? describeOverrides(analysis.overrides ?? null)
+                    : [];
+                  return (
+                    <li
+                      key={analysis.id}
+                      className="flex flex-wrap items-center gap-x-4 gap-y-1 border-b border-outline-variant/50 py-2 last:border-b-0"
                     >
-                      {analysis.goal}
-                    </Link>
-                    <span className="ml-auto flex items-center gap-3">
-                      <ReviewStatusChip status={analysis.reviewStatus} />
-                      <span className="font-plan-sans text-body-sm text-on-surface-variant">
-                        {formatDateTime(analysis.createdAt)}
+                      <Link
+                        href={`/planning/analyses/${encodeURIComponent(analysis.id)}`}
+                        className="inline-flex min-h-6 items-center rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                      >
+                        {analysis.goal}
+                      </Link>
+                      {analysis.parentId ? (
+                        <span className="flex flex-wrap items-center gap-1.5">
+                          <span className="inline-flex items-center rounded-plan-xl border border-outline-variant px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                            {versionLabels[analysis.id]
+                              ? `Recomputed ${versionLabels[analysis.id]}`
+                              : "Recomputed"}
+                          </span>
+                          {overrideParts.length > 0 ? (
+                            <span className="font-plan-sans text-body-sm text-on-surface-variant">
+                              {overrideParts.join("; ")}
+                            </span>
+                          ) : null}
+                        </span>
+                      ) : null}
+                      <span className="ml-auto flex items-center gap-3">
+                        <AnalysisLifecycleChip
+                          status={analysis.status}
+                          reviewStatus={analysis.reviewStatus}
+                        />
+                        <span className="font-plan-sans text-body-sm text-on-surface-variant">
+                          {formatDateTime(analysis.createdAt)}
+                        </span>
                       </span>
-                    </span>
-                  </li>
-                ))}
+                    </li>
+                  );
+                })}
               </ul>
             )}
           </Panel>

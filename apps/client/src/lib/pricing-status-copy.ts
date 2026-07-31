@@ -20,7 +20,35 @@ export type PricingStatusCopy = {
   severity: "none" | "warning" | "critical";
 };
 
-export const PRICING_CHECK_ERROR = "Pricing could not be refreshed. Try again.";
+export const PRICING_CHECK_ERROR =
+  "The pricing check failed — the pricing data could not be re-read. Try again.";
+
+/**
+ * Honest outcome for a completed check that found no newer snapshot
+ * (audit BL-19): the check itself succeeded, so it must not be reported
+ * as a failure, and the user learns exactly which snapshot estimates
+ * still use.
+ */
+export function pricingCheckNoNewerMessage(fetchedAt: string | null): string {
+  const formatted = fetchedAt ? formatPricingDate(fetchedAt) : null;
+  return formatted
+    ? `Checked — no newer pricing has completed. Estimates still use the ${formatted} snapshot.`
+    : "Checked — no newer pricing has completed. Estimates still use the last loaded snapshot.";
+}
+
+/**
+ * Humanized snapshot freshness, e.g. "fetched Jul 10, 2026 — 19 days ago"
+ * (audit BL-19: no raw ISO timestamps on product surfaces). Day age is
+ * computed in UTC to match the snapshot's recorded instant.
+ */
+export function pricingSnapshotAge(fetchedAt: string, now: Date = new Date()): string | null {
+  const formatted = formatPricingDate(fetchedAt);
+  const parsed = Date.parse(fetchedAt);
+  if (!formatted || Number.isNaN(parsed)) return null;
+  const days = Math.max(0, Math.floor((now.getTime() - parsed) / 86_400_000));
+  const age = days === 0 ? "today" : days === 1 ? "1 day ago" : `${days} days ago`;
+  return `fetched ${formatted} — ${age}`;
+}
 
 export const PRICING_STATUS_COPY: Record<PricingStatus, PricingStatusCopy> = {
   current: {

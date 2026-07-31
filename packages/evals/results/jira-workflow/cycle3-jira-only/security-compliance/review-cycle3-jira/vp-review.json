@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document fails to explain what '70% scope' means in concrete terms, provides no visibility into what work is actually being done or cut, and contains internal contradictions that undermine trust. I cannot defend a recommendation to cut 30% of scope from a HIPAA compliance project without knowing which audit findings won't be addressed.",
+  "issues": [
+    {
+      "title": "Undefined scope reduction with no work breakdown",
+      "severity": "blocker",
+      "explanation": "The recommended option is '70% scope' but the document never explains what scope is being cut, which of the mock-audit findings won't be closed, or what the compliance implications are. For a HIPAA remediation with 'low risk tolerance', recommending we skip 30% of findings is indefensible without specifics.",
+      "evidence": "Balanced hybrid — 70% scope | $43,423 | $24,778 – $75,965 | 4.24w | 0.12 | 0.67"
+    },
+    {
+      "title": "Goal contradiction in scope recommendation",
+      "severity": "blocker",
+      "explanation": "The stated goal is 'Close every mock-audit finding' but the recommendation is to do only 70% scope. These are fundamentally incompatible. Either the goal is wrong or the recommendation violates the goal.",
+      "evidence": "Goal: Close every mock-audit finding before Oct 12 fieldwork without breaching policy. [...] Decision: Balanced hybrid — 70% scope"
+    },
+    {
+      "title": "No work item visibility",
+      "severity": "blocker",
+      "explanation": "There's no list of what work needs to be done, which findings are being addressed, or how effort was estimated. The document admits work items are missing but still produces a confident recommendation.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). [...] Open clarification questions the product surfaced: Provide work.items in company context."
+    },
+    {
+      "title": "Uncalibrated estimates presented as decision-ready",
+      "severity": "blocker",
+      "explanation": "The effort estimates have never been validated against actual outcomes (0 of 3 required), yet the document presents precise cost and duration figures. The sensitivity analysis shows estimates could be off by 2x and flip the recommendation entirely.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. [...] Work-packet effort estimates: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Unexplained 'Balanced hybrid' vs 'Engineer-led' distinction",
+      "severity": "major",
+      "explanation": "The document presents four options alternating between 'Balanced hybrid' and 'Engineer-led' but never defines what these terms mean. I cannot explain to the CEO why one approach costs $5k more and has half the risk without knowing what the difference is.",
+      "evidence": "Primary tradeoff: Engineer-led — 70% scope costs $5,507 more and is 0.08w slower, at risk 0.07 vs 0.12."
+    },
+    {
+      "title": "Risk metrics without context",
+      "severity": "major",
+      "explanation": "Risk values like 0.12 and 0.07 are presented without units, definition, or acceptable thresholds. For a 'low risk tolerance' HIPAA project, I need to know if 0.12 means 12% chance of what outcome.",
+      "evidence": "Constraints: budget $260,000, deadline 10 weeks, risk tolerance low. [...] Balanced hybrid — 70% scope | $43,423 | $24,778 – $75,965 | 4.24w | 0.12 | 0.67"
+    },
+    {
+      "title": "Timeline feasibility unclear",
+      "severity": "major",
+      "explanation": "The document says 4.24 weeks but the constraint is 10 weeks and it warns about 'resource waits' delaying packets. There's no explanation of whether 4.24w is calendar time or work time, or how resource contention was modeled.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies. [...] expected duration 4.24w"
+    },
+    {
+      "title": "AI execution role unexplained",
+      "severity": "major",
+      "explanation": "The cost breakdown shows AI token usage and mentions '6 work items' suitable for AI, but there's no explanation of what work AI is doing on a HIPAA compliance project or what quality controls exist. The sensitivity to 'AI suitability' suggests this is a major variable.",
+      "evidence": "AI cost for 6 work items: 30k in / 15k out tokens per effort hour, retry factor 1.18 from model reliability 0.85. [...] Share of work suitable for AI execution: at ×1.25 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Coordination overhead seems low",
+      "severity": "minor",
+      "explanation": "For a project involving 7 people over 4+ weeks, $432 in coordination overhead (expected case) seems unrealistically low. That's about 4.5 hours total at the stated $97/h average rate.",
+      "evidence": "Coordination overhead: k=0.05 across 7 people at avg $97/h. [...] Coordination overhead | $288 | $432 | $648"
+    },
+    {
+      "title": "Confidence score unexplained",
+      "severity": "minor",
+      "explanation": "The document shows 'Overall confidence 0.74 (Moderate)' and explains the blend formula, but doesn't explain what confidence means or what threshold would be acceptable for a decision of this magnitude.",
+      "evidence": "Overall confidence 0.74 (Moderate). [...] Overall confidence 0.74 blends inputs completeness (0.85, weighted 40%) with the recommended option's plan confidence (0.67, weighted 60%)."
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is reasonable and includes relevant categories like rework and reviewer time",
+    "The sensitivity analysis methodology showing flip points is useful for understanding fragility",
+    "The provenance and audit trail information is complete and traceable",
+    "The warning about resource contention affecting timeline is honest and important"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the cost or duration numbers given uncalibrated estimates and missing work items",
+    "The recommendation to cut to 70% scope without knowing what's being cut",
+    "The risk values without understanding what they measure or what's acceptable",
+    "The distinction between 'Balanced hybrid' and 'Engineer-led' approaches",
+    "The AI execution plan for compliance work without quality controls explained",
+    "The overall confidence score of 0.74 given the fundamental missing inputs"
+  ],
+  "missing_for_decision": [
+    "List of specific mock-audit findings and which ones are in/out of scope at 70%",
+    "Definition of what 'Balanced hybrid' vs 'Engineer-led' means operationally",
+    "Explanation of what work AI agents will perform and what human review gates exist",
+    "Definition and acceptable thresholds for the risk metric",
+    "Actual work breakdown with effort estimates per finding/task",
+    "Resource allocation showing who is doing what and when",
+    "Explanation of why 70% scope satisfies a goal of 'close every finding'",
+    "Calibration data or validation that these estimates are in the right ballpark"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front-loaded which is good, and the table format scans well. However, the document is conceptually noisy with unexplained terms ('Balanced hybrid', risk values, confidence scores) and internal contradictions (goal vs recommendation). The duplicate goal heading is sloppy. The sensitivity table is hard to interpret without more context on what the multipliers mean practically. For a 3-minute read, I'd cut the entire provenance section and the assumptions section, expand the 'what is 70% scope' explanation to be prominent, and define the key terms upfront."
+  },
+  "one_sentence_summary": "This document recommends cutting 30% of scope from a HIPAA compliance project using uncalibrated estimates and missing work items, without explaining which audit findings won't be addressed or what the compliance risk is—making it indefensible in an executive meeting."
+}

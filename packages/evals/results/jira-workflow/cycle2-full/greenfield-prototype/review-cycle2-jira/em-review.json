@@ -1,0 +1,79 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document provides no actionable plan—both candidates are rejected due to zero review capacity, yet the document never explains what review capacity is, why it's zero, or how to fix it. The 22 open questions include basic effort estimates for every single task, meaning the analysis ran on placeholder data. I cannot commit my team to a plan built on synthetic fixtures and missing fundamentals.",
+  "issues": [
+    {
+      "title": "No valid plan exists, blocking constraint unexplained",
+      "severity": "blocker",
+      "explanation": "Both plans are rejected with 'REVIEWER_CAPACITY_EXCEEDED' but the document never defines what review capacity means, why the org has zero, or what action would unblock this. The warning says 'reduce the agent share or scope, or add review capacity' but there's no agent share in these plans—all assignments show 'executionMode: human'.",
+      "evidence": "Status: failed\n\nWarnings:\n- Review capacity supports 0% of the proposed AI output: full agent execution of this backlog needs 2.43 review h/wk and the org sustains 0 (demand exceeds capacity by 2.43 h/wk).\n\nrejectionReasons: [{\"code\": \"REVIEWER_CAPACITY_EXCEEDED\", \"message\": \"Plan needs 6.55 review h/wk but the org sustains 0 (review capacity supports 0% of the plan's demand). This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity.\"}]"
+    },
+    {
+      "title": "All effort estimates are missing—analysis ran on placeholders",
+      "severity": "blocker",
+      "explanation": "Every single task (PROTO-601 through PROTO-616) appears in the open questions asking for effort estimates. The JSON shows identical effort for all 16 tasks (16/32/64 hours), labeled 'synthetic-fixture'. This means the cost, duration, and schedule are all fabricated.",
+      "evidence": "Open clarification questions:\n- Estimate effort for \"Landing page with waitlist\" (PROTO-601).\n- Estimate effort for \"Upload contract, get clause summary\" (PROTO-602).\n[...continues for all 16 tasks]\n\npackets: [{\"effortHours\": {\"optimistic\": 16, \"expected\": 32, \"pessimistic\": 64}, \"category\": \"synthetic-fixture\"}] (repeated 16 times)"
+    },
+    {
+      "title": "Review load assumptions are nonsensical",
+      "severity": "blocker",
+      "explanation": "The plan claims 'founding-engineers' will review their own code (resourceRef: founding-engineers in reviewChains), allocating 3.2 hours of review per 32-hour task. With 2 engineers doing all work and all reviews, the review capacity should equal their availability, not zero. The math doesn't close.",
+      "evidence": "reviewChains: {\"PROTO-601\": [{\"resourceRef\": \"founding-engineers\", \"hours\": {\"expected\": 3.2}, \"kind\": \"code_review\"}]}\n\nresources: [{\"ref\": \"founding-engineers\", \"type\": \"engineer\", \"level\": \"senior\", \"quantity\": 2}]\n\nrejectionReasons: [{\"message\": \"Plan needs 6.55 review h/wk but the org sustains 0\"}]"
+    },
+    {
+      "title": "Dependencies and sequencing are invisible",
+      "severity": "major",
+      "explanation": "All 16 packets show 'dependencies: []' and the schedule is purely serial (each task waits for the previous). Real work has dependencies—auth before billing, data room before upload, deploy pipeline before production. The schedule field shows 'waitedForResources: true' for 15/16 tasks but no dependency graph.",
+      "evidence": "packets: [{\"id\": \"PROTO-601\", \"dependencies\": []}, {\"id\": \"PROTO-602\", \"dependencies\": []}, ...]\n\nschedule: [{\"packetId\": \"PROTO-602\", \"startWeek\": 0.49, \"waitedForResources\": true}, {\"packetId\": \"PROTO-603\", \"startWeek\": 0.98, \"waitedForResources\": true}, ...]"
+    },
+    {
+      "title": "Critical context questions unanswered",
+      "severity": "major",
+      "explanation": "The open questions list asks for org.deadlines, team.reviewCapacity, team.mentorCapacity, work.items, history.velocityPerWeek, and history.cycleTimeHoursByCategory—all foundational inputs. Without these, the analysis is running blind.",
+      "evidence": "Open clarification questions:\n- Provide org.deadlines in company context.\n- Provide team.mentorCapacity in company context.\n- Provide team.reviewCapacity in company context.\n- Provide work.items in company context.\n- Provide history.velocityPerWeek in company context.\n- Provide history.cycleTimeHoursByCategory in company context."
+    },
+    {
+      "title": "Cost breakdown includes phantom line items",
+      "severity": "minor",
+      "explanation": "The cost structure shows 'ai: 0', 'mentor: 0', 'qa: 0', 'securityReview: 0' for a plan with no AI execution, no mentorship, no QA, and no security review. Why surface these? The 'coordination' cost is $37 on a $55k plan—0.07%—reported to two decimal places.",
+      "evidence": "cost: {\"ai\": {\"expected\": 0}, \"mentor\": {\"expected\": 0}, \"qa\": {\"expected\": 0}, \"securityReview\": {\"expected\": 0}, \"coordination\": {\"expected\": 37.15}, \"total\": {\"expected\": 55729.95}}"
+    },
+    {
+      "title": "Confidence and risk metrics are unexplained",
+      "severity": "minor",
+      "explanation": "The plan reports 'risk: 0.15' and 'confidence: 0.417' with no definition, scale, or derivation. Is 0.417 confidence good or bad? What does 0.15 risk mean for a prototype with 'risk tolerance: high'?",
+      "evidence": "\"risk\": 0.15,\n\"confidence\": 0.417,\n\"paretoOptimal\": false"
+    }
+  ],
+  "what_i_trust": [
+    "The document correctly surfaces that it cannot produce a valid plan",
+    "The scope reduction from 100% to 70% is mechanically consistent (16 tasks to 16 tasks, but different cost/duration)",
+    "The warning 'Timeline includes resource waits' matches the schedule showing serial execution"
+  ],
+  "what_i_do_not_trust": [
+    "Any cost or duration number—all effort is synthetic placeholder data",
+    "The review capacity constraint—the logic contradicts itself (engineers review their own work but have zero review capacity)",
+    "The schedule—no dependencies modeled, purely serial execution is unrealistic",
+    "The 'expected' values—16/32/64 hour estimates are identical across wildly different tasks (landing page vs SOC 2 vs prompt eval harness)",
+    "The recommendation that reducing scope to 70% would help—both plans fail for the same reason",
+    "The claim this is 'quarterly staffing analysis'—it's a failed planning attempt with no quarter mentioned"
+  ],
+  "missing_for_decision": [
+    "What is review capacity and why is it zero when engineers are doing the reviews?",
+    "Actual effort estimates for the 16 tasks (currently all placeholder)",
+    "Dependency graph—what blocks what?",
+    "Which 30% of scope gets cut in the 70% plan? (Both plans list all 16 tasks)",
+    "What does 'agent execution' mean when all assignments are 'executionMode: human'?",
+    "How to unblock this—add reviewers? Change a config? The guidance is contradictory.",
+    "Historical velocity or cycle time to validate the 32-hour estimates",
+    "What 'policy' is being violated—the rejection says 'no policy-valid plan' but no policy is stated"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The critical information—'no valid plan exists'—is buried in a warning after a 'Status: failed' line. The JSON dump is 400+ lines of rejected plans with identical packet structures repeated 32 times. The open questions are mixed in at the end. I would lead with: 'Cannot generate plan: review capacity is zero. Provide team.reviewCapacity or confirm engineers self-review.' Then list the 16 missing effort estimates. Cut the entire JSON—show a summary table instead."
+  },
+  "one_sentence_summary": "This document cannot support a commit decision because both plans are rejected due to an unexplained review capacity constraint, all effort estimates are missing placeholders, and the analysis ran without foundational inputs like deadlines, dependencies, or historical velocity."
+}

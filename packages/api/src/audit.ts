@@ -1,17 +1,21 @@
-import { prisma } from "@cba/db";
+import { prisma, type Prisma } from "@cba/db";
 import { createHash } from "node:crypto";
 
 export function hashPayload(payload: unknown): string {
   return createHash("sha256").update(JSON.stringify(payload)).digest("hex");
 }
 
-export async function writeAuditLog(input: {
-  companyId: string;
-  actorId?: string | null;
-  eventType: string;
-  targetId?: string | null;
-  payload?: Record<string, unknown>;
-}) {
+export async function writeAuditLog(
+  input: {
+    companyId: string;
+    actorId?: string | null;
+    eventType: string;
+    targetId?: string | null;
+    payload?: Record<string, unknown>;
+  },
+  /** Pass a transaction client to make the audit row atomic with its event. */
+  client: Prisma.TransactionClient = prisma,
+) {
   const eventPayload = {
     ...input.payload,
     eventType: input.eventType,
@@ -20,7 +24,7 @@ export async function writeAuditLog(input: {
     at: new Date().toISOString(),
   };
 
-  return prisma.auditLog.create({
+  return client.auditLog.create({
     data: {
       companyId: input.companyId,
       actorId: input.actorId ?? null,

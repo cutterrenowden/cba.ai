@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document recommends a 70% scope cut without explaining what gets deferred or why those items are safe to drop. The cost ($16,898) is suspiciously low for 6 weeks of engineering work, suggesting the model doesn't understand loaded costs. Critical inputs are missing or defaulted, and the 'reviewer-bound' timeline warning means I can't actually staff this—I don't know who reviews what or when.",
+  "issues": [
+    {
+      "title": "Scope cut has no impact analysis",
+      "severity": "blocker",
+      "explanation": "The recommendation defers 5 items (28% of the backlog) but provides zero context on what those items do, why they're safe to defer, or how this affects the stated goal of 'v4 candidates in shadow with platform pieces landed'. I cannot commit to a plan that cuts a third of the work without understanding the functional impact.",
+      "evidence": "Deferred at this scope (5 items): MLX-816, MLX-802, MLX-808, MLX-809, MLX-810 — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Cost estimate is implausibly low",
+      "severity": "blocker",
+      "explanation": "Expected cost of $16,898 for 5.91 weeks of work implies roughly $2,860/week. Even with heavy AI assistance, this is far below realistic loaded engineering costs. The breakdown shows $7,293 expected engineering labor, which at typical loaded rates ($150-200/hr) is only 36-48 hours total—less than one engineer-week for a 6-week project.",
+      "evidence": "Engineering labor | $4,696 | $7,293 | $11,433"
+    },
+    {
+      "title": "Reviewer capacity is critical but unspecified",
+      "severity": "blocker",
+      "explanation": "The document warns that 'review capacity delays packets more than execution does' and shows reviewer time as the second-largest cost bucket ($5,617), but nowhere specifies who the reviewers are, how many hours/week they have available, or whether I actually have that capacity on my team. I cannot commit without knowing if my senior engineers can absorb this load.",
+      "evidence": "Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible — the schedule stretches to fit review capacity."
+    },
+    {
+      "title": "Uncalibrated estimates acknowledged but not addressed",
+      "severity": "blocker",
+      "explanation": "The document explicitly states estimates are 'uncalibrated defaults' with 0 logged outcomes, meaning the entire cost and duration forecast is based on guesswork. The sensitivity analysis shows a 2x flip threshold, meaning if estimates are off by 50% (entirely plausible with no calibration), the recommendation changes completely.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Missing effort estimates for 3 items",
+      "severity": "major",
+      "explanation": "Three work items have no effort estimates at all, yet the plan includes them in the 70% scope. This means the cost and timeline are incomplete even within the proposed scope. I don't know if these are 2-hour tasks or 2-week tasks.",
+      "evidence": "Estimate effort for 'ETA model v4: error analysis on cold-chain lanes' (MLX-801). Estimate effort for 'Try gradient-boosted quantile heads vs the current point estimate' (MLX-803). Estimate effort for 'Label quality: audit late-delivery ground truth' (MLX-810)."
+    },
+    {
+      "title": "AI orchestration overhead is asserted, not measured",
+      "severity": "major",
+      "explanation": "The model assumes 0.15 human hours per AI effort-hour for 'specification, steering, integration, and acceptance' but admits this is 'asserted constant, not yet calibrated'. This is a significant cost component (~$7,100 at 71h × $103/h) based on a guess.",
+      "evidence": "AI orchestration: 0.15 human hours per AI effort-hour (~71h at avg $103/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated. — calculated"
+    },
+    {
+      "title": "No dependency or sequencing information",
+      "severity": "major",
+      "explanation": "The document mentions 'dependents are also deferred' but provides no dependency graph, critical path, or sequencing constraints. I cannot validate whether the 6-week timeline is achievable or whether work can actually be parallelized as assumed.",
+      "evidence": "Deferred at this scope (5 items): MLX-816, MLX-802, MLX-808, MLX-809, MLX-810 — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Heuristic task profiles, not actual analysis",
+      "severity": "major",
+      "explanation": "The document admits AI suitability and review intensity come from 'labels and defaults, not per-item analysis'. This means the core recommendation—use AI heavily—is based on generic heuristics, not an actual assessment of whether these specific ML tasks are suitable for AI execution.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Rework probability source unclear",
+      "severity": "minor",
+      "explanation": "Rework is 20-40% of total cost ($3,779 expected) and is claimed to come from 'company history', but there's no indication this history is relevant to AI-assisted ML work. Historical rework rates for traditional development may not apply.",
+      "evidence": "Rework probability 0.2 taken from company history. — historical measurement"
+    },
+    {
+      "title": "Input completeness only 85%",
+      "severity": "minor",
+      "explanation": "The analysis is missing 15% of the weighted context facts it relies on. Combined with uncalibrated estimates and defaulted task profiles, this compounds uncertainty beyond what the ranges suggest.",
+      "evidence": "Inputs completeness 85% (share of the weighted context facts the engine relies on that were provided)."
+    }
+  ],
+  "what_i_trust": [
+    "The token pricing for Claude Sonnet ($2/1M in, $10/1M out) is specific and verifiable",
+    "The sensitivity analysis clearly identifies which variables matter most (effort estimates, AI suitability)",
+    "The warning that timeline is reviewer-bound is honest and important",
+    "The acknowledgment that estimates are uncalibrated is transparent",
+    "The cost breakdown structure is clear and shows where money goes"
+  ],
+  "what_i_do_not_trust": [
+    "The total cost estimate—far too low for the stated duration",
+    "The recommendation to defer 28% of scope without impact analysis",
+    "The AI suitability assessment based on heuristics rather than task-specific analysis",
+    "The 0.15 orchestration overhead multiplier asserted without calibration",
+    "The timeline feasibility without knowing actual reviewer availability",
+    "The rework probability applied to AI-assisted ML work from generic company history"
+  ],
+  "missing_for_decision": [
+    "What functionality is lost by deferring MLX-816, MLX-802, MLX-808, MLX-809, MLX-810",
+    "Whether the deferred items block the stated goal of 'v4 candidates in shadow with platform pieces landed'",
+    "Actual reviewer capacity available on my team (names, hours/week)",
+    "Dependency graph showing critical path and parallelization opportunities",
+    "Effort estimates for MLX-801, MLX-803, MLX-810",
+    "Validation that these specific ML tasks are suitable for AI execution",
+    "Realistic loaded labor cost assumptions (the $103/hr average seems low)",
+    "Sequencing: which items must complete before others can start"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front-loaded and clear, which is good. The table format scans well. However, the document is conceptually noisy—too many caveats, assumptions, and warnings scattered throughout. The 'Provenance' section with internal IDs and review-gating indices adds no decision value. The sensitivity table is useful but the 'flip multiplier' concept requires explanation. I'd cut: the provenance section, the internal review-gating index, the version note, and consolidate all the calibration warnings into one prominent callout at the top."
+  },
+  "one_sentence_summary": "This analysis recommends cutting 28% of scope to hit a 6-week timeline for under $17k, but the cost is implausibly low, critical inputs are missing or defaulted, and there's no explanation of what functionality gets deferred or whether my team has the required review capacity."
+}

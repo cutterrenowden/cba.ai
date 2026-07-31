@@ -4,11 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/marketing/button";
 import { Card } from "@/components/marketing/card";
 import {
-  SAMPLE_DECOY_TICKETS,
-  SAMPLE_SCENARIOS,
+  SAMPLE_WORKSPACES,
   runSampleAnalysis,
-  type SampleScenario,
+  type SampleScenarioRow,
   type SampleTicket,
+  type SampleWorkspace,
 } from "@/lib/sample-analysis";
 
 type DemoStage = "idle" | "scanning" | "assessing" | "result";
@@ -17,12 +17,20 @@ const SCAN_DURATION_MS = 5200;
 const ASSESS_DURATION_MS = 4600;
 const STAGE_HOLD_MS = 450;
 
-function formatMoney(value: number): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 0,
-  }).format(value);
+const REJECTION_LABELS: Record<string, string> = {
+  REVIEWER_CAPACITY_EXCEEDED: "reviewer-bound",
+  DEADLINE_EXCEEDED: "misses deadline",
+  BUDGET_EXCEEDED: "over budget",
+  AI_ON_SECURITY_SENSITIVE: "AI-usage policy",
+};
+
+function statusText(row: SampleScenarioRow): string {
+  if (row.status === "recommended") return "Recommended";
+  if (row.status === "feasible") return "Feasible alternative";
+  const reason = row.rejectionCode
+    ? REJECTION_LABELS[row.rejectionCode] ?? "policy gate"
+    : "policy gate";
+  return `Rejected — ${reason}`;
 }
 
 function usePrefersReducedMotion() {
@@ -68,7 +76,7 @@ function TicketRow({
           </p>
         </div>
         <span className="shrink-0 font-sans text-[11px] uppercase tracking-widest text-on-surface-variant">
-          Jira
+          Synthetic Jira
         </span>
       </div>
       <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
@@ -116,37 +124,24 @@ function StageProgress({
 export function SampleDemo() {
   const prefersReducedMotion = usePrefersReducedMotion();
   const [stage, setStage] = useState<DemoStage>("idle");
-  const [selectedId, setSelectedId] = useState(SAMPLE_SCENARIOS[0].id);
+  const [selectedId, setSelectedId] = useState(SAMPLE_WORKSPACES[0].id);
   const [scanIndex, setScanIndex] = useState(0);
   const [assessStep, setAssessStep] = useState(0);
   const [stageProgress, setStageProgress] = useState(0);
 
-  const selectedScenario =
-    SAMPLE_SCENARIOS.find((scenario) => scenario.id === selectedId) ??
-    SAMPLE_SCENARIOS[0];
+  const selectedWorkspace =
+    SAMPLE_WORKSPACES.find((workspace) => workspace.id === selectedId) ??
+    SAMPLE_WORKSPACES[0];
   const result = useMemo(
-    () => runSampleAnalysis(selectedScenario.input),
-    [selectedScenario],
-  );
-  const recommendedRow = result.rows.find(
-    (row) => row.optionType === result.recommendedOption,
+    () => runSampleAnalysis(selectedWorkspace.id),
+    [selectedWorkspace],
   );
   const scanTickets = useMemo(
-    () => [
-      SAMPLE_DECOY_TICKETS[0],
-      selectedScenario.ticket,
-      SAMPLE_DECOY_TICKETS[1],
-      SAMPLE_DECOY_TICKETS[2],
-      SAMPLE_DECOY_TICKETS[3],
-    ],
-    [selectedScenario],
+    () => selectedWorkspace.backlogPreview,
+    [selectedWorkspace],
   );
-  const selectedScanIndex = scanTickets.findIndex(
-    (ticket) => ticket.key === selectedScenario.ticket.key,
-  );
-  const assessSignals = result.taskInsight.signals.length
-    ? result.taskInsight.signals
-    : [{ id: "category", label: result.taskInsight.categoryLabel }];
+  const selectedScanIndex = selectedWorkspace.constraintIndex;
+  const assessSignals = result.signals;
 
   useEffect(() => {
     if (stage !== "scanning") {
@@ -224,8 +219,8 @@ export function SampleDemo() {
     };
   }, [assessSignals.length, stage]);
 
-  function runAnalysis(scenario: SampleScenario = selectedScenario) {
-    setSelectedId(scenario.id);
+  function runAnalysis(workspace: SampleWorkspace = selectedWorkspace) {
+    setSelectedId(workspace.id);
     if (prefersReducedMotion) {
       setStage("result");
       return;
@@ -240,7 +235,7 @@ export function SampleDemo() {
     setStageProgress(0);
   }
 
-  const intensityPercent = Math.round(result.taskInsight.effectiveComplexity * 100);
+  const ceilingPercent = result.ceiling.supportsPercent;
 
   return (
     <Card>
@@ -248,32 +243,33 @@ export function SampleDemo() {
         {stage === "idle" ? (
           <>
             <div>
-              <p className="eyebrow">Live sample</p>
+              <p className="eyebrow">Interactive sample</p>
               <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                Pick a ticket, then watch the route form.
+                Pick a synthetic workspace, then watch the plan form.
               </h2>
               <p className="prose-muted mt-2 max-w-2xl">
-                ARCHITECT reads work context, sizes what needs care, and compares
-                AI, human, and hybrid paths.
+                ARCHITECT reads the backlog, profiles what needs human care,
+                and ranks staffing scenarios — engineers, AI agents, and
+                contractors — against your constraints.
               </p>
             </div>
             <div className="grid gap-3">
-              {SAMPLE_SCENARIOS.map((scenario) => (
+              {SAMPLE_WORKSPACES.map((workspace) => (
                 <button
-                  key={scenario.id}
+                  key={workspace.id}
                   type="button"
-                  onClick={() => setSelectedId(scenario.id)}
+                  onClick={() => setSelectedId(workspace.id)}
                   className="text-left"
                 >
                   <TicketRow
-                    ticket={scenario.ticket}
-                    active={scenario.id === selectedId}
+                    ticket={workspace.ticket}
+                    active={workspace.id === selectedId}
                   />
                 </button>
               ))}
             </div>
             <Button type="button" onClick={() => runAnalysis()}>
-              Run analysis
+              Run the analysis
             </Button>
           </>
         ) : null}
@@ -282,13 +278,14 @@ export function SampleDemo() {
           <>
             <div className="flex items-start justify-between gap-stack-md">
               <div>
-                <p className="eyebrow">Scanning Jira + Slack</p>
+                <p className="eyebrow">Reading the backlog</p>
                 <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                  Finding work with routing signal.
+                  Finding what binds the plan.
                 </h2>
                 <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-                  Reading recent tickets, Slack channels, ownership, and
-                  incident context before selecting a work item.
+                  Reading the synthetic Jira backlog — effort, dependencies,
+                  security sensitivity, and review load — before any scenario
+                  is priced.
                 </p>
               </div>
               <button
@@ -300,8 +297,8 @@ export function SampleDemo() {
               </button>
             </div>
             <StageProgress
-              label="Combining context"
-              detail="Checking ticket metadata, Slack activity, and routing signals."
+              label="Normalizing work items"
+              detail="Issues become normalized work items with dependencies and review demand."
               progress={stageProgress}
             />
             <div className="grid gap-2">
@@ -320,13 +317,13 @@ export function SampleDemo() {
           <>
             <div className="flex items-start justify-between gap-stack-md">
               <div>
-                <p className="eyebrow">Assessing intensity</p>
+                <p className="eyebrow">Profiling the work</p>
                 <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                  {selectedScenario.ticket.title}
+                  {selectedWorkspace.ticket.title}
                 </h2>
                 <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-                  Translating the selected ticket into structured signals before
-                  comparing AI, human, and hybrid paths.
+                  Scoring AI suitability and review intensity per epic, then
+                  computing how much agent output review capacity can absorb.
                 </p>
               </div>
               <button
@@ -338,11 +335,11 @@ export function SampleDemo() {
               </button>
             </div>
             <StageProgress
-              label="Sizing the work"
-              detail="Signals light up as ARCHITECT scores risk, quality, and turnaround."
+              label="Computing the absorption ceiling"
+              detail="Senior review hours sustained vs the review load each staffing mix creates."
               progress={stageProgress}
             />
-            <TicketRow ticket={selectedScenario.ticket} active />
+            <TicketRow ticket={selectedWorkspace.ticket} active />
             <div className="grid gap-2">
               {assessSignals.map((signal, index) => (
                 <div
@@ -359,13 +356,13 @@ export function SampleDemo() {
             </div>
             <div>
               <div className="mb-2 flex justify-between font-sans text-body-sm text-on-surface-variant">
-                <span>{result.taskInsight.complexityLabel}</span>
-                <span>{intensityPercent}% intensity</span>
+                <span>{result.ceiling.bindingLabel}</span>
+                <span>{result.ceiling.caption}</span>
               </div>
               <div className="h-2 border border-outline-variant">
                 <div
                   className="h-full bg-gold transition-all duration-700"
-                  style={{ width: `${intensityPercent}%` }}
+                  style={{ width: `${ceilingPercent}%` }}
                 />
               </div>
             </div>
@@ -376,12 +373,12 @@ export function SampleDemo() {
           <>
             <div className="flex flex-col gap-stack-md md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="eyebrow">Route recommendation</p>
+                <p className="eyebrow">Ranked staffing scenarios</p>
                 <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                  {result.recommendedLabel ?? "No viable option"}
+                  {result.recommendedLabel ?? "No viable plan"}
                 </h2>
                 <p className="mt-2 max-w-2xl font-sans text-body-sm leading-relaxed text-on-surface-variant">
-                  {result.taskInsight.rationale}
+                  {result.rationale}
                 </p>
               </div>
               <button
@@ -389,52 +386,36 @@ export function SampleDemo() {
                 onClick={reset}
                 className="font-sans text-label-caps uppercase tracking-widest text-gold hover:text-on-surface"
               >
-                Run another ticket
+                Run another workspace
               </button>
             </div>
 
-            <TicketRow ticket={selectedScenario.ticket} active />
+            <TicketRow ticket={selectedWorkspace.ticket} active />
 
             <div className="grid gap-3 sm:grid-cols-3">
-              <div className="border border-outline-variant p-4">
-                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                  Confidence
-                </p>
-                <p className="mt-1 font-display text-headline-md text-gold">
-                  {result.confidence.toFixed(2)}
-                </p>
-              </div>
-              <div className="border border-outline-variant p-4">
-                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                  Turnaround
-                </p>
-                <p className="mt-1 font-display text-headline-md text-on-surface">
-                  {recommendedRow ? `${recommendedRow.expectedTimeHours}h` : "n/a"}
-                </p>
-              </div>
-              <div className="border border-outline-variant p-4">
-                <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                  Intensity
-                </p>
-                <p className="mt-1 font-display text-headline-md text-on-surface">
-                  {result.taskInsight.complexityLabel}
-                </p>
-              </div>
+              {result.stats.map((stat, index) => (
+                <div key={stat.label} className="border border-outline-variant p-4">
+                  <p className="font-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                    {stat.label}
+                  </p>
+                  <p
+                    className={`mt-1 font-display text-headline-md ${
+                      index === 0 ? "text-gold" : "text-on-surface"
+                    }`}
+                  >
+                    {stat.value}
+                  </p>
+                </div>
+              ))}
             </div>
 
             <ul className="divide-y divide-outline-variant border border-outline-variant">
               {result.rows.map((row) => {
-                const isRecommended =
-                  row.optionType === result.recommendedOption;
-                const status = row.excluded
-                  ? `Excluded: ${row.exclusionReason ?? "gate"}`
-                  : isRecommended
-                    ? "Recommended"
-                    : "Alternative";
+                const isRecommended = row.status === "recommended";
 
                 return (
                   <li
-                    key={row.optionType}
+                    key={row.id}
                     className={`grid gap-3 px-4 py-3 sm:grid-cols-[1fr_auto] ${
                       isRecommended ? "bg-surface-container-low" : ""
                     }`}
@@ -448,19 +429,27 @@ export function SampleDemo() {
                         {row.label}
                       </p>
                       <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-                        {formatMoney(row.expectedTotalCost)} cost ·{" "}
-                        {row.expectedTimeHours}h turnaround · Risk{" "}
-                        {row.riskScore.toFixed(2)}
+                        {row.oneLiner}
                       </p>
                     </div>
                     <div className="font-sans text-body-sm text-on-surface-variant sm:text-right">
-                      <p>{status}</p>
-                      <p>Quality {row.expectedQuality.toFixed(2)}</p>
+                      <p className={isRecommended ? "font-medium text-gold" : ""}>
+                        {statusText(row)}
+                      </p>
+                      <p>
+                        {row.costShort} · {row.delivery}
+                      </p>
                     </div>
                   </li>
                 );
               })}
             </ul>
+
+            <p className="font-sans text-body-sm text-on-surface-variant">
+              Illustrative figures from a fictional workspace — in the
+              product, every number is computed from your own context and
+              backlog.
+            </p>
           </>
         ) : null}
       </div>

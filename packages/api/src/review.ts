@@ -1,6 +1,5 @@
 import { prisma, type ReviewDecisionType } from "@cba/db";
 import { writeAuditLog } from "./audit";
-import { notifySlack } from "./slack";
 import type { SessionUser } from "./rbac";
 import { assertCan } from "./rbac";
 
@@ -26,8 +25,24 @@ export async function submitReviewDecision(
       id: input.recommendationId,
       analysisRun: { companyId: user.companyId },
     },
+    include: { analysisRun: { include: { planningAnalysis: true } } },
   });
   if (!recommendation) throw new Error("Recommendation not found");
+
+  // A selected option must name a real stored candidate: outcomes attach to
+  // it later, so a typo here would silently break forecast-vs-actual
+  // attribution. Legacy runs without a stored scenario set skip the check.
+  if (input.selectedOption) {
+    const set = recommendation.analysisRun.planningAnalysis?.scenarioSetJson as
+      | { candidates?: Array<{ id: string }> }
+      | null
+      | undefined;
+    if (set?.candidates && !set.candidates.some((c) => c.id === input.selectedOption)) {
+      throw new Error(
+        `Validation: selectedOption "${input.selectedOption}" is not a stored candidate plan of this analysis.`,
+      );
+    }
+  }
 
   const previousSnapshot = {
     recommendedOption: recommendation.recommendedOption,
@@ -84,13 +99,6 @@ export async function submitReviewDecision(
       decision: input.decision,
       reasonCode: input.reasonCode,
     },
-  });
-
-  await notifySlack(user.companyId, {
-    eventType: "review_decision",
-    title: "Review decision recorded",
-    summary: `${input.decision} by reviewer`,
-    deepLinkPath: `/recommendations/${recommendation.id}`,
   });
 
   return decision;

@@ -1,0 +1,128 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Five work items (PAY-105, PAY-111, PAY-121, PAY-129, and one unnamed) have no effort estimates, making cost and timeline projections unreliable",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the same clarification questions section listing these tickets. Reviewer A: 'Five work items have no effort estimates, undermining all cost projections.' Reviewer B: 'Missing effort estimates for 5 work items blocks any commitment.'"
+    },
+    {
+      "finding": "Effort estimates are uncalibrated defaults with zero logged outcomes for validation",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers quote: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.' Reviewer A: 'every cost and duration number is based on guesses, not data.' Reviewer B: 'the system guessed at effort for everything.'"
+    },
+    {
+      "finding": "Risk metric (0.08, 0.24, 0.35) is undefined—no explanation of what it measures or how it's calculated",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Risk values like 0.08, 0.24, 0.35 appear with no definition of what they measure. Is this probability of failure? Schedule slip? Cost overrun?' Reviewer B: 'These numbers are meaningless without knowing what they measure. Is 0.08 schedule risk, quality risk, delivery risk?'"
+    },
+    {
+      "finding": "Missing context fact 'work.items' with no explanation of what it is, what defaults were applied, or impact on analysis",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Missing context fact: work.items (defaults applied, confidence lowered).' Reviewer A: 'doesn't explain what work.items is, what defaults were applied, or how this affects the recommendation.' Reviewer B: 'No visibility into what work is actually included.'"
+    },
+    {
+      "finding": "Resource contention delays mentioned but not quantified or located in the timeline",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Timeline includes resource waits: some packets are delayed by resource contention, not dependencies.' Reviewer B: 'there is no breakdown of where or how much contention exists.'"
+    },
+    {
+      "finding": "Sensitivity analysis shows 'No flip within tested range' for all variables, providing no actionable information",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Every sensitivity variable says No flip within tested range... I suspect undertesting.' Reviewer B: 'the sensitivity table is noise—it says nothing flips within tested range for every variable, so why show it?'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "The 70% scope recommendation is optimal when budget ($520k) and deadline (14 weeks) constraints are not binding",
+    "Risk score 0.08 justifies $73k additional cost over AI-heavy option despite 8 weeks of schedule slack",
+    "Coordination overhead formula k=0.05 across 11 people is appropriate without explaining the model",
+    "Reviewer capacity assumptions are realistic without validation against actual team availability",
+    "The confidence score formula (0.85 * 0.4 + 0.65 * 0.6 = 0.73) produces meaningful decision guidance"
+  ],
+  "missing_information": [
+    "Specific work items included in 70% scope vs. excluded in the 30% cut",
+    "Dependency graph showing sequencing, critical path, and what blocks what",
+    "Breakdown of reviewer hours by person and validation against their actual capacity",
+    "Definition and methodology for risk metric (what 0.08 vs 0.35 measures)",
+    "Quantification of resource contention: which resources, how much delay, where in timeline",
+    "Explanation of what 'work.items' context fact is and how its absence affects the analysis",
+    "Current team capacity and availability to execute any of these plans",
+    "What additional scope could be delivered using full 14 weeks and $520k budget"
+  ],
+  "planning_or_ranking_problems": [
+    "Recommended plan costs $100k for 70% scope when full scope costs $143k (43% more for 43% more scope)—linear tradeoff makes scope cut questionable",
+    "All options finish in 6-11 weeks but stated deadline is 14 weeks—deadline constraint appears unused",
+    "Budget constraint of $520k never approached (highest pessimistic is $256k)—budget constraint appears unused",
+    "AI-heavy option saves $73k for only 1.8 weeks delay but not recommended despite 8 weeks of schedule slack—cost optimization not prioritized when time is available",
+    "No explanation of why low risk tolerance (0.08 vs 0.35) justifies 4x cost increase without defining what risk means"
+  ],
+  "explanation_or_ux_problems": [
+    "Duplicate goal statement appears twice at the top of the document",
+    "Confidence score formula in provenance section is conceptual clutter that doesn't aid decision-making",
+    "Coordination overhead formula 'k=0.05 across 11 people at avg $104/h' is opaque without explaining the model",
+    "Primary tradeoff callout mentions AI-heavy saves $73k but doesn't explain why this isn't recommended",
+    "Sensitivity table takes significant space but conveys no information (all rows say 'no flip')",
+    "Open clarification questions buried at bottom despite being blockers to decision",
+    "Overall confidence 0.73 presented with false precision given missing data and uncalibrated estimates"
+  ],
+  "subjective_preferences": [
+    "Reviewer B wants dependency graph and critical path visualization",
+    "Reviewer A wants one-sentence explanation of risk metric meaning",
+    "Reviewer B prefers open questions moved higher in document",
+    "Both reviewers would cut the sensitivity table entirely",
+    "Reviewer A suggests adding comparison to current team capacity"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A focuses on broken optimization logic (ignoring constraints, irrational tradeoffs); Reviewer B focuses on missing execution details (dependencies, capacity validation)",
+    "Reviewer A emphasizes the strategic problem (why cut scope when under budget); Reviewer B emphasizes the tactical problem (cannot commit team without estimates)",
+    "Reviewer A questions the recommendation's rationality; Reviewer B questions the timeline's feasibility"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Five work items have no effort estimates",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Effort estimates are uncalibrated defaults with zero logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Risk metric undefined and unexplained",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Missing work.items context fact with no explanation of impact",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "70% scope recommended when budget and deadline constraints not binding",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Resource contention mentioned but not quantified",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Sensitivity analysis shows no flip points for any variable",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Coordination overhead formula opaque (k=0.05)",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Confidence score formula creates false precision",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "No dependency graph or critical path shown",
+      "layer": "product_presentation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Obtain effort estimates for PAY-105, PAY-111, PAY-121, PAY-129 and the fifth unnamed item before proceeding",
+    "Add definition of risk metric to document explaining what 0.08 vs 0.35 measures",
+    "Document what 'work.items' context fact is and explain impact of its absence on the analysis",
+    "Remove or redesign sensitivity table since it provides no actionable information",
+    "Explain why 70% scope is recommended when full scope fits within budget and deadline constraints"
+  ]
+}

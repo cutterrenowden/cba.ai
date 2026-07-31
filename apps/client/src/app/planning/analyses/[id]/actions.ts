@@ -1,6 +1,6 @@
 "use server";
 
-import { can } from "@cba/api";
+import { can, logAnalysisOutcome } from "@cba/api";
 import {
   ExportReportRequestSchema,
   RecomputeOverridesSchema,
@@ -8,6 +8,7 @@ import {
 } from "@cba/contracts";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { ZodError } from "zod";
 
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
@@ -15,11 +16,14 @@ import { dataSource } from "@/lib/planning-data-source";
 // Every export below must be an async function: the `"use server"` directive
 // above turns this whole module into a Server Action module. The form-state
 // types and their idle values therefore live in ./action-state.
+import { recomputeFieldErrorsFromIssues } from "./action-state";
 import type {
   ExportActionState,
+  OutcomeActionState,
   RecomputeActionState,
   ReviewActionState,
 } from "./action-state";
+import { outcomeInputFromForm } from "./outcome-form";
 
 // ---------------------------------------------------------------------------
 // Recompute
@@ -70,14 +74,10 @@ export async function recomputeAction(
 
   const parsed = RecomputeOverridesSchema.safeParse(candidate);
   if (!parsed.success) {
-    return {
-      status: "error",
-      formError: {
-        code: "VALIDATION_ERROR",
-        message: parsed.error.issues[0]?.message ?? "Invalid recompute overrides.",
-        retryable: false,
-      },
-    };
+    // Field-level errors (audit BL-33): each Zod issue maps back to its
+    // override field so the message renders adjacent to the input it
+    // names, instead of one generic panel-level banner.
+    return { status: "error", fieldErrors: recomputeFieldErrorsFromIssues(parsed.error.issues) };
   }
 
   const result = await dataSource.recomputeAnalysis(id, parsed.data);
@@ -87,7 +87,10 @@ export async function recomputeAction(
 
   revalidatePath(`/planning/analyses/${encodeURIComponent(result.data.id)}`);
   revalidatePath("/planning/analyses");
-  redirect(`/planning/analyses/${encodeURIComponent(result.data.id)}`);
+  // The ?recomputed=1 marker lets the new version's page move focus and
+  // scroll to the result region and announce completion (audit BL-13).
+  // A #fragment would be cleaner but server-action redirects drop it.
+  redirect(`/planning/analyses/${encodeURIComponent(result.data.id)}?recomputed=1`);
 }
 
 // ---------------------------------------------------------------------------
@@ -109,9 +112,16 @@ export async function reviewAction(
   const id = String(formData.get("analysisId") ?? "");
   const selectedOption = String(formData.get("selectedOption") ?? "");
 
+  // Reason code comes from a defined-vocabulary select; "other" carries the
+  // reviewer's own short category from the companion free-text field.
+  const reasonCodeRaw = String(formData.get("reasonCode") ?? "");
+  const reasonCodeOther = String(formData.get("reasonCodeOther") ?? "").trim();
+  const reasonCode =
+    reasonCodeRaw === "other" && reasonCodeOther !== "" ? reasonCodeOther : reasonCodeRaw;
+
   const candidate = {
     decision: String(formData.get("decision") ?? ""),
-    reasonCode: String(formData.get("reasonCode") ?? ""),
+    reasonCode,
     reason: String(formData.get("reason") ?? ""),
     selectedOption: selectedOption === "" ? undefined : selectedOption,
   };
@@ -169,4 +179,68 @@ export async function exportAction(
 
   revalidatePath("/planning/reports");
   return { status: "success", content: result.data.content, format: result.data.format };
+}
+
+// ---------------------------------------------------------------------------
+// Log actuals (outcome feed for the forecast-accuracy report)
+// ---------------------------------------------------------------------------
+
+/**
+ * Logged outcomes feed the forecast-accuracy report and, with enough of
+ * them, a proposed effort correction a human approves. Calls the service
+ * directly (same seam the /api/v1/analyses/:id/outcomes route uses); the
+ * builder omits blank optional fields so the API never sees NaN.
+ */
+export async function logOutcomeAction(
+  _prevState: OutcomeActionState,
+  formData: FormData,
+): Promise<OutcomeActionState> {
+  const user = await requireUser();
+  if (!can(user, "logOutcomes")) {
+    return {
+      status: "error",
+      formError: { code: "FORBIDDEN", message: "Your role cannot log outcomes.", retryable: false },
+    };
+  }
+
+  const id = String(formData.get("analysisId") ?? "");
+  const parsed = outcomeInputFromForm(formData);
+  if (!parsed.ok) {
+    return { status: "error", fieldErrors: parsed.fieldErrors };
+  }
+
+  try {
+    await logAnalysisOutcome(user, id, parsed.input);
+  } catch (error) {
+    if (error instanceof ZodError) {
+      // The API's Zod parse names the offending field; render its message
+      // next to that input (same shape as the recompute form, audit BL-33).
+      return {
+        status: "error",
+        fieldErrors: recomputeFieldErrorsFromIssues(error.issues),
+      };
+    }
+    const message = error instanceof Error ? error.message : "Failed to log the outcome.";
+    if (message.startsWith("Validation:")) {
+      return {
+        status: "error",
+        formError: {
+          code: "VALIDATION_ERROR",
+          message: message.replace(/^Validation:\s*/, ""),
+          retryable: false,
+        },
+      };
+    }
+    return {
+      status: "error",
+      formError: {
+        code: message.startsWith("NotFound") ? "NOT_FOUND" : "INTERNAL",
+        message: message.startsWith("NotFound") ? "Analysis not found." : message,
+        retryable: false,
+      },
+    };
+  }
+
+  revalidatePath(`/planning/analyses/${encodeURIComponent(id)}`);
+  return { status: "success" };
 }

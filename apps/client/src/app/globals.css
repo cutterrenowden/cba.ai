@@ -5,6 +5,10 @@
 :root {
   color-scheme: light;
   --color-gold: 212 175 55;
+  /* Gold as TEXT on light surfaces: darkened bronze-gold measuring >= 4.5:1
+     on white, #f6f6f6, and #eeeeee (WCAG 1.4.3). Identical value to
+     apps/marketing/src/app/globals.css - the two apps must not drift. */
+  --color-gold-ink: 131 103 26;
   --color-background: 255 255 255;
   --color-surface: 255 255 255;
   --color-on-surface: 0 0 0;
@@ -13,11 +17,16 @@
   --color-surface-container-high: 238 238 238;
   --color-surface-container-low: 246 246 246;
   --color-rose: 194 83 79;
+  /* Rose as TEXT: darkened so error copy measures >= 4.5:1 on white and on
+     the rose/10-tinted banner backgrounds (WCAG 1.4.3; audit BL-15). */
+  --color-rose-ink: 162 59 56;
 }
 
 html.dark {
   color-scheme: dark;
   --color-gold: 212 175 55;
+  /* Gold text measures ~10:1 on black; ink === accent in dark. */
+  --color-gold-ink: 212 175 55;
   --color-background: 0 0 0;
   --color-surface: 19 19 19;
   --color-on-surface: 255 255 255;
@@ -26,6 +35,9 @@ html.dark {
   --color-surface-container-high: 42 42 42;
   --color-surface-container-low: 28 27 27;
   --color-rose: 194 83 79;
+  /* Rose text lightened for dark surfaces: >= 4.5:1 on black, #131313,
+     and the rose/10-tinted banner backgrounds. */
+  --color-rose-ink: 224 131 127;
 }
 
 html.theme-transitioning,

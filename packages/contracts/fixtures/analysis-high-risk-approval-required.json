@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.7.0",
   "data": {
     "id": "fx-high-risk",
     "goal": "Rebuild authentication with AI assistance",
@@ -18,6 +18,13 @@
               "type": "engineer",
               "level": "senior",
               "quantity": 2
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
             }
           ],
           "packets": [
@@ -108,7 +115,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -119,7 +126,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -130,7 +137,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -158,9 +165,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -173,9 +180,9 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 23.82,
-              "expected": 35.75,
-              "pessimistic": 53.63
+              "optimistic": 121.88,
+              "expected": 182.81,
+              "pessimistic": 274.31
             },
             "rework": {
               "optimistic": 444.6,
@@ -183,41 +190,41 @@
               "pessimistic": 1368.9
             },
             "total": {
-              "optimistic": 11336.42,
-              "expected": 19683.95,
-              "pessimistic": 34884.53
+              "optimistic": 11694.48,
+              "expected": 20299.01,
+              "pessimistic": 35924.21
             },
             "assumptions": [
-              "Coordination overhead: k=0.05 across 2 people at avg $110/h."
+              "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 4.33,
-            "expected": 6.5,
-            "pessimistic": 9.75
+            "optimistic": 6.5,
+            "expected": 9.75,
+            "pessimistic": 14.63
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 2,
+              "finishWeek": 3,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 2,
-              "finishWeek": 5.25,
+              "startWeek": 3,
+              "finishWeek": 7.88,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 5.25,
-              "finishWeek": 6.5,
+              "startWeek": 7.88,
+              "finishWeek": 9.75,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -265,754 +272,12 @@
               "type": "engineer",
               "level": "senior",
               "quantity": 1
-            }
-          ],
-          "packets": [
-            {
-              "id": "PORT-101",
-              "taskRefs": [
-                "PORT-101"
-              ],
-              "category": "backend",
-              "effortHours": {
-                "optimistic": 32,
-                "expected": 48,
-                "pessimistic": 72
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "backend",
-                "security"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "high",
-              "dependencies": []
             },
             {
-              "id": "PORT-102",
-              "taskRefs": [
-                "PORT-102"
-              ],
-              "category": "frontend",
-              "effortHours": {
-                "optimistic": 52,
-                "expected": 78,
-                "pessimistic": 117
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "frontend"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "medium",
-              "dependencies": [
-                "PORT-101"
-              ]
-            },
-            {
-              "id": "PORT-103",
-              "taskRefs": [
-                "PORT-103"
-              ],
-              "category": "backend",
-              "effortHours": {
-                "optimistic": 20,
-                "expected": 30,
-                "pessimistic": 45
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "backend",
-                "reports"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "low",
-              "dependencies": [
-                "PORT-102"
-              ]
-            }
-          ],
-          "assignments": [
-            {
-              "packetId": "PORT-101",
-              "resourceRef": "coding-agents",
-              "share": 1,
-              "executionMode": "ai_generation"
-            },
-            {
-              "packetId": "PORT-102",
-              "resourceRef": "coding-agents",
-              "share": 1,
-              "executionMode": "ai_generation"
-            },
-            {
-              "packetId": "PORT-103",
-              "resourceRef": "coding-agents",
-              "share": 1,
-              "executionMode": "ai_generation"
-            }
-          ],
-          "reviewChains": {
-            "PORT-101": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 3.2,
-                  "expected": 4.800000000000001,
-                  "pessimistic": 7.2
-                },
-                "kind": "code_review"
-              }
-            ],
-            "PORT-102": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 5.2,
-                  "expected": 7.800000000000001,
-                  "pessimistic": 11.700000000000001
-                },
-                "kind": "code_review"
-              }
-            ],
-            "PORT-103": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 2,
-                  "expected": 3,
-                  "pessimistic": 4.5
-                },
-                "kind": "code_review"
-              }
-            ]
-          },
-          "mentorships": [],
-          "cost": {
-            "labor": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "ai": {
-              "optimistic": 36.4,
-              "expected": 54.6,
-              "pessimistic": 81.9
-            },
-            "mentor": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
-            },
-            "qa": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "securityReview": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "coordination": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "rework": {
-              "optimistic": 1.64,
-              "expected": 2.46,
-              "pessimistic": 3.69
-            },
-            "total": {
-              "optimistic": 1026.04,
-              "expected": 1773.06,
-              "pessimistic": 3127.59
-            },
-            "assumptions": [
-              "AI cost for PORT-101: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9."
-            ],
-            "warnings": []
-          },
-          "durationWeeks": {
-            "optimistic": 2.82,
-            "expected": 4.22,
-            "pessimistic": 6.34
-          },
-          "schedule": [
-            {
-              "packetId": "PORT-101",
-              "startWeek": 0,
-              "finishWeek": 1.3,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            },
-            {
-              "packetId": "PORT-102",
-              "startWeek": 1.3,
-              "finishWeek": 3.41,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            },
-            {
-              "packetId": "PORT-103",
-              "startWeek": 3.41,
-              "finishWeek": 4.22,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            }
-          ],
-          "criticalPath": [
-            "PORT-101",
-            "PORT-102",
-            "PORT-103"
-          ],
-          "risk": 0.675,
-          "confidence": 0.663,
-          "paretoOptimal": false,
-          "dominatedBy": [
-            "ai_heavy@0.7"
-          ],
-          "tags": [
-            "ai_heavy"
-          ],
-          "requiresHumanReview": true,
-          "reviewReasons": [
-            "Plan allocates people to work; final personnel decisions remain human-controlled.",
-            "AI implements security-sensitive work; requires explicit human approval."
-          ],
-          "rejectionReasons": [],
-          "warnings": []
-        },
-        {
-          "id": "balanced_hybrid@1",
-          "templateId": "balanced_hybrid",
-          "label": "Split execution: AI-suitable share to agents, rest to engineers",
-          "scopePct": 1,
-          "aiModelId": "anthropic/claude-sonnet-5",
-          "resources": [
-            {
-              "ref": "coding-agents",
-              "label": "Coding agents",
-              "type": "ai_agent",
-              "level": "na",
-              "quantity": 2
-            },
-            {
-              "ref": "senior-engineers",
-              "label": "Senior engineers",
-              "type": "engineer",
-              "level": "senior",
-              "quantity": 2
-            }
-          ],
-          "packets": [
-            {
-              "id": "PORT-101",
-              "taskRefs": [
-                "PORT-101"
-              ],
-              "category": "backend",
-              "effortHours": {
-                "optimistic": 32,
-                "expected": 48,
-                "pessimistic": 72
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "backend",
-                "security"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "high",
-              "dependencies": []
-            },
-            {
-              "id": "PORT-102",
-              "taskRefs": [
-                "PORT-102"
-              ],
-              "category": "frontend",
-              "effortHours": {
-                "optimistic": 52,
-                "expected": 78,
-                "pessimistic": 117
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "frontend"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "medium",
-              "dependencies": [
-                "PORT-101"
-              ]
-            },
-            {
-              "id": "PORT-103",
-              "taskRefs": [
-                "PORT-103"
-              ],
-              "category": "backend",
-              "effortHours": {
-                "optimistic": 20,
-                "expected": 30,
-                "pessimistic": 45
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "backend",
-                "reports"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "low",
-              "dependencies": [
-                "PORT-102"
-              ]
-            }
-          ],
-          "assignments": [
-            {
-              "packetId": "PORT-101",
-              "resourceRef": "coding-agents",
-              "share": 0.8,
-              "executionMode": "ai_generation"
-            },
-            {
-              "packetId": "PORT-101",
-              "resourceRef": "senior-engineers",
-              "share": 0.2,
-              "executionMode": "human"
-            },
-            {
-              "packetId": "PORT-102",
-              "resourceRef": "coding-agents",
-              "share": 0.8,
-              "executionMode": "ai_generation"
-            },
-            {
-              "packetId": "PORT-102",
-              "resourceRef": "senior-engineers",
-              "share": 0.2,
-              "executionMode": "human"
-            },
-            {
-              "packetId": "PORT-103",
-              "resourceRef": "coding-agents",
-              "share": 0.8,
-              "executionMode": "ai_generation"
-            },
-            {
-              "packetId": "PORT-103",
-              "resourceRef": "senior-engineers",
-              "share": 0.2,
-              "executionMode": "human"
-            }
-          ],
-          "reviewChains": {
-            "PORT-101": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 3.2,
-                  "expected": 4.800000000000001,
-                  "pessimistic": 7.2
-                },
-                "kind": "code_review"
-              }
-            ],
-            "PORT-102": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 5.2,
-                  "expected": 7.800000000000001,
-                  "pessimistic": 11.700000000000001
-                },
-                "kind": "code_review"
-              }
-            ],
-            "PORT-103": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 2,
-                  "expected": 3,
-                  "pessimistic": 4.5
-                },
-                "kind": "code_review"
-              }
-            ]
-          },
-          "mentorships": [],
-          "cost": {
-            "labor": {
-              "optimistic": 1976,
-              "expected": 3432,
-              "pessimistic": 6084
-            },
-            "ai": {
-              "optimistic": 29.12,
-              "expected": 43.68,
-              "pessimistic": 65.52
-            },
-            "mentor": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
-            },
-            "qa": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "securityReview": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "coordination": {
-              "optimistic": 11.66,
-              "expected": 17.54,
-              "pessimistic": 26.29
-            },
-            "rework": {
-              "optimistic": 90.23,
-              "expected": 156.41,
-              "pessimistic": 276.73
-            },
-            "total": {
-              "optimistic": 3095.01,
-              "expected": 5365.63,
-              "pessimistic": 9494.54
-            },
-            "assumptions": [
-              "AI cost for PORT-101: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "Coordination overhead: k=0.05 across 2 people at avg $110/h."
-            ],
-            "warnings": []
-          },
-          "durationWeeks": {
-            "optimistic": 2.12,
-            "expected": 3.19,
-            "pessimistic": 4.78
-          },
-          "schedule": [
-            {
-              "packetId": "PORT-101",
-              "startWeek": 0,
-              "finishWeek": 0.98,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            },
-            {
-              "packetId": "PORT-102",
-              "startWeek": 0.98,
-              "finishWeek": 2.57,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            },
-            {
-              "packetId": "PORT-103",
-              "startWeek": 2.57,
-              "finishWeek": 3.19,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            }
-          ],
-          "criticalPath": [
-            "PORT-101",
-            "PORT-102",
-            "PORT-103"
-          ],
-          "risk": 0.555,
-          "confidence": 0.662,
-          "paretoOptimal": false,
-          "dominatedBy": [
-            "balanced_hybrid@0.7"
-          ],
-          "tags": [],
-          "requiresHumanReview": true,
-          "reviewReasons": [
-            "Plan allocates people to work; final personnel decisions remain human-controlled.",
-            "AI implements security-sensitive work; requires explicit human approval."
-          ],
-          "rejectionReasons": [],
-          "warnings": []
-        },
-        {
-          "id": "engineer_only@0.7",
-          "templateId": "engineer_only",
-          "label": "Engineer-led delivery (scope 70%, lowest-priority work deferred)",
-          "scopePct": 0.7,
-          "resources": [
-            {
-              "ref": "senior-engineers",
-              "label": "Senior engineers",
-              "type": "engineer",
-              "level": "senior",
-              "quantity": 2
-            }
-          ],
-          "packets": [
-            {
-              "id": "PORT-101",
-              "taskRefs": [
-                "PORT-101"
-              ],
-              "category": "backend",
-              "effortHours": {
-                "optimistic": 32,
-                "expected": 48,
-                "pessimistic": 72
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "backend",
-                "security"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "high",
-              "dependencies": []
-            },
-            {
-              "id": "PORT-102",
-              "taskRefs": [
-                "PORT-102"
-              ],
-              "category": "frontend",
-              "effortHours": {
-                "optimistic": 52,
-                "expected": 78,
-                "pessimistic": 117
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "frontend"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "medium",
-              "dependencies": [
-                "PORT-101"
-              ]
-            },
-            {
-              "id": "PORT-103",
-              "taskRefs": [
-                "PORT-103"
-              ],
-              "category": "backend",
-              "effortHours": {
-                "optimistic": 20,
-                "expected": 30,
-                "pessimistic": 45
-              },
-              "aiSuitability": 0.8,
-              "requiredSkills": [
-                "backend",
-                "reports"
-              ],
-              "securitySensitivity": "high",
-              "blastRadius": "low",
-              "dependencies": [
-                "PORT-102"
-              ]
-            }
-          ],
-          "assignments": [
-            {
-              "packetId": "PORT-101",
-              "resourceRef": "senior-engineers",
-              "share": 1,
-              "executionMode": "human"
-            },
-            {
-              "packetId": "PORT-102",
-              "resourceRef": "senior-engineers",
-              "share": 1,
-              "executionMode": "human"
-            },
-            {
-              "packetId": "PORT-103",
-              "resourceRef": "senior-engineers",
-              "share": 1,
-              "executionMode": "human"
-            }
-          ],
-          "reviewChains": {
-            "PORT-101": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 3.2,
-                  "expected": 4.800000000000001,
-                  "pessimistic": 7.2
-                },
-                "kind": "code_review"
-              }
-            ],
-            "PORT-102": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 5.2,
-                  "expected": 7.800000000000001,
-                  "pessimistic": 11.700000000000001
-                },
-                "kind": "code_review"
-              }
-            ],
-            "PORT-103": [
-              {
-                "resourceRef": "senior-engineers",
-                "hours": {
-                  "optimistic": 2,
-                  "expected": 3,
-                  "pessimistic": 4.5
-                },
-                "kind": "code_review"
-              }
-            ]
-          },
-          "mentorships": [],
-          "cost": {
-            "labor": {
-              "optimistic": 6916,
-              "expected": 12012,
-              "pessimistic": 21294
-            },
-            "ai": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "mentor": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
-            },
-            "qa": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "securityReview": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
-            },
-            "coordination": {
-              "optimistic": 18.48,
-              "expected": 27.72,
-              "pessimistic": 41.58
-            },
-            "rework": {
-              "optimistic": 311.22,
-              "expected": 540.54,
-              "pessimistic": 958.23
-            },
-            "total": {
-              "optimistic": 8233.7,
-              "expected": 14296.26,
-              "pessimistic": 25335.81
-            },
-            "assumptions": [
-              "Coordination overhead: k=0.05 across 2 people at avg $110/h."
-            ],
-            "warnings": []
-          },
-          "durationWeeks": {
-            "optimistic": 3.36,
-            "expected": 5.04,
-            "pessimistic": 7.56
-          },
-          "schedule": [
-            {
-              "packetId": "PORT-101",
-              "startWeek": 0,
-              "finishWeek": 1.55,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            },
-            {
-              "packetId": "PORT-102",
-              "startWeek": 1.55,
-              "finishWeek": 4.07,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            },
-            {
-              "packetId": "PORT-103",
-              "startWeek": 4.07,
-              "finishWeek": 5.04,
-              "slackWeeks": 0,
-              "onCriticalPath": true,
-              "waitedForResources": false
-            }
-          ],
-          "criticalPath": [
-            "PORT-101",
-            "PORT-102",
-            "PORT-103"
-          ],
-          "risk": 0.075,
-          "confidence": 0.662,
-          "paretoOptimal": true,
-          "dominatedBy": [],
-          "tags": [],
-          "requiresHumanReview": true,
-          "reviewReasons": [
-            "Plan allocates people to work; final personnel decisions remain human-controlled."
-          ],
-          "rejectionReasons": [],
-          "warnings": []
-        },
-        {
-          "id": "ai_heavy@0.7",
-          "templateId": "ai_heavy",
-          "label": "AI implementation with human review (scope 70%, lowest-priority work deferred)",
-          "scopePct": 0.7,
-          "aiModelId": "anthropic/claude-sonnet-5",
-          "resources": [
-            {
-              "ref": "coding-agents",
-              "label": "Coding agents",
-              "type": "ai_agent",
-              "level": "na",
-              "quantity": 4
-            },
-            {
-              "ref": "senior-engineers",
-              "label": "Senior engineers",
-              "type": "engineer",
-              "level": "senior",
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
               "quantity": 1
             }
           ],
@@ -1104,7 +369,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -1115,7 +380,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -1126,7 +391,7 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -1144,9 +409,9 @@
               "pessimistic": 0
             },
             "ai": {
-              "optimistic": 25.48,
-              "expected": 38.22,
-              "pessimistic": 57.33
+              "optimistic": 36.4,
+              "expected": 54.6,
+              "pessimistic": 81.9
             },
             "mentor": {
               "optimistic": 0,
@@ -1154,9 +419,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -1169,53 +434,55 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 0,
-              "expected": 0,
-              "pessimistic": 0
+              "optimistic": 24.38,
+              "expected": 36.56,
+              "pessimistic": 54.87
             },
             "rework": {
-              "optimistic": 1.15,
-              "expected": 1.72,
-              "pessimistic": 2.58
+              "optimistic": 561.6,
+              "expected": 982.8,
+              "pessimistic": 1737.45
             },
             "total": {
-              "optimistic": 1014.63,
-              "expected": 1755.94,
-              "pessimistic": 3101.91
+              "optimistic": 1870.38,
+              "expected": 3257.96,
+              "pessimistic": 5735.22
             },
             "assumptions": [
               "AI cost for PORT-101: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9."
+              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+              "Coordination overhead: k=0.05 across 2 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 2.62,
-            "expected": 3.93,
-            "pessimistic": 5.9
+            "optimistic": 3.9,
+            "expected": 5.85,
+            "pessimistic": 8.78
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 1.21,
+              "finishWeek": 1.8,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 1.21,
-              "finishWeek": 3.18,
+              "startWeek": 1.8,
+              "finishWeek": 4.72,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 3.18,
-              "finishWeek": 3.93,
+              "startWeek": 4.72,
+              "finishWeek": 5.85,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -1228,10 +495,12 @@
           ],
           "risk": 0.675,
           "confidence": 0.663,
-          "paretoOptimal": true,
-          "dominatedBy": [],
+          "paretoOptimal": false,
+          "dominatedBy": [
+            "ai_heavy@0.7"
+          ],
           "tags": [
-            "cheapest"
+            "ai_heavy"
           ],
           "requiresHumanReview": true,
           "reviewReasons": [
@@ -1242,10 +511,10 @@
           "warnings": []
         },
         {
-          "id": "balanced_hybrid@0.7",
+          "id": "balanced_hybrid@1",
           "templateId": "balanced_hybrid",
-          "label": "Split execution: AI-suitable share to agents, rest to engineers (scope 70%, lowest-priority work deferred)",
-          "scopePct": 0.7,
+          "label": "Split execution: AI-suitable share to agents, rest to engineers",
+          "scopePct": 1,
           "aiModelId": "anthropic/claude-sonnet-5",
           "resources": [
             {
@@ -1261,6 +530,13 @@
               "type": "engineer",
               "level": "senior",
               "quantity": 2
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
             }
           ],
           "packets": [
@@ -1369,7 +645,7 @@
           "reviewChains": {
             "PORT-101": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 3.2,
                   "expected": 4.800000000000001,
@@ -1380,7 +656,7 @@
             ],
             "PORT-102": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 5.2,
                   "expected": 7.800000000000001,
@@ -1391,7 +667,780 @@
             ],
             "PORT-103": [
               {
-                "resourceRef": "senior-engineers",
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 2,
+                  "expected": 3,
+                  "pessimistic": 4.5
+                },
+                "kind": "code_review"
+              }
+            ]
+          },
+          "mentorships": [],
+          "cost": {
+            "labor": {
+              "optimistic": 1976,
+              "expected": 3432,
+              "pessimistic": 6084
+            },
+            "ai": {
+              "optimistic": 29.12,
+              "expected": 43.68,
+              "pessimistic": 65.52
+            },
+            "mentor": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "reviewer": {
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
+            },
+            "qa": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "securityReview": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "coordination": {
+              "optimistic": 80.44,
+              "expected": 120.75,
+              "pessimistic": 180.94
+            },
+            "rework": {
+              "optimistic": 538.2,
+              "expected": 940.68,
+              "pessimistic": 1663.74
+            },
+            "total": {
+              "optimistic": 3871.76,
+              "expected": 6721.11,
+              "pessimistic": 11855.2
+            },
+            "assumptions": [
+              "AI cost for PORT-101: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+              "Coordination overhead: k=0.05 across 3 people at avg $125/h."
+            ],
+            "warnings": []
+          },
+          "durationWeeks": {
+            "optimistic": 4.29,
+            "expected": 6.44,
+            "pessimistic": 9.65
+          },
+          "schedule": [
+            {
+              "packetId": "PORT-101",
+              "startWeek": 0,
+              "finishWeek": 1.98,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            },
+            {
+              "packetId": "PORT-102",
+              "startWeek": 1.98,
+              "finishWeek": 5.2,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            },
+            {
+              "packetId": "PORT-103",
+              "startWeek": 5.2,
+              "finishWeek": 6.44,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            }
+          ],
+          "criticalPath": [
+            "PORT-101",
+            "PORT-102",
+            "PORT-103"
+          ],
+          "risk": 0.555,
+          "confidence": 0.663,
+          "paretoOptimal": false,
+          "dominatedBy": [
+            "balanced_hybrid@0.7"
+          ],
+          "tags": [],
+          "requiresHumanReview": true,
+          "reviewReasons": [
+            "Plan allocates people to work; final personnel decisions remain human-controlled.",
+            "AI implements security-sensitive work; requires explicit human approval."
+          ],
+          "rejectionReasons": [],
+          "warnings": []
+        },
+        {
+          "id": "engineer_only@0.7",
+          "templateId": "engineer_only",
+          "label": "Engineer-led delivery (scope 70%, lowest-priority work deferred)",
+          "scopePct": 0.7,
+          "resources": [
+            {
+              "ref": "senior-engineers",
+              "label": "Senior engineers",
+              "type": "engineer",
+              "level": "senior",
+              "quantity": 2
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
+            }
+          ],
+          "packets": [
+            {
+              "id": "PORT-101",
+              "taskRefs": [
+                "PORT-101"
+              ],
+              "category": "backend",
+              "effortHours": {
+                "optimistic": 32,
+                "expected": 48,
+                "pessimistic": 72
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "backend",
+                "security"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "high",
+              "dependencies": []
+            },
+            {
+              "id": "PORT-102",
+              "taskRefs": [
+                "PORT-102"
+              ],
+              "category": "frontend",
+              "effortHours": {
+                "optimistic": 52,
+                "expected": 78,
+                "pessimistic": 117
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "frontend"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "medium",
+              "dependencies": [
+                "PORT-101"
+              ]
+            },
+            {
+              "id": "PORT-103",
+              "taskRefs": [
+                "PORT-103"
+              ],
+              "category": "backend",
+              "effortHours": {
+                "optimistic": 20,
+                "expected": 30,
+                "pessimistic": 45
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "backend",
+                "reports"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "low",
+              "dependencies": [
+                "PORT-102"
+              ]
+            }
+          ],
+          "assignments": [
+            {
+              "packetId": "PORT-101",
+              "resourceRef": "senior-engineers",
+              "share": 1,
+              "executionMode": "human"
+            },
+            {
+              "packetId": "PORT-102",
+              "resourceRef": "senior-engineers",
+              "share": 1,
+              "executionMode": "human"
+            },
+            {
+              "packetId": "PORT-103",
+              "resourceRef": "senior-engineers",
+              "share": 1,
+              "executionMode": "human"
+            }
+          ],
+          "reviewChains": {
+            "PORT-101": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 3.2,
+                  "expected": 4.800000000000001,
+                  "pessimistic": 7.2
+                },
+                "kind": "code_review"
+              }
+            ],
+            "PORT-102": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 5.2,
+                  "expected": 7.800000000000001,
+                  "pessimistic": 11.700000000000001
+                },
+                "kind": "code_review"
+              }
+            ],
+            "PORT-103": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 2,
+                  "expected": 3,
+                  "pessimistic": 4.5
+                },
+                "kind": "code_review"
+              }
+            ]
+          },
+          "mentorships": [],
+          "cost": {
+            "labor": {
+              "optimistic": 6916,
+              "expected": 12012,
+              "pessimistic": 21294
+            },
+            "ai": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "mentor": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "reviewer": {
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
+            },
+            "qa": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "securityReview": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "coordination": {
+              "optimistic": 103.69,
+              "expected": 155.44,
+              "pessimistic": 233.06
+            },
+            "rework": {
+              "optimistic": 311.22,
+              "expected": 540.54,
+              "pessimistic": 958.23
+            },
+            "total": {
+              "optimistic": 8578.91,
+              "expected": 14891.98,
+              "pessimistic": 26346.29
+            },
+            "assumptions": [
+              "Coordination overhead: k=0.05 across 3 people at avg $125/h."
+            ],
+            "warnings": []
+          },
+          "durationWeeks": {
+            "optimistic": 5.53,
+            "expected": 8.29,
+            "pessimistic": 12.43
+          },
+          "schedule": [
+            {
+              "packetId": "PORT-101",
+              "startWeek": 0,
+              "finishWeek": 2.55,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            },
+            {
+              "packetId": "PORT-102",
+              "startWeek": 2.55,
+              "finishWeek": 6.69,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            },
+            {
+              "packetId": "PORT-103",
+              "startWeek": 6.69,
+              "finishWeek": 8.29,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            }
+          ],
+          "criticalPath": [
+            "PORT-101",
+            "PORT-102",
+            "PORT-103"
+          ],
+          "risk": 0.075,
+          "confidence": 0.662,
+          "paretoOptimal": true,
+          "dominatedBy": [],
+          "tags": [],
+          "requiresHumanReview": true,
+          "reviewReasons": [
+            "Plan allocates people to work; final personnel decisions remain human-controlled."
+          ],
+          "rejectionReasons": [],
+          "warnings": []
+        },
+        {
+          "id": "ai_heavy@0.7",
+          "templateId": "ai_heavy",
+          "label": "AI implementation with human review (scope 70%, lowest-priority work deferred)",
+          "scopePct": 0.7,
+          "aiModelId": "anthropic/claude-sonnet-5",
+          "resources": [
+            {
+              "ref": "coding-agents",
+              "label": "Coding agents",
+              "type": "ai_agent",
+              "level": "na",
+              "quantity": 4
+            },
+            {
+              "ref": "senior-engineers",
+              "label": "Senior engineers",
+              "type": "engineer",
+              "level": "senior",
+              "quantity": 1
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
+            }
+          ],
+          "packets": [
+            {
+              "id": "PORT-101",
+              "taskRefs": [
+                "PORT-101"
+              ],
+              "category": "backend",
+              "effortHours": {
+                "optimistic": 32,
+                "expected": 48,
+                "pessimistic": 72
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "backend",
+                "security"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "high",
+              "dependencies": []
+            },
+            {
+              "id": "PORT-102",
+              "taskRefs": [
+                "PORT-102"
+              ],
+              "category": "frontend",
+              "effortHours": {
+                "optimistic": 52,
+                "expected": 78,
+                "pessimistic": 117
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "frontend"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "medium",
+              "dependencies": [
+                "PORT-101"
+              ]
+            },
+            {
+              "id": "PORT-103",
+              "taskRefs": [
+                "PORT-103"
+              ],
+              "category": "backend",
+              "effortHours": {
+                "optimistic": 20,
+                "expected": 30,
+                "pessimistic": 45
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "backend",
+                "reports"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "low",
+              "dependencies": [
+                "PORT-102"
+              ]
+            }
+          ],
+          "assignments": [
+            {
+              "packetId": "PORT-101",
+              "resourceRef": "coding-agents",
+              "share": 1,
+              "executionMode": "ai_generation"
+            },
+            {
+              "packetId": "PORT-102",
+              "resourceRef": "coding-agents",
+              "share": 1,
+              "executionMode": "ai_generation"
+            },
+            {
+              "packetId": "PORT-103",
+              "resourceRef": "coding-agents",
+              "share": 1,
+              "executionMode": "ai_generation"
+            }
+          ],
+          "reviewChains": {
+            "PORT-101": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 3.2,
+                  "expected": 4.800000000000001,
+                  "pessimistic": 7.2
+                },
+                "kind": "code_review"
+              }
+            ],
+            "PORT-102": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 5.2,
+                  "expected": 7.800000000000001,
+                  "pessimistic": 11.700000000000001
+                },
+                "kind": "code_review"
+              }
+            ],
+            "PORT-103": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 2,
+                  "expected": 3,
+                  "pessimistic": 4.5
+                },
+                "kind": "code_review"
+              }
+            ]
+          },
+          "mentorships": [],
+          "cost": {
+            "labor": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "ai": {
+              "optimistic": 25.48,
+              "expected": 38.22,
+              "pessimistic": 57.33
+            },
+            "mentor": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "reviewer": {
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
+            },
+            "qa": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "securityReview": {
+              "optimistic": 0,
+              "expected": 0,
+              "pessimistic": 0
+            },
+            "coordination": {
+              "optimistic": 23.13,
+              "expected": 34.75,
+              "pessimistic": 52.13
+            },
+            "rework": {
+              "optimistic": 393.12,
+              "expected": 687.96,
+              "pessimistic": 1216.21
+            },
+            "total": {
+              "optimistic": 1689.73,
+              "expected": 2944.93,
+              "pessimistic": 5186.67
+            },
+            "assumptions": [
+              "AI cost for PORT-101: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+              "Coordination overhead: k=0.05 across 2 people at avg $125/h."
+            ],
+            "warnings": []
+          },
+          "durationWeeks": {
+            "optimistic": 3.7,
+            "expected": 5.56,
+            "pessimistic": 8.34
+          },
+          "schedule": [
+            {
+              "packetId": "PORT-101",
+              "startWeek": 0,
+              "finishWeek": 1.71,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            },
+            {
+              "packetId": "PORT-102",
+              "startWeek": 1.71,
+              "finishWeek": 4.49,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            },
+            {
+              "packetId": "PORT-103",
+              "startWeek": 4.49,
+              "finishWeek": 5.56,
+              "slackWeeks": 0,
+              "onCriticalPath": true,
+              "waitedForResources": false
+            }
+          ],
+          "criticalPath": [
+            "PORT-101",
+            "PORT-102",
+            "PORT-103"
+          ],
+          "risk": 0.675,
+          "confidence": 0.663,
+          "paretoOptimal": true,
+          "dominatedBy": [],
+          "tags": [
+            "cheapest",
+            "fastest",
+            "balanced"
+          ],
+          "requiresHumanReview": true,
+          "reviewReasons": [
+            "Plan allocates people to work; final personnel decisions remain human-controlled.",
+            "AI implements security-sensitive work; requires explicit human approval."
+          ],
+          "rejectionReasons": [],
+          "warnings": []
+        },
+        {
+          "id": "balanced_hybrid@0.7",
+          "templateId": "balanced_hybrid",
+          "label": "Split execution: AI-suitable share to agents, rest to engineers (scope 70%, lowest-priority work deferred)",
+          "scopePct": 0.7,
+          "aiModelId": "anthropic/claude-sonnet-5",
+          "resources": [
+            {
+              "ref": "coding-agents",
+              "label": "Coding agents",
+              "type": "ai_agent",
+              "level": "na",
+              "quantity": 2
+            },
+            {
+              "ref": "senior-engineers",
+              "label": "Senior engineers",
+              "type": "engineer",
+              "level": "senior",
+              "quantity": 2
+            },
+            {
+              "ref": "staff-engineer-review-rotation-",
+              "label": "Staff engineer (review rotation)",
+              "type": "reviewer",
+              "level": "staff",
+              "quantity": 1
+            }
+          ],
+          "packets": [
+            {
+              "id": "PORT-101",
+              "taskRefs": [
+                "PORT-101"
+              ],
+              "category": "backend",
+              "effortHours": {
+                "optimistic": 32,
+                "expected": 48,
+                "pessimistic": 72
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "backend",
+                "security"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "high",
+              "dependencies": []
+            },
+            {
+              "id": "PORT-102",
+              "taskRefs": [
+                "PORT-102"
+              ],
+              "category": "frontend",
+              "effortHours": {
+                "optimistic": 52,
+                "expected": 78,
+                "pessimistic": 117
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "frontend"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "medium",
+              "dependencies": [
+                "PORT-101"
+              ]
+            },
+            {
+              "id": "PORT-103",
+              "taskRefs": [
+                "PORT-103"
+              ],
+              "category": "backend",
+              "effortHours": {
+                "optimistic": 20,
+                "expected": 30,
+                "pessimistic": 45
+              },
+              "aiSuitability": 0.8,
+              "requiredSkills": [
+                "backend",
+                "reports"
+              ],
+              "securitySensitivity": "high",
+              "blastRadius": "low",
+              "dependencies": [
+                "PORT-102"
+              ]
+            }
+          ],
+          "assignments": [
+            {
+              "packetId": "PORT-101",
+              "resourceRef": "coding-agents",
+              "share": 0.8,
+              "executionMode": "ai_generation"
+            },
+            {
+              "packetId": "PORT-101",
+              "resourceRef": "senior-engineers",
+              "share": 0.2,
+              "executionMode": "human"
+            },
+            {
+              "packetId": "PORT-102",
+              "resourceRef": "coding-agents",
+              "share": 0.8,
+              "executionMode": "ai_generation"
+            },
+            {
+              "packetId": "PORT-102",
+              "resourceRef": "senior-engineers",
+              "share": 0.2,
+              "executionMode": "human"
+            },
+            {
+              "packetId": "PORT-103",
+              "resourceRef": "coding-agents",
+              "share": 0.8,
+              "executionMode": "ai_generation"
+            },
+            {
+              "packetId": "PORT-103",
+              "resourceRef": "senior-engineers",
+              "share": 0.2,
+              "executionMode": "human"
+            }
+          ],
+          "reviewChains": {
+            "PORT-101": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 3.2,
+                  "expected": 4.800000000000001,
+                  "pessimistic": 7.2
+                },
+                "kind": "code_review"
+              }
+            ],
+            "PORT-102": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
+                "hours": {
+                  "optimistic": 5.2,
+                  "expected": 7.800000000000001,
+                  "pessimistic": 11.700000000000001
+                },
+                "kind": "code_review"
+              }
+            ],
+            "PORT-103": [
+              {
+                "resourceRef": "staff-engineer-review-rotation-",
                 "hours": {
                   "optimistic": 2,
                   "expected": 3,
@@ -1419,9 +1468,9 @@
               "pessimistic": 0
             },
             "reviewer": {
-              "optimistic": 988,
-              "expected": 1716,
-              "pessimistic": 3042
+              "optimistic": 1248,
+              "expected": 2184,
+              "pessimistic": 3861
             },
             "qa": {
               "optimistic": 0,
@@ -1434,54 +1483,55 @@
               "pessimistic": 0
             },
             "coordination": {
-              "optimistic": 9.96,
-              "expected": 14.96,
-              "pessimistic": 22.44
+              "optimistic": 74.63,
+              "expected": 111.94,
+              "pessimistic": 167.81
             },
             "rework": {
-              "optimistic": 63.16,
-              "expected": 109.48,
-              "pessimistic": 193.71
+              "optimistic": 376.74,
+              "expected": 658.48,
+              "pessimistic": 1164.62
             },
             "total": {
-              "optimistic": 2464.7,
-              "expected": 4273.42,
-              "pessimistic": 7562.81
+              "optimistic": 3102.95,
+              "expected": 5387.4,
+              "pessimistic": 9498.09
             },
             "assumptions": [
               "AI cost for PORT-101: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-102: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
               "AI cost for PORT-103: 30k in / 15k out tokens per effort hour, retry factor 1.11 from model reliability 0.9.",
-              "Coordination overhead: k=0.05 across 2 people at avg $110/h."
+              "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+              "Coordination overhead: k=0.05 across 3 people at avg $125/h."
             ],
             "warnings": []
           },
           "durationWeeks": {
-            "optimistic": 1.81,
-            "expected": 2.72,
-            "pessimistic": 4.08
+            "optimistic": 3.98,
+            "expected": 5.97,
+            "pessimistic": 8.95
           },
           "schedule": [
             {
               "packetId": "PORT-101",
               "startWeek": 0,
-              "finishWeek": 0.84,
+              "finishWeek": 1.84,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-102",
-              "startWeek": 0.84,
-              "finishWeek": 2.19,
+              "startWeek": 1.84,
+              "finishWeek": 4.82,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
             },
             {
               "packetId": "PORT-103",
-              "startWeek": 2.19,
-              "finishWeek": 2.72,
+              "startWeek": 4.82,
+              "finishWeek": 5.97,
               "slackWeeks": 0,
               "onCriticalPath": true,
               "waitedForResources": false
@@ -1493,13 +1543,10 @@
             "PORT-103"
           ],
           "risk": 0.555,
-          "confidence": 0.662,
+          "confidence": 0.663,
           "paretoOptimal": true,
           "dominatedBy": [],
-          "tags": [
-            "fastest",
-            "balanced"
-          ],
+          "tags": [],
           "requiresHumanReview": true,
           "reviewReasons": [
             "Plan allocates people to work; final personnel decisions remain human-controlled.",
@@ -1510,12 +1557,12 @@
         }
       ],
       "rejected": [],
-      "recommendedPlanId": "balanced_hybrid@0.7",
+      "recommendedPlanId": "ai_heavy@0.7",
       "named": {
         "cheapest": "ai_heavy@0.7",
-        "fastest": "balanced_hybrid@0.7",
+        "fastest": "ai_heavy@0.7",
         "lowest_risk": "engineer_only@1",
-        "balanced": "balanced_hybrid@0.7",
+        "balanced": "ai_heavy@0.7",
         "ai_heavy": "ai_heavy@1",
         "engineer_heavy": "engineer_only@1"
       },
@@ -1523,38 +1570,38 @@
     },
     "sensitivity": [
       {
+        "variable": "ai_suitability",
+        "description": "Share of work suitable for AI execution",
+        "flipMultiplier": 0.5,
+        "maxCostImpactPct": 2.442,
+        "maxDurationImpactPct": 0.245
+      },
+      {
         "variable": "effort_estimates",
         "description": "Work-packet effort estimates",
         "flipMultiplier": null,
         "maxCostImpactPct": 1,
-        "maxDurationImpactPct": 0.996
-      },
-      {
-        "variable": "ai_suitability",
-        "description": "Share of work suitable for AI execution",
-        "flipMultiplier": 1.25,
-        "maxCostImpactPct": 1.172,
-        "maxDurationImpactPct": 0.445
+        "maxDurationImpactPct": 0.998
       },
       {
         "variable": "labor_rates",
         "description": "Loaded hourly labor rates",
         "flipMultiplier": null,
-        "maxCostImpactPct": 0.993,
+        "maxCostImpactPct": 0.987,
         "maxDurationImpactPct": 0
       },
       {
         "variable": "reviewer_capacity",
         "description": "Available reviewer hours per week",
         "flipMultiplier": null,
-        "maxCostImpactPct": 0.002,
-        "maxDurationImpactPct": 0.596
+        "maxCostImpactPct": 0.01,
+        "maxDurationImpactPct": 0.876
       },
       {
         "variable": "ai_model_price",
         "description": "AI model token pricing",
         "flipMultiplier": null,
-        "maxCostImpactPct": 0.007,
+        "maxCostImpactPct": 0.013,
         "maxDurationImpactPct": 0
       },
       {
@@ -1587,12 +1634,16 @@
         "provenance": "calculated"
       },
       {
-        "text": "Coordination overhead: k=0.05 across 2 people at avg $110/h.",
+        "text": "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
+        "provenance": "calculated"
+      },
+      {
+        "text": "Coordination overhead: k=0.05 across 2 people at avg $125/h.",
         "provenance": "calculated"
       }
     ],
     "warnings": [],
-    "confidence": 0.797,
+    "confidence": 0.798,
     "completenessScore": 1,
     "contextSnapshotAt": "2026-07-10T00:00:00.000Z",
     "pricingFetchedAt": "2026-07-10T00:00:00.000Z",

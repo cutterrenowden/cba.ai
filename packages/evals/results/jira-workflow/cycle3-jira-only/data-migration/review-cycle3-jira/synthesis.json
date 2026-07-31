@@ -1,0 +1,135 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Zero engineering labor cost for software platform extraction project",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite 'Engineering labor | $0 | $0 | $0' as blocker. Reviewer A: 'nonsensical' for platform extraction. Reviewer B: 'not credible' as 'Platform extraction requires understanding existing architecture, data flows, API contracts, and migration sequencing.'"
+    },
+    {
+      "finding": "Effort estimates are uncalibrated defaults with 0 logged outcomes",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite verbatim: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes).' Reviewer A: 'all numbers speculative.' Reviewer B: 'no basis to believe the 5.69w timeline.'"
+    },
+    {
+      "finding": "Missing work items definition despite being referenced",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite 'Missing context fact: work.items (defaults applied, confidence lowered).' Reviewer A: 'cannot assess whether 70% scope is acceptable.' Reviewer B: 'Work items are completely undefined' (blocker)."
+    },
+    {
+      "finding": "Zero cost for QA time and Security review",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'QA time | $0 | $0 | $0 | Security review | $0 | $0 | $0' with 'security review is mandatory' for order processing. Reviewer B does not explicitly call this out but lists missing items."
+    },
+    {
+      "finding": "Recommendation flips at 0.5x multiplier on three critical variables",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the sensitivity analysis showing flips at 0.5x for reviewer capacity, AI suitability, and effort estimates. Reviewer A: 'fragility means small estimation errors invalidate the recommendation.' Reviewer B: 'extreme fragility' (blocker for reviewer capacity)."
+    },
+    {
+      "finding": "Synthetic approval presented as validation",
+      "agreed_by_both": false,
+      "evidence": "Only Reviewer A flags this: 'Synthetic evaluation approval to exercise the review-gated export path' presented as 'capacity_confirmed' is 'misleading.' Reviewer B does not mention."
+    }
+  ],
+  "unsupported_assumptions": [
+    "AI agents can execute platform extraction work with only token costs and human review (no evidence provided)",
+    "Rework probability of 0.11 from company history applies to AI-generated platform code",
+    "26 work items exist and have been profiled for AI suitability without showing the items",
+    "Reviewer capacity assumptions are realistic without showing hours per week or engineer names",
+    "70% scope reduction is acceptable without defining what is cut",
+    "Coordination overhead of k=0.05 is sufficient for 4 people on platform extraction",
+    "AI model reliability of 0.88 and retry factor of 1.14 apply to this work type",
+    "30k in / 15k out tokens per effort hour is correct for platform extraction tasks"
+  ],
+  "missing_information": [
+    "List of 26 work items and which items are included in 70% scope vs. cut",
+    "Actual reviewer capacity in hours per week and specific engineer names",
+    "What engineering labor is required (design, integration, deployment, on-call)",
+    "Dependency graph and sequencing constraints for the extraction",
+    "Definition of risk metric (0.38, 0.26, 0.07) and what it measures",
+    "Security and compliance requirements for order platform changes",
+    "Historical comparison data from similar platform extraction projects",
+    "Breakdown of what AI executes vs. what humans do in 'AI-heavy' approach"
+  ],
+  "planning_or_ranking_problems": [
+    "Recommended option labeled 'balanced pick across cost, schedule, and risk' but is actually the cheapest option, not balanced",
+    "6x cost difference between AI-heavy ($11,916) and Engineer-led ($72,702) for same 70% scope without explanation of scope differences",
+    "Options ranked by expected cost but document claims ranking follows risk tolerance",
+    "No explanation why 70% scope options exist alongside 100% scope options or how scope was selected",
+    "Risk tolerance stated as 'medium' but recommended option has highest risk (0.38) among top options",
+    "Timeline includes resource waits but no dependency information provided to validate sequencing"
+  ],
+  "explanation_or_ux_problems": [
+    "Overall confidence of 0.69 labeled 'Low' without explaining what this means for decision-making or acceptable thresholds",
+    "Risk scores presented as numbers (0.38, 0.26, 0.07) without definition or interpretation",
+    "Cost breakdown shows dollars but not hours, making validation difficult",
+    "Goal statement duplicated in header and first section",
+    "Overall confidence calculation (blends input completeness 40% and plan confidence 60%) is conceptually noisy",
+    "Sensitivity table mixes flip conditions with impact percentages requiring re-reading",
+    "Full 8-option table shown when top 3 would suffice for decision",
+    "Provenance detail excessive for decision support document"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants to cut duplicate goal header, full 8-option table, provenance detail, and synthetic approval",
+    "Reviewer A prefers leading with recommended option, cost breakdown, warnings, and missing items",
+    "Reviewer B finds presentation 'easy to scan' while Reviewer A finds it 'not easy to scan'",
+    "Reviewer A considers document 'too verbose' while Reviewer B does not",
+    "Reviewer B wants expansion of 'what is AI actually doing' section",
+    "Reviewer A wants sensitivity table simplified to show only three flip variables"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A rates presentation as 'not easy to scan' and 'decision not immediately clear'; Reviewer B rates 'easy to scan' and 'decision immediately clear'",
+    "Reviewer A rates document as 'too verbose'; Reviewer B rates 'not too verbose'",
+    "Reviewer A flags synthetic approval as 'minor' issue; Reviewer B does not mention it",
+    "Reviewer A emphasizes CFO/CEO perspective on missing items; Reviewer B emphasizes team commitment perspective"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Zero engineering labor cost for platform extraction",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "Effort estimates are uncalibrated defaults with 0 logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Missing work items definition (work.items context fact)",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Zero QA time and Security review costs",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Recommendation flips at 0.5x on three variables",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Risk scores undefined (0.38, 0.26, 0.07)",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Overall confidence calculation blends two different metrics",
+      "layer": "explanation"
+    },
+    {
+      "finding": "6x cost difference between options without scope explanation",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Duplicate goal header and excessive provenance detail",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Synthetic approval presented as validation",
+      "layer": "product_presentation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Add engineering labor categories to cost model (design, integration, deployment) - both reviewers identify this as blocker",
+    "Require work items list before generating plan - both reviewers identify missing work.items as blocker",
+    "Define risk metric and provide interpretation guidance - both reviewers cannot interpret risk scores",
+    "Show reviewer capacity assumptions (hours/week, names) in plan output - both reviewers flag this as critical missing info",
+    "Add calibration requirement: block recommendations when effort estimates have 0 logged outcomes - both reviewers cite uncalibrated estimates as blocker"
+  ]
+}

@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended option costs $100k to deliver 70% of scope in 6 weeks, but a cheaper option ($27k) delivers the same 70% scope in 8 weeks with acceptable risk. The document provides no justification for why I should spend 4x more for 2 weeks of time savings, and the numbers don't reconcile with the stated Q4 budget of $520k—none of the options come close to that figure, suggesting either wrong inputs or the tool is solving a different problem than stated.",
+  "issues": [
+    {
+      "title": "Recommendation is economically indefensible",
+      "severity": "blocker",
+      "explanation": "The tool recommends spending $100k (option 1) when option 2 delivers identical scope (70%) for $27k—a 73% cost savings—with only 1.8 weeks additional duration (7.66w vs 5.85w). For a Q4 deadline 14 weeks out, this time difference is immaterial, but the cost difference is enormous.",
+      "evidence": "Rank 1 (recommended) | Engineer-led — 70% scope | $100,247 | $55,946 – $179,484 | 5.85w | 0.08 | 0.65\nRank 2 | AI-heavy — 70% scope | $26,800 | $15,085 – $49,501 | 7.66w | 0.35 | 0.62"
+    },
+    {
+      "title": "Budget constraint is ignored or nonsensical",
+      "severity": "blocker",
+      "explanation": "The stated constraint is a $520k Q4 budget, but the most expensive option costs only $256k (pessimistic case). Either the tool received wrong inputs, the budget includes other work not analyzed here, or the constraint is fictional. I cannot defend numbers that don't relate to stated constraints.",
+      "evidence": "Constraints: budget $520,000, deadline 14 weeks, risk tolerance low.\n...\nRank 6 | Engineer-led | $143,207 | $79,922 – $256,409 | 8.35w | 0.08 | 0.65"
+    },
+    {
+      "title": "Risk justification is absent",
+      "severity": "blocker",
+      "explanation": "The recommendation has 0.08 risk vs 0.35 for the cheaper option, but there's no explanation of what this risk metric means, what bad outcome it predicts, or why 0.27 additional risk units justify $73k in spending. Is this schedule risk? Quality risk? The CFO will ask.",
+      "evidence": "Rank 1 (recommended) | Engineer-led — 70% scope | $100,247 | $55,946 – $179,484 | 5.85w | 0.08 | 0.65\nRank 2 | AI-heavy — 70% scope | $26,800 | $15,085 – $49,501 | 7.66w | 0.35 | 0.62"
+    },
+    {
+      "title": "Scope cut is unexplained",
+      "severity": "blocker",
+      "explanation": "The recommendation delivers 70% scope, meaning 30% of work is deferred, but the document never states what gets cut, what customer impact that has, or whether the remaining 70% actually achieves the stated goal of 'landing the payouts launch and audit work.'",
+      "evidence": "Engineer-led — 70% scope — Engineer-led delivery (scope 70%, lowest-priority work deferred)."
+    },
+    {
+      "title": "Data quality is explicitly compromised",
+      "severity": "major",
+      "explanation": "The tool admits effort estimates are 'uncalibrated defaults' with 0 of 3 required logged outcomes, and work items context is missing. The foundation of the analysis is guesswork, yet it produces precise dollar figures to two decimal places.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption\nMissing context fact: work.items (defaults applied, confidence lowered). — configured assumption"
+    },
+    {
+      "title": "Critical work items lack estimates",
+      "severity": "major",
+      "explanation": "Five work items have no effort estimates, including production issues like '502s at the edge during deploys' and 'intermittent duplicated webhooks.' These could be 2-hour fixes or 2-week investigations—the uncertainty makes all downstream numbers suspect.",
+      "evidence": "Estimate effort for \"Fix drift between ledger totals and settlement reports\" (PAY-105).\nEstimate effort for \"Refund webhooks intermittently duplicated\" (PAY-111).\nEstimate effort for \"Rule editor autosave loses drafts\" (PAY-121).\nEstimate effort for \"Investigate intermittent 502s at the edge during deploys\" (PAY-129)."
+    },
+    {
+      "title": "AI cost is zero in AI-heavy option",
+      "severity": "major",
+      "explanation": "The 'AI-heavy' option shows $0 AI token costs in all scenarios. Either the tool's AI cost model is broken, or 'AI-heavy' means something other than what it implies. This undermines trust in the cost comparison.",
+      "evidence": "Rank 2 | AI-heavy — 70% scope | $26,800 | $15,085 – $49,501 | 7.66w | 0.35 | 0.62\n...\nAI usage (tokens) | $0 | $0 | $0"
+    },
+    {
+      "title": "Confidence scores are opaque",
+      "severity": "major",
+      "explanation": "Overall confidence is 0.73, plan confidence is 0.65, but there's no explanation of what these mean or how to interpret them. Is 0.65 'we're pretty sure' or 'coin flip'? The label says 'Low' but the number says 65%.",
+      "evidence": "Overall confidence: 0.73 (Moderate) — blends inputs completeness (0.85, weighted 40%) with the recommended option's plan confidence (0.65, weighted 60%).\n...\nPlan confidence 0.65 (Low)."
+    },
+    {
+      "title": "Sensitivity analysis is uninformative",
+      "severity": "minor",
+      "explanation": "The sensitivity table says no variable flips the recommendation, but shows 100% cost and duration impacts from effort estimates. If doubling estimates doesn't change the recommendation, either the analysis is robust or the recommendation logic is broken.",
+      "evidence": "No tested variable flips the recommendation within the tested range.\n...\neffort estimates | Work-packet effort estimates | No flip within tested range | 100% | 100%"
+    },
+    {
+      "title": "Reviewer time is 11% of cost with no explanation",
+      "severity": "minor",
+      "explanation": "Reviewer time is $11k of the $100k recommendation, but there's no breakdown of what's being reviewed, by whom, or why it's proportionally higher than rework ($3.5k). This seems like a significant cost driver that deserves explanation.",
+      "evidence": "Reviewer time | $6,497 | $11,407 | $20,590\n...\nRework | $1,949 | $3,514 | $6,300"
+    }
+  ],
+  "what_i_trust": [
+    "The tool correctly identified multiple feasible options and ranked them",
+    "Cost ranges (optimistic/pessimistic) are provided for uncertainty",
+    "The document clearly discloses data quality issues and missing inputs",
+    "Coordination overhead calculation is transparent (k=0.05, 11 people, $104/h)",
+    "The approval workflow and version tracking appear functional"
+  ],
+  "what_i_do_not_trust": [
+    "The economic logic of the recommendation—cheaper option with same scope is obviously better",
+    "Any of the dollar figures, given uncalibrated estimates and missing work items",
+    "The risk metric without definition or justification for the cost premium",
+    "The scope cut (70%) without knowing what's deferred or impact on goals",
+    "The relationship between stated $520k budget and actual $100k recommendation",
+    "The AI cost model showing $0 for 'AI-heavy' options"
+  ],
+  "missing_for_decision": [
+    "What specific work is in the 70% vs the deferred 30%—can we actually launch payouts?",
+    "Why spending $73k more for 1.8 weeks is justified—what's the business value of time?",
+    "What the risk metric (0.08 vs 0.35) actually measures and what failure modes it predicts",
+    "How the $520k budget constraint relates to this $100k recommendation",
+    "Actual effort estimates for the 5 missing work items, especially production issues",
+    "What 'AI-heavy' means if it costs $0 in AI tokens",
+    "Who the 11 people are in coordination overhead and whether they're actually available",
+    "Whether 'payouts launch and audit work' is achievable with 70% scope"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The recommendation is buried in the third section after metadata and disclaimers. The critical issue—that a cheaper option exists with same scope—requires comparing rows in a table. The document leads with confidence scores and version IDs that don't matter for the decision. I'd cut everything before 'Recommendation' and lead with a one-sentence decision followed by the options table. The assumptions and warnings should be elevated—they invalidate the analysis. The 'Open clarification questions' at the end are actually blockers that should stop the analysis from running."
+  },
+  "one_sentence_summary": "This analysis recommends spending $100k to deliver 70% scope in 6 weeks when an alternative delivers the same scope for $27k in 8 weeks, but provides no justification for the 4x cost premium and is built on uncalibrated estimates with missing work items."
+}

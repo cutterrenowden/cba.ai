@@ -9,29 +9,54 @@ import { recheckPricingStatusAction } from "@/lib/pricing-actions";
 import {
   PRICING_CHECK_ERROR,
   PRICING_STATUS_COPY,
+  pricingCheckNoNewerMessage,
   pricingCurrentDescription,
+  pricingSnapshotAge,
 } from "@/lib/pricing-status-copy";
 
 /**
- * "Needs attention" entry for model pricing.
+ * The ONE pricing-freshness banner (audit BL-19): pages render the
+ * staleness fact here and nowhere else. Humanized snapshot date with
+ * relative age (never a raw ISO timestamp), and "Check for updates"
+ * always reports its outcome honestly:
  *
- * Renders nothing while pricing is current, so a healthy weekly update is
- * never surfaced as a warning. The action re-reads the authoritative pricing
- * response; the warning is replaced by a confirmation only once the *server*
- * reports `current`, never optimistically.
+ * - a completed check that found nothing newer says so ("Checked — no
+ *   newer pricing has completed…"), it is not dressed up as a failure;
+ * - a check that could not complete reports the failure and offers retry;
+ * - only a server-confirmed `current` shows the success confirmation.
+ *
+ * Live-region strategy (audit BL-13): the static title/description are
+ * NOT live; only the post-check outcome line is, so assistive tech hears
+ * exactly the async result.
  */
 type CheckedState = {
   status: PricingStatus;
   fetchedAt: string | null;
-  error: string | null;
+  /** Outcome sentence for the live region; null before any check. */
+  outcome: string | null;
+  outcomeTone: "ok" | "error";
 };
 
 export function PricingStatusNotice({
   status: initialStatus,
   fetchedAt: initialFetchedAt,
+  showWhenCurrent = false,
+  materialityNote,
 }: {
   status: PricingStatus;
   fetchedAt: string | null;
+  /**
+   * Render the quiet current-state card too. The analysis page sets this
+   * so the pricing fact has exactly one home in every state; the
+   * dashboard keeps the historical render-nothing-when-healthy behavior.
+   */
+  showWhenCurrent?: boolean;
+  /**
+   * Optional materiality line (audit BL-19), e.g. "Estimated impact of
+   * stale pricing on this analysis's totals: under 1%…" — supplied by
+   * pages that have sensitivity data.
+   */
+  materialityNote?: string;
 }) {
   const [checked, setChecked] = useState<CheckedState | null>(null);
   const [renderedProps, setRenderedProps] = useState({ initialStatus, initialFetchedAt });
@@ -57,7 +82,8 @@ export function PricingStatusNotice({
         setChecked({
           status: initialStatus === "unavailable" ? "unavailable" : "failed",
           fetchedAt: initialFetchedAt,
-          error: PRICING_CHECK_ERROR,
+          outcome: PRICING_CHECK_ERROR,
+          outcomeTone: "error",
         });
         return;
       }
@@ -65,22 +91,40 @@ export function PricingStatusNotice({
       setChecked({
         status: result.status,
         fetchedAt: result.fetchedAt,
-        error: result.status === "current" ? null : PRICING_CHECK_ERROR,
+        outcome:
+          result.status === "current"
+            ? `Checked — ${pricingCurrentDescription(result.fetchedAt)}`
+            : pricingCheckNoNewerMessage(result.fetchedAt),
+        outcomeTone: "ok",
       });
     });
   }
 
   const status = checked?.status ?? initialStatus;
   const fetchedAt = checked?.fetchedAt ?? initialFetchedAt;
-  const error = isPending ? null : (checked?.error ?? null);
+  const outcome = isPending ? null : (checked?.outcome ?? null);
+  const outcomeTone = checked?.outcomeTone ?? "ok";
   const copy = PRICING_STATUS_COPY[status];
   const isCurrent = status === "current";
 
-  // Current pricing is shown quietly in the analysis overview instead, so the
-  // notice only persists after a check, so that its result can be announced.
-  if (isCurrent && !checked) return null;
+  // Healthy pricing stays quiet unless the page wants the fact shown here
+  // (or a check outcome needs announcing).
+  if (isCurrent && !checked && !showWhenCurrent) return null;
+
+  // Healthy pricing shown-on-request is one quiet line, not a bordered
+  // callout with an icon — a box saying "everything is fine" competed with
+  // real warnings (information-overload pass). Stale/fallback states keep
+  // the full callout below.
+  if (isCurrent && !checked && showWhenCurrent) {
+    return (
+      <p className="font-plan-sans text-body-sm text-on-surface-variant">
+        {pricingCurrentDescription(fetchedAt)}
+      </p>
+    );
+  }
 
   const critical = copy.severity === "critical";
+  const age = fetchedAt ? pricingSnapshotAge(fetchedAt) : null;
 
   return (
     <section
@@ -104,17 +148,38 @@ export function PricingStatusNotice({
           >
             {isCurrent ? "Pricing" : "Needs attention"}
           </h2>
-          <div aria-live="polite">
-            <p className="mt-1 font-plan-sans text-body-sm font-medium text-on-surface">
-              {copy.title}
+          <p className="mt-1 font-plan-sans text-body-sm font-medium text-on-surface">
+            {copy.title}
+          </p>
+          <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+            {isCurrent ? pricingCurrentDescription(fetchedAt) : copy.description}
+          </p>
+          {!isCurrent && age ? (
+            // The relative age is computed at render; suppress the
+            // hydration warning for the rare day-boundary mismatch.
+            <p
+              suppressHydrationWarning
+              className="mt-1 font-plan-sans text-body-sm text-on-surface-variant"
+            >
+              Estimates use the pricing snapshot {age}.
             </p>
+          ) : null}
+          {materialityNote ? (
             <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-              {isCurrent ? pricingCurrentDescription(fetchedAt) : copy.description}
+              {materialityNote}
             </p>
-            {error ? (
-              <p className="mt-2 font-plan-sans text-body-sm text-rose">{error}</p>
+          ) : null}
+          <p aria-live="polite" className="font-plan-sans text-body-sm">
+            {outcome ? (
+              <span
+                className={`mt-2 inline-block ${
+                  outcomeTone === "error" ? "text-rose" : "text-on-surface"
+                }`}
+              >
+                {outcome}
+              </span>
             ) : null}
-          </div>
+          </p>
           {copy.action ? (
             <div className="mt-3">
               <Button

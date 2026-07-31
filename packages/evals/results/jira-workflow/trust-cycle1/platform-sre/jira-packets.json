@@ -1,0 +1,456 @@
+[
+  {
+    "id": "SRE-401",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-401"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-402",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-402"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "infra",
+      "security",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-403",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-403"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-404",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-404"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-405",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-405"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-406",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-406"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [
+      "SRE-401"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-407",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-407"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-408",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-408"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-409",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-409"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-410",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-410"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-411",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-411"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SRE-407"
+    ],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-412",
+    "category": "infra",
+    "taskRefs": [
+      "SRE-412"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "infra",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-413",
+    "category": "security",
+    "taskRefs": [
+      "SRE-413"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-414",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-414"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-415",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-415"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-416",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-416"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-417",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-417"
+    ],
+    "effortHours": {
+      "expected": 32,
+      "optimistic": 16,
+      "pessimistic": 64
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "default",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-418",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-418"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-419",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-419"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-420",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-420"
+    ],
+    "effortHours": {
+      "expected": 48,
+      "optimistic": 32,
+      "pessimistic": 72
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  },
+  {
+    "id": "SRE-421",
+    "category": "security",
+    "taskRefs": [
+      "SRE-421"
+    ],
+    "effortHours": {
+      "expected": 30,
+      "optimistic": 20,
+      "pessimistic": 45
+    },
+    "dependencies": [
+      "SRE-406"
+    ],
+    "aiSuitability": 0.1,
+    "requiredSkills": [
+      "security",
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "high"
+  },
+  {
+    "id": "SRE-422",
+    "category": "synthetic-fixture",
+    "taskRefs": [
+      "SRE-422"
+    ],
+    "effortHours": {
+      "expected": 18,
+      "optimistic": 12,
+      "pessimistic": 27
+    },
+    "dependencies": [],
+    "aiSuitability": 0.6,
+    "requiredSkills": [
+      "synthetic-fixture"
+    ],
+    "effortProvenance": "story_points",
+    "profileProvenance": "default",
+    "securitySensitivity": "none"
+  }
+]

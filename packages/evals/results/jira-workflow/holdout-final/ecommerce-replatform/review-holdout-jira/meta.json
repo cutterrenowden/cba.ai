@@ -1,0 +1,9 @@
+{
+  "model": "claude-sonnet-4-5",
+  "packet": "jira",
+  "tag": "holdout",
+  "durationMs": 99924,
+  "tokens": 16459,
+  "generatedAt": "2026-07-30T01:46:30.571Z",
+  "note": "Simulated reviewers; directional product feedback only."
+}

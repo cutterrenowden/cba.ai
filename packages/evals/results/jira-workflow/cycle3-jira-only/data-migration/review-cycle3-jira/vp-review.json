@@ -1,0 +1,99 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan has zero engineering labor cost for a software extraction project, which is nonsensical. The numbers don't hang together—$11,916 to complete a platform extraction with only $184 in AI tokens and $8,780 in reviewer time is not credible. The confidence is 'Low' (0.69) and the document admits effort estimates are 'uncalibrated defaults' with 0 logged outcomes. I cannot defend recommending we spend $12k expecting to complete work that alternative approaches price at $100k+ without understanding what's fundamentally different.",
+  "issues": [
+    {
+      "title": "Zero engineering labor for software extraction",
+      "severity": "blocker",
+      "explanation": "The recommended option shows $0 engineering labor for extracting an order platform. This is implausible—even if AI does execution, someone must write specifications, validate outputs, integrate code, and deploy. The cost breakdown is missing critical labor categories.",
+      "evidence": "Engineering labor | $0 | $0 | $0"
+    },
+    {
+      "title": "Uncalibrated effort estimates undermine all cost projections",
+      "severity": "blocker",
+      "explanation": "The document explicitly states effort estimates have zero calibration data. Every cost and duration projection depends on these estimates, making all numbers speculative. I cannot defend a $12k budget based on guesses.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Implausible cost differential between options",
+      "severity": "blocker",
+      "explanation": "The recommended AI-heavy approach costs $11,916 while the engineer-led approach for the same 70% scope costs $72,702—a 6x difference. Without explanation of what work is eliminated (not just who does it), this suggests the options aren't actually delivering the same scope.",
+      "evidence": "AI-heavy — 70% scope | $11,916 | ... | 5.69w ... Engineer-led — 70% scope | $72,702 | ... | 5.49w"
+    },
+    {
+      "title": "Missing critical cost categories",
+      "severity": "blocker",
+      "explanation": "QA time, security review, and mentoring time are all $0. For a platform extraction touching order processing, security review is mandatory. The absence of QA for AI-generated code is a quality risk the CFO will immediately question.",
+      "evidence": "QA time | $0 | $0 | $0 | Security review | $0 | $0 | $0 | Mentoring time | $0 | $0 | $0"
+    },
+    {
+      "title": "Recommendation flips with 50% changes to three critical inputs",
+      "severity": "major",
+      "explanation": "The sensitivity analysis shows the recommendation is unstable—halving reviewer capacity, AI suitability, or effort estimates all flip the decision. This fragility means small estimation errors invalidate the recommendation.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips. Share of work suitable for AI execution: at ×0.50 of the current value, the recommendation flips. Work-packet effort estimates: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Low confidence score not explained in context",
+      "severity": "major",
+      "explanation": "Overall confidence of 0.69 is labeled 'Low' but the document doesn't explain what this means for decision-making. Should we reject plans below 0.7? Is this acceptable risk? The CFO will ask what confidence level we require.",
+      "evidence": "Overall confidence 0.69 (Low)."
+    },
+    {
+      "title": "Missing work breakdown makes scope unknowable",
+      "severity": "major",
+      "explanation": "The document references '26 work items' but doesn't list them. I cannot assess whether 70% scope is acceptable without knowing what's included vs. cut. The CEO will ask what we're not delivering.",
+      "evidence": "AI cost for 26 work items: 30k in / 15k out tokens per effort hour ... Missing context fact: work.items (defaults applied, confidence lowered)."
+    },
+    {
+      "title": "Risk scores lack interpretation",
+      "severity": "major",
+      "explanation": "Risk values (0.38, 0.26, 0.07) are presented without definition. Is 0.38 a 38% chance of failure? Cost overrun? Schedule slip? Without knowing what risk measures, I cannot evaluate the tradeoff between the 0.38 risk option and 0.07 alternatives.",
+      "evidence": "AI-heavy — 70% scope | ... | 5.69w | 0.38 | 0.62"
+    },
+    {
+      "title": "Reviewer time dominates cost but capacity is fragile",
+      "severity": "major",
+      "explanation": "Reviewer time is $8,780 of the $11,916 budget (74%), yet halving reviewer capacity causes a 516% cost increase. This suggests the plan depends on unrealistic reviewer availability that will break in practice.",
+      "evidence": "Reviewer time | $4,929 | $8,780 | $16,925 ... reviewer capacity | Available reviewer hours per week | ×0.50 | 516% | 85%"
+    },
+    {
+      "title": "Synthetic approval undermines credibility",
+      "severity": "minor",
+      "explanation": "The approval is marked as synthetic evaluation data, not a real capacity confirmation. Presenting this as if it's been validated is misleading.",
+      "evidence": "Jul 29, 2026 — Approved by Eval Admin. Reason code: capacity_confirmed. Synthetic evaluation approval to exercise the review-gated export path."
+    }
+  ],
+  "what_i_trust": [
+    "The sensitivity analysis methodology appears sound—testing multipliers on key variables is the right approach",
+    "The cost range (optimistic–pessimistic) presentation acknowledges uncertainty honestly",
+    "The provenance section provides clear audit trail of who created and exported the analysis",
+    "The coordination overhead calculation (k=0.05 across 4 people) uses a defensible formula",
+    "The rework probability (0.11) is derived from company history rather than guessed"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the absolute cost numbers—they rest on uncalibrated effort estimates with 0 data points",
+    "The $11,916 expected cost for the recommended option—missing labor categories make this incomplete",
+    "The 6x cost difference between AI-heavy and engineer-led options without scope explanation",
+    "The risk scores (0.38, 0.26, 0.07)—undefined metrics cannot inform decisions",
+    "The 5.69 week duration estimate given the sensitivity shows 93% duration impact from effort uncertainty",
+    "The claim that this is 'the balanced pick across cost, schedule, and risk'—it's the cheapest, not balanced"
+  ],
+  "missing_for_decision": [
+    "What the 26 work items are and which items are cut in the 70% scope option",
+    "What engineering labor is actually required (design, integration, deployment, on-call)",
+    "Definition of the risk metric and acceptable risk thresholds for this project",
+    "Actual reviewer availability—hours per week committed and names of reviewers",
+    "What 'AI-heavy' means operationally—what does the AI do vs. what humans do",
+    "Security and compliance requirements for order platform changes",
+    "Dependencies on other teams or systems not captured in the work packets",
+    "Comparison to historical similar projects—what did past extractions actually cost and take"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": false,
+    "notes": "The decision is stated twice in headers but the critical context (zero engineering labor, uncalibrated estimates, low confidence) is buried in tables and assumptions. I'd cut: the duplicate goal header, the full 8-option table (show top 3), the provenance detail, and the synthetic approval. I'd lead with: recommended option, cost breakdown showing the $0 engineering labor, the 'uncalibrated estimates' warning, and what's missing (work items list). The sensitivity table is valuable but too detailed—just show the three variables that flip the decision. The document reads like a data dump rather than decision support."
+  },
+  "one_sentence_summary": "This analysis recommends a $12k AI-heavy approach to platform extraction based on uncalibrated effort estimates and shows zero engineering labor cost, making it indefensible to executive leadership without substantial additional validation and missing work breakdown."
+}

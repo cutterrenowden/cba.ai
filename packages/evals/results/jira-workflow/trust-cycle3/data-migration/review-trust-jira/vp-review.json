@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan costs $23k to deliver 70% scope when the budget is $300k, which is either a spectacular win that demands explanation or a red flag that the model fundamentally misunderstands the work. The document provides no way to verify which, making it undefendable to executives.",
+  "issues": [
+    {
+      "title": "Recommended plan delivers only 70% of scope with massive budget headroom unexplained",
+      "severity": "blocker",
+      "explanation": "The top recommendation delivers 70% scope for $23k against a $300k budget. The full-scope option costs only $33k. Either we massively over-budgeted (by 10x), the estimates are wrong, or critical work is missing. No explanation is provided for this enormous gap, making the recommendation indefensible.",
+      "evidence": "Goal: Finish the extraction inside the $300k program budget... **AI-heavy — 70% scope** — expected cost $23,487... AI-heavy | $32,802"
+    },
+    {
+      "title": "Zero logged outcomes means all estimates are uncalibrated defaults",
+      "severity": "blocker",
+      "explanation": "The document explicitly states estimates are uncalibrated with 0 of 3 required outcomes logged. This means every number is a guess. I cannot defend a staffing plan built entirely on unvalidated assumptions.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption... Evidence: Estimates for 26 items: 26 from story points; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes)."
+    },
+    {
+      "title": "AI orchestration cost is asserted constant and uncalibrated",
+      "severity": "blocker",
+      "explanation": "The model assumes 0.15 human hours per AI effort-hour but admits this is 'asserted constant, not yet calibrated.' This is a major cost driver (~$11k of engineering labor) based on a guess.",
+      "evidence": "AI orchestration: 0.15 human hours per AI effort-hour (~118h at avg $95/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated. — calculated"
+    },
+    {
+      "title": "No actual backlog work items were provided to the model",
+      "severity": "blocker",
+      "explanation": "The analysis admits no actual work items were in the input context - it used defaults. This means the model has no idea what work we're actually doing, yet recommends deferring 9 specific tickets by ID.",
+      "evidence": "No backlog work items in company context (work.items); defaults applied. — configured assumption... Deferred at this scope (9 items): MIG-221, MIG-223, MIG-226, MIG-206, MIG-207, MIG-209, MIG-210, MIG-211 and 1 more"
+    },
+    {
+      "title": "Task profiles use deterministic heuristics, not actual analysis",
+      "severity": "major",
+      "explanation": "AI suitability judgments come from labels and defaults, not per-item analysis. The core recommendation (AI-heavy vs engineer-led) depends entirely on which work is AI-suitable, but that classification is mechanical, not reasoned.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Deferred work rationale is circular and unverifiable",
+      "severity": "major",
+      "explanation": "The document says deferred items are 'lowest-priority work whose dependents are also deferred' but provides no priority ranking, dependency graph, or business impact analysis. I cannot verify this is the right 30% to cut.",
+      "evidence": "Deferred at this scope (9 items): MIG-221, MIG-223, MIG-226, MIG-206, MIG-207, MIG-209, MIG-210, MIG-211 and 1 more — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Inputs completeness is only 80% with no breakdown",
+      "severity": "major",
+      "explanation": "The model had only 80% of the inputs it wanted, but doesn't say which 20% is missing or how that affects the recommendation. This is a material gap in a planning document.",
+      "evidence": "Inputs completeness 80% (share of the weighted context facts the engine relies on that were provided)."
+    },
+    {
+      "title": "Sensitivity analysis shows the recommendation is extremely fragile",
+      "severity": "major",
+      "explanation": "Three different variables flip the recommendation at 0.5x their current value. If reviewer capacity, AI suitability, or effort estimates are off by 50%, we picked the wrong plan. Given zero calibration, this is highly likely.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips... Share of work suitable for AI execution: at ×0.50 of the current value, the recommendation flips... Work-packet effort estimates: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Review-gating index is disclosed as non-calibrated heuristic",
+      "severity": "minor",
+      "explanation": "The 0.73 review-gating index is explicitly 'not a calibrated probability' yet appears to have gated this export. It's unclear what threshold was used or why this passed.",
+      "evidence": "Internal review-gating index 0.73 — a heuristic (input completeness blended with estimate-range tightness), not a calibrated probability; recorded here for auditability only."
+    },
+    {
+      "title": "No explanation of why AI-heavy is recommended over engineer-led at same duration",
+      "severity": "major",
+      "explanation": "AI-heavy and engineer-led have nearly identical durations (5.77w vs 5.72w) but AI-heavy costs $51k less. The only stated difference is risk (moderate vs low). Why accept higher risk for cost savings we don't need against a $300k budget?",
+      "evidence": "Primary tradeoff: **Engineer-led — 70% scope** costs $50,874 more and is the same expected duration, at low risk vs moderate."
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is clear and itemized (engineering labor, AI tokens, reviewer time, rework, coordination)",
+    "The document is transparent about what is measured vs assumed vs missing (rework probability from history, everything else defaulted)",
+    "The sensitivity analysis correctly identifies fragility in the recommendation",
+    "The warnings section honestly discloses that task profiles are heuristic and timelines include resource waits"
+  ],
+  "what_i_do_not_trust": [
+    "Any of the cost or duration numbers - they're built on uncalibrated defaults with 0 logged outcomes",
+    "The AI suitability classifications - they come from deterministic heuristics, not analysis of actual work",
+    "The deferred work selection - no actual backlog items were provided, so the model is recommending deferring phantom tickets",
+    "The AI orchestration overhead (0.15h per AI hour) - explicitly uncalibrated and a major cost driver",
+    "The recommendation stability - three variables flip it at 0.5x, and all are uncalibrated",
+    "The 70% scope decision - no business justification for leaving 30% undone when budget allows full scope"
+  ],
+  "missing_for_decision": [
+    "Why we're recommending 70% scope when full scope costs $33k against a $300k budget",
+    "What the 9 deferred work items actually are and their business impact",
+    "Actual work item details - the model admits it used defaults, not our backlog",
+    "Calibration data - at least 3 logged outcomes to validate the estimates",
+    "Dependency graph showing why the deferred items are safe to cut",
+    "Risk comparison: what specific risks increase from 'low' to 'moderate' in AI-heavy approach",
+    "Reviewer capacity constraints - the sensitivity shows this is critical but no actual capacity is stated",
+    "What the missing 20% of inputs were and how they affect the recommendation"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front-loaded and clear. The table format scans well. However, the document is conceptually noisy: it surfaces internal machinery (review-gating index, provenance IDs, reason codes) that distracts from the decision. The assumptions section is thorough but mixes critical gaps (no backlog items) with implementation details (token pricing). I'd cut the provenance section entirely and move the critical warnings (uncalibrated, no work items) to the top."
+  },
+  "one_sentence_summary": "This document recommends spending $23k of a $300k budget to deliver 70% scope using uncalibrated estimates on phantom work items, making it indefensible despite clear presentation."
+}

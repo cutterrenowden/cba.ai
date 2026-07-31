@@ -1,0 +1,83 @@
+{
+  "tag": "holdout",
+  "packet": "jira",
+  "model": "claude-sonnet-4-5",
+  "totalTokens": 33269,
+  "generatedAt": "2026-07-30T01:48:01.869Z",
+  "note": "Simulated reviewers; directional product feedback only.",
+  "workspaces": [
+    {
+      "workspaceId": "ecommerce-replatform",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 9,
+      "majors": 8,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": true,
+          "notes": "The decision is clear (Engineer-led 70% scope, $90k, 6 weeks) but I had to wade through duplicate goal statements, synthetic evaluation metadata, provenance details, and assumption lists to understand the tradeoffs. The ranked options table is good but the 'risk' column is meaningless without definition. The sensitivity table is conceptually noisy—I don't care about 'uncertainty spread' or 'mentor capacity' that show no impact. Cut everything below the ranked options table except a brief 'key assumptions and risks' section. Lead with: decision, cost/timeline, what we're cutting (70% scope means what?), and the one real tradeoff (AI-heavy is $73k cheaper but risk 0.37 vs 0.07—then define risk)."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision is front-loaded well, but the ranked options table has too many columns with unexplained metrics (risk, plan confidence). The sensitivity table is conceptually noisy—flip multipliers and impact percentages require too much interpretation. I'd cut the full ranked table to just top 3 options, remove the sensitivity table entirely (or move to appendix), and add a simple critical path diagram. The provenance section adds no value for execution decisions."
+        }
+      },
+      "actions": [
+        "Add explicit definition of risk metric including what it measures and how it's calculated",
+        "Provide work breakdown showing specific work packets, effort estimates per packet, and dependencies",
+        "Explain what work is included in 70% scope vs what is cut and validate this meets the stated goal",
+        "Calibrate effort estimates using at least 3 logged outcomes from similar past work before presenting cost/duration projections",
+        "Remove or clearly explain the $430k program budget vs $90k-$223k option cost discrepancy"
+      ],
+      "disagreements": [
+        "Reviewer A calls document 'too verbose'; Reviewer B says 'too_verbose: false'",
+        "Reviewer A emphasizes budget discrepancy ($430k vs $90k) as blocker; Reviewer B focuses on execution feasibility without mentioning budget gap",
+        "Reviewer A questions why AI is so much cheaper; Reviewer B accepts cost difference but questions operational risk definition",
+        "Reviewer A rates coordination overhead as minor issue; Reviewer B also rates it minor but for different reason (formula validation vs team structure)"
+      ],
+      "tokens": 16459
+    },
+    {
+      "workspaceId": "ml-experimentation",
+      "vpVerdict": "would_not_use",
+      "emVerdict": "would_not_use",
+      "blockers": 9,
+      "majors": 9,
+      "presentation": {
+        "vp": {
+          "too_verbose": true,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": false,
+          "decision_immediately_clear": false,
+          "notes": "The decision is stated early but buried in qualifiers. The cost breakdown table is scannable but the zero engineering labor should trigger immediate visual alarm (red flag, warning icon). Too much space given to provenance and assumptions before critical information. The sensitivity table is conceptually noisy—I need to understand what 'flip multiplier' means under time pressure. Would cut: entire provenance section, half the assumptions, the review history. Would lead with: recommended option, actual work breakdown (missing), headcount required (missing), and scope tradeoff explanation (missing)."
+        },
+        "em": {
+          "too_verbose": false,
+          "visually_or_conceptually_noisy": true,
+          "easy_to_scan": true,
+          "decision_immediately_clear": true,
+          "notes": "The decision section is clear and front-loaded, which is good. The table format scans well. However, the document is conceptually noisy: it mixes staffing strategy (AI-heavy vs engineer-led), scope decisions (70% vs 100%), and execution details (token costs, coordination overhead) without clear separation. The 'why this plan' explanation is too abstract—'balanced pick across cost, schedule, and risk' doesn't tell me what I'm actually committing to. The assumptions section dumps configuration details that obscure the critical missing inputs. I'd cut the provenance section entirely and move open questions to the top. The sensitivity table is useful but the 'flip multiplier' concept requires too much interpretation between meetings."
+        }
+      },
+      "actions": [
+        "Fix the deterministic planning layer to ensure engineering labor cost is never zero when human execution or oversight is required for code delivery",
+        "Add explicit validation that prevents plan generation when effort estimates are uncalibrated (0 logged outcomes) or when critical work items lack estimates",
+        "Require scope reduction decisions (70% vs 100%) to explicitly document which work items are cut and validate goal achievement at reduced scope",
+        "Add definitions for all metrics (risk, confidence) in the explanation layer with thresholds for acceptable values",
+        "Implement visual flagging in the product presentation layer for anomalous values (zero costs, extreme sensitivity, low confidence) that require human attention"
+      ],
+      "disagreements": [
+        "Reviewer A finds the document 'too verbose' and 'not easy to scan' while Reviewer B finds it 'easy to scan' with 'decision immediately clear'",
+        "Reviewer A trusts 'The sensitivity analysis methodology appears sound' while Reviewer B rates the sensitivity analysis risk metric issue as only 'minor' severity vs Reviewer A's 'major'",
+        "Reviewer A rates 'Open questions undermine completeness' as major severity; Reviewer B rates the same issue ('Missing work item definitions') as blocker severity"
+      ],
+      "tokens": 16810
+    }
+  ]
+}

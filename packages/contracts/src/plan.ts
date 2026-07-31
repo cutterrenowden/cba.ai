@@ -89,6 +89,13 @@ export const ExecutionPlanSchema = z.object({
   templateId: z.string(),
   label: z.string(),
   scopePct: z.number().gt(0).max(1),
+  /**
+   * Packet ids deferred by a reduced-scope plan (added in 1.6.0): the
+   * lowest-priority, dependency-safe packets fitted to the (1 - scope)
+   * effort budget. Empty for full-scope plans; optional so pre-1.6.0
+   * payloads remain valid.
+   */
+  deferredPacketIds: z.array(z.string()).optional(),
   aiModelId: z.string().optional(),
   resources: z.array(PlanResourceSchema),
   packets: z.array(WorkPacketSchema),

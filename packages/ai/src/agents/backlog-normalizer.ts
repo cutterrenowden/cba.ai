@@ -44,6 +44,15 @@ export async function runBacklogNormalizer(
     system: PLANNING_SYSTEM_PROMPT,
     user,
     schema: BacklogLlmResponseSchema,
+    // The normalizer's output scales with the backlog: every item comes
+    // back as full JSON. At the client's 4096-token default, any realistic
+    // backlog (a 16-item fixture, ~2.5k tokens of output per ~8 items)
+    // truncates mid-JSON and fails schema validation even after the repair
+    // retry — the pasted-backlog path failed outright on its first
+    // real-model evaluation run (jira-eval cycle 2). 32k output covers
+    // ~100-item backlogs; the timeout widens to match.
+    maxTokens: 32_000,
+    timeoutMs: 300_000,
   });
 
   // Deterministic post-processing: the LLM proposes, code decides.

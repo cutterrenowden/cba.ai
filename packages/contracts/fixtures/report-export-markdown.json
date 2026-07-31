@@ -1,11 +1,17 @@
 {
-  "schemaVersion": "1.2.0",
+  "schemaVersion": "1.7.0",
   "data": {
     "id": "fx-report-1",
     "analysisId": "fx-analysis-success",
     "recommendationId": "fx-recommendation-1",
     "format": "markdown",
     "content": "# Decision Support Report\n\n> Decision support only. Not an automated hiring or employment decision.\n\nRecommendation ID: fx-recommendation-1\nRecommended option: balanced\nConfidence: 0.62\nReview status: approved\n\n## Explanation\nBalanced staffing keeps reviewer load within capacity while meeting the deadline.\n\n## Warnings\n- Mentor capacity limits the plan to two interns.\n",
-    "createdAt": "2026-07-10T00:10:00.000Z"
+    "createdAt": "2026-07-10T00:10:00.000Z",
+    "goal": "Ship portal v2 before the fall conference",
+    "recommendedOption": "balanced_hybrid",
+    "exportedBy": {
+      "name": "Riley Reviewer",
+      "email": "reviewer@acme.test"
+    }
   }
 }

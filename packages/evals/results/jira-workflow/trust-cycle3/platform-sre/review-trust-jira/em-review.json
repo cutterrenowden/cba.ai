@@ -1,0 +1,100 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The analysis is built on uncalibrated defaults and missing effort estimates for critical work, making the cost and timeline projections unreliable. The recommendation is fragile (flips at 1.25× effort) while admitting effort data is unvalidated. I cannot commit my team to a 9-week delivery when the foundation is 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes)' and two items have no estimates at all.",
+  "issues": [
+    {
+      "title": "Uncalibrated effort estimates undermine all projections",
+      "severity": "blocker",
+      "explanation": "The entire cost and timeline analysis rests on effort estimates that are explicitly uncalibrated defaults with zero historical validation. This means the $52,930 cost and 9.08w duration are guesses, not forecasts.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Missing effort estimates for in-scope work",
+      "severity": "blocker",
+      "explanation": "Two work items lack effort estimates entirely, yet the analysis produces precise cost and duration numbers. I cannot assess whether the plan is realistic when foundational inputs are missing.",
+      "evidence": "Estimate effort for 'Root-cause the weekly latency spike on the routing API' (SRE-409). Estimate effort for 'Fix flaky deploy pipeline on Mondays' (SRE-417)."
+    },
+    {
+      "title": "Recommendation is extremely fragile to effort uncertainty",
+      "severity": "blocker",
+      "explanation": "The recommended plan flips if effort estimates are 25% higher—well within normal estimation error, especially for uncalibrated defaults. This suggests the recommendation is arbitrary given the input uncertainty.",
+      "evidence": "Work-packet effort estimates: at ×1.25 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Cannot verify which work is in-scope vs deferred",
+      "severity": "major",
+      "explanation": "The document lists 8 deferred items but says estimates exist for 22 items total. I cannot determine what the 14 in-scope items are, whether they achieve the goal, or validate the sequencing without seeing the work breakdown.",
+      "evidence": "Deferred at this scope (8 items): SRE-418, SRE-403, SRE-405, SRE-408, SRE-411, SRE-412, SRE-414, SRE-415 — lowest-priority work whose dependents are also deferred."
+    },
+    {
+      "title": "Reviewer capacity assumption is unverified",
+      "severity": "major",
+      "explanation": "The plan is sensitive to reviewer capacity (flips at 0.5×) but I see no evidence the assumed capacity was confirmed with my senior engineers. The expected $7,112 in reviewer time could represent significant load I haven't validated.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Heuristic task profiles instead of actual analysis",
+      "severity": "major",
+      "explanation": "AI suitability and review intensity come from labels and defaults, not analysis of the actual work. This means the engineer-led vs AI-heavy comparison may be based on incorrect task characterization.",
+      "evidence": "Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis."
+    },
+    {
+      "title": "Pessimistic timeline exceeds deadline by 3 weeks",
+      "severity": "major",
+      "explanation": "While expected duration meets the deadline, the pessimistic case (14.13w) misses by 3 weeks. Given uncalibrated estimates, I cannot assess whether this is realistic risk or understated.",
+      "evidence": "Deadline risk: expected duration 9.08w meets the 11-week deadline; pessimistic duration 14.13w exceeds it by 3.13 weeks."
+    },
+    {
+      "title": "Resource contention delays are opaque",
+      "severity": "minor",
+      "explanation": "The timeline includes delays from resource contention, but I cannot see which packets are delayed, by how much, or whether the assumed resource pool is realistic for my team.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Cannot trace recommendation origin",
+      "severity": "minor",
+      "explanation": "The document says this is 'the balanced pick across cost, schedule, and risk' but doesn't explain the scoring or tradeoff logic. I cannot verify why engineer-led beats balanced hybrid when they have the same risk rating and similar duration.",
+      "evidence": "Why this plan: the balanced pick across cost, schedule, and risk at your risk tolerance."
+    },
+    {
+      "title": "Inputs completeness at 85% is unexplained",
+      "severity": "minor",
+      "explanation": "15% of weighted context facts are missing, but I don't know which ones or how they affect the recommendation. This could be minor or could hide critical gaps.",
+      "evidence": "Inputs completeness 85% (share of the weighted context facts the engine relies on that were provided)."
+    }
+  ],
+  "what_i_trust": [
+    "The rework probability (0.18) is from company history, not a guess",
+    "The coordination overhead calculation is transparent (k=0.05, 4 people, $113/h avg)",
+    "The sensitivity analysis identifies fragility points clearly",
+    "The open questions explicitly call out missing estimates",
+    "The warnings about uncalibrated defaults are honest and prominent",
+    "The cost breakdown structure is clear and comprehensive"
+  ],
+  "what_i_do_not_trust": [
+    "The $52,930 cost estimate, built on uncalibrated effort defaults",
+    "The 9.08w duration, when two items lack estimates entirely",
+    "The engineer-led recommendation, which flips at 1.25× effort",
+    "The AI suitability assessment, based on heuristics not actual work analysis",
+    "The reviewer capacity assumption, not confirmed with my team",
+    "The 70% scope selection—cannot verify it achieves the stated goal"
+  ],
+  "missing_for_decision": [
+    "Actual effort estimates for SRE-409 and SRE-417",
+    "List of the 14 in-scope work items with dependencies and sequencing",
+    "Confirmation that 70% scope achieves 'alert noise halved, static keys gone, capacity plan approved'",
+    "Validation of reviewer capacity with my senior engineers",
+    "Historical calibration data or at least ranges based on similar past work",
+    "Explanation of which 15% of context facts are missing and their impact",
+    "Breakdown of which work packets face resource contention delays and by how much",
+    "Justification for why engineer-led is recommended over balanced hybrid at same risk/duration"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front-loaded well, and the table format scans easily. However, the provenance section adds noise (internal review-gating index, export metadata) that doesn't help me decide. The sensitivity table is conceptually dense—I had to read it twice to understand flip multipliers. I'd cut the provenance details and move open questions higher since they're blockers."
+  },
+  "one_sentence_summary": "A well-structured analysis that clearly presents a recommendation I cannot trust because it's built on uncalibrated effort estimates, missing data for critical work items, and a fragile recommendation that flips at normal estimation variance."
+}

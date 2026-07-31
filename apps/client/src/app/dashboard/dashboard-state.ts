@@ -44,3 +44,28 @@ export function currentWorkflowStep(steps: WorkflowState[]): WorkflowState | und
 export function isFirstTimeUser(analyses: AnalysisResponse[]): boolean {
   return analyses.length === 0;
 }
+
+/**
+ * Whether the reviewer-decision workflow step is done for the FEATURED
+ * analysis (audit 02-product-ux-V1-02 / 09v-n6): the strip used to mark
+ * the step completed if ANY analysis had ever been decided, contradicting
+ * the hero card directly above it once several analyses were in flight.
+ * Scoping to the featured analysis keeps hero and strip telling one story.
+ */
+export function reviewStepDone(featured: AnalysisResponse | undefined): boolean {
+  if (!featured) return false;
+  return ["approved", "overridden", "rejected"].includes(featured.reviewStatus);
+}
+
+/**
+ * Whether the export workflow step is done for the FEATURED analysis: at
+ * least one export row belongs to it (same scoping rationale as
+ * `reviewStepDone`).
+ */
+export function exportStepDone(
+  featured: AnalysisResponse | undefined,
+  reports: Array<{ analysisId: string | null }>,
+): boolean {
+  if (!featured) return false;
+  return reports.some((report) => report.analysisId === featured.id);
+}

@@ -1,0 +1,86 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "Five work items have no effort estimates, making the cost and timeline projections meaningless. The recommended plan shows $100k and 5.85 weeks, but this is built on 'uncalibrated defaults' for unknown work. I cannot commit my team to a schedule when critical tickets like PAY-105, PAY-111, PAY-121, and PAY-129 are unestimated placeholders.",
+  "issues": [
+    {
+      "title": "Missing effort estimates for 5 work items blocks any commitment",
+      "severity": "blocker",
+      "explanation": "The document lists five tickets without effort estimates in the open questions. These are core work items. Without knowing if PAY-105 is 2 days or 2 weeks, the $100k budget and 5.85w timeline are fiction.",
+      "evidence": "Estimate effort for \"Fix drift between ledger totals and settlement reports\" (PAY-105). Estimate effort for \"Refund webhooks intermittently duplicated\" (PAY-111). Estimate effort for \"Rule editor autosave loses drafts\" (PAY-121). Estimate effort for \"Investigate intermittent 502s at the edge during deploys\" (PAY-129)."
+    },
+    {
+      "title": "Uncalibrated defaults admitted but impact unclear",
+      "severity": "blocker",
+      "explanation": "The assumptions section states effort estimates are uncalibrated defaults with 0 logged outcomes. This means the system guessed at effort for everything. Combined with 5 missing estimates, I have no idea what portion of the $100k is real vs placeholder.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "No visibility into what work is actually included",
+      "severity": "blocker",
+      "explanation": "The document never lists what work packets are in scope. I see 5 ticket IDs in the questions section, but what are the other items? What does 70% scope mean—70% of what baseline? I cannot assess feasibility without seeing the work breakdown.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption"
+    },
+    {
+      "title": "Resource contention mentioned but not quantified",
+      "severity": "major",
+      "explanation": "The document states some packets are delayed by resource contention, not dependencies. This is critical for planning—if my senior engineers are bottlenecked on reviews, the timeline slips. But there is no breakdown of where or how much contention exists.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Review load not validated against actual capacity",
+      "severity": "major",
+      "explanation": "The cost breakdown shows $11,407 expected reviewer time, but I have no idea if this is 10 hours or 100 hours, or which engineers are expected to provide it. My seniors will reject this if the load is unrealistic.",
+      "evidence": "Reviewer time | $6,497 | $11,407 | $20,590"
+    },
+    {
+      "title": "Risk score lacks explanation",
+      "severity": "major",
+      "explanation": "The recommended plan shows risk 0.08 while AI-heavy shows 0.35. These numbers are meaningless without knowing what they measure. Is 0.08 schedule risk, quality risk, delivery risk? I cannot assess whether low risk tolerance justifies 4x cost increase without understanding the metric.",
+      "evidence": "Engineer-led — 70% scope | $100,247 | $55,946 – $179,484 | 5.85w | 0.08 | 0.65"
+    },
+    {
+      "title": "Dependency sequencing completely absent",
+      "severity": "major",
+      "explanation": "There is no mention of dependencies between work items. Payouts launch likely depends on audit work or vice versa. Without understanding sequencing, the 5.85w timeline could be wildly optimistic if critical path items are unidentified.",
+      "evidence": "Goal: Land the payouts launch and audit work before Nov 6 without breaching the Q4 budget."
+    },
+    {
+      "title": "Confidence score unexplained and suspiciously precise",
+      "severity": "minor",
+      "explanation": "Overall confidence 0.73 blends inputs completeness and plan confidence with specific weights, but this precision is false given missing estimates and uncalibrated defaults. The formula is explained but the output is not credible.",
+      "evidence": "Overall confidence 0.73 blends inputs completeness (0.85, weighted 40%) with the recommended option's plan confidence (0.65, weighted 60%)."
+    }
+  ],
+  "what_i_trust": [
+    "The cost breakdown structure is clear and separates labor, review, coordination, and rework",
+    "The sensitivity analysis correctly identifies that no variable flips the recommendation",
+    "The provenance section provides clear audit trail of who approved and when",
+    "The rework probability is based on company history rather than guesswork"
+  ],
+  "what_i_do_not_trust": [
+    "The $100k cost estimate given uncalibrated defaults and 5 missing effort estimates",
+    "The 5.85 week timeline without seeing dependencies or critical path",
+    "The risk score of 0.08 without understanding what risk is being measured",
+    "The 70% scope recommendation without knowing what work is included or excluded",
+    "The reviewer capacity assumptions without validation against actual team availability",
+    "The resource contention impact on timeline without quantification"
+  ],
+  "missing_for_decision": [
+    "Effort estimates for PAY-105, PAY-111, PAY-121, PAY-129 and one other unnamed item",
+    "Complete list of work items in scope with effort estimates",
+    "Definition of what 70% scope means and what was cut from 100%",
+    "Dependency graph showing sequencing and critical path",
+    "Breakdown of reviewer hours by engineer and validation against their capacity",
+    "Quantification of resource contention delays in the timeline",
+    "Definition of the risk metric and what 0.08 vs 0.35 actually means",
+    "Explanation of how uncalibrated defaults were generated for existing estimates"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is front and center which is good. The ranked options table is scannable. However, the sensitivity table is noise—it says nothing flips within tested range for every variable, so why show it? The confidence score formula in provenance is conceptual clutter. The duplicate goal statement at the top is redundant. I would cut the sensitivity table entirely and move open questions higher since they are blockers."
+  },
+  "one_sentence_summary": "Cannot commit to this plan because five work items lack effort estimates and all estimates are uncalibrated defaults, making the $100k cost and 5.85 week timeline unreliable despite clear presentation of the recommendation."
+}

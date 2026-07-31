@@ -1,0 +1,612 @@
+{
+  "schemaVersion": "1.7.0",
+  "data": {
+    "goal": "Demo: deliver the client portal program with the current team and coding agents",
+    "constraints": {
+      "budgetUsd": 250000,
+      "deadlineWeeks": null,
+      "riskTolerance": "medium"
+    },
+    "items": [
+      {
+        "externalKey": "DEMO-1",
+        "title": "Auth and session management on the new identity service",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "security"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "high",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 20,
+          "expected": 32,
+          "pessimistic": 52
+        },
+        "blastRadius": "high"
+      },
+      {
+        "externalKey": "DEMO-2",
+        "title": "Tenant onboarding, roles, and permissions",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 24,
+          "expected": 40,
+          "pessimistic": 64
+        }
+      },
+      {
+        "externalKey": "DEMO-3",
+        "title": "Dashboard widget grid with saved layouts",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 48,
+          "expected": 72,
+          "pessimistic": 120
+        }
+      },
+      {
+        "externalKey": "DEMO-4",
+        "title": "Usage-report exports (CSV/PDF)",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "reports"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 16,
+          "expected": 28,
+          "pessimistic": 48
+        }
+      },
+      {
+        "externalKey": "DEMO-5",
+        "title": "Billing integration with the legacy SOAP service",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 40,
+          "expected": 60,
+          "pessimistic": 110
+        },
+        "blastRadius": "high"
+      },
+      {
+        "externalKey": "DEMO-6",
+        "title": "Notification center (email and in-app)",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend",
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 24,
+          "expected": 36,
+          "pessimistic": 60
+        }
+      },
+      {
+        "externalKey": "DEMO-7",
+        "title": "Design-system component migration",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 32,
+          "expected": 48,
+          "pessimistic": 72
+        }
+      },
+      {
+        "externalKey": "DEMO-8",
+        "title": "Test-suite hardening and end-to-end coverage",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "testing"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 24,
+          "expected": 40,
+          "pessimistic": 64
+        }
+      },
+      {
+        "externalKey": "DEMO-9",
+        "title": "Docs and onboarding guides",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "docs"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 32
+        }
+      },
+      {
+        "externalKey": "DEMO-10",
+        "title": "REST endpoint scaffolding for the partner API",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-11",
+        "title": "Migrate settings screens to the new form kit",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-12",
+        "title": "Bulk CSV import with validation reports",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-13",
+        "title": "Audit-log viewer with filters and export",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-14",
+        "title": "Webhooks for portal events",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-15",
+        "title": "Localization pass over portal strings",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-16",
+        "title": "Storybook coverage for shared components",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-17",
+        "title": "API reference generation from OpenAPI",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-18",
+        "title": "Legacy report templates ported to the new renderer",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-19",
+        "title": "Rate limiting on public endpoints",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-20",
+        "title": "Saved-search and filter presets",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-21",
+        "title": "Bulk user import from CSV",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-22",
+        "title": "Email template refresh across lifecycle sends",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-23",
+        "title": "Feature-flag cleanup across dormant experiments",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-24",
+        "title": "Pagination + cursor APIs for large tables",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-25",
+        "title": "Accessibility pass over portal forms",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-26",
+        "title": "Error-state and empty-state coverage",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-27",
+        "title": "Client-side caching for dashboard queries",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-28",
+        "title": "Search indexing for help articles",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-29",
+        "title": "Export scheduler with retry semantics",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-30",
+        "title": "Session timeout and refresh UX",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-31",
+        "title": "Mobile layout fixes across breakpoints",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-32",
+        "title": "Telemetry events for the activation funnel",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      },
+      {
+        "externalKey": "DEMO-33",
+        "title": "Contract tests against the partner API",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 12,
+          "expected": 20,
+          "pessimistic": 34
+        }
+      }
+    ]
+  }
+}

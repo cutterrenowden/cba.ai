@@ -1,0 +1,2848 @@
+{
+  "id": "cms6r8d5a0034sfh825ams4ii",
+  "goal": "Ship the design-partner prototype loop (upload → summary → redline export) inside the runway allocation.",
+  "status": "failed",
+  "scenarioSet": {
+    "candidates": [],
+    "rejected": [
+      {
+        "id": "engineer_only@1",
+        "templateId": "engineer_only",
+        "label": "Engineer-led delivery",
+        "scopePct": 1,
+        "resources": [
+          {
+            "ref": "founding-engineers",
+            "label": "Founding engineers",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 2
+          }
+        ],
+        "packets": [
+          {
+            "id": "PROTO-601",
+            "taskRefs": [
+              "PROTO-601"
+            ],
+            "category": "frontend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.75,
+            "requiredSkills": [
+              "HTML/CSS",
+              "JavaScript",
+              "Frontend framework (React/Vue/Angular)",
+              "Form handling and validation",
+              "API integration",
+              "Responsive design",
+              "UI/UX design"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-602",
+            "taskRefs": [
+              "PROTO-602"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.65,
+            "requiredSkills": [
+              "document processing",
+              "natural language processing",
+              "API development",
+              "file upload handling",
+              "text extraction",
+              "machine learning integration"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-603",
+            "taskRefs": [
+              "PROTO-603"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.65,
+            "requiredSkills": [
+              "backend development",
+              "authentication systems",
+              "session management",
+              "email integration",
+              "security best practices",
+              "cryptography"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-604",
+            "taskRefs": [
+              "PROTO-604"
+            ],
+            "category": "frontend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.65,
+            "requiredSkills": [
+              "frontend development",
+              "text comparison algorithms",
+              "UI/UX design",
+              "document rendering",
+              "diff visualization"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": [
+              "PROTO-602"
+            ]
+          },
+          {
+            "id": "PROTO-605",
+            "taskRefs": [
+              "PROTO-605"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.5,
+            "requiredSkills": [
+              "Backend development",
+              "Payment gateway integration",
+              "Stripe API",
+              "Subscription management",
+              "Webhook handling",
+              "Database design",
+              "Security best practices for payment systems"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-606",
+            "taskRefs": [
+              "PROTO-606"
+            ],
+            "category": "research",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.5,
+            "requiredSkills": [
+              "PDF parsing/extraction",
+              "API integration",
+              "benchmarking and evaluation",
+              "data quality assessment",
+              "technical writing"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-607",
+            "taskRefs": [
+              "PROTO-607"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.45,
+            "requiredSkills": [
+              "Document generation",
+              "Word/OOXML format expertise",
+              "Tracked changes API knowledge",
+              "File format compatibility testing",
+              "Backend integration"
+            ],
+            "securitySensitivity": "medium",
+            "blastRadius": "high",
+            "dependencies": [
+              "PROTO-602"
+            ]
+          },
+          {
+            "id": "PROTO-608",
+            "taskRefs": [
+              "PROTO-608"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.55,
+            "requiredSkills": [
+              "backend development",
+              "database design",
+              "authentication and authorization",
+              "role-based access control (RBAC)",
+              "API design",
+              "multi-tenancy patterns"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "PROTO-603"
+            ]
+          },
+          {
+            "id": "PROTO-609",
+            "taskRefs": [
+              "PROTO-609"
+            ],
+            "category": "data",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.65,
+            "requiredSkills": [
+              "Python",
+              "LLM/prompt engineering",
+              "evaluation framework design",
+              "data analysis",
+              "testing methodology",
+              "metrics definition"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-610",
+            "taskRefs": [
+              "PROTO-610"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.45,
+            "requiredSkills": [
+              "encryption/cryptography",
+              "secure key management",
+              "backend development",
+              "data storage/persistence",
+              "secure deletion patterns",
+              "compliance/data protection"
+            ],
+            "securitySensitivity": "high",
+            "blastRadius": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-611",
+            "taskRefs": [
+              "PROTO-611"
+            ],
+            "category": "data",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.3,
+            "requiredSkills": [
+              "data curation",
+              "legal research",
+              "licensing compliance",
+              "documentation",
+              "contract domain knowledge"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-612",
+            "taskRefs": [
+              "PROTO-612"
+            ],
+            "category": "frontend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.55,
+            "requiredSkills": [
+              "Frontend development",
+              "JavaScript/TypeScript",
+              "UI/UX implementation",
+              "Session recording libraries",
+              "Privacy engineering",
+              "Analytics integration",
+              "Data storage/API integration"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-613",
+            "taskRefs": [
+              "PROTO-613"
+            ],
+            "category": "infra",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.45,
+            "requiredSkills": [
+              "DevOps",
+              "CI/CD pipeline configuration",
+              "Infrastructure as Code",
+              "Cloud platform administration",
+              "Deployment automation",
+              "Environment management"
+            ],
+            "securitySensitivity": "high",
+            "blastRadius": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-614",
+            "taskRefs": [
+              "PROTO-614"
+            ],
+            "category": "docs",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.3,
+            "requiredSkills": [
+              "security compliance",
+              "SOC 2 framework knowledge",
+              "information security policies",
+              "technical writing",
+              "cross-functional stakeholder management"
+            ],
+            "securitySensitivity": "high",
+            "blastRadius": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-615",
+            "taskRefs": [
+              "PROTO-615"
+            ],
+            "category": "docs",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.4,
+            "requiredSkills": [
+              "copywriting",
+              "marketing strategy",
+              "product messaging",
+              "stakeholder communication"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-616",
+            "taskRefs": [
+              "PROTO-616"
+            ],
+            "category": "frontend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.35,
+            "requiredSkills": [
+              "UI/UX design",
+              "CSS/styling",
+              "design systems",
+              "frontend development",
+              "visual design",
+              "copywriting"
+            ],
+            "securitySensitivity": "low",
+            "dependencies": []
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "PROTO-601",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-602",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-603",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-604",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-605",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-606",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-607",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-608",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-609",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-610",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-611",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-612",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-613",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-614",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-615",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-616",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "PROTO-601": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2,
+                "expected": 4,
+                "pessimistic": 8
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-602": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.5999999999999996,
+                "expected": 5.199999999999999,
+                "pessimistic": 10.399999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-603": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.84,
+                "expected": 5.68,
+                "pessimistic": 11.36
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-604": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.5999999999999996,
+                "expected": 5.199999999999999,
+                "pessimistic": 10.399999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-605": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.84,
+                "expected": 5.68,
+                "pessimistic": 11.36
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-606": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.48,
+                "expected": 4.96,
+                "pessimistic": 9.92
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-607": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.5999999999999996,
+                "expected": 5.199999999999999,
+                "pessimistic": 10.399999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-608": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.5999999999999996,
+                "expected": 5.199999999999999,
+                "pessimistic": 10.399999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-609": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.5999999999999996,
+                "expected": 5.199999999999999,
+                "pessimistic": 10.399999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-610": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.84,
+                "expected": 5.68,
+                "pessimistic": 11.36
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-611": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.84,
+                "expected": 5.68,
+                "pessimistic": 11.36
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-612": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.5999999999999996,
+                "expected": 5.199999999999999,
+                "pessimistic": 10.399999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-613": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.84,
+                "expected": 5.68,
+                "pessimistic": 11.36
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-614": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.96,
+                "expected": 5.92,
+                "pessimistic": 11.84
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-615": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.84,
+                "expected": 5.68,
+                "pessimistic": 11.36
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-616": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.5999999999999996,
+                "expected": 5.199999999999999,
+                "pessimistic": 10.399999999999999
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 20480,
+            "expected": 48640,
+            "pessimistic": 117760
+          },
+          "ai": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 3414.4,
+            "expected": 8109.2,
+            "pessimistic": 19632.8
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 19.71,
+            "expected": 39.43,
+            "pessimistic": 78.8
+          },
+          "rework": {
+            "optimistic": 921.6,
+            "expected": 2188.8,
+            "pessimistic": 5299.2
+          },
+          "total": {
+            "optimistic": 24835.71,
+            "expected": 58977.43,
+            "pessimistic": 142770.8
+          },
+          "assumptions": [
+            "Coordination overhead: k=0.05 across 2 people at avg $95/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 4.15,
+          "expected": 8.3,
+          "pessimistic": 16.59
+        },
+        "schedule": [
+          {
+            "packetId": "PROTO-601",
+            "startWeek": 0,
+            "finishWeek": 0.5,
+            "slackWeeks": 7.8,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "PROTO-602",
+            "startWeek": 0.5,
+            "finishWeek": 1.02,
+            "slackWeeks": 5.73,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-603",
+            "startWeek": 1.02,
+            "finishWeek": 1.54,
+            "slackWeeks": 6.24,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-605",
+            "startWeek": 1.54,
+            "finishWeek": 2.06,
+            "slackWeeks": 6.23,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-606",
+            "startWeek": 2.06,
+            "finishWeek": 2.58,
+            "slackWeeks": 5.72,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-609",
+            "startWeek": 2.58,
+            "finishWeek": 3.09,
+            "slackWeeks": 5.2,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-610",
+            "startWeek": 3.09,
+            "finishWeek": 3.62,
+            "slackWeeks": 4.68,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-611",
+            "startWeek": 3.62,
+            "finishWeek": 4.14,
+            "slackWeeks": 4.16,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-612",
+            "startWeek": 4.14,
+            "finishWeek": 4.66,
+            "slackWeeks": 3.64,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-613",
+            "startWeek": 4.66,
+            "finishWeek": 5.18,
+            "slackWeeks": 3.12,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-614",
+            "startWeek": 5.18,
+            "finishWeek": 5.71,
+            "slackWeeks": 2.59,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-615",
+            "startWeek": 5.71,
+            "finishWeek": 6.23,
+            "slackWeeks": 2.07,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-616",
+            "startWeek": 6.23,
+            "finishWeek": 6.75,
+            "slackWeeks": 1.55,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-604",
+            "startWeek": 6.75,
+            "finishWeek": 7.26,
+            "slackWeeks": 1.03,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-607",
+            "startWeek": 7.26,
+            "finishWeek": 7.78,
+            "slackWeeks": 0.52,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-608",
+            "startWeek": 7.78,
+            "finishWeek": 8.3,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "PROTO-608"
+        ],
+        "risk": 0.15,
+        "confidence": 0.417,
+        "paretoOptimal": false,
+        "dominatedBy": [],
+        "tags": [],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [
+          {
+            "code": "REVIEWER_CAPACITY_EXCEEDED",
+            "message": "Plan needs 10.28 review h/wk but the org sustains 0 (review capacity supports 0% of the plan's demand). This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity. (Reviewer-bound plans that CAN stretch their timeline are not rejected - they carry a timeline warning instead.)",
+            "bindingConstraint": "reviewer hours per week"
+          }
+        ],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      },
+      {
+        "id": "engineer_only@0.7",
+        "templateId": "engineer_only",
+        "label": "Engineer-led delivery (scope 70%, lowest-priority work deferred)",
+        "scopePct": 0.7,
+        "resources": [
+          {
+            "ref": "founding-engineers",
+            "label": "Founding engineers",
+            "type": "engineer",
+            "level": "senior",
+            "quantity": 2
+          }
+        ],
+        "packets": [
+          {
+            "id": "PROTO-601",
+            "taskRefs": [
+              "PROTO-601"
+            ],
+            "category": "frontend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.75,
+            "requiredSkills": [
+              "HTML/CSS",
+              "JavaScript",
+              "Frontend framework (React/Vue/Angular)",
+              "Form handling and validation",
+              "API integration",
+              "Responsive design",
+              "UI/UX design"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-602",
+            "taskRefs": [
+              "PROTO-602"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.65,
+            "requiredSkills": [
+              "document processing",
+              "natural language processing",
+              "API development",
+              "file upload handling",
+              "text extraction",
+              "machine learning integration"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-603",
+            "taskRefs": [
+              "PROTO-603"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.65,
+            "requiredSkills": [
+              "backend development",
+              "authentication systems",
+              "session management",
+              "email integration",
+              "security best practices",
+              "cryptography"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-604",
+            "taskRefs": [
+              "PROTO-604"
+            ],
+            "category": "frontend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.65,
+            "requiredSkills": [
+              "frontend development",
+              "text comparison algorithms",
+              "UI/UX design",
+              "document rendering",
+              "diff visualization"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": [
+              "PROTO-602"
+            ]
+          },
+          {
+            "id": "PROTO-605",
+            "taskRefs": [
+              "PROTO-605"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.5,
+            "requiredSkills": [
+              "Backend development",
+              "Payment gateway integration",
+              "Stripe API",
+              "Subscription management",
+              "Webhook handling",
+              "Database design",
+              "Security best practices for payment systems"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-606",
+            "taskRefs": [
+              "PROTO-606"
+            ],
+            "category": "research",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.5,
+            "requiredSkills": [
+              "PDF parsing/extraction",
+              "API integration",
+              "benchmarking and evaluation",
+              "data quality assessment",
+              "technical writing"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-607",
+            "taskRefs": [
+              "PROTO-607"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.45,
+            "requiredSkills": [
+              "Document generation",
+              "Word/OOXML format expertise",
+              "Tracked changes API knowledge",
+              "File format compatibility testing",
+              "Backend integration"
+            ],
+            "securitySensitivity": "medium",
+            "blastRadius": "high",
+            "dependencies": [
+              "PROTO-602"
+            ]
+          },
+          {
+            "id": "PROTO-608",
+            "taskRefs": [
+              "PROTO-608"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.55,
+            "requiredSkills": [
+              "backend development",
+              "database design",
+              "authentication and authorization",
+              "role-based access control (RBAC)",
+              "API design",
+              "multi-tenancy patterns"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": [
+              "PROTO-603"
+            ]
+          },
+          {
+            "id": "PROTO-609",
+            "taskRefs": [
+              "PROTO-609"
+            ],
+            "category": "data",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.65,
+            "requiredSkills": [
+              "Python",
+              "LLM/prompt engineering",
+              "evaluation framework design",
+              "data analysis",
+              "testing methodology",
+              "metrics definition"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-610",
+            "taskRefs": [
+              "PROTO-610"
+            ],
+            "category": "backend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.45,
+            "requiredSkills": [
+              "encryption/cryptography",
+              "secure key management",
+              "backend development",
+              "data storage/persistence",
+              "secure deletion patterns",
+              "compliance/data protection"
+            ],
+            "securitySensitivity": "high",
+            "blastRadius": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-611",
+            "taskRefs": [
+              "PROTO-611"
+            ],
+            "category": "data",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.3,
+            "requiredSkills": [
+              "data curation",
+              "legal research",
+              "licensing compliance",
+              "documentation",
+              "contract domain knowledge"
+            ],
+            "securitySensitivity": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-612",
+            "taskRefs": [
+              "PROTO-612"
+            ],
+            "category": "frontend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.55,
+            "requiredSkills": [
+              "Frontend development",
+              "JavaScript/TypeScript",
+              "UI/UX implementation",
+              "Session recording libraries",
+              "Privacy engineering",
+              "Analytics integration",
+              "Data storage/API integration"
+            ],
+            "securitySensitivity": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-613",
+            "taskRefs": [
+              "PROTO-613"
+            ],
+            "category": "infra",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.45,
+            "requiredSkills": [
+              "DevOps",
+              "CI/CD pipeline configuration",
+              "Infrastructure as Code",
+              "Cloud platform administration",
+              "Deployment automation",
+              "Environment management"
+            ],
+            "securitySensitivity": "high",
+            "blastRadius": "high",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-614",
+            "taskRefs": [
+              "PROTO-614"
+            ],
+            "category": "docs",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.3,
+            "requiredSkills": [
+              "security compliance",
+              "SOC 2 framework knowledge",
+              "information security policies",
+              "technical writing",
+              "cross-functional stakeholder management"
+            ],
+            "securitySensitivity": "high",
+            "blastRadius": "medium",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-615",
+            "taskRefs": [
+              "PROTO-615"
+            ],
+            "category": "docs",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.4,
+            "requiredSkills": [
+              "copywriting",
+              "marketing strategy",
+              "product messaging",
+              "stakeholder communication"
+            ],
+            "securitySensitivity": "none",
+            "dependencies": []
+          },
+          {
+            "id": "PROTO-616",
+            "taskRefs": [
+              "PROTO-616"
+            ],
+            "category": "frontend",
+            "effortHours": {
+              "optimistic": 16,
+              "expected": 32,
+              "pessimistic": 64
+            },
+            "aiSuitability": 0.35,
+            "requiredSkills": [
+              "UI/UX design",
+              "CSS/styling",
+              "design systems",
+              "frontend development",
+              "visual design",
+              "copywriting"
+            ],
+            "securitySensitivity": "low",
+            "dependencies": []
+          }
+        ],
+        "assignments": [
+          {
+            "packetId": "PROTO-601",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-602",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-603",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-604",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-605",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-606",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-607",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-608",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-609",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-610",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-611",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-612",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-613",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-614",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-615",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          },
+          {
+            "packetId": "PROTO-616",
+            "resourceRef": "founding-engineers",
+            "share": 1,
+            "executionMode": "human"
+          }
+        ],
+        "reviewChains": {
+          "PROTO-601": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.4,
+                "expected": 2.8,
+                "pessimistic": 5.6
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-602": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.8199999999999996,
+                "expected": 3.6399999999999992,
+                "pessimistic": 7.2799999999999985
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-603": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.9879999999999998,
+                "expected": 3.9759999999999995,
+                "pessimistic": 7.951999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-604": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.8199999999999996,
+                "expected": 3.6399999999999992,
+                "pessimistic": 7.2799999999999985
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-605": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.9879999999999998,
+                "expected": 3.9759999999999995,
+                "pessimistic": 7.951999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-606": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.736,
+                "expected": 3.472,
+                "pessimistic": 6.944
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-607": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.8199999999999996,
+                "expected": 3.6399999999999992,
+                "pessimistic": 7.2799999999999985
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-608": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.8199999999999996,
+                "expected": 3.6399999999999992,
+                "pessimistic": 7.2799999999999985
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-609": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.8199999999999996,
+                "expected": 3.6399999999999992,
+                "pessimistic": 7.2799999999999985
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-610": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.9879999999999998,
+                "expected": 3.9759999999999995,
+                "pessimistic": 7.951999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-611": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.9879999999999998,
+                "expected": 3.9759999999999995,
+                "pessimistic": 7.951999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-612": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.8199999999999996,
+                "expected": 3.6399999999999992,
+                "pessimistic": 7.2799999999999985
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-613": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.9879999999999998,
+                "expected": 3.9759999999999995,
+                "pessimistic": 7.951999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-614": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 2.072,
+                "expected": 4.144,
+                "pessimistic": 8.288
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-615": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.9879999999999998,
+                "expected": 3.9759999999999995,
+                "pessimistic": 7.951999999999999
+              },
+              "kind": "code_review"
+            }
+          ],
+          "PROTO-616": [
+            {
+              "resourceRef": "founding-engineers",
+              "hours": {
+                "optimistic": 1.8199999999999996,
+                "expected": 3.6399999999999992,
+                "pessimistic": 7.2799999999999985
+              },
+              "kind": "code_review"
+            }
+          ]
+        },
+        "mentorships": [],
+        "cost": {
+          "labor": {
+            "optimistic": 14336,
+            "expected": 34048,
+            "pessimistic": 82432
+          },
+          "ai": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "mentor": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "reviewer": {
+            "optimistic": 2390.08,
+            "expected": 5676.44,
+            "pessimistic": 13742.96
+          },
+          "qa": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "securityReview": {
+            "optimistic": 0,
+            "expected": 0,
+            "pessimistic": 0
+          },
+          "coordination": {
+            "optimistic": 13.78,
+            "expected": 27.6,
+            "pessimistic": 55.19
+          },
+          "rework": {
+            "optimistic": 645.12,
+            "expected": 1532.16,
+            "pessimistic": 3709.44
+          },
+          "total": {
+            "optimistic": 17384.98,
+            "expected": 41284.2,
+            "pessimistic": 99939.59
+          },
+          "assumptions": [
+            "Coordination overhead: k=0.05 across 2 people at avg $95/h."
+          ],
+          "warnings": []
+        },
+        "durationWeeks": {
+          "optimistic": 2.9,
+          "expected": 5.81,
+          "pessimistic": 11.62
+        },
+        "schedule": [
+          {
+            "packetId": "PROTO-601",
+            "startWeek": 0,
+            "finishWeek": 0.35,
+            "slackWeeks": 5.46,
+            "onCriticalPath": false,
+            "waitedForResources": false
+          },
+          {
+            "packetId": "PROTO-602",
+            "startWeek": 0.35,
+            "finishWeek": 0.71,
+            "slackWeeks": 4.01,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-603",
+            "startWeek": 0.71,
+            "finishWeek": 1.08,
+            "slackWeeks": 4.37,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-605",
+            "startWeek": 1.08,
+            "finishWeek": 1.44,
+            "slackWeeks": 4.36,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-606",
+            "startWeek": 1.44,
+            "finishWeek": 1.8,
+            "slackWeeks": 4,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-609",
+            "startWeek": 1.8,
+            "finishWeek": 2.17,
+            "slackWeeks": 3.64,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-610",
+            "startWeek": 2.17,
+            "finishWeek": 2.53,
+            "slackWeeks": 3.28,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-611",
+            "startWeek": 2.53,
+            "finishWeek": 2.9,
+            "slackWeeks": 2.91,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-612",
+            "startWeek": 2.9,
+            "finishWeek": 3.26,
+            "slackWeeks": 2.55,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-613",
+            "startWeek": 3.26,
+            "finishWeek": 3.63,
+            "slackWeeks": 2.18,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-614",
+            "startWeek": 3.63,
+            "finishWeek": 3.99,
+            "slackWeeks": 1.81,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-615",
+            "startWeek": 3.99,
+            "finishWeek": 4.36,
+            "slackWeeks": 1.45,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-616",
+            "startWeek": 4.36,
+            "finishWeek": 4.72,
+            "slackWeeks": 1.08,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-604",
+            "startWeek": 4.72,
+            "finishWeek": 5.08,
+            "slackWeeks": 0.72,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-607",
+            "startWeek": 5.08,
+            "finishWeek": 5.45,
+            "slackWeeks": 0.36,
+            "onCriticalPath": false,
+            "waitedForResources": true
+          },
+          {
+            "packetId": "PROTO-608",
+            "startWeek": 5.45,
+            "finishWeek": 5.81,
+            "slackWeeks": 0,
+            "onCriticalPath": true,
+            "waitedForResources": true
+          }
+        ],
+        "criticalPath": [
+          "PROTO-608"
+        ],
+        "risk": 0.15,
+        "confidence": 0.417,
+        "paretoOptimal": false,
+        "dominatedBy": [],
+        "tags": [],
+        "requiresHumanReview": true,
+        "reviewReasons": [
+          "Plan allocates people to work; final personnel decisions remain human-controlled."
+        ],
+        "rejectionReasons": [
+          {
+            "code": "REVIEWER_CAPACITY_EXCEEDED",
+            "message": "Plan needs 10.28 review h/wk but the org sustains 0 (review capacity supports 0% of the plan's demand). This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity. (Reviewer-bound plans that CAN stretch their timeline are not rejected - they carry a timeline warning instead.)",
+            "bindingConstraint": "reviewer hours per week"
+          }
+        ],
+        "warnings": [
+          "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+        ]
+      }
+    ],
+    "recommendedPlanId": null,
+    "named": {},
+    "warnings": [
+      "No policy-valid plan exists for this input; see rejected candidates for the binding constraints."
+    ]
+  },
+  "sensitivity": [
+    {
+      "variable": "ai_model_price",
+      "description": "AI model token pricing",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "ai_suitability",
+      "description": "Share of work suitable for AI execution",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "effort_estimates",
+      "description": "Work-packet effort estimates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "labor_rates",
+      "description": "Loaded hourly labor rates",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "mentor_capacity",
+      "description": "Available mentor hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "reviewer_capacity",
+      "description": "Available reviewer hours per week",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    },
+    {
+      "variable": "uncertainty_spread",
+      "description": "Estimate uncertainty spread",
+      "flipMultiplier": null,
+      "maxCostImpactPct": 0,
+      "maxDurationImpactPct": 0
+    }
+  ],
+  "clarifications": [
+    {
+      "question": "Provide org.deadlines in company context.",
+      "relatedPath": "org.deadlines",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide team.mentorCapacity in company context.",
+      "relatedPath": "team.mentorCapacity",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide team.reviewCapacity in company context.",
+      "relatedPath": "team.reviewCapacity",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide work.items in company context.",
+      "relatedPath": "work.items",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide history.velocityPerWeek in company context.",
+      "relatedPath": "history.velocityPerWeek",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "Provide history.cycleTimeHoursByCategory in company context.",
+      "relatedPath": "history.cycleTimeHoursByCategory",
+      "reason": "Missing context lowers plan confidence; it is never treated as fact."
+    },
+    {
+      "question": "PROTO-602: Which clause taxonomy should be used? Stated as 'TBD with the first two partners' - needs resolution before implementation can be finalized.",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "PROTO-606: What are the specific evaluation criteria and success metrics for choosing between LlamaParse and internal PDF extraction?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "PROTO-615: Who are the stakeholders that need to approve pricing page copy?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "What is the timeline/milestone structure for this prototype? No dates or sprints are specified.",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "Are there any story point estimates or hour estimates for any of these items? None were provided in the raw backlog.",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "What constitutes 'pilot tier' for PROTO-605 billing? Pricing and feature set not specified.",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "PROTO-614: Which specific security questionnaire is being referenced?",
+      "reason": "The backlog normalizer found this unresolved."
+    },
+    {
+      "question": "Specific user information fields to capture (email only, or name, email, phone, company, etc.) (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Storage mechanism or backend API endpoint for submissions (database, third-party service like Mailchimp, Google Sheets, etc.) (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Design specifications, branding guidelines, or visual mockups (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Technology stack or framework preference (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Form validation requirements (email format, required fields, CAPTCHA, etc.) (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Privacy policy or GDPR compliance requirements for data collection (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Success/error message specifications after form submission (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Analytics or tracking requirements (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance or accessibility requirements (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Hosting or deployment target (\"Landing page with waitlist\", PROTO-601)",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Supported document formats (PDF, DOCX, TXT, etc.) (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Maximum file size limits (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Expected contract types or domains (commercial, employment, NDA, etc.) (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance requirements (processing time, throughput) (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Storage requirements for uploaded documents (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Authentication/authorization requirements (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether summarization uses existing ML models or requires custom training (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Data retention and privacy requirements for uploaded contracts (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "API vs UI implementation scope (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of 'clause' granularity (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Expected output format for summaries (\"Upload contract, get clause summary\", PROTO-602)",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Upload contract, get clause summary\" (PROTO-602) depends on \"first two design partners\".",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Technology stack or framework to be used (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Email service provider or SMTP configuration requirements (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Token expiration time for magic links (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Session duration and timeout requirements (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Rate limiting requirements for magic link requests (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "User model or database schema details (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether existing user management system exists or needs creation (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Multi-device session handling requirements (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Logout functionality requirements (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Token storage mechanism (database, cache, etc.) (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Security standards or compliance requirements (OWASP, etc.) (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Error handling and user feedback requirements (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Testing requirements and coverage expectations (\"Auth (magic link is fine)\", PROTO-603)",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes a 'clause' - how are clause boundaries defined or detected (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Format of uploaded contracts (PDF, DOCX, plain text, structured data) (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Format and storage location of standard template clauses (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific diff algorithm requirements (word-level, character-level, semantic) (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of 'clear, readable format' - inline diff, side-by-side, other visualization (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Navigation mechanism - sequential, jump-to-clause, search-based (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this is a new view or modification of existing component (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance requirements for large contracts (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether comparison results need to be saved or exported (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Access control requirements for viewing contract differences (\"Clause-diff view against our standard template\", PROTO-604)",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Clause-diff view against our standard template\" (PROTO-604) depends on \"uploaded contract\".",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Confirm whether \"Clause-diff view against our standard template\" (PROTO-604) depends on \"standard template\".",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Pilot tier pricing amount and currency (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Billing cycle (monthly, annual, one-time) (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this requires frontend changes or is backend-only (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Authentication/authorization requirements for checkout (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Database schema for storing subscription status (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Webhook endpoints needed (payment success, failure, subscription updates) (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Error handling and retry logic requirements (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Tax calculation requirements (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Refund policy and implementation needs (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "PCI compliance requirements and scope (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Testing environment setup (Stripe test mode configuration) (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Email notification requirements for receipts (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Integration with existing user management system (\"Billing: Stripe checkout for the pilot tier\", PROTO-605)",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes 'representative contract samples' (volume, types, complexity) (\"Try LlamaParse vs our own PDF extraction\", PROTO-606)",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "How accuracy will be measured for contract parsing (specific metrics, thresholds) (\"Try LlamaParse vs our own PDF extraction\", PROTO-606)",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What cost constraints or budgets apply to the evaluation (\"Try LlamaParse vs our own PDF extraction\", PROTO-606)",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What the internal PDF extraction solution is (technology, maturity, capabilities) (\"Try LlamaParse vs our own PDF extraction\", PROTO-606)",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether contracts contain sensitive/confidential information requiring special handling (\"Try LlamaParse vs our own PDF extraction\", PROTO-606)",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Timeline or effort budget for the evaluation (\"Try LlamaParse vs our own PDF extraction\", PROTO-606)",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Who will make the final decision and what decision criteria weights apply (\"Try LlamaParse vs our own PDF extraction\", PROTO-606)",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether there are existing performance baselines or SLAs to meet (\"Try LlamaParse vs our own PDF extraction\", PROTO-606)",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Try LlamaParse vs our own PDF extraction\" (PROTO-606) depends on \"internal PDF extraction solution\".",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "What specific Word versions must be supported (e.g., Word 2016, 2019, 365, Mac versions) (\"Redline export to Word\", PROTO-607)",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes 'contract analysis' - what data/suggestions are being exported (\"Redline export to Word\", PROTO-607)",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What system generates the suggested modifications that need to be tracked (\"Redline export to Word\", PROTO-607)",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance requirements (document size limits, export time expectations) (\"Redline export to Word\", PROTO-607)",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether export should preserve existing document formatting or use a template (\"Redline export to Word\", PROTO-607)",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Authentication/authorization requirements for export functionality (\"Redline export to Word\", PROTO-607)",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Error handling requirements when export fails (\"Redline export to Word\", PROTO-607)",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Redline export to Word\" (PROTO-607) depends on \"contract analysis\".",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "What roles exist beyond 'admin' and 'team member' (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether organizations can have hierarchical teams or nested structures (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Maximum number of team members per organization (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Invitation mechanism (email, link, both) (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether invited users must have existing accounts or can be provisioned (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Data isolation requirements between organizations (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether contracts can be shared across multiple organizations (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Audit logging requirements for permission changes (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this is greenfield or integrating with existing user/auth system (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Frontend components scope or purely backend API (\"Basic org/teams so partners can invite counsel\", PROTO-608)",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What specific quality metrics should be measured (precision, recall, F1, domain-specific metrics) (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes the test dataset (size, source, ground truth availability) (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What types of clauses are being extracted (legal, contractual, policy, etc.) (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What LLM platform or API is being used (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What deployment mechanism exists for prompts (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance requirements or baseline metrics to beat (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this integrates with existing systems or is standalone (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Budget constraints for LLM API calls during evaluation (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What format prompt variations should take (\"Prompt eval harness for clause extraction quality\", PROTO-609)",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Confirm whether \"Prompt eval harness for clause extraction quality\" (PROTO-609) depends on \"test dataset\".",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "The task profiler saw a possible dependency that is not declared on the item."
+    },
+    {
+      "question": "Encryption algorithm or standard to be used (AES-256, etc.) (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Key management system/service (AWS KMS, HashiCorp Vault, custom) (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Encryption scope: client-side, server-side, or both (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Key rotation policy and frequency (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Definition of 'verifiably' for deletion (audit logs, cryptographic proof, compliance standard) (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Deletion timeline/SLA after user request (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether deletion is soft delete, hard delete, or cryptographic erasure (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Compliance requirements (GDPR, HIPAA, SOC2, etc.) (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Authentication/authorization mechanism for deletion requests (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Storage backend being used (S3, database, filesystem) (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing data room infrastructure or greenfield implementation (\"Data room: encrypt uploads, delete on request\", PROTO-610)",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target number of contracts or dataset size (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific contract types needed (e.g., employment, procurement, service agreements) (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Geographic or jurisdictional scope of contracts (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Preferred sources or repositories to search (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Format requirements for the dataset (CSV, JSON, database) (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Documentation format or template requirements (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether contracts need to be in specific languages (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether personally identifiable information needs redaction (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Integration requirements with existing systems (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Timeline or priority level (\"Demo dataset of public contracts\", PROTO-611)",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which session replay library or technology to use (e.g., rrweb, LogRocket, custom solution) (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific privacy requirements and compliance standards (GDPR, CCPA, etc.) (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What user interactions should be captured vs. redacted (passwords, PII, sensitive fields) (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Storage backend and retention policy for feedback and session data (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Feedback widget design specifications and placement strategy (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Performance budget for session replay (impact on page load, runtime overhead) (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Authentication/authorization requirements for accessing replay data (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Data anonymization or pseudonymization requirements (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Integration points with existing analytics infrastructure (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Sampling rate for session replay (record all sessions or percentage) (\"Feedback widget + session replay\", PROTO-612)",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target cloud platform or infrastructure provider (AWS, Azure, GCP, on-premise) (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "CI/CD tooling to be used (GitHub Actions, GitLab CI, Jenkins, etc.) (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Application type and technology stack being deployed (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing infrastructure or greenfield setup (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Approval mechanism requirements (manual gates, automated checks, specific approvers) (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Rollback strategy specifics (automated vs manual, rollback window, data migration handling) (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Compliance or regulatory requirements affecting deployment (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Scale and traffic expectations for staging vs production (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Monitoring and alerting requirements for deployments (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Secret management and credential handling approach (\"Deploy pipeline (staging + prod)\", PROTO-613)",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which specific security questionnaire or framework is being used (\"SOC 2 lite: answer the security questionnaire\", PROTO-614)",
+      "relatedPath": "work.items.PROTO-614",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Who are the 'appropriate stakeholders' for review (\"SOC 2 lite: answer the security questionnaire\", PROTO-614)",
+      "relatedPath": "work.items.PROTO-614",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What existing security documentation is available (\"SOC 2 lite: answer the security questionnaire\", PROTO-614)",
+      "relatedPath": "work.items.PROTO-614",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Current state of security controls and policies (\"SOC 2 lite: answer the security questionnaire\", PROTO-614)",
+      "relatedPath": "work.items.PROTO-614",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Timeline or deadline for completion (\"SOC 2 lite: answer the security questionnaire\", PROTO-614)",
+      "relatedPath": "work.items.PROTO-614",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether external auditor or consultant involvement is required (\"SOC 2 lite: answer the security questionnaire\", PROTO-614)",
+      "relatedPath": "work.items.PROTO-614",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Scope of SOC 2 compliance effort (Type I vs Type II, which trust service criteria) (\"SOC 2 lite: answer the security questionnaire\", PROTO-614)",
+      "relatedPath": "work.items.PROTO-614",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Number of pricing tiers to be described (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific features or benefits included in each tier (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target audience or customer segments for each tier (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Existing product messaging guidelines or brand voice documentation (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Identity of stakeholders who must approve the copy (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Approval process and criteria (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Deadline or timeline constraints (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether pricing amounts/numbers are already determined or need to be included (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Competitive positioning or differentiation requirements (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Page length or format constraints (\"Figure out pricing page copy\", PROTO-615)",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Which design system should be used or does one need to be created (\"Make the app not look like a prototype\", PROTO-616)",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Number of screens/views that need polish (\"Make the app not look like a prototype\", PROTO-616)",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "What constitutes 'final copy' - is there approved brand voice/tone guidance (\"Make the app not look like a prototype\", PROTO-616)",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Specific visual issues or prototype elements that need addressing (\"Make the app not look like a prototype\", PROTO-616)",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Target user personas or brand guidelines (\"Make the app not look like a prototype\", PROTO-616)",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Whether this includes responsive design across devices (\"Make the app not look like a prototype\", PROTO-616)",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Accessibility requirements (WCAG compliance level) (\"Make the app not look like a prototype\", PROTO-616)",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Browser/platform support requirements (\"Make the app not look like a prototype\", PROTO-616)",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "The task profiler needed this fact and the item does not state it."
+    },
+    {
+      "question": "Estimate effort for \"Landing page with waitlist\" (PROTO-601).",
+      "relatedPath": "work.items.PROTO-601",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Upload contract, get clause summary\" (PROTO-602).",
+      "relatedPath": "work.items.PROTO-602",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Auth (magic link is fine)\" (PROTO-603).",
+      "relatedPath": "work.items.PROTO-603",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Clause-diff view against our standard template\" (PROTO-604).",
+      "relatedPath": "work.items.PROTO-604",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Billing: Stripe checkout for the pilot tier\" (PROTO-605).",
+      "relatedPath": "work.items.PROTO-605",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Try LlamaParse vs our own PDF extraction\" (PROTO-606).",
+      "relatedPath": "work.items.PROTO-606",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Redline export to Word\" (PROTO-607).",
+      "relatedPath": "work.items.PROTO-607",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Basic org/teams so partners can invite counsel\" (PROTO-608).",
+      "relatedPath": "work.items.PROTO-608",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Prompt eval harness for clause extraction quality\" (PROTO-609).",
+      "relatedPath": "work.items.PROTO-609",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Data room: encrypt uploads, delete on request\" (PROTO-610).",
+      "relatedPath": "work.items.PROTO-610",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Demo dataset of public contracts\" (PROTO-611).",
+      "relatedPath": "work.items.PROTO-611",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Feedback widget + session replay\" (PROTO-612).",
+      "relatedPath": "work.items.PROTO-612",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Deploy pipeline (staging + prod)\" (PROTO-613).",
+      "relatedPath": "work.items.PROTO-613",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"SOC 2 lite: answer the security questionnaire\" (PROTO-614).",
+      "relatedPath": "work.items.PROTO-614",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Figure out pricing page copy\" (PROTO-615).",
+      "relatedPath": "work.items.PROTO-615",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    },
+    {
+      "question": "Estimate effort for \"Make the app not look like a prototype\" (PROTO-616).",
+      "relatedPath": "work.items.PROTO-616",
+      "reason": "No estimate provided; defaulted to 32h expected with widened uncertainty."
+    }
+  ],
+  "assumptions": [
+    {
+      "text": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Rework probability uses the engine's uncalibrated default (0.15); provide history.reworkRate or log outcomes to calibrate.",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: org.deadlines (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: team.mentorCapacity (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: team.reviewCapacity (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: work.items (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: history.velocityPerWeek (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    },
+    {
+      "text": "Missing context fact: history.cycleTimeHoursByCategory (defaults applied, confidence lowered).",
+      "provenance": "configured_assumption"
+    }
+  ],
+  "warnings": [
+    "Security sensitivity raised from declared \"none\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"medium\" to \"high\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"medium\" to \"high\" based on task content.",
+    "Security sensitivity raised from declared \"low\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"medium\" based on task content.",
+    "Security sensitivity raised from declared \"medium\" to \"high\" based on task content.",
+    "Security sensitivity raised from declared \"medium\" to \"high\" based on task content.",
+    "Security sensitivity raised from declared \"medium\" to \"high\" based on task content.",
+    "Security sensitivity raised from declared \"none\" to \"low\" based on task content.",
+    "Review capacity supports 0% of the proposed AI output: full agent execution of this backlog needs 3.57 review h/wk and the org sustains 0 (demand exceeds capacity by 3.57 h/wk). Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity — and are only rejected when a deadline, budget, or policy makes that stretch infeasible.",
+    "No policy-valid plan exists for this input; see rejected candidates for the binding constraints."
+  ],
+  "confidence": 0.2,
+  "completenessScore": 0.6,
+  "contextSnapshotAt": "2026-07-30T00:03:46.322Z",
+  "pricingFetchedAt": "2026-07-29T23:27:12.997Z",
+  "includedDataCategories": [
+    "org_goals_priorities",
+    "deadlines",
+    "tech_stack",
+    "domain_notes",
+    "team_composition",
+    "skills",
+    "work_items",
+    "historical_velocity"
+  ],
+  "requiresHumanReview": true,
+  "reviewStatus": "pending",
+  "createdAt": "2026-07-30T00:07:32.493Z",
+  "parentId": null,
+  "overrides": null,
+  "constraints": {
+    "budgetUsd": 60000,
+    "deadlineWeeks": null,
+    "riskTolerance": "high"
+  },
+  "latestReviewDecision": null
+}

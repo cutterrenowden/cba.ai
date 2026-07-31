@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "Legal notice" };
+
 const items = [
   {
     title: "Planning analysis",
@@ -22,7 +25,7 @@ const items = [
 export default function LegalNoticePage() {
   return (
     <div className="min-h-screen bg-background px-4 py-stack-lg text-on-surface">
-      <main className="mx-auto max-w-3xl">
+      <main id="main-content" tabIndex={-1} className="mx-auto max-w-3xl focus:outline-none">
         <Link
           href="/dashboard"
           className="font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline"

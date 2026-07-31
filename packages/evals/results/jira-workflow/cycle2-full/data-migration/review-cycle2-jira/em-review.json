@@ -1,0 +1,98 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The recommended plan has zero engineering labor cost and relies entirely on AI execution with human review, but provides no evidence that the 26 work items are actually suitable for AI execution. The 'AI-heavy — 70% scope' option shows $0 engineering labor across all scenarios, which is implausible for a platform extraction. Critical inputs are missing (work.items, org.deadlines), effort estimates are 'uncalibrated defaults' with 0 logged outcomes, and the 62% plan confidence is too low to commit a team. I cannot assess whether my senior engineers would accept the review load without knowing what they're reviewing or the actual work breakdown.",
+  "issues": [
+    {
+      "title": "Zero engineering labor cost is implausible",
+      "severity": "blocker",
+      "explanation": "The recommended option shows $0 engineering labor in all scenarios (optimistic, expected, pessimistic). A platform extraction cannot be done with zero engineering time—someone has to architect, integrate, test end-to-end, and handle the 30% descoped work eventually.",
+      "evidence": "Engineering labor | $0 | $0 | $0"
+    },
+    {
+      "title": "No work item breakdown provided",
+      "severity": "blocker",
+      "explanation": "I cannot judge if AI execution is realistic without seeing what the 26 work items actually are. Are they API endpoints? Database migrations? Service configurations? The document references 'work.items' as missing context.",
+      "evidence": "Missing context fact: work.items (defaults applied, confidence lowered). — configured assumption"
+    },
+    {
+      "title": "Effort estimates are uncalibrated with zero historical data",
+      "severity": "blocker",
+      "explanation": "The estimates have never been validated against actual outcomes. The document explicitly states 0 of 3 required logged outcomes exist. I cannot commit my team to a plan built on unvalidated assumptions.",
+      "evidence": "Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate. — configured assumption"
+    },
+    {
+      "title": "Plan confidence too low for commitment",
+      "severity": "blocker",
+      "explanation": "The recommended option has 0.62 plan confidence, labeled as 'Low'. The overall confidence is 0.69, also 'Low'. I need higher confidence to commit my team to execution.",
+      "evidence": "Plan confidence 0.62 (Low)"
+    },
+    {
+      "title": "Review load not validated against team capacity",
+      "severity": "blocker",
+      "explanation": "The plan assumes $8,780 expected reviewer time but doesn't tell me how many hours that is, which engineers would do it, or whether it conflicts with their other work. The sensitivity analysis says at 0.50× reviewer capacity the recommendation flips entirely.",
+      "evidence": "Available reviewer hours per week: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "30% scope cut not explained",
+      "severity": "major",
+      "explanation": "The recommended option defers 'lowest-priority work' but doesn't specify what gets cut or the business impact. I need to know what we're not delivering.",
+      "evidence": "AI implementation with human review (scope 70%, lowest-priority work deferred)"
+    },
+    {
+      "title": "AI suitability assumption not validated",
+      "severity": "major",
+      "explanation": "The sensitivity analysis shows that if AI suitability is 0.50× current assumptions, the recommendation flips. But there's no evidence provided that the work is actually suitable for AI execution—it's just an assumption.",
+      "evidence": "Share of work suitable for AI execution: at ×0.50 of the current value, the recommendation flips."
+    },
+    {
+      "title": "Rework cost seems low for AI-generated code",
+      "severity": "major",
+      "explanation": "Expected rework is only $2,790 (23% of total cost) for AI-generated platform extraction code. This seems optimistic given the 0.88 model reliability and 11% rework probability.",
+      "evidence": "Rework | $1,606 | $2,790 | $4,870"
+    },
+    {
+      "title": "No dependency sequencing visible",
+      "severity": "major",
+      "explanation": "Platform extractions have critical path dependencies (data migration before cutover, API contracts before consumers, etc.). The document mentions 'Timeline includes resource waits' but shows no dependency graph or sequencing logic.",
+      "evidence": "Timeline includes resource waits: some packets are delayed by resource contention, not dependencies."
+    },
+    {
+      "title": "Cost range is extremely wide",
+      "severity": "minor",
+      "explanation": "The pessimistic case ($22,337) is 3.3× the optimistic case ($6,763), indicating high uncertainty. Combined with low confidence scores, this makes the estimate unreliable for budget commitment.",
+      "evidence": "Expected cost $11,916 (optimistic $6,763 – pessimistic $22,337)"
+    }
+  ],
+  "what_i_trust": [
+    "The rework probability (0.11) is based on actual company history, not assumptions",
+    "The coordination overhead calculation methodology is transparent (k=0.05, 4 people, $95/h avg)",
+    "The sensitivity analysis identifies which assumptions matter most (reviewer capacity, AI suitability, effort estimates)",
+    "The ranking of all 8 options by cost provides alternatives if the recommendation doesn't work"
+  ],
+  "what_i_do_not_trust": [
+    "The $0 engineering labor cost in the recommended plan—platform extractions require engineering work",
+    "The effort estimates, explicitly marked as uncalibrated with 0 historical outcomes",
+    "The AI suitability assumption without seeing what work items are being executed by AI",
+    "The 62% plan confidence score—too low to commit my team",
+    "The reviewer time estimate without knowing which engineers or their availability",
+    "The 30% scope reduction without knowing what's being cut"
+  ],
+  "missing_for_decision": [
+    "Actual breakdown of the 26 work items—what are we building?",
+    "Which specific engineers would do the review work and their available hours",
+    "What specific work is in the 30% being descoped and business impact",
+    "Dependency graph showing sequencing and critical path",
+    "Evidence that these work items are suitable for AI execution",
+    "Integration and end-to-end testing plan—who does this work?",
+    "Rollback and risk mitigation plan for the extraction",
+    "Calibration data or similar past projects to validate the estimates"
+  ],
+  "presentation": {
+    "too_verbose": true,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": false,
+    "decision_immediately_clear": true,
+    "notes": "The recommendation is clear at the top, which is good. However, the document is verbose with too many metadata fields (export timestamps, user IDs, version info, decision history) that distract from the decision. The 8-option comparison table is useful but overwhelming—I'd lead with top 3 options only. The sensitivity table is conceptually noisy (flip multipliers, max impacts) when I just need to know 'what assumptions matter most'. The assumptions section mixes critical gaps (missing work items) with technical details (token counts, retry factors) that could be footnoted. I'd cut: all the metadata header, the full 8-option table (show top 3), the detailed sensitivity table (keep only the flip risks), and consolidate warnings/assumptions into one 'risks' section. Lead with: recommendation, cost/duration, what's being cut (30% scope), top 3 risks."
+  },
+  "one_sentence_summary": "I would not use this analysis because it recommends a plan with zero engineering labor cost, relies on uncalibrated effort estimates with no historical validation, and lacks critical details about what work is being done and who will review it."
+}

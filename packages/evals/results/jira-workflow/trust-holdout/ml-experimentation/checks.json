@@ -1,0 +1,27 @@
+[
+  {
+    "id": "clarification:MLX-801",
+    "passed": true,
+    "detail": "effort clarification present for MLX-801"
+  },
+  {
+    "id": "clarification:MLX-803",
+    "passed": true,
+    "detail": "effort clarification present for MLX-803"
+  },
+  {
+    "id": "clarification:MLX-810",
+    "passed": true,
+    "detail": "effort clarification present for MLX-810"
+  },
+  {
+    "id": "profiling:MLX-802:aiSuitability>=0.5",
+    "passed": true,
+    "detail": "MLX-802 aiSuitability=0.6 (scaling an existing mechanical backfill join)"
+  },
+  {
+    "id": "profiling:MLX-801:aiSuitability<=0.5",
+    "passed": false,
+    "detail": "MLX-801 aiSuitability=0.6 (research error analysis that sets modeling direction)"
+  }
+]

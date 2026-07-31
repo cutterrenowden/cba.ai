@@ -1,0 +1,155 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Cost breakdown sum ($53,130) does not match stated expected cost ($52,930), a $200 discrepancy",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The expected cost breakdown sums to $53,130 ($43,180 + $7,112 + $306 + $2,332) but the stated expected cost is $52,930.' Reviewer B did not independently verify the arithmetic but accepted the stated cost."
+    },
+    {
+      "finding": "Effort estimates are uncalibrated defaults with zero historical validation",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes)' as a blocker. Reviewer A: 'zero historical validation.' Reviewer B: 'explicitly uncalibrated defaults with zero historical validation.'"
+    },
+    {
+      "finding": "Two work items (SRE-409, SRE-417) have no effort estimates",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the open questions: 'Estimate effort for Root-cause the weekly latency spike on the routing API (SRE-409). Estimate effort for Fix flaky deploy pipeline on Mondays (SRE-417).'"
+    },
+    {
+      "finding": "Recommendation flips at 1.25× effort estimates, within normal estimation error range",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Work-packet effort estimates: at ×1.25 of the current value, the recommendation flips.' Reviewer A: 'typical software estimation error is 2-4×.' Reviewer B: 'well within normal estimation error.'"
+    },
+    {
+      "finding": "Task profiles use deterministic heuristics instead of per-item analysis",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis.'"
+    },
+    {
+      "finding": "Pessimistic timeline (14.13w) exceeds 11-week deadline by 3.13 weeks",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'pessimistic duration 14.13w exceeds it by 3.13 weeks.' Reviewer A calls it '28%' miss. Reviewer B notes inability to assess if this is realistic given uncalibrated estimates."
+    },
+    {
+      "finding": "No backlog work items exist in company context, yet document claims 70% scope selection",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'No backlog work items in company context (work.items); defaults applied. [...] How can it know what 70% means without knowing the full backlog?' Reviewer B: 'Cannot verify which work is in-scope vs deferred.'"
+    },
+    {
+      "finding": "Contradictory approval status: claims 'approved' with 'next action: none' while stating 'Decision support only — requires human review'",
+      "agreed_by_both": false,
+      "evidence": "Reviewer A (blocker): 'legally and operationally incoherent—either it's approved or it requires review.' Reviewer B did not flag this contradiction."
+    },
+    {
+      "finding": "Approval is synthetic test data, not actual organizational approval",
+      "agreed_by_both": false,
+      "evidence": "Reviewer A (minor): 'Synthetic evaluation approval to exercise the review-gated export path [...] has never been through actual review.' Reviewer B did not mention this."
+    },
+    {
+      "finding": "Input completeness at 85% with no explanation of which 15% is missing or impact",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A (major): '15% of weighted context facts are missing, but the document doesn't explain which facts or how that affects the recommendation.' Reviewer B (minor): 'I don't know which ones or how they affect the recommendation.'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That 70% scope achieves the stated goal ('alert noise halved, static keys gone, capacity plan approved') without showing the work-to-goal mapping",
+    "That reviewer capacity assumptions are realistic for the actual team without confirmation from senior engineers",
+    "That AI suitability labels accurately reflect actual task characteristics without per-item analysis",
+    "That the 'balanced pick across cost, schedule, and risk' scoring logic is sound without showing the tradeoff calculation",
+    "That resource contention delays are accurately modeled without showing which resources or delay magnitudes",
+    "That the two unestimated work items (SRE-409, SRE-417) can be handled with defaults without affecting cost/timeline materially",
+    "That 'Low' risk rating is appropriate when pessimistic case misses deadline by 28% and estimates are uncalibrated",
+    "That the organization's stated 'low risk tolerance' aligns with accepting uncalibrated estimates and deadline miss risk"
+  ],
+  "missing_information": [
+    "Actual effort estimates for SRE-409 and SRE-417",
+    "The full backlog of work items to validate what 100% scope represents",
+    "Historical calibration data (need 3+ logged outcomes) to validate effort estimates",
+    "Which 15% of weighted context facts are missing and their impact on the recommendation",
+    "List of the 14 in-scope work items with dependencies and sequencing",
+    "Breakdown of which work packets face resource contention delays and by how much",
+    "Confirmation of reviewer capacity availability with actual senior engineers",
+    "Explanation of the $200 cost discrepancy between stated total and breakdown sum"
+  ],
+  "planning_or_ranking_problems": [
+    "Cannot verify that deferred items (SRE-418, SRE-403, etc.) are actually 'lowest-priority work whose dependents are also deferred' without seeing dependency graph",
+    "Ranking logic unclear: engineer-led and balanced hybrid have same risk rating and similar duration, but engineer-led is recommended without justification",
+    "Scope selection at 70% appears arbitrary without showing how it maps to goal achievement",
+    "Sensitivity analysis shows extreme fragility (flips at 1.25×) but this doesn't affect the risk rating or recommendation confidence",
+    "Resource contention modeling is opaque—cannot validate whether assumed resource pool matches team reality",
+    "No contingency plan presented for pessimistic timeline scenario that misses deadline by 3 weeks"
+  ],
+  "explanation_or_ux_problems": [
+    "Critical information scattered: deadline risk buried mid-document, uncalibrated estimates mentioned in three places, cost error invisible",
+    "Duplicate goal header appears twice at document start",
+    "Provenance section adds noise (internal review-gating index, export metadata) without decision value",
+    "The 'internal review-gating index 0.72' is unexplained jargon presented as audit trail",
+    "Sensitivity table is conceptually dense with 'flip multiplier' concept requiring multiple reads",
+    "Warnings section is helpful but comes late; uncalibrated estimates should be front-loaded in red",
+    "Open clarification questions are buried at end despite being blockers",
+    "No visual hierarchy distinguishing blockers from minor issues in assumptions/warnings"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants to cut duplicate goal header, synthetic approval details, and provenance section",
+    "Reviewer A wants to lead with 'UNCALIBRATED ESTIMATES in red'",
+    "Reviewer B finds the presentation 'not too verbose' while Reviewer A finds it 'too verbose'",
+    "Reviewer B wants open questions moved higher in document",
+    "Reviewer A wants expected cost presented as '$52,930 (±$44k)' format",
+    "Reviewer B had to read sensitivity table twice but didn't request format changes"
+  ],
+  "reviewer_disagreements": [
+    "Severity of contradictory approval status: Reviewer A calls it a 'blocker' creating 'liability exposure,' Reviewer B doesn't mention it",
+    "Severity of synthetic approval: Reviewer A flags it as 'misleading' (minor), Reviewer B doesn't mention it",
+    "Verbosity assessment: Reviewer A says 'too_verbose: true,' Reviewer B says 'too_verbose: false'",
+    "Whether recommendation origin is traceable: Reviewer B flags inability to verify 'balanced pick' logic (minor), Reviewer A doesn't specifically call this out"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Cost breakdown arithmetic error ($200 discrepancy)",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Effort estimates are uncalibrated defaults with zero historical validation",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Two work items have no effort estimates",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Task profiles use deterministic heuristics instead of per-item analysis",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "No backlog work items in company context",
+      "layer": "jira_normalization"
+    },
+    {
+      "finding": "Contradictory approval status (approved vs requires human review)",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Input completeness at 85% with no explanation of gaps",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Recommendation flips at 1.25× effort but risk rating doesn't reflect fragility",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "Critical information scattered throughout document",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Resource contention delays are opaque",
+      "layer": "explanation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Fix the $200 arithmetic error in cost breakdown (deterministic_planning layer)",
+    "Obtain actual effort estimates for SRE-409 and SRE-417 before presenting plan (missing_info_handling layer)",
+    "Remove contradictory approval status: either mark as draft requiring review or remove 'Decision support only' disclaimer (product_presentation layer)",
+    "Front-load uncalibrated estimates warning prominently, ideally before the recommendation (product_presentation layer)",
+    "Import actual backlog work items to validate 70% scope claim (jira_normalization layer)"
+  ]
+}

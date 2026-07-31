@@ -6,6 +6,7 @@ Dockerfile
 node_modules
 **/node_modules
 **/.next
+**/.next-build
 **/.turbo
 **/dist
 **/coverage

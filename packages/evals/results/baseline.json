@@ -1,0 +1,91 @@
+{
+  "evalVersion": "1.0.0",
+  "devCases": {
+    "hybrid_org_baseline": {
+      "candidates": 10,
+      "rejected": 0,
+      "recommended": "balanced_hybrid@0.7"
+    },
+    "deadline_bound": {
+      "candidates": 5,
+      "rejected": 5,
+      "recommended": "balanced_hybrid@0.7"
+    },
+    "budget_bound": {
+      "candidates": 6,
+      "rejected": 4,
+      "recommended": "balanced_hybrid@0.7"
+    },
+    "no_ai_org": {
+      "candidates": 6,
+      "rejected": 0,
+      "recommended": "engineer_only@0.7"
+    },
+    "intern_pod": {
+      "candidates": 6,
+      "rejected": 0,
+      "recommended": "balanced_hybrid@0.7"
+    },
+    "security_heavy": {
+      "candidates": 2,
+      "rejected": 4,
+      "recommended": "engineer_only@0.7"
+    },
+    "no_viable_plan": {
+      "candidates": 0,
+      "rejected": 10,
+      "recommended": null
+    },
+    "single_packet": {
+      "candidates": 3,
+      "rejected": 0,
+      "recommended": "ai_heavy@1"
+    },
+    "deep_chain": {
+      "candidates": 6,
+      "rejected": 0,
+      "recommended": "balanced_hybrid@0.7"
+    },
+    "wide_contention": {
+      "candidates": 6,
+      "rejected": 0,
+      "recommended": "ai_heavy@0.7"
+    },
+    "no_reviewer_org": {
+      "candidates": 0,
+      "rejected": 2,
+      "recommended": null
+    },
+    "empty_backlog": {
+      "candidates": 0,
+      "rejected": 0,
+      "recommended": null
+    }
+  },
+  "corpus": {
+    "seeds": 60,
+    "invariantFailures": 0
+  },
+  "calibration": {
+    "bias_1.35": {
+      "factor": 1.25,
+      "uncalibratedMape": 0.243,
+      "calibratedMape": 0.132
+    },
+    "bias_0.75": {
+      "factor": 0.7,
+      "uncalibratedMape": 0.369,
+      "calibratedMape": 0.131
+    },
+    "bias_1.0": {
+      "factor": 0.91,
+      "uncalibratedMape": 0.193,
+      "calibratedMape": 0.173
+    },
+    "bias_3.0_clamped": {
+      "factor": 2,
+      "uncalibratedMape": 0.662,
+      "calibratedMape": 0.323
+    }
+  }
+}

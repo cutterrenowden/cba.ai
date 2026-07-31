@@ -71,6 +71,7 @@ export function ContextCompletenessCard({ context }: { context: CompanyContext }
           <ProgressBar
             value={context.completenessScore}
             variant={context.completenessScore < 0.5 ? "rose" : "gold"}
+            label="Context completeness"
           />
         </div>
       </div>
@@ -103,7 +104,7 @@ export function MissingFactsList({ missingFacts }: { missingFacts: string[] }) {
             key={path}
             className="font-plan-sans text-body-sm text-on-surface-variant"
           >
-            <span className="text-on-surface">{factLabel(path)}</span> ({path}) - not
+            <span className="text-on-surface">{factLabel(path)}</span> ({path}) — not
             provided
           </li>
         ))}
@@ -143,7 +144,7 @@ export function ContradictoryFactsList({ context }: { context: CompanyContext })
             >
               <div className="flex items-center justify-between gap-stack-sm">
                 <span className="font-plan-sans text-body-md font-semibold text-on-surface">
-                  {factLabel(path)} ({path}) - contradictory
+                  {factLabel(path)} ({path}) — contradictory
                 </span>
                 {meta ? <ProvenanceChip source={meta.provenance} /> : null}
               </div>
@@ -194,10 +195,29 @@ function FactRow({
   );
 }
 
+const usdFormat = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+  maximumFractionDigits: 0,
+});
+
+/** "Oct 1, 2026" for a stored deadline date; falls back to the raw string. */
+function formatDeadlineDate(value: string): string {
+  const parsed = Date.parse(value);
+  if (Number.isNaN(parsed)) return value;
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(
+    new Date(parsed),
+  );
+}
+
 /**
  * Representative, legible subset of populated context - org goals/
  * priorities/riskTolerance and team resource profiles - rather than an
  * exhaustive dump of the (dense) `CompanyContext` object.
+ *
+ * Budgets and deadlines render here read-only (audit BL-21): the engine
+ * already uses them and the API already returns them to viewing roles, so
+ * the numbers on scenario cards can be cross-checked without API access.
  */
 export function OrgHighlightsPanel({ context }: { context: CompanyContext }) {
   return (
@@ -227,23 +247,71 @@ export function OrgHighlightsPanel({ context }: { context: CompanyContext }) {
       <FactRow label="Risk tolerance" meta={context.factMeta["org.riskTolerance"]}>
         {context.org.riskTolerance ?? <span className="text-on-surface-variant">Not provided</span>}
       </FactRow>
+      <FactRow label="Budgets" meta={context.factMeta["org.budgets"]}>
+        {context.org.budgets.length ? (
+          <ul className="space-y-1">
+            {context.org.budgets.map((budget) => (
+              <li key={budget.label}>
+                {budget.label} — {usdFormat.format(budget.amountUsd)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="text-on-surface-variant">None provided</span>
+        )}
+      </FactRow>
+      <FactRow label="Deadlines" meta={context.factMeta["org.deadlines"]}>
+        {context.org.deadlines.length ? (
+          <ul className="space-y-1">
+            {context.org.deadlines.map((deadline) => (
+              <li key={deadline.label}>
+                {deadline.label} — {formatDeadlineDate(deadline.date)}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <span className="text-on-surface-variant">None provided</span>
+        )}
+      </FactRow>
     </Panel>
   );
 }
 
+/**
+ * Team profiles including the hourly rate card (audit BL-21): the rate
+ * bands the engine prices plans with, labeled with the shared O–E–P
+ * vocabulary, so the sensitivity table's labor_rates row can be verified
+ * against on-screen numbers. AI agents are priced per token, not hourly.
+ */
 export function TeamHighlightsPanel({ context }: { context: CompanyContext }) {
+  const profiles = context.team.resourceProfiles;
   return (
     <Panel title="Team">
-      <FactRow label="Resource profiles" meta={context.factMeta["team.resourceProfiles"]}>
-        {context.team.resourceProfiles.length ? (
-          <ul className="space-y-1">
-            {context.team.resourceProfiles.map((profile) => (
-              <li key={profile.label}>
-                {profile.label} - {profile.headcount}× {profile.type.replaceAll("_", " ")} (
-                {profile.level})
-              </li>
-            ))}
-          </ul>
+      <FactRow label="Resource profiles and rate card" meta={context.factMeta["team.resourceProfiles"]}>
+        {profiles.length ? (
+          <div>
+            <ul className="space-y-1.5">
+              {profiles.map((profile) => (
+                <li key={profile.label}>
+                  <span className="text-on-surface">
+                    {profile.label} — {profile.headcount}× {profile.type.replaceAll("_", " ")}
+                    {profile.level === "na" ? "" : ` (${profile.level})`}
+                  </span>{" "}
+                  <span className="text-on-surface-variant">
+                    {profile.hourlyCostUsd
+                      ? `· ${usdFormat.format(profile.hourlyCostUsd.optimistic)} / ${usdFormat.format(profile.hourlyCostUsd.expected)} / ${usdFormat.format(profile.hourlyCostUsd.pessimistic)} per hour`
+                      : profile.type === "ai_agent"
+                        ? "· priced per token, not hourly"
+                        : "· no hourly rate provided"}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+              Hourly rates are O–E–P: optimistic – expected – pessimistic. These
+              are the rate bands every analysis prices plans with.
+            </p>
+          </div>
         ) : (
           <span className="text-on-surface-variant">None provided</span>
         )}

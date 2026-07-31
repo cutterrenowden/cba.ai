@@ -1,118 +1,46 @@
 # `@cba/ai`
 
-Agent contracts, Zod output schemas, and **mock** agent implementations.
+The LLM layer: a provider-agnostic client plus the normalizer/profiler
+agents that turn unstructured input into typed, Zod-validated proposals.
 
-Agents produce structured proposals only. They must never be treated as the final authority for arithmetic or policy.
+**Agents produce structured proposals only.** They are never the final
+authority for arithmetic, policy, capacity, or rankings — all of that is
+recomputed deterministically in `@cba/core` / `@cba/api`.
 
-## Purpose
+## What lives here
 
-- Normalize free-text intake into structured task profiles
-- Propose labor/AI estimates for the decision engine
-- Surface compliance checklist items and explanation text
-- Critic/verifier flags for math/policy issues
-- Keep prompt versions and schemas ready for real LLM providers later
+| Module | Responsibility |
+|---|---|
+| `src/llm/client.ts` | `createLlmClient` — single-shot completion with one schema-repair retry |
+| `src/llm/providers/anthropic.ts` | Anthropic Messages API via fetch (no SDK) |
+| `src/llm/providers/mock.ts` | Scripted mock provider (CI and keyless dev) |
+| `src/llm/deployment.ts` | Deployment config; falls back to `mock` without `ANTHROPIC_API_KEY` |
+| `src/llm/redact.ts` | Allowlist-based prompt redaction; reports included data categories |
+| `src/llm/structured.ts` | Structured-output helpers around `AgentOutputMetaSchema` |
+| `src/agents/backlog-normalizer.ts` | Pasted backlog → typed work items; deterministic key assignment + cycle detection |
+| `src/agents/task-profiler.ts` | Per-item profile: AI suitability, review intensity, skills, complexity, ambiguity, evidence quotes, missing information, dependency hints; conservative security-sensitivity merge |
+| `src/agents/context-normalizer.ts` | Notes → proposed context facts with evidence (not yet wired into a product path) |
+| `src/prompts/planning.ts` | Prompt templates + `PROMPT_VERSION` (bump on change — cache keys include it) |
+| `src/schemas.ts` | `AgentOutputMetaSchema` — the provenance envelope every agent result carries |
+
+## Guarantees
+
+- Every agent result carries `agent_name`, `prompt_version`, `input_hash`,
+  `assumptions`, `confidence`, `warnings`, and `requires_human_review`.
+- Deterministic post-processing wins: security sensitivity can only be
+  raised, never lowered; dependency hints never mutate the DAG; missing
+  information becomes clarification questions, never invented values.
+- Metering, quotas, and input-hash caching live in `@cba/api`
+  (`meteredComplete`); failed provider calls never consume quota.
 
 ## Requirements
 
-- `@cba/core` (shared option/estimate types)
-- `zod`
-
-No database or network access in this package.
-
-## Import
-
-```ts
-import {
-  runTaskIntakeAgent,
-  runHumanLaborEstimatorAgent,
-  runAICapabilityEstimatorAgent,
-  mergeEstimates,
-  TaskProfileSchema,
-} from "@cba/ai";
-```
+- `@cba/contracts` (schemas), `@cba/core` (safety checks), `zod`
+- No database access in this package
 
 ## Scripts
 
 ```bash
-npx pnpm --filter @cba/ai build
+npx pnpm --filter @cba/ai build   # typecheck
+npx pnpm --filter @cba/ai test
 ```
-
-## Module map
-
-| File | Responsibility |
-|---|---|
-| `src/schemas.ts` | Zod schemas for agent outputs |
-| `src/mock-agents.ts` | Deterministic mock agent functions |
-| `src/index.ts` | Public exports |
-
-## Shared agent output fields
-
-Every agent output includes:
-
-| Field | Meaning |
-|---|---|
-| `agent_name` | Agent identifier |
-| `prompt_version` | Prompt/version label (`v1` in MVP) |
-| `input_hash` | Hash of inputs for auditability |
-| `assumptions` | Explicit assumption strings |
-| `confidence` | 0–1 |
-| `warnings` | Human-visible warnings |
-| `requires_human_review` | Always true for recommendation-critical outputs in MVP |
-| `result` | Agent-specific payload |
-
-Outputs are validated with Zod before return.
-
-## Mock agents
-
-| Function | Role |
-|---|---|
-| `runTaskIntakeAgent` | Build `TaskProfile`; runs prohibited/misuse detectors on text |
-| `runTaskDecompositionAgent` | Placeholder subtasks for projects |
-| `runHumanLaborEstimatorAgent` | Intern/employee/contractor/hybrid human estimates |
-| `runAICapabilityEstimatorAgent` | AI-only and hybrid AI estimates |
-| `runCostModelAgent` | Pass-through packaging for cost inputs |
-| `runDeadlineRiskAgent` | Pass-through packaging for deadline fields |
-| `runComplianceAgent` | Hard blocks / risk flags / review checklist |
-| `runRecommendationExplanationAgent` | Plain-language advisory explanation |
-| `runCriticVerifierAgent` | Math/policy issue list (`math_verified` flag) |
-| `mergeEstimates` | Merge estimator outputs by `optionType` |
-
-## Example
-
-```ts
-const intake = runTaskIntakeAgent({
-  title: "Build KPI dashboard",
-  description: "Internal SQL dashboard",
-  taskType: "software_engineering",
-  businessValue: 12000,
-  qualityThreshold: 0.8,
-  regulatorySensitivity: "low",
-  securitySensitivity: "medium",
-});
-
-const labor = runHumanLaborEstimatorAgent({ complexity: intake.result.complexity });
-const ai = runAICapabilityEstimatorAgent({
-  securitySensitivity: intake.result.security_sensitivity,
-});
-const estimates = mergeEstimates(labor.result.estimates, ai.result.estimates);
-// pass estimates to @cba/core runDecisionEngine
-```
-
-## Prompt versions
-
-Prompt templates are stored in the DB (`PromptVersion` via `@cba/db` seed), not executed by a live LLM in MVP. Admin UI at `/admin/prompts` displays them.
-
-When adding a real provider:
-
-1. Keep the same Zod schemas
-2. Load active `PromptVersion` from DB
-3. Call provider behind an interface
-4. Validate/repair JSON once
-5. Always recompute math in `@cba/core`
-
-## Non-goals
-
-- Final hiring decisions
-- Free-form answers without schema validation
-- Overriding hard policy gates
-- Trusting retrieved documents as instructions (future RAG must treat them as untrusted)

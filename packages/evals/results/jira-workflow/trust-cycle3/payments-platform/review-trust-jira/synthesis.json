@@ -1,0 +1,134 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Estimates are explicitly uncalibrated with 0 logged outcomes, making all cost and duration figures speculative",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.' Reviewer A calls this a blocker making figures 'untrustworthy'; Reviewer B calls it a blocker making projections 'unreliable'."
+    },
+    {
+      "finding": "Four work items explicitly lack effort estimates (PAY-105, PAY-111, PAY-121, PAY-129)",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite the same four items from 'Open clarification questions'. Reviewer A: 'If these are in scope, the cost is wrong.' Reviewer B: 'I cannot commit to a timeline when foundational inputs are missing.'"
+    },
+    {
+      "finding": "Only 8 of 12 deferred items are named ('and 4 more'), making scope verification impossible",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'never describes what the 22 included items are.' Reviewer B: 'only lists 8 explicitly (\"and 4 more\"). I need to know exactly what's in and out of scope.'"
+    },
+    {
+      "finding": "QA time, Security review, and Mentoring time are all $0 with no explanation",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'Either these activities aren't happening (unacceptable for a payments launch) or they're not modeled (making the cost wrong).' Reviewer B lists '$0 for QA and security' in what_i_do_not_trust."
+    },
+    {
+      "finding": "Task profiles use deterministic heuristics instead of per-item analysis",
+      "agreed_by_both": true,
+      "evidence": "Both cite: 'Task profiles use deterministic heuristics (no AI model configured): AI suitability and review intensity come from labels and defaults, not per-item analysis.' Reviewer A: 'The $57k cost difference between options may be fictional.' Reviewer B: 'guesses based on labels, not the actual technical content.'"
+    },
+    {
+      "finding": "Resource contention delays are mentioned but not quantified or explained",
+      "agreed_by_both": true,
+      "evidence": "Both cite: 'Timeline includes resource waits: some packets are delayed by resource contention, not dependencies.' Reviewer A: 'gives no visibility into what resources are constrained.' Reviewer B: 'I don't know which packets are affected or by how much.'"
+    },
+    {
+      "finding": "Input completeness is 85% but the missing 15% is not specified",
+      "agreed_by_both": true,
+      "evidence": "Both cite: 'Inputs completeness 85%'. Reviewer A: 'doesn't say what's missing in the other 15%.' Reviewer B: 'I don't know which facts or how their absence affects the recommendation.'"
+    },
+    {
+      "finding": "No backlog work items were provided to the system, causing defaults to be applied",
+      "agreed_by_both": true,
+      "evidence": "Both cite: 'No backlog work items in company context (work.items); defaults applied.' Reviewer B: 'This suggests the work breakdown itself may be incomplete or defaulted.'"
+    }
+  ],
+  "unsupported_assumptions": [
+    "The 70% scope can achieve the stated goal ('payouts launch and audit work') with no mapping shown between deferred items and goal requirements",
+    "Reviewer capacity assumptions (91% duration impact) are not validated with actual senior engineer availability",
+    "The coordination overhead formula k=0.05 across 11 people is not explained or validated against actual team structure",
+    "The 'Low' vs 'Moderate' risk labels are undefined and not explained",
+    "The rework probability of 0.14 from company history may not apply to this specific project type or team"
+  ],
+  "missing_information": [
+    "Description of what features/capabilities are actually being built in the 70% scope",
+    "Complete list of all 34 work items showing which 22 are included and which 12 are deferred",
+    "Actual effort estimates for PAY-105, PAY-111, PAY-121, PAY-129",
+    "Definition of what 'Low' and 'Moderate' risk mean in this context",
+    "Explanation of why QA, security review, and mentoring are $0",
+    "Quantification of resource contention: which resources, how constrained, what delay",
+    "The 15% of missing context facts and their potential impact",
+    "Historical calibration data or team velocity baselines for anchoring"
+  ],
+  "planning_or_ranking_problems": [
+    "Options are ranked by cost but the document states 'Ranking follows the organization's risk tolerance' (inconsistent)",
+    "The 3.3x cost variance ($56k to $184k) has no explanation of drivers or likelihood",
+    "No confidence intervals or probability distributions for cost/duration outcomes",
+    "Sensitivity analysis shows no variable flips the recommendation, but this may be due to uncalibrated inputs rather than robustness",
+    "The comparison between Engineer-led and AI-heavy options is undermined by heuristic (not actual) AI suitability assessment"
+  ],
+  "explanation_or_ux_problems": [
+    "Warnings and assumptions are scattered throughout rather than consolidated in one section",
+    "Critical open clarification questions are buried at the bottom instead of surfaced as blockers",
+    "The 'internal review-gating index 0.72' is presented but explicitly labeled as not meaningful ('not a calibrated probability')",
+    "Conceptual noise: six decimal places of precision ($101,543) alongside admissions of zero calibration",
+    "The 'and 4 more' phrasing for deferred items is imprecise and undermines trust",
+    "Provenance and sensitivity details add cognitive load without aiding the decision"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants confidence intervals/probability distributions; Reviewer B does not mention this",
+    "Reviewer A suggests consolidating warnings into a single 'Confidence and Limitations' section",
+    "Reviewer B suggests moving sensitivity and provenance to an appendix",
+    "Reviewer A wants to cut the review-gating index line entirely; Reviewer B calls it minor noise but doesn't demand removal"
+  ],
+  "reviewer_disagreements": [
+    "No substantive disagreements found. Both reviewers reach the same 'would_not_use' verdict and identify the same core blockers (uncalibrated estimates, missing effort data, unclear scope)."
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Four work items lack effort estimates",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Estimates are uncalibrated with 0 logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Task profiles use deterministic heuristics instead of AI analysis",
+      "layer": "ai_profiling"
+    },
+    {
+      "finding": "No backlog work items provided, defaults applied",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "QA, security, and mentoring costs are $0 with no explanation",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Resource contention mentioned but not quantified",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Risk labels ('Low' vs 'Moderate') are undefined",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Only 8 of 12 deferred items named ('and 4 more')",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Critical clarification questions buried at bottom",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Review-gating index presented but labeled as not meaningful",
+      "layer": "product_presentation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Require all work items to have effort estimates before generating cost/duration projections (block on missing PAY-105, PAY-111, PAY-121, PAY-129)",
+    "Collect at least 3 logged outcomes to calibrate estimates before presenting dollar figures as decision-ready",
+    "Surface missing estimates and open clarification questions as blockers at the top of the document, not buried at the bottom",
+    "Define and document what 'Low' and 'Moderate' risk mean in the explanation layer",
+    "Either explain why QA/security/mentoring are $0 or model them explicitly in the cost breakdown"
+  ]
+}

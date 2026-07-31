@@ -1,0 +1,59 @@
+/**
+ * REGRESSION CASES — golden outputs per dev case.
+ *
+ * A compact, review-friendly summary of every evaluated plan is pinned to
+ * a committed JSON file. Any engine change that moves a number shows up as
+ * a readable diff in review — silent drift is impossible.
+ *
+ * Updating: delete the file(s) under datasets/golden/ and re-run this
+ * suite; missing files are regenerated from current engine output and the
+ * test tells you it did so. Commit the diff deliberately.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+import { describe, expect, it } from "vitest";
+import { generateScenarios, type ScenarioSet } from "@cba/core";
+
+import { devCases } from "./datasets/dev-cases";
+
+const GOLDEN_DIR = join(dirname(fileURLToPath(import.meta.url)), "datasets", "golden");
+
+function summarize(set: ScenarioSet) {
+  const plan = (e: ScenarioSet["candidates"][number]) => ({
+    id: e.plan.id,
+    costTotal: e.cost.total,
+    durationWeeks: e.timeline.durationWeeks,
+    risk: e.risk,
+    confidence: e.confidence,
+    paretoOptimal: e.paretoOptimal,
+    dominatedBy: [...e.dominatedBy].sort(),
+    rejectionCodes: e.policy.rejections.map((r) => r.code).sort(),
+    tags: [...e.tags].sort(),
+  });
+  return {
+    recommendedPlanId: set.recommendedPlanId,
+    named: set.named,
+    warnings: set.warnings,
+    candidates: set.candidates.map(plan),
+    rejected: set.rejected.map(plan),
+  };
+}
+
+describe("golden regression — dev cases", () => {
+  mkdirSync(GOLDEN_DIR, { recursive: true });
+
+  for (const devCase of devCases()) {
+    it(devCase.name, () => {
+      const current = summarize(generateScenarios(devCase.inputs));
+      const file = join(GOLDEN_DIR, `${devCase.name}.json`);
+      if (!existsSync(file)) {
+        writeFileSync(file, JSON.stringify(current, null, 2) + "\n");
+        console.warn(`golden: captured new baseline for ${devCase.name}`);
+        return;
+      }
+      const golden = JSON.parse(readFileSync(file, "utf8"));
+      expect(current).toEqual(golden);
+    });
+  }
+});

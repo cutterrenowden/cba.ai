@@ -15,18 +15,15 @@ import {
   type DataTableColumn,
 } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
+import { roleDisplayName } from "@/lib/role-names";
 
 import { revokeInvitationAction } from "./actions";
 import { InviteForm } from "./invite-form";
 
-export const metadata = { title: "Team | ARCHITECT" };
+export const metadata = { title: "Team" };
 
 const PAGE_DESCRIPTION =
   "Everyone with access to this workspace. Invited teammates choose their own password, so no temporary password is ever shared.";
-
-function roleLabel(role: string): string {
-  return role.replaceAll("_", " ");
-}
 
 const dateFormat = new Intl.DateTimeFormat("en-US", {
   dateStyle: "medium",
@@ -60,7 +57,7 @@ const memberColumns: DataTableColumn<TeamMember>[] = [
   { header: "Email", cell: (row) => <span className="break-all">{row.email}</span> },
   {
     header: "Role",
-    cell: (row) => <span className="capitalize">{roleLabel(row.role)}</span>,
+    cell: (row) => <span>{roleDisplayName(row.role)}</span>,
   },
   { header: "Joined", cell: (row) => formatDate(row.createdAt) },
 ];
@@ -70,7 +67,7 @@ const pendingColumns: DataTableColumn<Invitation>[] = [
   { header: "Email", cell: (row) => <span className="break-all">{row.email}</span> },
   {
     header: "Role",
-    cell: (row) => <span className="capitalize">{roleLabel(row.role)}</span>,
+    cell: (row) => <span>{roleDisplayName(row.role)}</span>,
   },
   { header: "Expires", cell: (row) => formatDate(row.expiresAt) },
   { header: "Invited by", cell: (row) => row.invitedByName },
@@ -95,7 +92,7 @@ const historyColumns: DataTableColumn<Invitation>[] = [
   { header: "Email", cell: (row) => <span className="break-all">{row.email}</span> },
   {
     header: "Role",
-    cell: (row) => <span className="capitalize">{roleLabel(row.role)}</span>,
+    cell: (row) => <span>{roleDisplayName(row.role)}</span>,
   },
   {
     header: "Status",

@@ -33,6 +33,14 @@ const config: Config = {
         // color alone. See apps/client/STYLE.md "Error color" section.
         rose: "rgb(var(--color-rose) / <alpha-value>)",
       },
+      // `text-gold` / `text-rose` render with theme-aware ink tokens
+      // (darkened for light mode so text meets WCAG 1.4.3 contrast — audit
+      // BL-02/BL-15); bg/border/ring utilities keep the accent tokens.
+      // Mirrors apps/marketing/tailwind.config.ts.
+      textColor: {
+        gold: "rgb(var(--color-gold-ink) / <alpha-value>)",
+        rose: "rgb(var(--color-rose-ink) / <alpha-value>)",
+      },
       spacing: {
         "container-max": "1440px",
         "margin-desktop": "64px",

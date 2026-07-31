@@ -28,7 +28,10 @@ DATABASE_URL=<production url> npx pnpm --filter @cba/db provision -- \
 ```
 
 Defaults (pilot policy): AI-spend warning at **$20/month**, hard cap at
-**$25/month**, 10 LLM calls/minute, overages between warn and cap allowed.
+**$25/month**, 30 LLM calls/minute, overages between warn and cap allowed.
+(The rate limit exists to stop runaway loops, not normal use: a pasted
+backlog costs one normalizer call plus one profiler call per item inside a
+single request, so the old 10/min default failed any ten-item backlog.)
 Override per company with `--included-usd`, `--hard-cap-usd`,
 `--rate-per-minute`, `--no-overages`, or via the `PILOT_INCLUDED_USD` /
 `PILOT_HARD_CAP_USD` / `PILOT_RATE_PER_MINUTE` environment variables.

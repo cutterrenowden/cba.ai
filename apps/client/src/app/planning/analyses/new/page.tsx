@@ -10,6 +10,9 @@ import { dataSource } from "@/lib/planning-data-source";
 
 import { NewAnalysisForm } from "./NewAnalysisForm";
 
+// Route title (audit BL-32): suffixed by the root layout template.
+export const metadata = { title: "New analysis" };
+
 const WIZARD_STEPS = [
   { n: 1, label: "Describe the work", state: "current" as const },
   { n: 2, label: "Generate scenarios", state: "next" as const },

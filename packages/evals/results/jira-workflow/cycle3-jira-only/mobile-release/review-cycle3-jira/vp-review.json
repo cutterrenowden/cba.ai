@@ -1,0 +1,85 @@
+{
+  "verdict": "would_not_use",
+  "verdict_reason": "The document provides no actionable staffing analysis whatsoever. It fails to deliver on its stated purpose ('quarterly staffing analysis') and instead reports a trivial data quality issue (dependency cycle) that should have been caught upstream. The 'Open clarification questions' section reveals the tool lacks basic input data including budgets, work items, velocity, and effort estimates—fundamental prerequisites that should have been validated before generating output.",
+  "issues": [
+    {
+      "title": "Document delivers zero staffing analysis despite title claiming it",
+      "severity": "blocker",
+      "explanation": "The document is titled 'Planning analysis — SYNTHETIC — Lumen Fitness — v9 mobile release' and I was told this is a 'quarterly staffing analysis for your organization.' However, it contains no headcount numbers, no hiring recommendations, no capacity analysis, no team composition suggestions, and no resource allocation. It's a complete mismatch between promise and delivery.",
+      "evidence": "## Decision\n\nNo plan is recommended: no candidate cleared every constraint and policy gate."
+    },
+    {
+      "title": "Fails on trivial data quality issue that should be pre-validated",
+      "severity": "blocker",
+      "explanation": "The only substantive output is identifying a dependency cycle between two tickets. This is a basic data validation error that should be caught when tickets are created or linked, not surfaced as the primary output of a quarterly planning tool. This is like a financial planning tool refusing to run because of a typo in a spreadsheet cell.",
+      "evidence": "Dependency cycle in the backlog: MOB-311 -> MOB-312 -> MOB-311. Break the cycle (edit the dependency links on these items) to plan this backlog."
+    },
+    {
+      "title": "Missing all fundamental planning inputs",
+      "severity": "blocker",
+      "explanation": "The tool is asking for org budgets, work items, velocity, and cycle time—these are table stakes for any planning analysis. If these weren't provided, the tool should have failed immediately with clear input requirements, not generated a document. This suggests either broken input validation or the tool was run without proper setup.",
+      "evidence": "- Provide org.budgets in company context.\n- Provide work.items in company context.\n- Provide history.velocityPerWeek in company context.\n- Provide history.cycleTimeHoursByCategory in company context."
+    },
+    {
+      "title": "Missing effort estimates for 9 out of scope items",
+      "severity": "major",
+      "explanation": "The tool lists 9 work items without effort estimates. But these items (MOB-303 through MOB-322) don't appear anywhere else in the document and aren't connected to the stated goal. Why are these items being surfaced? Are they in scope? Out of scope? This creates confusion rather than clarity.",
+      "evidence": "- Estimate effort for \"Fix login\" (MOB-303).\n- Estimate effort for \"Polish UI\" (MOB-304).\n- Estimate effort for \"Apple Watch: workout sync drops sets after backgrounding\" (MOB-305).\n- Estimate effort for \"Improve app start time\" (MOB-309).\n- Estimate effort for \"Crash on Android 15 when rotating during rest timer\" (MOB-310).\n- Estimate effort for \"Share workout summary to Instagram\" (MOB-314).\n- Estimate effort for \"Restore purchases flow fails on account switch\" (MOB-316).\n- Estimate effort for \"Rebuild the exercise video pipeline\" (MOB-322)."
+    },
+    {
+      "title": "No connection between goal and analysis",
+      "severity": "major",
+      "explanation": "The goal mentions 'onboarding v9 and the compliance work' but none of the listed work items (MOB-303 through MOB-322) appear to relate to onboarding or compliance. The dependency cycle involves MOB-311 and MOB-312, which aren't described. There's no traceability between what we're trying to achieve and what's being analyzed.",
+      "evidence": "Goal: Make the Sep 25 store submission with onboarding v9 and the compliance work in."
+    },
+    {
+      "title": "Constraint parameters appear fabricated or meaningless",
+      "severity": "major",
+      "explanation": "The document claims 'budget none' which is nonsensical for a staffing analysis—every organization has budget constraints. 'Risk tolerance medium' is vague without definition. These look like placeholder values that were never properly configured, yet the tool proceeded anyway.",
+      "evidence": "Constraints: budget none, deadline 8 weeks, risk tolerance medium."
+    },
+    {
+      "title": "Recommended action is circular and unhelpful",
+      "severity": "major",
+      "explanation": "The tool says to 'resolve the blockers above (or relax the binding deadline, budget, capacity, or policy) and run the analysis again.' But it just told me there's no budget constraint ('budget none'), and it hasn't analyzed capacity at all. This recommendation doesn't help me make progress—it's just 'fix your data and try again.'",
+      "evidence": "Next action: resolve the blockers above (or relax the binding deadline, budget, capacity, or policy) and run the analysis again."
+    },
+    {
+      "title": "No indication of what 'policy gate' means or which ones failed",
+      "severity": "minor",
+      "explanation": "The decision mentions 'no candidate cleared every constraint and policy gate' but never defines what policy gates exist, which ones failed, or what candidates were evaluated. This jargon is unexplained and creates more questions than answers.",
+      "evidence": "No plan is recommended: no candidate cleared every constraint and policy gate."
+    }
+  ],
+  "what_i_trust": [
+    "The dependency cycle MOB-311 -> MOB-312 -> MOB-311 is probably real if the tool detected it",
+    "The Sep 25 deadline is 8 weeks away (assuming this was run around late July)",
+    "The work item IDs (MOB-303, etc.) probably exist in the tracking system"
+  ],
+  "what_i_do_not_trust": [
+    "That this tool performed any actual staffing or capacity analysis",
+    "That the 'budget none' constraint is accurate or meaningful",
+    "That the listed work items are actually relevant to the stated goal",
+    "That 'policy gates' are a real concept or properly configured",
+    "That running this again after fixing the dependency cycle would produce useful output",
+    "That the tool has any historical velocity or cycle time data to work with"
+  ],
+  "missing_for_decision": [
+    "Current team size and composition",
+    "Headcount recommendation (hire/don't hire/how many)",
+    "Capacity analysis showing available engineering weeks vs. required work",
+    "Scope recommendation (what fits in 8 weeks with current team)",
+    "Risk analysis of the Sep 25 deadline",
+    "Breakdown of effort required for onboarding v9 and compliance work",
+    "Trade-off analysis if we can't make the deadline with current capacity",
+    "Cost implications of different staffing scenarios"
+  ],
+  "presentation": {
+    "too_verbose": false,
+    "visually_or_conceptually_noisy": true,
+    "easy_to_scan": true,
+    "decision_immediately_clear": true,
+    "notes": "The decision is immediately clear (don't use this plan) but for the wrong reason—it's clear because there IS no plan. The 'Open clarification questions' section is noisy and distracting; it reads like a debug log rather than executive-facing output. The document is mercifully short, but that's because it contains no actual analysis. The structure is scannable, but there's nothing of value to scan."
+  },
+  "one_sentence_summary": "This document fails to deliver any staffing analysis and instead reports basic data quality issues that should have been caught before generating output, making it unusable for planning decisions."
+}

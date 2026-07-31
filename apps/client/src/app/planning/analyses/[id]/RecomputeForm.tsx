@@ -1,8 +1,16 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 
-import { Button, ErrorBanner, FormField, Input, Panel, Select } from "@/components/planning/ui";
+import {
+  Button,
+  ErrorBanner,
+  fieldErrorId,
+  FormField,
+  Input,
+  Panel,
+  Select,
+} from "@/components/planning/ui";
 
 import { initialRecomputeActionState } from "./action-state";
 import { recomputeAction } from "./actions";
@@ -21,9 +29,38 @@ import { recomputeAction } from "./actions";
  * The backlog interpretation is reused rather than re-derived; the copy below
  * describes that without characterising the whole outcome as deterministic,
  * since cost and duration are reported as ranges.
+ *
+ * Async feedback (audit BL-13/BL-33): a polite live region announces the
+ * in-flight state; validation errors render adjacent to the field they name
+ * with aria-invalid/aria-describedby, and focus moves to the first invalid
+ * field. Completion is announced by the destination page (see
+ * RecomputeArrival), which the action reaches via the #recomputed fragment.
  */
+
+/** Field ids in visual order, for first-invalid focus (audit BL-33). */
+const OVERRIDE_FIELDS = [
+  "laborRateMultiplier",
+  "effortMultiplier",
+  "aiSuitabilityMultiplier",
+  "aiPriceMultiplier",
+  "reviewerCapacityMultiplier",
+  "mentorCapacityMultiplier",
+  "uncertaintyMultiplier",
+  "scopePct",
+  "budgetUsd",
+  "deadlineWeeks",
+] as const;
+
 export function RecomputeForm({ analysisId }: { analysisId: string }) {
   const [state, formAction, isPending] = useActionState(recomputeAction, initialRecomputeActionState);
+  const fieldErrors = state.fieldErrors ?? {};
+  const hasFieldErrors = Object.keys(fieldErrors).length > 0;
+
+  useEffect(() => {
+    if (!state.fieldErrors) return;
+    const first = OVERRIDE_FIELDS.find((name) => state.fieldErrors?.[name]);
+    if (first) document.getElementById(`recompute-${first}`)?.focus();
+  }, [state]);
 
   return (
     <div id="recompute-form" className="scroll-mt-4">
@@ -39,19 +76,21 @@ export function RecomputeForm({ analysisId }: { analysisId: string }) {
         <form action={formAction} className="flex flex-col gap-stack-md">
           <input type="hidden" name="analysisId" value={analysisId} />
 
-          {state.formError ? <ErrorBanner error={state.formError} /> : null}
+          {/* Field errors already render at their fields; the generic
+              banner only covers non-validation failures (audit BL-33). */}
+          {state.formError && !hasFieldErrors ? <ErrorBanner error={state.formError} /> : null}
 
           <div className="grid grid-cols-1 gap-stack-sm md:grid-cols-3">
-            <NumberField name="laborRateMultiplier" label="Labor rate multiplier" step="0.01" />
-            <NumberField name="effortMultiplier" label="Effort multiplier" step="0.01" />
-            <NumberField name="aiSuitabilityMultiplier" label="AI suitability multiplier" step="0.01" />
-            <NumberField name="aiPriceMultiplier" label="AI price multiplier" step="0.01" />
-            <NumberField name="reviewerCapacityMultiplier" label="Reviewer capacity multiplier" step="0.01" />
-            <NumberField name="mentorCapacityMultiplier" label="Mentor capacity multiplier" step="0.01" />
-            <NumberField name="uncertaintyMultiplier" label="Uncertainty multiplier" step="0.01" />
-            <NumberField name="scopePct" label="Scope (0-1)" step="0.01" max={1} />
-            <NumberField name="budgetUsd" label="Budget (USD)" step="1" />
-            <NumberField name="deadlineWeeks" label="Deadline (weeks)" step="0.1" />
+            <NumberField name="laborRateMultiplier" label="Labor rate multiplier" step="0.01" error={fieldErrors.laborRateMultiplier} />
+            <NumberField name="effortMultiplier" label="Effort multiplier" step="0.01" error={fieldErrors.effortMultiplier} />
+            <NumberField name="aiSuitabilityMultiplier" label="AI suitability multiplier" step="0.01" error={fieldErrors.aiSuitabilityMultiplier} />
+            <NumberField name="aiPriceMultiplier" label="AI price multiplier" step="0.01" error={fieldErrors.aiPriceMultiplier} />
+            <NumberField name="reviewerCapacityMultiplier" label="Reviewer capacity multiplier" step="0.01" error={fieldErrors.reviewerCapacityMultiplier} />
+            <NumberField name="mentorCapacityMultiplier" label="Mentor capacity multiplier" step="0.01" error={fieldErrors.mentorCapacityMultiplier} />
+            <NumberField name="uncertaintyMultiplier" label="Uncertainty multiplier" step="0.01" error={fieldErrors.uncertaintyMultiplier} />
+            <NumberField name="scopePct" label="Scope (0-1)" step="0.01" max={1} error={fieldErrors.scopePct} />
+            <NumberField name="budgetUsd" label="Budget (USD)" step="1" error={fieldErrors.budgetUsd} />
+            <NumberField name="deadlineWeeks" label="Deadline (weeks)" step="0.1" error={fieldErrors.deadlineWeeks} />
             <FormField label="Risk tolerance" htmlFor="recompute-riskTolerance" className="mb-0">
               <Select id="recompute-riskTolerance" name="riskTolerance" defaultValue="">
                 <option value="">Unchanged</option>
@@ -69,10 +108,14 @@ export function RecomputeForm({ analysisId }: { analysisId: string }) {
             </FormField>
           </div>
 
-          <div>
+          <div className="flex flex-wrap items-center gap-stack-sm">
             <Button type="submit" variant="secondary" pending={isPending}>
               Recompute
             </Button>
+            {/* Polite live region announcing the in-flight state (BL-13). */}
+            <p aria-live="polite" className="font-plan-sans text-body-sm text-on-surface-variant">
+              {isPending ? "Recomputing — creating a new analysis version…" : null}
+            </p>
           </div>
         </form>
       </Panel>
@@ -85,15 +128,27 @@ function NumberField({
   label,
   step,
   max,
+  error,
 }: {
   name: string;
   label: string;
   step?: string;
   max?: number;
+  error?: string;
 }) {
+  const id = `recompute-${name}`;
   return (
-    <FormField label={label} htmlFor={`recompute-${name}`} className="mb-0">
-      <Input id={`recompute-${name}`} name={name} type="number" step={step} max={max} placeholder="Unchanged" />
+    <FormField label={label} htmlFor={id} className="mb-0" error={error}>
+      <Input
+        id={id}
+        name={name}
+        type="number"
+        step={step}
+        max={max}
+        placeholder="Unchanged"
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? fieldErrorId(id) : undefined}
+      />
     </FormField>
   );
 }

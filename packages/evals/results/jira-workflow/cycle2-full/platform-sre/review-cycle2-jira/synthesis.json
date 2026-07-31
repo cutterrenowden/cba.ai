@@ -1,0 +1,142 @@
+{
+  "objective_defects": [
+    {
+      "finding": "Critical work items SRE-409 and SRE-417 explicitly lack effort estimates, yet cost and duration analysis proceeds anyway",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Estimate effort for \"Root-cause the weekly latency spike on the routing API\" (SRE-409). Estimate effort for \"Fix flaky deploy pipeline on Mondays\" (SRE-417).'"
+    },
+    {
+      "finding": "Effort estimates are uncalibrated defaults with zero logged outcomes for validation",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.'"
+    },
+    {
+      "finding": "Missing context fact work.items means the system applied defaults without knowing actual work scope",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Missing context fact: work.items (defaults applied, confidence lowered).'"
+    },
+    {
+      "finding": "Pessimistic duration (12.98w) exceeds the 11-week deadline by 1.98 weeks despite 'low risk tolerance' constraint",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Deadline risk: expected duration 8.42w meets the 11-week deadline; pessimistic duration 12.98w exceeds it by 1.98 weeks' against 'risk tolerance low'"
+    },
+    {
+      "finding": "Plan confidence is 0.64, labeled 'Low' by the system itself, yet this is the recommended option",
+      "agreed_by_both": true,
+      "evidence": "Both reviewers cite: 'Plan confidence 0.64 (Low)'"
+    },
+    {
+      "finding": "Recommendation is fragile: flips at only 1.5x effort estimates, which is plausible given uncalibrated defaults",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'The recommendation flips if effort estimates increase by only 50%... Given that effort estimates are \"uncalibrated defaults\", a 50% miss is entirely plausible'"
+    },
+    {
+      "finding": "All three options show 70% scope but no explanation of what 30% was deferred or whether goal can be met",
+      "agreed_by_both": true,
+      "evidence": "Reviewer A: 'never explains what 30% of the goal is being cut, which work items are deferred, or whether the goal can still be met'; Reviewer B: 'I have no idea what got cut'"
+    },
+    {
+      "finding": "Title 'Be peak-ready by Oct 16...' is duplicated verbatim in the document header",
+      "agreed_by_both": false,
+      "evidence": "Appears as both '# Planning analysis — SYNTHETIC — Harborline Logistics — platform & SRE quarter' section title and '# Be peak-ready by Oct 16...' heading"
+    }
+  ],
+  "unsupported_assumptions": [
+    "That 70% scope is sufficient to achieve 'peak-ready' goal (alert noise halved, static keys gone, capacity plan approved)",
+    "That reviewer capacity exists at assumed levels (critical per sensitivity but not disclosed)",
+    "That $0 AI usage, $0 mentoring, $0 QA, and $0 security review are realistic for production SRE work involving key rotation",
+    "That coordination overhead k=0.05 across 4 people is appropriate for an 8-week project",
+    "That the risk metric (0.08 vs 0.33) justifies $33k additional spend without defining what risk means",
+    "That 'AI-heavy' and 'Balanced hybrid' options are operationally feasible without explaining what they entail"
+  ],
+  "missing_information": [
+    "Actual effort estimates for work items, particularly SRE-409 and SRE-417",
+    "Complete work item list (work.items context fact is missing)",
+    "Staffing plan: how many engineers, which specific people, availability, hiring needs",
+    "Explicit list of what work comprises the deferred 30% of scope",
+    "Reviewer capacity assumptions (hours/week, specific individuals)",
+    "Work packet structure, count, dependencies, and critical path",
+    "Definition of the 'risk' metric (0.08 vs 0.33) and why it matters",
+    "Breakdown of $42k engineering labor into FTEs and time allocation"
+  ],
+  "planning_or_ranking_problems": [
+    "Recommends most expensive option ($52k) over cheapest ($19k) without justification for 2.8x cost premium",
+    "No explanation of tradeoff logic: why 1.54 weeks faster delivery justifies $33k extra spend",
+    "Risk tolerance constraint is 'low' but recommendation has pessimistic case exceeding deadline",
+    "Sensitivity analysis shows recommendation flips easily but no mitigation or confidence-building measures proposed",
+    "No mitigation plan provided for the 2-week pessimistic deadline overrun risk",
+    "Ranking claims to follow 'organization's risk tolerance' but doesn't show the weighting calculation"
+  ],
+  "explanation_or_ux_problems": [
+    "Recommendation rationale is not explained - why engineer-led beats AI-heavy despite cost",
+    "Risk metric (0.08 vs 0.33) is undefined - schedule risk? quality risk? security risk?",
+    "Overall confidence formula (blending inputs completeness 40% and plan confidence 60%) is explained but doesn't aid decision",
+    "Coordination overhead formula 'k=0.05 across 4 people at avg $113/h' is opaque - what does k mean?",
+    "Title duplication and 'Decision Support Report' header appears twice",
+    "Export metadata, version info, and approval history are audit trail noise, not decision support",
+    "Recommendation is buried in paragraph form rather than highlighted in a callout",
+    "Sensitivity table includes zero-impact rows (AI model price when AI usage is $0)"
+  ],
+  "subjective_preferences": [
+    "Reviewer A wants recommendation in callout box at top; Reviewer B finds current placement acceptable",
+    "Reviewer A finds document 'too verbose'; Reviewer B does not",
+    "Reviewer A wants sensitivity table insights promoted to summary; Reviewer B wants zero-impact rows removed",
+    "Reviewer A wants all metadata cut; Reviewer B specifically wants approval history cut but doesn't mention all metadata",
+    "Reviewer B wants blockers immediately after recommendation; Reviewer A wants justification column in options table"
+  ],
+  "reviewer_disagreements": [
+    "Reviewer A says document is 'too verbose' and 'not easy to scan'; Reviewer B says it is 'easy to scan'",
+    "Reviewer A emphasizes lack of justification for cost premium as primary issue; Reviewer B emphasizes missing effort estimates as primary blocker",
+    "Reviewer A focuses on 'cannot defend to leadership'; Reviewer B focuses on 'cannot commit my team'",
+    "Reviewer A rates coordination overhead issue as 'minor'; Reviewer B trusts the coordination overhead methodology"
+  ],
+  "layer_attribution": [
+    {
+      "finding": "Missing effort estimates for SRE-409 and SRE-417",
+      "layer": "missing_info_handling"
+    },
+    {
+      "finding": "Uncalibrated effort defaults with zero logged outcomes",
+      "layer": "calibration"
+    },
+    {
+      "finding": "Missing work.items context fact causing defaults to be applied",
+      "layer": "jira_normalization"
+    },
+    {
+      "finding": "Recommends most expensive option without justification",
+      "layer": "scenario_ranking"
+    },
+    {
+      "finding": "No explanation of what 30% descoped work is",
+      "layer": "deterministic_planning"
+    },
+    {
+      "finding": "Pessimistic case exceeds deadline despite low risk tolerance",
+      "layer": "constraints_policies"
+    },
+    {
+      "finding": "Risk metric undefined and not explained",
+      "layer": "explanation"
+    },
+    {
+      "finding": "No staffing plan (FTEs, names, availability)",
+      "layer": "explanation"
+    },
+    {
+      "finding": "Title duplication and metadata noise",
+      "layer": "product_presentation"
+    },
+    {
+      "finding": "Recommendation fragility (flips at 1.5x effort) not highlighted",
+      "layer": "product_presentation"
+    }
+  ],
+  "highest_confidence_actions": [
+    "Provide actual effort estimates for SRE-409, SRE-417, and all other work items before re-running analysis",
+    "Supply work.items context fact to replace defaults with actual scope",
+    "Add explanation layer output showing why engineer-led is recommended over AI-heavy despite 2.8x cost",
+    "Expose reviewer capacity assumptions used in the analysis and validate against actual availability",
+    "Add explicit list of deferred work items (the 30% scope cut) with justification for why they're lowest priority"
+  ]
+}
