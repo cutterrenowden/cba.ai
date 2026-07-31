@@ -25,11 +25,17 @@ import { ResourceProfileSchema } from "./resources";
 export const ImpactLevelSchema = z.enum(["low", "medium", "high"]);
 export const WorkPrioritySchema = z.enum(["critical", "high", "medium", "low"]);
 
+// Per-field caps bound both request size and the size of any single prompt an
+// item can produce (defense in depth against DoS and oversized prompt-injection
+// payloads). Generous relative to real Jira issues.
+export const MAX_WORK_ITEM_TITLE_CHARS = 2_000;
+export const MAX_WORK_ITEM_DESCRIPTION_CHARS = 50_000;
+
 export const WorkItemInputSchema = z.object({
   /** Stable key, e.g. a Jira issue key. Generated when absent. */
   externalKey: z.string().optional(),
-  title: z.string().min(1),
-  description: z.string().default(""),
+  title: z.string().min(1).max(MAX_WORK_ITEM_TITLE_CHARS),
+  description: z.string().max(MAX_WORK_ITEM_DESCRIPTION_CHARS).default(""),
   acceptanceCriteria: z.array(z.string()).default([]),
   labels: z.array(z.string()).default([]),
   /** externalKeys (or titles) of items this one depends on. */
@@ -99,7 +105,7 @@ export type TeamContextInput = z.infer<typeof TeamContextInputSchema>;
 
 export const WorkContextInputSchema = z.object({
   initiatives: z.array(z.object({ name: z.string(), description: z.string().default("") })).default([]),
-  items: z.array(WorkItemInputSchema).default([]),
+  items: z.array(WorkItemInputSchema).max(5_000).default([]),
 });
 export type WorkContextInput = z.infer<typeof WorkContextInputSchema>;
 

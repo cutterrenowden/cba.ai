@@ -11,7 +11,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit",
     "test": "vitest run",
-    "fixtures:planning": "tsx scripts/generate-fixtures.ts"
+    "fixtures:planning": "tsx scripts/generate-fixtures.ts",
+    "retention:run": "tsx scripts/enforce-retention.ts"
   },
   "dependencies": {
     "@cba/ai": "workspace:*",

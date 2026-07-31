@@ -12,12 +12,15 @@ import {
   Panel,
   StatCard,
 } from "@/components/planning/ui";
+import { DELETION_COPY } from "@/lib/deletion-copy";
 
 import {
   connectJiraAction,
+  deleteJiraDataAction,
   disconnectJiraAction,
   syncJiraAction,
   type ConnectJiraState,
+  type DeleteJiraDataState,
   type DisconnectJiraState,
   type SyncJiraState,
 } from "./actions";
@@ -25,6 +28,7 @@ import {
 const IDLE_CONNECT: ConnectJiraState = { status: "idle" };
 const IDLE_DISCONNECT: DisconnectJiraState = { status: "idle" };
 const IDLE_SYNC: SyncJiraState = { status: "idle" };
+const IDLE_DELETE_DATA: DeleteJiraDataState = { status: "idle" };
 
 function findJira(integrations: IntegrationStatus[]): IntegrationStatus | undefined {
   return integrations.find((integration) => integration.provider === "jira");
@@ -51,7 +55,12 @@ export function IntegrationsJiraCard({
     IDLE_DISCONNECT,
   );
   const [syncState, syncAction, syncPending] = useActionState(syncJiraAction, IDLE_SYNC);
+  const [deleteDataState, deleteDataAction, deleteDataPending] = useActionState(
+    deleteJiraDataAction,
+    IDLE_DELETE_DATA,
+  );
   const [confirmingDisconnect, setConfirmingDisconnect] = useState(false);
+  const [confirmingDeleteData, setConfirmingDeleteData] = useState(false);
 
   useEffect(() => {
     if (connectState.status === "success") setStatus(findJira(connectState.integrations));
@@ -64,15 +73,48 @@ export function IntegrationsJiraCard({
     }
   }, [disconnectState]);
 
+  useEffect(() => {
+    if (deleteDataState.status === "success") setConfirmingDeleteData(false);
+  }, [deleteDataState]);
+
   const connected = status?.status === "connected";
+  // Imported data can persist after disconnect, so the delete-data control is
+  // available whenever a connection row exists (any known status).
+  const hasConnectionRow = status !== undefined;
 
   return (
     <Panel title="Jira">
-      <p className="mb-stack-md font-plan-sans text-body-sm text-on-surface-variant">
+      <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
         Pulls backlog issues into the planning engine as normalized work items.
         Credentials are validated against Jira, encrypted at rest, and never
-        redisplayed.
+        redisplayed. Access is read-only — ARCHITECT never writes to your Jira.
       </p>
+      <details className="mb-stack-md rounded-plan-lg border border-outline-variant bg-surface-container-low p-stack-sm">
+        <summary className="cursor-pointer font-plan-sans text-body-sm text-on-surface">
+          What gets imported, and what is sent to AI
+        </summary>
+        <div className="mt-stack-sm space-y-2 font-plan-sans text-body-sm text-on-surface-variant">
+          <p>
+            <strong className="text-on-surface">Imported from Jira:</strong>{" "}
+            issue summary, description, labels, status, type, priority, updated
+            date, links, parent, and story points. We do <em>not</em> import
+            assignees, reporters, comments, attachments, or worklogs.
+          </p>
+          <p>
+            <strong className="text-on-surface">Sent to the AI provider
+            (Anthropic):</strong>{" "}
+            only work-item titles and descriptions, to structure and profile the
+            work. Your rates, budgets, staffing costs, and company context are
+            never sent — they are priced deterministically in the engine.
+          </p>
+          <p>
+            <strong className="text-on-surface">Choosing what feeds an
+            analysis:</strong>{" "}
+            when you create an analysis you pick which synced items to include.
+            You can delete all imported Jira data below at any time.
+          </p>
+        </div>
+      </details>
 
       <div className="mb-stack-md flex items-center gap-2">
         <span
@@ -195,6 +237,58 @@ export function IntegrationsJiraCard({
           </form>
         </div>
       )}
+
+      {hasConnectionRow ? (
+        <div className="mt-stack-lg border-t border-outline-variant pt-stack-md">
+          <h3 className="font-plan-sans text-body-sm font-semibold text-on-surface">
+            Delete imported Jira data
+          </h3>
+          <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+            {DELETION_COPY.jiraData} This does not disconnect Jira; you can
+            re-sync afterward.
+          </p>
+          <p className="mt-1 mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+            {DELETION_COPY.backups}
+          </p>
+
+          {deleteDataState.status === "success" ? (
+            <Banner>
+              Deleted {deleteDataState.workItemsDeleted} imported item
+              {deleteDataState.workItemsDeleted === 1 ? "" : "s"} and{" "}
+              {deleteDataState.syncRunsDeleted} sync record
+              {deleteDataState.syncRunsDeleted === 1 ? "" : "s"}.
+            </Banner>
+          ) : null}
+          {deleteDataState.status === "error" ? (
+            <ErrorBanner error={deleteDataState.error} />
+          ) : null}
+
+          <form
+            action={deleteDataAction}
+            onSubmit={(event) => {
+              if (!confirmingDeleteData) {
+                event.preventDefault();
+                setConfirmingDeleteData(true);
+              }
+            }}
+          >
+            <Button type="submit" variant="danger" pending={deleteDataPending}>
+              {confirmingDeleteData
+                ? "Confirm delete imported data"
+                : "Delete imported data"}
+            </Button>
+            {confirmingDeleteData ? (
+              <button
+                type="button"
+                onClick={() => setConfirmingDeleteData(false)}
+                className="ml-3 font-plan-sans text-body-sm text-on-surface-variant underline-offset-4 hover:underline"
+              >
+                Cancel
+              </button>
+            ) : null}
+          </form>
+        </div>
+      ) : null}
     </Panel>
   );
 }

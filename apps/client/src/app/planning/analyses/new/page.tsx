@@ -46,8 +46,15 @@ function WizardSteps() {
   );
 }
 
-export default async function NewAnalysisPage() {
+export default async function NewAnalysisPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ goal?: string }>;
+}) {
   const user = await requireUser();
+  // Carried over from "Back to backlog" so the user's goal survives the round
+  // trip; other input is re-entered on this step.
+  const initialGoal = (await searchParams)?.goal;
 
   if (!can(user, "runAnalysis")) {
     return (
@@ -76,7 +83,10 @@ export default async function NewAnalysisPage() {
 
       <div className="py-stack-lg">
         {!workItemsResult.ok ? <ErrorBanner error={workItemsResult.error} /> : null}
-        <NewAnalysisForm workItems={workItemsResult.ok ? workItemsResult.data.items : []} />
+        <NewAnalysisForm
+          workItems={workItemsResult.ok ? workItemsResult.data.items : []}
+          initialGoal={initialGoal}
+        />
       </div>
     </div>
   );

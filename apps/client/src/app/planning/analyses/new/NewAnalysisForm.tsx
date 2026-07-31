@@ -125,9 +125,19 @@ function StepLabel({ n, children }: { n: number; children: React.ReactNode }) {
   );
 }
 
-export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResponse[] }) {
+export function NewAnalysisForm({
+  workItems,
+  initialGoal,
+}: {
+  workItems: ExternalWorkItemResponse[];
+  /** Pre-fills the goal when returning from an analysis (e.g. "Back to backlog"). */
+  initialGoal?: string;
+}) {
   const [state, formAction, isPending] = useActionState(createAnalysisAction, IDLE_STATE);
-  const [values, setValues] = useState<ComposerFormValues>(emptyComposerFormValues());
+  const [values, setValues] = useState<ComposerFormValues>(() => ({
+    ...emptyComposerFormValues(),
+    goal: initialGoal ?? "",
+  }));
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
 

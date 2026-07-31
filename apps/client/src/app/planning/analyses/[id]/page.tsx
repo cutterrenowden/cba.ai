@@ -29,6 +29,8 @@ import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime, formatPct } from "../format";
 import { recomputeVersionLabels } from "../version-labels";
 import { ActualsPanel } from "./ActualsPanel";
+import { BackToBacklogButton } from "./BackToBacklogButton";
+import { DeleteAnalysisButton } from "./DeleteAnalysisButton";
 import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
 import { OutcomesSection } from "./OutcomesSection";
@@ -142,6 +144,11 @@ export default async function AnalysisDetailPage({
 
   const analysis = result.data;
   const { scenarioSet } = analysis;
+  // The engine emits this exact warning when the input yields no work packets
+  // (packages/core/src/plan/scenario.ts). In that case the fix is to edit the
+  // backlog, not to adjust constraints — so we surface a "Back to backlog"
+  // action rather than the generic no-viable-plan message.
+  const hasNoWorkPackets = analysis.warnings.includes("No work packets to plan.");
   const pricing = pricingResult.ok ? pricingResult.data : undefined;
   const freshness = pricingStatus(pricing);
   const pricingUpdatedAt = pricingFetchedAt(pricing);
@@ -174,6 +181,7 @@ export default async function AnalysisDetailPage({
   const canReview = can(user, "reviewRecommendations");
   const canExport = can(user, "exportReports");
   const canLogOutcomes = can(user, "logOutcomes");
+  const canDelete = can(user, "deleteAnalyses");
 
   // Version lineage (BL-04): a recompute names its parent and overrides,
   // and states its family ordinal (ux-c2-01) — derived via the same
@@ -482,10 +490,20 @@ export default async function AnalysisDetailPage({
             </p>
           </details>
           {scenarioSet.candidates.length === 0 ? (
-            <EmptyState
-              title="No viable plan found for the given constraints"
-              description="The current constraints leave no profitable route. Review the plans needing adjustment below, change the inputs, and run it again."
-            />
+            hasNoWorkPackets ? (
+              <div className="flex flex-col items-start gap-stack-sm">
+                <BackToBacklogButton goal={analysis.goal} />
+                <EmptyState
+                  title="No work packets to plan"
+                  description="This analysis has no work items to plan. Go back to the backlog to add or fix the work, then run it again."
+                />
+              </div>
+            ) : (
+              <EmptyState
+                title="No viable plan found for the given constraints"
+                description="The current constraints leave no profitable route. Review the plans needing adjustment below, change the inputs, and run it again."
+              />
+            )
           ) : (
             <div className="flex flex-col gap-stack-md">
               {scenarioSet.candidates.map((plan) => (
@@ -616,6 +634,12 @@ export default async function AnalysisDetailPage({
             />
           ) : null}
         </Panel>
+
+        {canDelete ? (
+          <Panel title="Delete analysis">
+            <DeleteAnalysisButton analysisId={analysis.id} />
+          </Panel>
+        ) : null}
       </div>
     </div>
   );

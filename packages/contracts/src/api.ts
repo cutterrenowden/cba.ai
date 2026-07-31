@@ -28,13 +28,22 @@ export const AnalysisConstraintsSchema = z.object({
   riskTolerance: RiskToleranceSchema.optional(),
 });
 
+// Upper bounds guard against request-size / collection-size denial of service.
+// The workItems path is fully deterministic (never hits the LLM) so it bypasses
+// per-tenant usage metering; without a cap an authenticated user could drive
+// the planning engine to CPU/memory exhaustion. Bounds are generous — far above
+// any realistic planning input — so they never reject legitimate use.
+export const MAX_GOAL_CHARS = 5_000;
+export const MAX_BACKLOG_TEXT_CHARS = 500_000;
+export const MAX_WORK_ITEMS = 2_000;
+
 export const CreateAnalysisRequestSchema = z
   .object({
-    goal: z.string().min(1),
+    goal: z.string().min(1).max(MAX_GOAL_CHARS),
     /** Pasted raw backlog; normalized by the LLM backlog normalizer. */
-    backlogText: z.string().optional(),
+    backlogText: z.string().max(MAX_BACKLOG_TEXT_CHARS).optional(),
     /** Pre-structured items; used as-is (no LLM normalization needed). */
-    workItems: z.array(WorkItemInputSchema).optional(),
+    workItems: z.array(WorkItemInputSchema).max(MAX_WORK_ITEMS).optional(),
     /**
      * Server-side reference to synced tracker items (canonical Jira path):
      * the backend loads stored normalized items itself. Deterministic - no

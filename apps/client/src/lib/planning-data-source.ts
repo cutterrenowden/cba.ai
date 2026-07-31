@@ -17,6 +17,7 @@ import type {
   CompanyContext,
   ContextImport,
   CreateAnalysisRequest,
+  DeleteAccountRequest,
   ExportReportRequest,
   IntegrationsResponse,
   JiraConnectRequest,
@@ -41,6 +42,7 @@ export interface PlanningDataSource {
   getAnalyses(): Promise<ApiResult<AnalysisResponse[]>>;
   createAnalysis(input: CreateAnalysisRequest): Promise<ApiResult<AnalysisResponse>>;
   getAnalysis(id: string): Promise<ApiResult<AnalysisResponse>>;
+  deleteAnalysis(id: string): Promise<ApiResult<planningApi.AnalysisDeletionResponse>>;
   recomputeAnalysis(id: string, overrides: RecomputeOverrides): Promise<ApiResult<AnalysisResponse>>;
   submitReview(id: string, input: SubmitReviewRequest): Promise<ApiResult<ReviewDecisionResponse>>;
   exportAnalysis(id: string, input: ExportReportRequest): Promise<ApiResult<ReportExportResponse>>;
@@ -52,11 +54,13 @@ export interface PlanningDataSource {
   getIntegrations(): Promise<ApiResult<IntegrationsResponse>>;
   connectJira(input: JiraConnectRequest): Promise<ApiResult<IntegrationsResponse>>;
   disconnectJira(): Promise<ApiResult<IntegrationsResponse>>;
+  deleteJiraData(): Promise<ApiResult<planningApi.JiraDataDeletionResponse>>;
   syncJira(input: JiraSyncRequest): Promise<ApiResult<SyncRunResponse>>;
   getWorkItems(): Promise<ApiResult<WorkItemsResponse>>;
   getReviews(): Promise<ApiResult<ReviewsResponse>>;
   getReports(): Promise<ApiResult<ReportsResponse>>;
   changePassword(input: ChangePasswordRequest): Promise<ApiResult<ChangePasswordResponse>>;
+  deleteAccount(input: DeleteAccountRequest): Promise<ApiResult<planningApi.AccountDeletionResponse>>;
 }
 
 /** Thin adapter over `planning-api.ts`'s live HTTP client. */
@@ -64,6 +68,7 @@ export const httpDataSource: PlanningDataSource = {
   getAnalyses: () => planningApi.getAnalyses(),
   createAnalysis: (input) => planningApi.createAnalysis(input),
   getAnalysis: (id) => planningApi.getAnalysis(id),
+  deleteAnalysis: (id) => planningApi.deleteAnalysis(id),
   recomputeAnalysis: (id, overrides) => planningApi.recomputeAnalysis(id, overrides),
   submitReview: (id, input) => planningApi.submitReview(id, input),
   exportAnalysis: (id, input) => planningApi.exportAnalysis(id, input),
@@ -75,11 +80,13 @@ export const httpDataSource: PlanningDataSource = {
   getIntegrations: () => planningApi.getIntegrations(),
   connectJira: (input) => planningApi.connectJira(input),
   disconnectJira: () => planningApi.disconnectJira(),
+  deleteJiraData: () => planningApi.deleteJiraData(),
   syncJira: (input) => planningApi.syncJira(input),
   getWorkItems: () => planningApi.getWorkItems(),
   getReviews: () => planningApi.getReviews(),
   getReports: () => planningApi.getReports(),
   changePassword: (input) => planningApi.changePassword(input),
+  deleteAccount: (input) => planningApi.deleteAccount(input),
 };
 
 /** Single switch point for the whole planning section. */

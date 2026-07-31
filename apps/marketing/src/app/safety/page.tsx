@@ -73,9 +73,11 @@ export default function SafetyPage() {
               How the product earns confidence.
             </h2>
             <p className="mt-4 font-sans text-body-sm leading-relaxed text-on-surface-variant">
-              Beyond the principles above: prompts sent to language models are
-              redacted to an allowlist, and every analysis records which data
-              categories its prompts included.
+              Beyond the principles above: only your work-item text (titles and
+              descriptions) is sent to the AI provider. Rates, salaries,
+              budgets, and staffing costs are never sent — they are priced
+              deterministically inside the engine. Every analysis records which
+              data categories its prompts included.
             </p>
           </div>
           <div className="border border-outline-variant p-stack-md">

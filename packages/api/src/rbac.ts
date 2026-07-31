@@ -26,6 +26,12 @@ const permissions = {
   logOutcomes: ["manager", "finance_analyst", "admin"] as Role[],
   adminSettings: ["admin"] as Role[],
   manageIntegrations: ["admin"] as Role[],
+  // Deleting an analysis is as privileged as creating one (same roles that can
+  // run analyses can delete them); it is tenant-scoped and audited.
+  deleteAnalyses: ["manager", "finance_analyst", "admin"] as Role[],
+  // Closing the workspace erases ALL company data; admin-only and additionally
+  // gated by a typed confirmation + password re-entry at the service layer.
+  deleteAccount: ["admin"] as Role[],
 };
 
 export function can(user: SessionUser, action: keyof typeof permissions): boolean {

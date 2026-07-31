@@ -18,6 +18,7 @@ import { prisma, type Invitation as InvitationRow, type Role } from "@cba/db";
 import bcrypt from "bcryptjs";
 
 import { writeAuditLog } from "./audit";
+import { PASSWORD_BCRYPT_COST } from "./password";
 import { assertCan, type SessionUser } from "./rbac";
 import { generateToken, hashToken } from "./tokens";
 
@@ -230,7 +231,7 @@ export async function acceptInvitation(
 
   // Hashing is deliberately outside the transaction: bcrypt takes ~100ms and
   // would otherwise hold the claimed row's lock for its duration.
-  const passwordHash = await bcrypt.hash(input.password, 10);
+  const passwordHash = await bcrypt.hash(input.password, PASSWORD_BCRYPT_COST);
 
   const accepted = await prisma.$transaction(async (tx) => {
     const claimed = await tx.invitation.updateMany({

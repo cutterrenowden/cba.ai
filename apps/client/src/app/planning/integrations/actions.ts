@@ -69,6 +69,27 @@ export async function disconnectJiraAction(
   return { status: "success", integrations: result.data.integrations };
 }
 
+export type DeleteJiraDataState =
+  | { status: "idle" }
+  | { status: "error"; error: PlanningApiError }
+  | { status: "success"; workItemsDeleted: number; syncRunsDeleted: number };
+
+export async function deleteJiraDataAction(
+  _prevState: DeleteJiraDataState,
+  _formData: FormData,
+): Promise<DeleteJiraDataState> {
+  const user = await requireUser();
+  if (!can(user, "manageIntegrations")) return { status: "error", error: FORBIDDEN_ERROR };
+
+  const result = await dataSource.deleteJiraData();
+  if (!result.ok) return { status: "error", error: result.error };
+  return {
+    status: "success",
+    workItemsDeleted: result.data.workItemsDeleted,
+    syncRunsDeleted: result.data.syncRunsDeleted,
+  };
+}
+
 export type SyncJiraState =
   | { status: "idle" }
   | { status: "error"; error: PlanningApiError }

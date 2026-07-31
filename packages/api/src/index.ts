@@ -21,6 +21,8 @@ export * from "./calibration-parameters";
 export * from "./context";
 export * from "./capacity";
 export * from "./evidence";
+export * from "./deletion";
+export * from "./provisioning";
 
 // Public contracts (and the pricing adapter) re-exported so apps/client
 // route handlers can consume them without adding direct dependencies

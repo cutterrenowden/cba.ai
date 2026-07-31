@@ -27,6 +27,7 @@ import {
   CapacityReportResponseSchema,
   ChangePasswordRequestSchema,
   ChangePasswordResponseSchema,
+  DeleteAccountRequestSchema,
   CompanyContextSchema,
   ContextImportSchema,
   CreateAnalysisRequestSchema,
@@ -48,6 +49,7 @@ import {
   type ApiError,
   type ChangePasswordRequest,
   type ChangePasswordResponse,
+  type DeleteAccountRequest,
   type CompanyContext,
   type ContextImport,
   type CapacityReportResponse,
@@ -116,7 +118,7 @@ const NETWORK_ERROR: ApiError = {
  */
 async function request<S extends z.ZodTypeAny>(
   path: string,
-  init: { method: "GET" | "POST"; body?: unknown },
+  init: { method: "GET" | "POST" | "DELETE"; body?: unknown },
   responseSchema: S,
 ): Promise<ApiResult<z.infer<S>>> {
   // Resolved outside the try/catch below: a missing/invalid APP_URL is a
@@ -176,6 +178,20 @@ export async function createAnalysis(input: CreateAnalysisRequest): Promise<ApiR
 
 export async function getAnalysis(id: string): Promise<ApiResult<AnalysisResponse>> {
   return request(`/api/v1/analyses/${encodeURIComponent(id)}`, { method: "GET" }, AnalysisResponseSchema);
+}
+
+const AnalysisDeletionResponseSchema = z.object({ analysesDeleted: z.number().int() });
+export type AnalysisDeletionResponse = z.infer<typeof AnalysisDeletionResponseSchema>;
+
+/** DELETE /api/v1/analyses/:id — delete one analysis and its recompute lineage. */
+export async function deleteAnalysis(
+  id: string,
+): Promise<ApiResult<AnalysisDeletionResponse>> {
+  return request(
+    `/api/v1/analyses/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+    AnalysisDeletionResponseSchema,
+  );
 }
 
 export async function recomputeAnalysis(
@@ -279,6 +295,21 @@ export async function syncJira(input: JiraSyncRequest): Promise<ApiResult<SyncRu
   );
 }
 
+const JiraDataDeletionResponseSchema = z.object({
+  workItemsDeleted: z.number().int(),
+  syncRunsDeleted: z.number().int(),
+});
+export type JiraDataDeletionResponse = z.infer<typeof JiraDataDeletionResponseSchema>;
+
+/** DELETE /api/v1/integrations/jira/data — permanently delete imported Jira data. */
+export async function deleteJiraData(): Promise<ApiResult<JiraDataDeletionResponse>> {
+  return request(
+    "/api/v1/integrations/jira/data",
+    { method: "DELETE" },
+    JiraDataDeletionResponseSchema,
+  );
+}
+
 export async function getWorkItems(): Promise<ApiResult<WorkItemsResponse>> {
   return request("/api/v1/work-items", { method: "GET" }, WorkItemsResponseSchema);
 }
@@ -303,4 +334,19 @@ export async function changePassword(input: ChangePasswordRequest): Promise<ApiR
   const parsed = ChangePasswordRequestSchema.safeParse(input);
   if (!parsed.success) return validationError(parsed.error);
   return request("/api/v1/auth/password", { method: "POST", body: parsed.data }, ChangePasswordResponseSchema);
+}
+
+const AccountDeletionResponseSchema = z.object({
+  companyId: z.string(),
+  deleted: z.literal(true),
+});
+export type AccountDeletionResponse = z.infer<typeof AccountDeletionResponseSchema>;
+
+/** DELETE /api/v1/account — permanently delete the caller's entire workspace. */
+export async function deleteAccount(
+  input: DeleteAccountRequest,
+): Promise<ApiResult<AccountDeletionResponse>> {
+  const parsed = DeleteAccountRequestSchema.safeParse(input);
+  if (!parsed.success) return validationError(parsed.error);
+  return request("/api/v1/account", { method: "DELETE", body: parsed.data }, AccountDeletionResponseSchema);
 }

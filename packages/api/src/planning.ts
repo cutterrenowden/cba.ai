@@ -287,7 +287,11 @@ export async function createPlanningAnalysis(
     prohibitedDataDetected: prohibitedDetected,
   });
   if (!pricing.available) {
-    warnings.push(`Model pricing unavailable (${pricing.reason}); AI costs use fallback blended rates.`);
+    // Do not surface pricing.reason here: it can contain an absolute server
+    // filesystem path (e.g. ENOENT on the snapshot), which is internal detail
+    // that should not leak into a tenant-visible, persisted warning. The full
+    // reason is still available in server logs for operators.
+    warnings.push("Model pricing is unavailable; AI costs use fallback blended rates.");
   } else if (pricing.isStale) {
     warnings.push(`Model pricing snapshot is stale (fetched ${pricing.fetchedAt}); review AI cost assumptions.`);
   }

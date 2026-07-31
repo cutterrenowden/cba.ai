@@ -37,7 +37,7 @@ describe("runBacklogNormalizer", () => {
     expect(output.result.duplicates).toHaveLength(1);
     expect(output.result.clarifications).toContain("Which identity provider?");
     expect(output.meta.agent_name).toBe("BacklogNormalizerAgent");
-    expect(output.meta.prompt_version).toBe("planning-v3");
+    expect(output.meta.prompt_version).toBe("planning-v4");
     expect(output.result.dependencyCycles).toEqual([]);
   });
 
