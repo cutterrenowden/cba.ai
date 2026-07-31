@@ -58,7 +58,7 @@ export default function LandingPage() {
                 <AnimatedGradientText
                   speed={0.6}
                   colorFrom="rgb(var(--color-efficiency-from))"
-                  colorTo="rgb(var(--color-gold-ink))"
+                  colorTo="rgb(var(--color-gold))"
                   className="font-display text-headline-xl"
                 >
                   absorb
