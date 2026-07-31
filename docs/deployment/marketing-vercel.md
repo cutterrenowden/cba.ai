@@ -23,7 +23,12 @@ Git deploy:
 | Framework | Next.js |
 | Node.js | 22.x (prefer over 24.x) |
 | Include files outside Root Directory | **On** (monorepo packages) |
+| Output Directory | Leave as **Next.js default** (blank). Do not set `.next` or `.next-build`. |
 | Install / Build / Ignore | From `apps/marketing/vercel.json` |
+
+Local `next build` writes to `.next-build` so it cannot clobber a running
+`next dev`. On Vercel, `next.config.ts` forces `distDir` to `.next` via
+`VERCEL=1` so the platform finds `routes-manifest.json`.
 
 Without Root Directory = `apps/marketing`, Git deploys from the repo root and
 the monorepo install/build commands will fail.
