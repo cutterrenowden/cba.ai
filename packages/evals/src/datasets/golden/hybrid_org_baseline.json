@@ -1,10 +1,13 @@
 {
-  "recommendedPlanId": "balanced_hybrid@0.7",
+  "recommendedPlanId": "balanced_hybrid@1",
+  "feasibility": "feasible",
+  "recommendationBasis": "within_targets",
   "named": {
     "cheapest": "ai_heavy@0.7",
     "fastest": "balanced_hybrid@0.7",
     "lowest_risk": "engineer_only@1",
-    "balanced": "balanced_hybrid@0.7",
+    "balanced": "balanced_hybrid@1",
+    "best_within_constraints": "balanced_hybrid@1",
     "ai_heavy": "ai_heavy@1",
     "engineer_heavy": "engineer_only@1",
     "intern_friendly": "intern_friendly@1"
@@ -25,15 +28,15 @@
       },
       "risk": 0.06,
       "confidence": 0.705,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "engineer_only@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
         "engineer_heavy",
         "lowest_risk"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "ai_heavy@1",
@@ -49,14 +52,14 @@
       },
       "risk": 0.284,
       "confidence": 0.72,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "balanced_hybrid@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
         "ai_heavy"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "balanced_hybrid@1",
@@ -75,7 +78,12 @@
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [
+        "balanced",
+        "best_within_constraints"
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "intern_friendly@1",
@@ -93,15 +101,15 @@
       "confidence": 0.705,
       "paretoOptimal": false,
       "dominatedBy": [
-        "ai_heavy@0.7",
         "ai_heavy@1",
-        "balanced_hybrid@0.7",
         "balanced_hybrid@1"
       ],
       "rejectionCodes": [],
       "tags": [
         "intern_friendly"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "contractor_boost@1",
@@ -119,12 +127,12 @@
       "confidence": 0.712,
       "paretoOptimal": false,
       "dominatedBy": [
-        "contractor_boost@0.7",
-        "engineer_only@0.7",
         "engineer_only@1"
       ],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "engineer_only@0.7",
@@ -143,7 +151,9 @@
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "ai_heavy@0.7",
@@ -164,7 +174,9 @@
       "rejectionCodes": [],
       "tags": [
         "cheapest"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -184,9 +196,10 @@
       "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "balanced",
         "fastest"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "intern_friendly@0.7",
@@ -208,7 +221,9 @@
         "balanced_hybrid@0.7"
       ],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "contractor_boost@0.7",
@@ -229,7 +244,9 @@
         "engineer_only@0.7"
       ],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     }
   ],
   "rejected": []

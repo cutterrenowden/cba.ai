@@ -221,7 +221,8 @@ export function devCases(): DevCase[] {
     },
     {
       name: "no_viable_plan",
-      covers: "impossible deadline + budget: every candidate rejected, empty candidate set handled",
+      covers:
+        "impossible deadline + budget TARGETS: plans survive as disclosed near-feasible candidates (plan-engine-v2 ladder), never a dead end",
       inputs: {
         packets: mixedBacklog(),
         profiles: standardProfiles,

@@ -1,0 +1,239 @@
+import Link from "next/link";
+import type { AnalysisResponse, PublicExecutionPlan, TargetOverage } from "@cba/contracts";
+import { scenarioDisplayName } from "@cba/contracts";
+
+import { Panel } from "@/components/planning/ui";
+import { formatUsd, formatWeeks } from "../format";
+
+/**
+ * Hero panel for a completed analysis: what plan, at what cost and
+ * duration vs the submitted targets, with what staffing, human/AI split,
+ * review load, scope, and what to do next — before any advanced section.
+ */
+
+function eyebrowFor(basis: AnalysisResponse["scenarioSet"]["recommendationBasis"]): string {
+  if (basis === "over_targets") return "Closest plan — exceeds a target";
+  if (basis === "reduced_scope") return "Recommended plan — reduced scope";
+  return "Recommended plan";
+}
+
+function overageFor(plan: PublicExecutionPlan, target: TargetOverage["target"]): TargetOverage | null {
+  return (plan.targetOverages ?? []).find((o) => o.target === target) ?? null;
+}
+
+/** Share-weighted expected effort split by execution mode. */
+function workSplit(plan: PublicExecutionPlan): { humanPct: number; aiPct: number } {
+  const effortById = new Map(plan.packets.map((p) => [p.id, p.effortHours.expected]));
+  let human = 0;
+  let ai = 0;
+  for (const assignment of plan.assignments) {
+    const effort = (effortById.get(assignment.packetId) ?? 0) * assignment.share;
+    if (assignment.executionMode === "ai_generation") ai += effort;
+    else human += effort;
+  }
+  const total = human + ai;
+  if (total === 0) return { humanPct: 100, aiPct: 0 };
+  const aiPct = Math.round((ai / total) * 100);
+  return { humanPct: 100 - aiPct, aiPct };
+}
+
+function reviewLoadPerWeek(plan: PublicExecutionPlan): number {
+  const totalReviewHours = Object.values(plan.reviewChains)
+    .flat()
+    .reduce((sum, step) => sum + step.hours.expected, 0);
+  return plan.durationWeeks.expected > 0 ? totalReviewHours / plan.durationWeeks.expected : totalReviewHours;
+}
+
+function staffingLine(plan: PublicExecutionPlan): string {
+  return plan.resources.map((r) => `${r.quantity} × ${r.label}`).join(", ");
+}
+
+/** Prefer capacity/timeline caveats; dedupe; keep at most three. */
+function watchList(plan: PublicExecutionPlan, analysis: AnalysisResponse): string[] {
+  const all = [...plan.warnings, ...analysis.warnings];
+  const seen = new Set<string>();
+  const unique = all.filter((w) => {
+    const key = w.slice(0, 60);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+  const priority = (w: string) =>
+    /review capacity|reviewer-bound|absorption|capacity wait|deadline|timeline/i.test(w) ? 0 : 1;
+  return unique
+    .sort((a, b) => priority(a) - priority(b))
+    .slice(0, 3)
+    .map((w) => (w.length > 220 ? `${w.slice(0, 217)}…` : w));
+}
+
+function Stat({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <dt className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+        {label}
+      </dt>
+      <dd className="mt-1 font-plan-sans text-body-md text-on-surface">{children}</dd>
+    </div>
+  );
+}
+
+export function OutcomeSummary({
+  analysis,
+  plan,
+  capacityReviewHoursPerWeek,
+}: {
+  analysis: AnalysisResponse;
+  plan: PublicExecutionPlan;
+  capacityReviewHoursPerWeek: number | null;
+}) {
+  const basis = analysis.scenarioSet.recommendationBasis ?? "within_targets";
+  const budget = analysis.constraints?.budgetUsd ?? null;
+  const deadline = analysis.constraints?.deadlineWeeks ?? null;
+  const budgetOverage = overageFor(plan, "budget");
+  const deadlineOverage = overageFor(plan, "deadline");
+  const split = workSplit(plan);
+  const reviewLoad = reviewLoadPerWeek(plan);
+  const reviewOver =
+    capacityReviewHoursPerWeek !== null && reviewLoad > capacityReviewHoursPerWeek;
+  const watch = watchList(plan, analysis);
+
+  const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
+  const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id)).length;
+
+  return (
+    <Panel>
+      <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
+        {eyebrowFor(basis)}
+      </p>
+      <h2 className="mt-1 font-display text-headline-lg text-on-surface">
+        {scenarioDisplayName(plan.id)}
+      </h2>
+
+      <dl className="mt-stack-md grid grid-cols-1 gap-stack-md sm:grid-cols-2 xl:grid-cols-3">
+        <Stat label="Cost">
+          {formatUsd(plan.cost.total.expected)} expected
+          <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+            range {formatUsd(plan.cost.total.optimistic)}–{formatUsd(plan.cost.total.pessimistic)}
+          </span>
+          {budget !== null ? (
+            budgetOverage ? (
+              <span className="block font-plan-sans text-body-sm font-semibold text-gold">
+                {formatUsd(budgetOverage.overBy)} over the {formatUsd(budgetOverage.limitValue)}{" "}
+                budget target ({Math.round(budgetOverage.overPct * 100)}%)
+              </span>
+            ) : (
+              <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+                within the {formatUsd(budget)} budget
+                {budget > plan.cost.total.expected
+                  ? ` (${formatUsd(budget - plan.cost.total.expected)} under)`
+                  : ""}
+              </span>
+            )
+          ) : (
+            <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+              no budget target submitted
+            </span>
+          )}
+        </Stat>
+
+        <Stat label="Timeline">
+          {formatWeeks(plan.durationWeeks.expected)} expected
+          <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+            range {formatWeeks(plan.durationWeeks.optimistic)}–{formatWeeks(plan.durationWeeks.pessimistic)}
+          </span>
+          {deadline !== null ? (
+            deadlineOverage ? (
+              <span className="block font-plan-sans text-body-sm font-semibold text-gold">
+                {formatWeeks(deadlineOverage.overBy)} past the {deadlineOverage.limitValue}-week
+                deadline target ({Math.round(deadlineOverage.overPct * 100)}%)
+              </span>
+            ) : (
+              <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+                within the {deadline}-week deadline
+              </span>
+            )
+          ) : (
+            <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+              no deadline submitted
+            </span>
+          )}
+        </Stat>
+
+        <Stat label="Staffing">{staffingLine(plan)}</Stat>
+
+        <Stat label="Work split">
+          {split.aiPct === 0
+            ? "All-human plan"
+            : `${split.humanPct}% human / ${split.aiPct}% AI-assisted (with human review)`}
+        </Stat>
+
+        <Stat label="Review load">
+          ~{Math.round(reviewLoad * 10) / 10} h/week
+          {capacityReviewHoursPerWeek !== null ? (
+            <span
+              className={`block font-plan-sans text-body-sm ${
+                reviewOver ? "font-semibold text-gold" : "text-on-surface-variant"
+              }`}
+            >
+              of {Math.round(capacityReviewHoursPerWeek * 10) / 10} h/week available
+              {reviewOver ? " — exceeds declared capacity" : ""}
+            </span>
+          ) : (
+            <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+              review capacity not declared
+            </span>
+          )}
+        </Stat>
+
+        <Stat label="Scope">
+          {plan.scopePct >= 1 ? (
+            "Full backlog"
+          ) : (
+            <span className="font-semibold text-gold">
+              Delivers ~{Math.round(plan.scopePct * 100)}% of the backlog — defers:{" "}
+              {(plan.deferredPacketIds ?? []).join(", ") || "lowest-priority items"}
+            </span>
+          )}
+        </Stat>
+      </dl>
+
+      {watch.length > 0 ? (
+        <div className="mt-stack-md border-t border-outline-variant/60 pt-stack-sm">
+          <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+            What to watch
+          </p>
+          <ul className="mt-2 flex flex-col gap-1">
+            {watch.map((warning) => (
+              <li key={warning.slice(0, 60)} className="font-plan-sans text-body-sm text-on-surface-variant">
+                {warning}
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      <div className="mt-stack-md flex flex-wrap items-center gap-stack-sm border-t border-outline-variant/60 pt-stack-sm">
+        {unanswered > 0 ? (
+          <Link
+            href="#planning-questions"
+            className="font-plan-sans text-body-sm text-gold underline underline-offset-4"
+          >
+            Answer planning questions ({unanswered} unanswered)
+          </Link>
+        ) : null}
+        <Link
+          href="#scenario-routes"
+          className="font-plan-sans text-body-sm text-gold underline underline-offset-4"
+        >
+          Compare alternatives
+        </Link>
+        <Link
+          href="#edit-inputs"
+          className="font-plan-sans text-body-sm text-gold underline underline-offset-4"
+        >
+          Change inputs
+        </Link>
+      </div>
+    </Panel>
+  );
+}

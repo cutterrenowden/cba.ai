@@ -41,6 +41,22 @@ export interface PolicyContext {
   prohibitedDataDetected: boolean;
 }
 
+/**
+ * How far a plan exceeds a customer TARGET (budget or deadline). Targets
+ * are preferences the customer may trade off; exceeding one keeps the plan
+ * presentable with the overage quantified and disclosed. Hard constraints
+ * (safety, policy, capacity physics) never produce an overage — they
+ * reject the plan outright.
+ */
+export interface TargetOverage {
+  target: "budget" | "deadline";
+  limitValue: number;
+  actualValue: number;
+  overBy: number;
+  overPct: number;
+  unit: "usd" | "weeks";
+}
+
 export interface PolicyRejection {
   code:
     | "AI_ON_SECURITY_SENSITIVE"
@@ -54,11 +70,22 @@ export interface PolicyRejection {
     | "PROHIBITED_DATA";
   message: string;
   bindingConstraint: string;
+  /** "hard" removes the plan; "target" keeps it with disclosure. */
+  kind: "hard" | "target";
+  /** Present exactly when kind === "target". */
+  overage?: TargetOverage;
 }
 
 export interface PolicyEvaluation {
+  /** True when the plan violates nothing at all (no hard, no target). */
   allowed: boolean;
+  /** True when a hard constraint removes the plan from consideration. */
+  hardBlocked: boolean;
+  /** True when every submitted target (budget, deadline) is met. */
+  withinTargets: boolean;
   rejections: PolicyRejection[];
+  /** Quantified budget/deadline overages (kind === "target" rejections). */
+  targetOverages: TargetOverage[];
   /** Non-blocking flags, e.g. staffing review requirements. */
   requiresHumanReview: boolean;
   reviewReasons: string[];
@@ -90,6 +117,7 @@ export function evaluatePlanPolicy(
       code: "PROHIBITED_DATA",
       message: "Prohibited data (protected traits or proxies) detected in the planning input.",
       bindingConstraint: "prohibited-data policy",
+      kind: "hard",
     });
   }
 
@@ -106,6 +134,7 @@ export function evaluatePlanPolicy(
         code: "AI_ON_SECURITY_SENSITIVE",
         message: `Packet ${packet.id} is ${packet.securitySensitivity}-sensitivity and assigned to AI implementation; company policy does not allow this.`,
         bindingConstraint: "AI usage policy (security sensitivity)",
+        kind: "hard",
       });
     }
   }
@@ -125,6 +154,7 @@ export function evaluatePlanPolicy(
         code: "INTERN_ON_HIGH_BLAST_RADIUS",
         message: `Packet ${packet.id} has high production blast radius and is assigned to interns.`,
         bindingConstraint: "intern suitability policy (blast radius)",
+        kind: "hard",
       });
     }
     if (atLeast(packet.securitySensitivity, "medium")) {
@@ -132,6 +162,7 @@ export function evaluatePlanPolicy(
         code: "INTERN_ON_SECURITY_SENSITIVE",
         message: `Packet ${packet.id} is ${packet.securitySensitivity}-sensitivity and is assigned to interns.`,
         bindingConstraint: "intern suitability policy (security)",
+        kind: "hard",
       });
     }
   }
@@ -141,6 +172,7 @@ export function evaluatePlanPolicy(
       code: "TOO_MANY_INTERNS",
       message: `Plan staffs ${internHeads} ${internHeads === 1 ? "intern" : "interns"} but capacity supports at most ${context.maxSupportedInterns}.`,
       bindingConstraint: "mentor capacity",
+      kind: "hard",
     });
   }
 
@@ -151,6 +183,7 @@ export function evaluatePlanPolicy(
       code: "MENTOR_CAPACITY_EXCEEDED",
       message: `Plan needs ${mentorHoursRequired} mentor h/wk but only ${context.mentorHoursPerWeekAvailable} are available.`,
       bindingConstraint: "mentor hours per week",
+      kind: "hard",
     });
   }
 
@@ -171,22 +204,47 @@ export function evaluatePlanPolicy(
       code: "REVIEWER_CAPACITY_EXCEEDED",
       message: `Plan needs ${round2(facts.reviewHoursPerWeekRequired)} review h/wk but the org sustains ${round2(context.reviewerHoursPerWeekAvailable)} (review capacity supports ${sustainablePct}% of the plan's demand). This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity. (Reviewer-bound plans that CAN stretch their timeline are not rejected - they carry a timeline warning instead.)`,
       bindingConstraint: "reviewer hours per week",
+      kind: "hard",
     });
   }
 
+  // Budget and deadline are TARGETS, not hard constraints: a plan that
+  // exceeds one stays presentable with the overage quantified. Treating
+  // them as hard gates turned ordinary business tradeoffs ("2.9% over
+  // budget") into "no viable plan" dead ends (rescue baseline, RC1).
   if (context.budgetUsd !== null && facts.costTotal.expected > context.budgetUsd) {
+    const overBy = round2(facts.costTotal.expected - context.budgetUsd);
     rejections.push({
       code: "BUDGET_EXCEEDED",
-      message: `Expected cost $${round2(facts.costTotal.expected)} exceeds the $${context.budgetUsd} budget.`,
+      message: `Expected cost $${round2(facts.costTotal.expected)} exceeds the $${context.budgetUsd} budget target by $${overBy}.`,
       bindingConstraint: "budget",
+      kind: "target",
+      overage: {
+        target: "budget",
+        limitValue: context.budgetUsd,
+        actualValue: round2(facts.costTotal.expected),
+        overBy,
+        overPct: context.budgetUsd > 0 ? round4(overBy / context.budgetUsd) : 1,
+        unit: "usd",
+      },
     });
   }
 
   if (context.deadlineWeeks !== null && facts.durationWeeks.expected > context.deadlineWeeks) {
+    const overBy = round2(facts.durationWeeks.expected - context.deadlineWeeks);
     rejections.push({
       code: "DEADLINE_EXCEEDED",
-      message: `Expected duration ${facts.durationWeeks.expected} weeks exceeds the ${context.deadlineWeeks}-week deadline.`,
+      message: `Expected duration ${facts.durationWeeks.expected} weeks exceeds the ${context.deadlineWeeks}-week deadline target by ${overBy} weeks.`,
       bindingConstraint: "deadline",
+      kind: "target",
+      overage: {
+        target: "deadline",
+        limitValue: context.deadlineWeeks,
+        actualValue: facts.durationWeeks.expected,
+        overBy,
+        overPct: context.deadlineWeeks > 0 ? round4(overBy / context.deadlineWeeks) : 1,
+        unit: "weeks",
+      },
     });
   }
 
@@ -208,9 +266,14 @@ export function evaluatePlanPolicy(
     reviewReasons.push("AI implements security-sensitive work; requires explicit human approval.");
   }
 
+  const hardBlocked = rejections.some((r) => r.kind === "hard");
+  const targetOverages = rejections.flatMap((r) => (r.overage ? [r.overage] : []));
   return {
     allowed: rejections.length === 0,
+    hardBlocked,
+    withinTargets: targetOverages.length === 0,
     rejections,
+    targetOverages,
     requiresHumanReview: reviewReasons.length > 0,
     reviewReasons,
   };
@@ -218,4 +281,8 @@ export function evaluatePlanPolicy(
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function round4(value: number): number {
+  return Math.round(value * 10_000) / 10_000;
 }

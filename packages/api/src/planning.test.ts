@@ -4,7 +4,12 @@
  * always the scripted mock provider — no key, no network.
  */
 import { createLlmClient } from "@cba/ai";
-import { ContextImportSchema, loadFixture, AnalysisResponseSchema } from "@cba/contracts";
+import {
+  AnalysisResponseSchema,
+  ContextImportSchema,
+  CreateAnalysisRequestSchema,
+  loadFixture,
+} from "@cba/contracts";
 import { prisma } from "@cba/db";
 import type { PricingResult } from "@cba/pricing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,10 +19,15 @@ import { decideParameter } from "./calibration-parameters";
 import { getCompanyContext, importCompanyContext } from "./context";
 import {
   aiPricingFrom,
+  answerPlanningQuestions,
   createPlanningAnalysis,
+  executePlanningAnalysis,
   getPlanningAnalysis,
   recomputePlanningAnalysis,
+  retryPlanningAnalysis,
+  startPlanningAnalysis,
 } from "./planning";
+import { overridesFromAnswers } from "./questions";
 import type { SessionUser } from "./rbac";
 
 const pricing: PricingResult = {
@@ -492,3 +502,245 @@ function recommendedCost(response: { scenarioSet: { candidates: Array<{ id: stri
   const plan = response.scenarioSet.candidates.find((c) => c.id === response.scenarioSet.recommendedPlanId);
   return plan?.cost.total.expected ?? 0;
 }
+
+describe("rescue: async lifecycle, near-feasible ladder, answers", () => {
+  // Parsed through the request schema so the literals carry the same
+  // defaulted shape the HTTP route produces.
+  const structuredItems = CreateAnalysisRequestSchema.parse({
+    goal: "shape-only",
+    workItems: [
+      {
+        title: "Auth hardening",
+        estimatedHours: { optimistic: 60, expected: 80, pessimistic: 120 },
+        labels: ["backend", "security"],
+      },
+      {
+        title: "Billing exports",
+        estimatedHours: { optimistic: 40, expected: 60, pessimistic: 90 },
+        labels: ["backend"],
+      },
+      {
+        title: "Docs refresh",
+        estimatedHours: { optimistic: 10, expected: 16, pessimistic: 30 },
+        labels: ["docs"],
+        priority: "low",
+      },
+    ],
+  }).workItems!;
+
+  it("keeps over-target plans as near-feasible candidates with quantified overages, never 'failed'", async () => {
+    const response = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Rescue near-feasible ladder",
+        workItems: structuredItems,
+        constraints: { budgetUsd: 1_000, deadlineWeeks: 1 },
+      },
+      { pricing },
+    );
+
+    expect(response.status).not.toBe("failed");
+    expect(["review_required", "complete"]).toContain(response.status);
+    expect(response.scenarioSet.feasibility).toBe("near_feasible");
+    expect(response.scenarioSet.recommendationBasis).toBe("over_targets");
+    expect(response.scenarioSet.recommendedPlanId).not.toBeNull();
+    expect(response.scenarioSet.candidates.length).toBeGreaterThan(0);
+
+    const recommended = response.scenarioSet.candidates.find(
+      (c) => c.id === response.scenarioSet.recommendedPlanId,
+    );
+    expect(recommended?.withinTargets).toBe(false);
+    expect(recommended?.targetOverages?.length).toBeGreaterThan(0);
+    for (const overage of recommended?.targetOverages ?? []) {
+      expect(overage.overBy).toBeGreaterThan(0);
+      expect(overage.actualValue - overage.limitValue).toBeCloseTo(overage.overBy, 1);
+      expect(overage.overPct).toBeGreaterThan(0);
+    }
+  });
+
+  it("recommends a full-scope within-targets plan under generous targets", async () => {
+    const response = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Rescue generous targets",
+        workItems: structuredItems,
+        constraints: { budgetUsd: 10_000_000, deadlineWeeks: 500 },
+      },
+      { pricing },
+    );
+    expect(response.scenarioSet.feasibility).toBe("feasible");
+    expect(response.scenarioSet.recommendationBasis).toBe("within_targets");
+    const recommended = response.scenarioSet.candidates.find(
+      (c) => c.id === response.scenarioSet.recommendedPlanId,
+    );
+    expect(recommended?.scopePct).toBe(1);
+    expect(recommended?.withinTargets).toBe(true);
+  });
+
+  it("start creates a running row with progress + stored input; execute completes the SAME row", async () => {
+    const request = {
+      goal: "Rescue start/execute lifecycle",
+      workItems: CreateAnalysisRequestSchema.parse({
+        goal: "shape-only",
+        workItems: [{ title: "Unestimated item A" }, { title: "Unestimated item B" }],
+      }).workItems!,
+      constraints: { budgetUsd: null, deadlineWeeks: null },
+    };
+    const started = await startPlanningAnalysis(user, request, { pricing });
+    expect(started.created).toBe(true);
+    expect(started.analysis.status).toBe("running");
+    expect(started.analysis.progress?.stage).toBe("queued");
+    expect(started.analysis.rawInput).toBeDefined();
+
+    const completed = await executePlanningAnalysis(user, started.analysis.id, { pricing });
+    expect(completed.id).toBe(started.analysis.id);
+    expect(["review_required", "complete"]).toContain(completed.status);
+    expect(completed.progress).toBeNull();
+    // Unestimated items produce the single grouped estimates question.
+    expect(completed.questions?.some((q) => q.id === "estimates")).toBe(true);
+
+    const reread = await getPlanningAnalysis(user, started.analysis.id);
+    expect(reread?.status).toBe(completed.status);
+    expect(reread?.questions?.length).toBe(completed.questions?.length);
+  });
+
+  it("duplicate in-flight submissions return the existing run without creating a second row", async () => {
+    const request = {
+      goal: "Rescue duplicate guard",
+      workItems: structuredItems,
+      constraints: { budgetUsd: null, deadlineWeeks: null },
+    };
+    const first = await startPlanningAnalysis(user, request, { pricing });
+    const second = await startPlanningAnalysis(user, request, { pricing });
+    expect(first.created).toBe(true);
+    expect(second.created).toBe(false);
+    expect(second.analysis.id).toBe(first.analysis.id);
+
+    const rows = await prisma.planningAnalysis.count({
+      where: { companyId, goal: "Rescue duplicate guard" },
+    });
+    expect(rows).toBe(1);
+
+    // Completing the run frees the fingerprint for future submissions.
+    await executePlanningAnalysis(user, first.analysis.id, { pricing });
+    const third = await startPlanningAnalysis(user, request, { pricing });
+    expect(third.created).toBe(true);
+    await executePlanningAnalysis(user, third.analysis.id, { pricing });
+  });
+
+  it("answers persist and flow through recompute as declared estimates", async () => {
+    const parent = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Rescue answers flow",
+        workItems: CreateAnalysisRequestSchema.parse({
+          goal: "shape-only",
+          workItems: [{ title: "Mystery migration" }, { title: "Mystery integration" }],
+        }).workItems!,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+    const estimates = parent.questions?.find((q) => q.id === "estimates");
+    expect(estimates).toBeDefined();
+    const [keyA, keyB] = estimates!.relatedItems.map((i) => i.key);
+
+    const saved = await answerPlanningQuestions(user, parent.id, [
+      {
+        questionId: "estimates",
+        response: "answered",
+        itemValues: { [keyA]: 200, [keyB]: 120 },
+      },
+    ]);
+    expect(saved.answers?.some((a) => a.questionId === "estimates")).toBe(true);
+
+    const overrides = overridesFromAnswers(saved.questions ?? [], saved.answers ?? []);
+    expect(overrides.itemEffortHours).toEqual({ [keyA]: 200, [keyB]: 120 });
+
+    const child = await recomputePlanningAnalysis(user, parent.id, overrides, { pricing });
+    expect(recommendedCost(child)).toBeGreaterThan(recommendedCost(parent));
+
+    const childRow = await prisma.planningAnalysis.findUniqueOrThrow({ where: { id: child.id } });
+    const childInputs = childRow.normalizedInputsJson as {
+      packets: Array<{ id: string; effortProvenance: string; effortHours: { expected: number } }>;
+    };
+    const packetA = childInputs.packets.find((p) => p.id === keyA);
+    expect(packetA?.effortProvenance).toBe("declared");
+    expect(packetA?.effortHours.expected).toBe(200);
+  });
+
+  it("a broken LLM run persists a retryable error and retry + working client completes it", async () => {
+    const badClient = createLlmClient(
+      { mode: "managed", provider: "mock", model: "mock-model", credentialsRef: "none" },
+      { mockResponder: () => "this is not json at all" },
+    );
+    const goodClient = createLlmClient(
+      { mode: "managed", provider: "mock", model: "mock-model", credentialsRef: "none" },
+      {
+        mockResponder: ({ user: prompt }) =>
+          prompt.includes("Normalize the following raw backlog")
+            ? JSON.stringify({
+                items: [{ title: "Rebuild reports page", description: "", dependencies: [] }],
+                duplicates: [],
+                clarifications: [],
+                confidence: 0.8,
+              })
+            : JSON.stringify({
+                category: "frontend",
+                requiredSkills: ["react"],
+                aiSuitability: 0.5,
+                aiSuitabilityRationale: "Standard UI work",
+                reviewIntensity: 0.4,
+                complexity: 0.4,
+                ambiguity: 0.3,
+                securitySensitivityGuess: "none",
+                evidence: [],
+                missingInformation: [],
+                dependencyHints: [],
+                confidence: 0.8,
+              }),
+      },
+    );
+
+    const request = {
+      goal: "Rescue error retry",
+      backlogText: "rebuild the reports page",
+      constraints: { budgetUsd: null, deadlineWeeks: null },
+    };
+    const started = await startPlanningAnalysis(user, request, { llmClient: badClient, pricing });
+    expect(started.created).toBe(true);
+
+    await expect(
+      executePlanningAnalysis(user, started.analysis.id, { llmClient: badClient, pricing }),
+    ).rejects.toThrow();
+
+    const errored = await getPlanningAnalysis(user, started.analysis.id);
+    expect(errored?.status).toBe("error");
+    expect(errored?.error?.code).toBe("LLM_INVALID_OUTPUT");
+    expect(errored?.error?.retryable).toBe(true);
+    // Failure states never show half-built result sections.
+    expect(errored?.scenarioSet.candidates).toEqual([]);
+    // The stored input survives for retry / edit.
+    expect(errored?.rawInput).toBeDefined();
+
+    const rerun = await retryPlanningAnalysis(user, started.analysis.id);
+    expect(rerun.status).toBe("running");
+
+    const completed = await executePlanningAnalysis(user, started.analysis.id, {
+      llmClient: goodClient,
+      pricing,
+    });
+    expect(["review_required", "complete"]).toContain(completed.status);
+    expect(completed.error).toBeNull();
+  });
+
+  it("whitespace-only backlogText is rejected at the contract, before any LLM call", () => {
+    expect(() =>
+      CreateAnalysisRequestSchema.parse({
+        goal: "x",
+        backlogText: "   ",
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      }),
+    ).toThrow();
+  });
+});

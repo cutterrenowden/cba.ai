@@ -4,8 +4,12 @@ import { RecomputeOverridesSchema, RiskToleranceSchema } from "./common";
 import { ContextImportSchema, WorkItemInputSchema } from "./context";
 import { WorkItemSourceSchema } from "./integrations";
 import {
+  AnalysisErrorSchema,
+  AnalysisProgressSchema,
   AssumptionSchema,
   ClarificationQuestionSchema,
+  PlanningQuestionSchema,
+  QuestionAnswerSchema,
   ScenarioSetSchema,
   SensitivityResultSchema,
 } from "./plan";
@@ -54,14 +58,35 @@ export const CreateAnalysisRequestSchema = z
   })
   .refine(
     (r) =>
-      r.backlogText !== undefined ||
+      (r.backlogText !== undefined && r.backlogText.trim().length > 0) ||
       (r.workItems?.length ?? 0) > 0 ||
       r.workItemSource !== undefined,
     { message: "Provide backlogText, workItems, or workItemSource" },
-  );
+  )
+  // An empty or whitespace-only paste is caught HERE, instantly — it used
+  // to round-trip the LLM and come back as a confusing "no work packets"
+  // failure (rescue baseline: 3.1 s + 2 questions for an empty string).
+  .refine((r) => r.backlogText === undefined || r.backlogText.trim().length > 0, {
+    message: "The pasted backlog is empty. Paste ticket titles or notes, or use structured items.",
+    path: ["backlogText"],
+  });
 export type CreateAnalysisRequest = z.infer<typeof CreateAnalysisRequestSchema>;
 
-export const AnalysisStatusSchema = z.enum(["complete", "review_required", "failed"]);
+/**
+ * "running" and "error" were added in 1.8.0 with the asynchronous pipeline:
+ * a run is created immediately (status "running", live progress) and either
+ * completes ("complete"/"review_required"/"failed") or terminates with a
+ * plain-language, retryable "error". "failed" remains the engine outcome
+ * "nothing plannable" (no packets / cycles / all plans hard-blocked) — it is
+ * NOT a technical failure.
+ */
+export const AnalysisStatusSchema = z.enum([
+  "running",
+  "complete",
+  "review_required",
+  "failed",
+  "error",
+]);
 
 /**
  * Evidence summary (added in 1.6.0): what actually supports the analysis,
@@ -159,8 +184,37 @@ export const AnalysisResponseSchema = z.object({
    * evidence panel", never as "grounded".
    */
   evidence: EvidenceSummarySchema.optional(),
+  /**
+   * Triaged, answerable planning questions (added in 1.8.0): deduplicated
+   * across work items and ranked by materiality. `clarifications` remains
+   * the raw per-source audit trail. Optional on legacy payloads.
+   */
+  questions: z.array(PlanningQuestionSchema).optional(),
+  /** Saved answers keyed by question id (added in 1.8.0). */
+  answers: z.array(QuestionAnswerSchema).optional(),
+  /** Live pipeline progress; non-null exactly while status === "running". */
+  progress: AnalysisProgressSchema.nullable().optional(),
+  /** Terminal failure detail; non-null exactly when status === "error". */
+  error: AnalysisErrorSchema.nullable().optional(),
+  /**
+   * The submitted request as stored (added in 1.8.0): lets "Back to
+   * backlog" / "Edit inputs" restore the FULL composer state (backlog
+   * text, items, constraints), not just the goal. Same-tenant data the
+   * caller already submitted; absent on legacy rows.
+   */
+  rawInput: z.unknown().optional(),
 });
 export type AnalysisResponse = z.infer<typeof AnalysisResponseSchema>;
+
+// ---------------------------------------------------------------------------
+// POST /api/v1/analyses/:id/answers — save question answers (no recompute);
+// the follow-up "update analysis" recompute applies them deterministically.
+// ---------------------------------------------------------------------------
+
+export const AnswerQuestionsRequestSchema = z.object({
+  answers: z.array(QuestionAnswerSchema).min(1).max(200),
+});
+export type AnswerQuestionsRequest = z.infer<typeof AnswerQuestionsRequestSchema>;
 
 // ---------------------------------------------------------------------------
 // POST /api/v1/analyses/:id/recompute — deterministic, never calls the LLM

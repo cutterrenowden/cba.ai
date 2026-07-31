@@ -67,6 +67,26 @@ export const ScheduleEntrySchema = z.object({
   waitedForResources: z.boolean(),
 });
 
+/**
+ * A quantified target overage (added in 1.8.0): how far a plan exceeds a
+ * customer TARGET (budget or deadline). Targets are preferences that may be
+ * exceeded with disclosure — unlike hard constraints (safety, policy,
+ * capacity physics), which reject a plan outright.
+ */
+export const TargetOverageSchema = z.object({
+  target: z.enum(["budget", "deadline"]),
+  /** The submitted target value (USD or weeks). */
+  limitValue: z.number(),
+  /** The plan's expected value on the same basis. */
+  actualValue: z.number(),
+  /** actualValue - limitValue, in the target's unit. */
+  overBy: z.number(),
+  /** overBy / limitValue (0.10 = 10% over). */
+  overPct: z.number(),
+  unit: z.enum(["usd", "weeks"]),
+});
+export type TargetOverage = z.infer<typeof TargetOverageSchema>;
+
 export const PolicyRejectionSchema = z.object({
   code: z.enum([
     "AI_ON_SECURITY_SENSITIVE",
@@ -81,6 +101,16 @@ export const PolicyRejectionSchema = z.object({
   ]),
   message: z.string(),
   bindingConstraint: z.string(),
+  /**
+   * Constraint class (added in 1.8.0): "hard" rejections (safety, policy,
+   * capacity) remove a plan from consideration; "target" overages (budget,
+   * deadline) keep the plan presentable with quantified disclosure.
+   * Optional so pre-1.8.0 stored payloads remain valid; readers treat
+   * absence as "hard" (the historical behavior).
+   */
+  kind: z.enum(["hard", "target"]).optional(),
+  /** Present exactly when kind === "target". */
+  overage: TargetOverageSchema.optional(),
 });
 
 /** A fully evaluated candidate execution plan. */
@@ -116,16 +146,50 @@ export const ExecutionPlanSchema = z.object({
   /** Non-empty exactly when the plan was policy-rejected. */
   rejectionReasons: z.array(PolicyRejectionSchema),
   warnings: z.array(z.string()),
+  /**
+   * Whether the plan meets every submitted target (added in 1.8.0).
+   * Optional so pre-1.8.0 payloads remain valid; absence on a candidate
+   * means "within targets" (historically only fully-valid plans were
+   * candidates).
+   */
+  withinTargets: z.boolean().optional(),
+  /** Quantified budget/deadline overages; empty when withinTargets. */
+  targetOverages: z.array(TargetOverageSchema).optional(),
 });
 export type PublicExecutionPlan = z.infer<typeof ExecutionPlanSchema>;
+
+export const ScenarioFeasibilitySchema = z.enum([
+  /** At least one candidate meets every hard constraint and target. */
+  "feasible",
+  /** Credible plans exist but every one exceeds ≥1 target (disclosed). */
+  "near_feasible",
+  /** No plan survives the hard constraints (or there is nothing to plan). */
+  "none",
+]);
+export type ScenarioFeasibility = z.infer<typeof ScenarioFeasibilitySchema>;
 
 export const ScenarioSetSchema = z.object({
   candidates: z.array(ExecutionPlanSchema),
   rejected: z.array(ExecutionPlanSchema),
   recommendedPlanId: z.string().nullable(),
-  /** cheapest / fastest / lowest_risk / balanced / ai_heavy / engineer_heavy / intern_friendly. */
+  /**
+   * cheapest / fastest / lowest_risk / balanced / best_within_constraints /
+   * best_near_feasible / ai_heavy / engineer_heavy / intern_friendly.
+   */
   named: z.record(z.string()),
   warnings: z.array(z.string()),
+  /** Added in 1.8.0; absent on legacy payloads (derive from candidates). */
+  feasibility: ScenarioFeasibilitySchema.optional(),
+  /**
+   * What tier the recommendation came from (added in 1.8.0):
+   * "within_targets" (full scope, all targets met), "reduced_scope"
+   * (targets met by deferring work), "over_targets" (best near-feasible
+   * plan; overages disclosed). Null when nothing is recommendable.
+   */
+  recommendationBasis: z
+    .enum(["within_targets", "reduced_scope", "over_targets"])
+    .nullable()
+    .optional(),
 });
 export type PublicScenarioSet = z.infer<typeof ScenarioSetSchema>;
 
@@ -142,6 +206,119 @@ export const ClarificationQuestionSchema = z.object({
   relatedPath: z.string().optional(),
   reason: z.string(),
 });
+
+// ---------------------------------------------------------------------------
+// Planning questions (added in 1.8.0) — the triaged, answerable replacement
+// for the flat clarification list. Clarifications remain the raw audit
+// trail; questions are deduplicated across items, ranked by materiality,
+// and each carries what is assumed meanwhile so the analysis never blocks
+// on an unanswered question.
+// ---------------------------------------------------------------------------
+
+export const QuestionImpactSchema = z.enum([
+  "feasibility",
+  "timeline",
+  "cost",
+  "staffing",
+  "review_capacity",
+  "dependencies",
+  "scope",
+  "policy",
+  "ranking",
+]);
+
+export const PlanningQuestionSchema = z.object({
+  /** Stable within an analysis; answers reference it. */
+  id: z.string(),
+  kind: z.enum([
+    "estimates",
+    "review_capacity",
+    "dependency",
+    "item_gap",
+    "context_fact",
+    "normalizer",
+  ]),
+  /** Concise customer-facing wording. */
+  question: z.string(),
+  /** Why the answer materially changes the recommendation. */
+  why: z.string(),
+  /** What the analysis assumes while unanswered (plain language). */
+  currentAssumption: z.string().optional(),
+  /** A suggested answer the user can accept in one click. */
+  recommendedDefault: z.string().optional(),
+  impact: z.array(QuestionImpactSchema),
+  /** Materiality rank, higher = more material; drives display order. */
+  priority: z.number(),
+  /** Work items this question spans (deduplicated project-level asks). */
+  relatedItems: z
+    .array(z.object({ key: z.string(), title: z.string() }))
+    .default([]),
+  /** How the UI should collect the answer. */
+  answerType: z.enum([
+    "hours_per_item",
+    "hours_per_week",
+    "text",
+    "confirm_dependency",
+  ]),
+  /** For confirm_dependency questions only. */
+  dependency: z
+    .object({ itemKey: z.string(), dependsOnKey: z.string() })
+    .optional(),
+});
+export type PlanningQuestion = z.infer<typeof PlanningQuestionSchema>;
+
+/** One saved answer to a planning question. */
+export const QuestionAnswerSchema = z.object({
+  questionId: z.string(),
+  /** answered = user-provided value; use_default = accept the suggested
+   *  default; unknown = keep the labeled assumption and stop asking. */
+  response: z.enum(["answered", "use_default", "unknown"]),
+  /** Free-text or numeric answer (hours_per_week, text). */
+  value: z.union([z.number(), z.string()]).optional(),
+  /** Per-item hour answers (hours_per_item). */
+  itemValues: z.record(z.number().min(0)).optional(),
+  /** confirm_dependency: true = dependency exists. */
+  confirmed: z.boolean().optional(),
+});
+export type QuestionAnswer = z.infer<typeof QuestionAnswerSchema>;
+
+/**
+ * Customer-facing pipeline progress (added in 1.8.0). Stage names are
+ * product language — internal agent names never appear here.
+ */
+export const AnalysisProgressSchema = z.object({
+  stage: z.enum([
+    "queued",
+    "reading_backlog",
+    "structuring_work",
+    "profiling_work",
+    "checking_constraints",
+    "building_scenarios",
+    "preparing_recommendation",
+  ]),
+  /** Set during profiling_work: items profiled so far / total. */
+  profiledCount: z.number().int().min(0).optional(),
+  totalItems: z.number().int().min(0).optional(),
+  startedAt: z.string(),
+  updatedAt: z.string(),
+});
+export type AnalysisProgress = z.infer<typeof AnalysisProgressSchema>;
+
+/** Plain-language terminal failure for a run (added in 1.8.0). */
+export const AnalysisErrorSchema = z.object({
+  code: z.enum([
+    "LLM_UNAVAILABLE",
+    "LLM_INVALID_OUTPUT",
+    "TIMEOUT",
+    "INTERNAL",
+    "INTERRUPTED",
+  ]),
+  /** Customer-facing sentence; never internal detail. */
+  message: z.string(),
+  retryable: z.boolean(),
+  occurredAt: z.string(),
+});
+export type AnalysisError = z.infer<typeof AnalysisErrorSchema>;
 
 export const AssumptionSchema = z.object({
   text: z.string(),

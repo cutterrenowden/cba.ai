@@ -9,6 +9,7 @@ import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 
 import { NewAnalysisForm } from "./NewAnalysisForm";
+import { composerValuesFromRawInput, type ComposerFormValues } from "./payload";
 
 // Route title (audit BL-32): suffixed by the root layout template.
 export const metadata = { title: "New analysis" };
@@ -49,12 +50,21 @@ function WizardSteps() {
 export default async function NewAnalysisPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ goal?: string }>;
+  searchParams?: Promise<{ goal?: string; from?: string }>;
 }) {
   const user = await requireUser();
-  // Carried over from "Back to backlog" so the user's goal survives the round
-  // trip; other input is re-entered on this step.
-  const initialGoal = (await searchParams)?.goal;
+  const params = await searchParams;
+  // "Back to backlog" / "Edit inputs" carry the source analysis id; the
+  // composer restores the FULL stored submission from it. The bare goal
+  // param remains as the legacy fallback.
+  const initialGoal = params?.goal;
+  let initialValues: ComposerFormValues | null = null;
+  if (params?.from) {
+    const source = await dataSource.getAnalysis(params.from);
+    if (source.ok && source.data.rawInput !== undefined) {
+      initialValues = composerValuesFromRawInput(source.data.rawInput);
+    }
+  }
 
   if (!can(user, "runAnalysis")) {
     return (
@@ -72,9 +82,9 @@ export default async function NewAnalysisPage({
   return (
     <div className="bg-background text-on-surface">
       <PlanningPageHeader
-        eyebrow="New analysis · about 2 minutes"
-        title="Can you profitably deliver this project?"
-        description="Describe the work. Paste a backlog, enter items, or pull from Jira. ARCHITECT returns ranked staffing scenarios with cost, timeline, and confidence."
+        eyebrow="New analysis"
+        title="Plan this work with the team you have"
+        description="Describe the work. Paste a backlog, enter items, or pull from Jira. ARCHITECT returns ranked staffing plans with cost, timeline, and the tradeoffs behind them."
       />
 
       <div className="mt-stack-sm">
@@ -86,6 +96,7 @@ export default async function NewAnalysisPage({
         <NewAnalysisForm
           workItems={workItemsResult.ok ? workItemsResult.data.items : []}
           initialGoal={initialGoal}
+          initialValues={initialValues ?? undefined}
         />
       </div>
     </div>

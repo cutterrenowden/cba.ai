@@ -82,5 +82,18 @@ export const RecomputeOverridesSchema = z.object({
   riskTolerance: RiskToleranceSchema.optional(),
   /** false removes ai_agent profiles from candidate generation. */
   aiToolingAvailable: z.boolean().optional(),
+  /**
+   * Answer-driven overrides (added in 1.8.0), applied deterministically on
+   * recompute. Keys are work-item external keys; values replace the item's
+   * expected effort hours (range re-derived at ±30%).
+   */
+  itemEffortHours: z.record(z.number().min(0).max(10_000)).optional(),
+  /** Declared weekly review capacity (replaces the unconfigured default). */
+  reviewCapacityHoursPerWeek: z.number().min(0).max(1_000).optional(),
+  /** Confirmed dependencies to add to the packet DAG (from answers). */
+  addDependencies: z
+    .array(z.object({ itemKey: z.string(), dependsOnKey: z.string() }))
+    .max(500)
+    .optional(),
 });
 export type RecomputeOverrides = z.infer<typeof RecomputeOverridesSchema>;

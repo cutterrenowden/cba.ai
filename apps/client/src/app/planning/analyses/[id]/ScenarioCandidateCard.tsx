@@ -26,7 +26,20 @@ const NAMED_TAG_LABELS: Record<string, string> = {
   cheapest: "Cheapest",
   fastest: "Fastest",
   lowest_risk: "Lowest risk",
+  best_near_feasible: "Closest to targets",
 };
+
+/**
+ * One quantified sentence per exceeded target (rescue RC1): near-feasible
+ * candidates are kept and disclosed, never hidden — the disclosure IS the
+ * decision support ("$865 over the $30,000 budget (2.9%)").
+ */
+function overageSentence(overage: NonNullable<PublicExecutionPlan["targetOverages"]>[number]): string {
+  if (overage.target === "budget") {
+    return `${formatUsd(overage.overBy)} over the ${formatUsd(overage.limitValue)} budget target (${Math.round(overage.overPct * 100)}%)`;
+  }
+  return `${formatWeeks(overage.overBy)} past the ${formatWeeks(overage.limitValue)} deadline target (${Math.round(overage.overPct * 100)}%)`;
+}
 
 /** Badge labels for named picks (cheapest/fastest/…) matching this plan. */
 function namedTagsFor(planId: string, named: PublicScenarioSet["named"]): string[] {
@@ -164,6 +177,7 @@ export function ScenarioCandidateCard({
   const deadlineNotice = recommended
     ? deadlineRiskSentence(deadlineWeeks, plan.durationWeeks)
     : null;
+  const overages = plan.withinTargets === false ? (plan.targetOverages ?? []) : [];
 
   return (
     <Panel>
@@ -198,6 +212,17 @@ export function ScenarioCandidateCard({
           ) : null}
         </div>
       </div>
+
+      {overages.length > 0 ? (
+        <div className="mt-stack-sm flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
+          <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+          <p>
+            Exceeds {overages.length === 1 ? "a target" : "targets"}:{" "}
+            {overages.map(overageSentence).join(" · ")}. Still a credible plan —
+            shown so you can trade off, not hidden.
+          </p>
+        </div>
+      ) : null}
 
       <div className="mt-stack-md grid grid-cols-1 gap-stack-md md:grid-cols-2">
         <div>

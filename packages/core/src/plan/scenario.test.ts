@@ -95,19 +95,72 @@ describe("generateScenarios", () => {
     expect(set.candidates.some((e) => e.plan.templateId === "engineer_only")).toBe(true);
   });
 
-  it("returns structured no-viable-plan output when every candidate is rejected", () => {
+  it("keeps over-target plans as disclosed near-feasible candidates instead of failing", () => {
+    // Impossible budget + deadline TARGETS: plans are kept, each carrying
+    // quantified overages, and the recommendation is the closest plan —
+    // a business tradeoff is decision support, never a dead end (RC1).
     const set = generateScenarios(
       inputs({
         policy: { ...policy, budgetUsd: 1, deadlineWeeks: 0.01 },
       }),
     );
+    expect(set.feasibility).toBe("near_feasible");
+    expect(set.candidates.length).toBeGreaterThan(0);
+    expect(set.recommendedPlanId).not.toBeNull();
+    expect(set.recommendationBasis).toBe("over_targets");
+    for (const candidate of set.candidates) {
+      expect(candidate.policy.withinTargets).toBe(false);
+      expect(candidate.policy.targetOverages.length).toBeGreaterThan(0);
+      for (const overage of candidate.policy.targetOverages) {
+        expect(overage.overBy).toBeGreaterThan(0);
+        expect(overage.actualValue).toBeGreaterThan(overage.limitValue);
+      }
+    }
+    const recommended = set.candidates.find((c) => c.plan.id === set.recommendedPlanId);
+    // The recommended near-feasible plan has the smallest normalized overage.
+    const overageOf = (c: (typeof set.candidates)[number]) =>
+      c.policy.targetOverages.reduce((sum, o) => sum + o.overPct, 0);
+    for (const candidate of set.candidates) {
+      expect(overageOf(recommended!)).toBeLessThanOrEqual(overageOf(candidate) + 1e-9);
+    }
+  });
+
+  it("reserves feasibility 'none' for hard-constraint elimination", () => {
+    // All packets security-sensitive + prohibited data detected: every
+    // template is hard-blocked; nothing is presentable.
+    const set = generateScenarios(
+      inputs({
+        policy: { ...policy, prohibitedDataDetected: true },
+      }),
+    );
+    expect(set.feasibility).toBe("none");
     expect(set.candidates).toEqual([]);
     expect(set.recommendedPlanId).toBeNull();
     expect(set.rejected.length).toBeGreaterThan(0);
-    expect(set.warnings.join(" ")).toContain("No policy-valid plan");
+    expect(set.warnings.join(" ")).toContain("hard constraints");
     for (const rejected of set.rejected) {
-      expect(rejected.policy.rejections.length).toBeGreaterThan(0);
+      expect(rejected.policy.rejections.some((r) => r.kind === "hard")).toBe(true);
     }
+  });
+
+  it("never recommends a reduced-scope plan while a full-scope plan meets every target", () => {
+    // Generous targets: full-scope plans are within targets, so the
+    // recommendation must be full scope even though scope-cut variants
+    // are cheaper and faster (RC4).
+    const set = generateScenarios(
+      inputs({
+        packets: [
+          packet("A", {}),
+          packet("B", {}),
+          packet("C", { priority: "low", effortHours: { optimistic: 8, expected: 10, pessimistic: 16 } }),
+        ],
+        policy: { ...policy, budgetUsd: 1_000_000, deadlineWeeks: 100 },
+      }),
+    );
+    expect(set.feasibility).toBe("feasible");
+    expect(set.recommendationBasis).toBe("within_targets");
+    const recommended = set.candidates.find((c) => c.plan.id === set.recommendedPlanId);
+    expect(recommended?.plan.scopePct).toBe(1);
   });
 
   it("marks the Pareto front and dominance relations consistently", () => {

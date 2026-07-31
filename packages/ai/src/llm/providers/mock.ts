@@ -17,6 +17,12 @@ export function createMockProvider(model: string, responder?: MockResponder): Ll
     id: "mock",
     model,
     async generate(req) {
+      // Test-only pacing: lets browser tests observe the staged progress UI
+      // (the mock provider never serves real deployments with a key set).
+      const delayMs = Number(process.env.LLM_MOCK_DELAY_MS ?? 0);
+      if (Number.isFinite(delayMs) && delayMs > 0) {
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+      }
       const text = respond({ system: req.system, user: req.user, callIndex: callIndex++ });
       const usage: LlmUsage = {
         inputTokens: Math.ceil((req.system.length + req.user.length) / 4),

@@ -31,9 +31,13 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    ".next-build/types/**/*.ts",
+    ".next-e2e-error/types/**/*.ts",
+    ".next-e2e-fixture/types/**/*.ts",
+    ".next-verify/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-build/types/**/*.ts"
+    ".next-eval/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

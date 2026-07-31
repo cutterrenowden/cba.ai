@@ -128,16 +128,21 @@ function StepLabel({ n, children }: { n: number; children: React.ReactNode }) {
 export function NewAnalysisForm({
   workItems,
   initialGoal,
+  initialValues,
 }: {
   workItems: ExternalWorkItemResponse[];
   /** Pre-fills the goal when returning from an analysis (e.g. "Back to backlog"). */
   initialGoal?: string;
+  /** Full composer restoration (from a stored analysis's rawInput). */
+  initialValues?: ComposerFormValues;
 }) {
   const [state, formAction, isPending] = useActionState(createAnalysisAction, IDLE_STATE);
-  const [values, setValues] = useState<ComposerFormValues>(() => ({
-    ...emptyComposerFormValues(),
-    goal: initialGoal ?? "",
-  }));
+  const [values, setValues] = useState<ComposerFormValues>(() =>
+    initialValues ?? {
+      ...emptyComposerFormValues(),
+      goal: initialGoal ?? "",
+    },
+  );
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -430,11 +435,16 @@ export function NewAnalysisForm({
           Generate scenarios
         </Button>
         {/* Polite live region announcing the in-flight state (audit BL-13);
-            the visible text doubles as the sighted progress indicator. */}
+            the visible text doubles as the sighted progress indicator.
+            Honest latency (rescue RC3): structured items compute in
+            seconds; AI-read paths take minutes and hand off to the live
+            progress page immediately after submit. */}
         <p aria-live="polite" className="font-plan-sans text-body-sm text-on-surface-variant">
           {isPending
-            ? "Generating scenarios — computing ranked staffing plans…"
-            : "Runs in seconds. You'll land on the ranked scenario comparison next."}
+            ? "Starting the analysis…"
+            : values.inputMode === "structured"
+              ? "Structured items compute in seconds."
+              : "ARCHITECT reads each work item with AI — typically a few minutes. You'll see live progress on the next page."}
         </p>
       </div>
     </form>

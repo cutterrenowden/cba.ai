@@ -16,6 +16,7 @@ export * from "./jira-sync";
 export * from "./usage";
 export * from "./planning";
 export * from "./planning-map";
+export * from "./questions";
 export * from "./calibration";
 export * from "./calibration-parameters";
 export * from "./context";

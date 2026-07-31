@@ -6,15 +6,19 @@
  * llm/redact.ts). They must never be given rates, salaries, budgets
  * (without opt-in), credentials, or personal data.
  */
-// planning-v4: work-item / backlog text is fenced and explicitly framed as
-// untrusted DATA, not instructions, to blunt prompt injection from Jira issue
-// content (a malicious issue could otherwise steer aiSuitability / review
-// intensity / sensitivity). Blast radius was already limited — no tools, all
-// numbers recomputed deterministically, every plan human-reviewed — but the
-// fencing removes the easy steer. planning-v3: prompts state the exact JSON
-// wire shape (the scripted mock knew the shape; the gap only surfaced on the
-// first real-model eval run where backlog-normalizer calls failed validation).
-export const PROMPT_VERSION = "planning-v4";
+// planning-v5: the task profiler's missingInformation is capped and given a
+// materiality bar (rescue RC2: uncapped per-item gaps produced 210 questions
+// on an 18-line backlog, including charting-library and vendor preferences a
+// planner should default). planning-v4: work-item / backlog text is fenced
+// and explicitly framed as untrusted DATA, not instructions, to blunt prompt
+// injection from Jira issue content (a malicious issue could otherwise steer
+// aiSuitability / review intensity / sensitivity). Blast radius was already
+// limited — no tools, all numbers recomputed deterministically, every plan
+// human-reviewed — but the fencing removes the easy steer. planning-v3:
+// prompts state the exact JSON wire shape (the scripted mock knew the shape;
+// the gap only surfaced on the first real-model eval run where
+// backlog-normalizer calls failed validation).
+export const PROMPT_VERSION = "planning-v5";
 
 export const PLANNING_SYSTEM_PROMPT = [
   "You are a planning analysis agent inside a decision-support system.",
@@ -95,7 +99,11 @@ export function buildTaskProfilePrompt(item: { title: string; description: strin
     "needs relative to its size: 0 = trivial skim, 1 = line-by-line expert scrutiny),",
     "complexity 0-1, ambiguity 0-1, and a securitySensitivity guess.",
     "Also return: evidence (verbatim quotes from the item that support your assessment),",
-    "missingInformation (specific facts you needed but the item does not state - never invent them),",
+    "missingInformation (AT MOST 3 entries; ONLY facts whose answer would materially change",
+    "the item's effort, cost, risk, dependencies, or feasibility - never invent them.",
+    "Do NOT list implementation preferences a planner can safely default: library, framework,",
+    "vendor, or tooling choices, wording or copy, file/CSV/date formats, documentation style,",
+    "styling. If nothing material is missing, return an empty list),",
     "and dependencyHints (identifiers or titles of other work this item appears to depend on,",
     "quoted from the text; these are hints for humans, they do not change the plan).",
     "",

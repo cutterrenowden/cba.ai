@@ -30,9 +30,17 @@ function summarize(set: ScenarioSet) {
     dominatedBy: [...e.dominatedBy].sort(),
     rejectionCodes: e.policy.rejections.map((r) => r.code).sort(),
     tags: [...e.tags].sort(),
+    // plan-engine-v2 feasibility-ladder facts, pinned so target-overage
+    // arithmetic and classification cannot drift silently.
+    withinTargets: e.policy.withinTargets,
+    targetOverages: [...e.policy.targetOverages].sort((a, b) =>
+      a.target.localeCompare(b.target),
+    ),
   });
   return {
     recommendedPlanId: set.recommendedPlanId,
+    feasibility: set.feasibility,
+    recommendationBasis: set.recommendationBasis,
     named: set.named,
     warnings: set.warnings,
     candidates: set.candidates.map(plan),

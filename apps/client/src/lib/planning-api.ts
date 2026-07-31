@@ -59,6 +59,7 @@ import {
   type JiraConnectRequest,
   type JiraSyncRequest,
   type PricingModelsResponse,
+  type QuestionAnswer,
   type RecomputeOverrides,
   type ReportExportResponse,
   type ReportsResponse,
@@ -178,6 +179,27 @@ export async function createAnalysis(input: CreateAnalysisRequest): Promise<ApiR
 
 export async function getAnalysis(id: string): Promise<ApiResult<AnalysisResponse>> {
   return request(`/api/v1/analyses/${encodeURIComponent(id)}`, { method: "GET" }, AnalysisResponseSchema);
+}
+
+/** POST /api/v1/analyses/:id/answers — save planning-question answers. */
+export async function answerQuestions(
+  id: string,
+  answers: QuestionAnswer[],
+): Promise<ApiResult<AnalysisResponse>> {
+  return request(
+    `/api/v1/analyses/${encodeURIComponent(id)}/answers`,
+    { method: "POST", body: { answers } },
+    AnalysisResponseSchema,
+  );
+}
+
+/** POST /api/v1/analyses/:id/retry — re-run an errored analysis from stored input. */
+export async function retryAnalysis(id: string): Promise<ApiResult<AnalysisResponse>> {
+  return request(
+    `/api/v1/analyses/${encodeURIComponent(id)}/retry`,
+    { method: "POST", body: {} },
+    AnalysisResponseSchema,
+  );
 }
 
 const AnalysisDeletionResponseSchema = z.object({ analysesDeleted: z.number().int() });

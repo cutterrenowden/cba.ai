@@ -49,15 +49,30 @@ export interface EvaluatedPlan {
   warnings: string[];
 }
 
+export type ScenarioFeasibility = "feasible" | "near_feasible" | "none";
+export type RecommendationBasis = "within_targets" | "reduced_scope" | "over_targets";
+
 export interface ScenarioSet {
-  /** Policy-valid candidates, Pareto-annotated, stable order. */
+  /**
+   * Hard-constraint-valid candidates, Pareto-annotated, stable order.
+   * Includes plans that exceed budget/deadline TARGETS — those carry
+   * quantified overages in policy.targetOverages and are never hidden
+   * (rescue RC1: a 3%-over-budget plan is decision support, not failure).
+   */
   candidates: EvaluatedPlan[];
-  /** Policy-rejected candidates with their structured reasons (kept). */
+  /** Hard-rejected candidates with their structured reasons (kept). */
   rejected: EvaluatedPlan[];
   recommendedPlanId: string | null;
-  /** Named cards: cheapest / fastest / lowest_risk / balanced / ai_heavy / engineer_heavy / intern_friendly. */
+  /**
+   * Named cards: cheapest / fastest / lowest_risk / balanced /
+   * best_within_constraints / best_near_feasible / ai_heavy /
+   * engineer_heavy / intern_friendly.
+   */
   named: Record<string, string>;
   warnings: string[];
+  feasibility: ScenarioFeasibility;
+  /** Which tier the recommended plan came from; null when none. */
+  recommendationBasis: RecommendationBasis | null;
 }
 
 const DEFAULT_MAX_CANDIDATES = 24;
@@ -65,7 +80,7 @@ const DEFAULT_MAX_CANDIDATES = 24;
 export function generateScenarios(inputs: ScenarioInputs): ScenarioSet {
   const warnings: string[] = [];
   if (inputs.packets.length === 0) {
-    return { candidates: [], rejected: [], recommendedPlanId: null, named: {}, warnings: ["No work packets to plan."] };
+    return emptySet(["No work packets to plan."]);
   }
 
   // Name dependency cycles up front. Every template's draft fails
@@ -80,56 +95,129 @@ export function generateScenarios(inputs: ScenarioInputs): ScenarioSet {
         `Dependency cycle in the backlog: ${cycle.join(" -> ")}. ` +
         "Break the cycle (edit the dependency links on these items) to plan this backlog.",
     );
-    return { candidates: [], rejected: [], recommendedPlanId: null, named: {}, warnings: cycleWarnings };
+    return emptySet(cycleWarnings);
   }
 
-  const drafts = buildCandidateDrafts(inputs).slice(0, inputs.maxCandidates ?? DEFAULT_MAX_CANDIDATES);
+  const drafting = buildCandidateDrafts(inputs);
+  const drafts = drafting.drafts.slice(0, inputs.maxCandidates ?? DEFAULT_MAX_CANDIDATES);
   if (drafts.length === 0) {
-    return {
-      candidates: [],
-      rejected: [],
-      recommendedPlanId: null,
-      named: {},
-      warnings: ["No composition template is applicable to the available resource profiles."],
-    };
+    // Name the real blocker: "no template applicable" when templates could
+    // not even be built for these profiles, but when every draft failed
+    // STRUCTURAL validation the cause is in the input (e.g. an unresolved
+    // dependency) and the generic message sent users hunting in the wrong
+    // place (rescue CAD finding).
+    return emptySet([
+      drafting.firstValidationError
+        ? `Plans could not be structured from this input: ${drafting.firstValidationError}`
+        : "No composition template is applicable to the available resource profiles.",
+    ]);
   }
 
   const evaluated = drafts.map((draft) => evaluatePlan(draft, inputs));
 
-  const allowed = evaluated.filter((e) => e.policy.allowed);
-  const rejected = evaluated.filter((e) => !e.policy.allowed);
-  annotatePareto(allowed);
+  // Feasibility ladder (rescue RC1): hard constraints (safety, policy,
+  // capacity) remove a plan; budget/deadline TARGET overages keep it as a
+  // disclosed near-feasible candidate. "No plan" is reserved for inputs
+  // where the hard constraints themselves eliminate everything.
+  const candidates = evaluated.filter((e) => !e.policy.hardBlocked);
+  const rejected = evaluated.filter((e) => e.policy.hardBlocked);
+  annotatePareto(candidates);
+
+  const within = candidates.filter((e) => e.policy.withinTargets);
+  const fullScopeWithin = within.filter((e) => e.plan.scopePct >= 1);
+  const reducedWithin = within.filter((e) => e.plan.scopePct < 1);
+
+  // Recommendation tiers: full scope within targets beats deferring work
+  // (rescue RC4: a scope-cut plan must never be recommended while a
+  // full-scope plan meets every target), and any within-targets plan
+  // beats an over-target one. Over-target tier picks the plan with the
+  // smallest normalized total overage (tie: lower risk, then cost).
+  let recommended: EvaluatedPlan | null = null;
+  let basis: RecommendationBasis | null = null;
+  if (fullScopeWithin.length > 0) {
+    recommended = selectBalanced(fullScopeWithin, inputs);
+    basis = "within_targets";
+  } else if (reducedWithin.length > 0) {
+    recommended = selectBalanced(reducedWithin, inputs);
+    basis = "reduced_scope";
+  } else if (candidates.length > 0) {
+    recommended = minBy(candidates, (e) => {
+      const overage = e.policy.targetOverages.reduce((sum, o) => sum + o.overPct, 0);
+      // Deterministic composite tie-break: overage dominates, then risk,
+      // then cost (scaled into strictly smaller decimal places).
+      return overage + e.risk / 1_000 + e.cost.total.expected / 1e12;
+    });
+    basis = "over_targets";
+  }
+
+  const feasibility: ScenarioFeasibility =
+    within.length > 0 ? "feasible" : candidates.length > 0 ? "near_feasible" : "none";
 
   const named: Record<string, string> = {};
-  if (allowed.length > 0) {
-    named.cheapest = minBy(allowed, (e) => e.cost.total.expected).plan.id;
-    named.fastest = minBy(allowed, (e) => e.timeline.durationWeeks.expected).plan.id;
-    named.lowest_risk = minBy(allowed, (e) => e.risk).plan.id;
-    const balanced = selectBalanced(allowed, inputs);
-    named.balanced = balanced.plan.id;
+  if (candidates.length > 0) {
+    // Named cards come from the within-targets pool when one exists so
+    // "cheapest" never silently points at an over-budget plan; on the
+    // near-feasible tier every candidate is over a target and says so.
+    const pool = within.length > 0 ? within : candidates;
+    named.cheapest = minBy(pool, (e) => e.cost.total.expected).plan.id;
+    named.fastest = minBy(pool, (e) => e.timeline.durationWeeks.expected).plan.id;
+    named.lowest_risk = minBy(pool, (e) => e.risk).plan.id;
+    if (recommended) {
+      named.balanced = recommended.plan.id;
+      if (basis === "within_targets" || basis === "reduced_scope") {
+        named.best_within_constraints = recommended.plan.id;
+      } else {
+        named.best_near_feasible = recommended.plan.id;
+      }
+    }
+    // When targets are met, still name the closest near-feasible plan? No:
+    // near-feasible cards only exist when nothing is within targets.
     for (const [tag, key] of [
       ["ai_heavy", "ai_heavy"],
       ["engineer_only", "engineer_heavy"],
       ["intern_friendly", "intern_friendly"],
     ] as const) {
-      const match = allowed.find((e) => e.plan.templateId.startsWith(tag));
+      const match = pool.find((e) => e.plan.templateId.startsWith(tag)) ??
+        candidates.find((e) => e.plan.templateId.startsWith(tag));
       if (match) named[key] = match.plan.id;
     }
-    for (const e of allowed) {
+    for (const e of candidates) {
       for (const [name, id] of Object.entries(named)) {
         if (id === e.plan.id) e.tags.push(name);
       }
     }
-  } else {
-    warnings.push("No policy-valid plan exists for this input; see rejected candidates for the binding constraints.");
+  }
+
+  if (feasibility === "near_feasible") {
+    warnings.push(
+      "Every credible plan exceeds at least one submitted target (budget or deadline); the recommendation is the closest plan with the overage quantified.",
+    );
+  } else if (feasibility === "none") {
+    warnings.push(
+      "No plan satisfies the hard constraints (company policy or team capacity); see the blocked plans for exactly which constraint binds.",
+    );
   }
 
   return {
-    candidates: allowed,
+    candidates,
     rejected,
-    recommendedPlanId: named.balanced ?? null,
+    recommendedPlanId: recommended?.plan.id ?? null,
     named,
     warnings,
+    feasibility,
+    recommendationBasis: basis,
+  };
+}
+
+function emptySet(warnings: string[]): ScenarioSet {
+  return {
+    candidates: [],
+    rejected: [],
+    recommendedPlanId: null,
+    named: {},
+    warnings,
+    feasibility: "none",
+    recommendationBasis: null,
   };
 }
 
@@ -507,7 +595,11 @@ function dedupeResources(resources: Array<{ ref: string; profile: ResourceProfil
   return [...seen.values()];
 }
 
-function buildCandidateDrafts(inputs: ScenarioInputs): ExecutionPlanInput[] {
+function buildCandidateDrafts(inputs: ScenarioInputs): {
+  drafts: ExecutionPlanInput[];
+  /** First structural-validation message when drafts failed for cause. */
+  firstValidationError: string | null;
+} {
   const ctx: DraftContext = {
     pool: poolFrom(inputs.profiles),
     packets: inputs.packets,
@@ -515,6 +607,7 @@ function buildCandidateDrafts(inputs: ScenarioInputs): ExecutionPlanInput[] {
     minAiReviewHours: (inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG).minAiReviewHours,
   };
   const drafts: ExecutionPlanInput[] = [];
+  let firstValidationError: string | null = null;
   for (const scope of [1, 0.7]) {
     // Deferral model: reduced-scope drafts plan only the kept packets (at
     // full effort) and carry the deferred ids. When nothing can be
@@ -530,13 +623,17 @@ function buildCandidateDrafts(inputs: ScenarioInputs): ExecutionPlanInput[] {
       try {
         validateExecutionPlan(draft);
         drafts.push(draft);
-      } catch {
+      } catch (err) {
         // A template that produces a structurally invalid plan for these
-        // inputs is simply not applicable; skip it.
+        // inputs is not applicable; skip it — but remember why, so a
+        // total wipe-out can name the actual cause.
+        if (firstValidationError === null && err instanceof Error) {
+          firstValidationError = err.message;
+        }
       }
     }
   }
-  return drafts;
+  return { drafts, firstValidationError };
 }
 
 // ---------------------------------------------------------------------------
@@ -637,6 +734,10 @@ function annotatePareto(candidates: EvaluatedPlan[]): void {
   for (const a of candidates) {
     for (const b of candidates) {
       if (a === b) continue;
+      // Plans at different scopes deliver different work: a 70%-scope plan
+      // being cheaper/faster than a full-scope one is not dominance, it is
+      // a different bargain (rescue RC4). Compare like scope with like.
+      if (b.plan.scopePct !== a.plan.scopePct) continue;
       const bNoWorse =
         b.cost.total.expected <= a.cost.total.expected &&
         b.timeline.durationWeeks.expected <= a.timeline.durationWeeks.expected &&

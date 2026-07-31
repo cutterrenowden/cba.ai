@@ -1,5 +1,7 @@
 {
   "recommendedPlanId": null,
+  "feasibility": "none",
+  "recommendationBasis": null,
   "named": {},
   "warnings": [
     "No work packets to plan."

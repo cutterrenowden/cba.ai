@@ -1,10 +1,13 @@
 {
   "recommendedPlanId": "ai_heavy@1",
+  "feasibility": "feasible",
+  "recommendationBasis": "within_targets",
   "named": {
     "cheapest": "ai_heavy@1",
     "fastest": "ai_heavy@1",
     "lowest_risk": "engineer_only@1",
     "balanced": "ai_heavy@1",
+    "best_within_constraints": "ai_heavy@1",
     "ai_heavy": "ai_heavy@1",
     "engineer_heavy": "engineer_only@1"
   },
@@ -30,7 +33,9 @@
       "tags": [
         "engineer_heavy",
         "lowest_risk"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "ai_heavy@1",
@@ -52,9 +57,12 @@
       "tags": [
         "ai_heavy",
         "balanced",
+        "best_within_constraints",
         "cheapest",
         "fastest"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "balanced_hybrid@1",
@@ -73,7 +81,9 @@
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     }
   ],
   "rejected": []

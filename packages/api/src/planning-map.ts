@@ -48,6 +48,8 @@ export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
     reviewReasons: evaluated.policy.reviewReasons,
     rejectionReasons: evaluated.policy.rejections,
     warnings: evaluated.warnings,
+    withinTargets: evaluated.policy.withinTargets,
+    targetOverages: evaluated.policy.targetOverages,
   };
 }
 
@@ -58,6 +60,8 @@ export function toPublicScenarioSet(set: ScenarioSet): PublicScenarioSet {
     recommendedPlanId: set.recommendedPlanId,
     named: set.named,
     warnings: set.warnings,
+    feasibility: set.feasibility,
+    recommendationBasis: set.recommendationBasis,
   };
 }
 

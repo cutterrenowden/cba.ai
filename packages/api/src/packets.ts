@@ -28,6 +28,53 @@ export interface Clarification {
   reason: string;
 }
 
+export interface ExternalDependencyRef {
+  /** The item that declared the reference. */
+  key: string;
+  title: string;
+  /** The unresolved reference text (an external deliverable or unknown name). */
+  dependsOn: string;
+}
+
+/**
+ * Resolves dependency references before packet construction. Normalizers
+ * and humans reference other items by KEY or by TITLE, and real backlogs
+ * name EXTERNAL deliverables ("Churn model team API") that are not
+ * plannable items at all. Title references are mapped to keys; unresolved
+ * references are STRIPPED from the DAG and returned so the pipeline can
+ * ask about their timing instead — one external reference must never
+ * structurally invalidate every plan (rescue finding: it produced "No
+ * composition template is applicable" on the CAD regression backlog).
+ */
+export function resolveDependencyReferences(
+  items: Array<WorkItemInput & { externalKey: string }>,
+): { externalDependencies: ExternalDependencyRef[] } {
+  const keys = new Set(items.map((item) => item.externalKey));
+  const byTitle = new Map<string, string>();
+  for (const item of items) {
+    byTitle.set(item.title.trim().toLowerCase(), item.externalKey);
+  }
+  const external: ExternalDependencyRef[] = [];
+  for (const item of items) {
+    const resolved: string[] = [];
+    for (const dep of item.dependencies) {
+      const trimmed = dep.trim();
+      if (keys.has(trimmed)) {
+        if (trimmed !== item.externalKey && !resolved.includes(trimmed)) resolved.push(trimmed);
+        continue;
+      }
+      const byTitleKey = byTitle.get(trimmed.toLowerCase());
+      if (byTitleKey !== undefined) {
+        if (byTitleKey !== item.externalKey && !resolved.includes(byTitleKey)) resolved.push(byTitleKey);
+        continue;
+      }
+      external.push({ key: item.externalKey, title: item.title, dependsOn: trimmed });
+    }
+    item.dependencies = resolved;
+  }
+  return { externalDependencies: external };
+}
+
 export function toWorkPacket(
   item: WorkItemWithProfile & { externalKey: string },
   clarifications: Clarification[],

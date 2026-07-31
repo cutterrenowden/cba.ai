@@ -80,3 +80,13 @@ export function isUniqueConstraintViolation(err: unknown): boolean {
 
 export * from "@prisma/client";
 export { prisma as db };
+
+/**
+ * SQL-NULL sentinel for nullable Json columns, exported from the SAME
+ * module instance as the client above. Importing Prisma.DbNull through a
+ * bundler that duplicates @prisma/client breaks the sentinel's class
+ * identity — the client then treats it as plain data and stores `{}`
+ * (observed under next dev: completed analyses carried progress:{} that
+ * failed response validation and 500'd the page).
+ */
+export const JSON_DB_NULL = Prisma.DbNull;

@@ -4,7 +4,6 @@ import { can, describeOverrides } from "@cba/api";
 import {
   AnalysisLifecycleChip,
   ButtonLink,
-  ConfidenceBadge,
   DataTable,
   EmptyState,
   ErrorBanner,
@@ -60,7 +59,7 @@ export default async function AnalysesListPage() {
       <PlanningPageHeader
         eyebrow="Analyses"
         title="Analyses"
-        description="Every analysis answers one question: can we profitably deliver this work, and how should we staff it? Reopen any run to compare scenarios, recompute what-ifs, review, and export."
+        description="Every analysis answers one question: can we deliver this work with the team, budget, and time we have — and how should we staff it? Reopen any run to compare plans, answer questions, recompute what-ifs, review, and export."
         actions={headerActions}
       />
 
@@ -70,7 +69,7 @@ export default async function AnalysesListPage() {
         ) : result.data.length === 0 ? (
           <EmptyState
             title="Run your first analysis"
-            description="Takes about two minutes: paste a backlog (no Jira required), set an optional budget and deadline, and get ranked staffing scenarios with cost and timeline ranges."
+            description="Paste a backlog (no Jira required), set an optional budget and deadline, and get ranked staffing plans with cost and timeline ranges. Structured items compute in seconds; AI-read backlogs take a few minutes with live progress."
             actionHref={canCreate ? "/planning/analyses/new" : undefined}
             actionLabel={canCreate ? "Start first analysis" : undefined}
           />
@@ -133,8 +132,18 @@ function AnalysesTable({ analyses }: { analyses: AnalysisResponse[] }) {
       cell: (row) => <AnalysisLifecycleChip status={row.status} reviewStatus={row.reviewStatus} />,
     },
     {
-      header: "Overall confidence",
-      cell: (row) => <ConfidenceBadge value={row.confidence} label="Overall confidence" />,
+      // Evidence standing, not the uncalibrated confidence decimal the
+      // detail page already dropped (rescue RC7): the two surfaces now
+      // describe estimate grounding the same way.
+      header: "Evidence",
+      cell: (row) =>
+        row.status === "running" || row.status === "error"
+          ? "—"
+          : row.evidence
+            ? row.evidence.standing === "provisional"
+              ? "Provisional"
+              : "Grounded inputs"
+            : "—",
     },
     {
       header: "Created",

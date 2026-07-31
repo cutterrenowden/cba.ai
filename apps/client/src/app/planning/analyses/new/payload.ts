@@ -111,6 +111,64 @@ export function buildCreateAnalysisCandidate(values: ComposerFormValues): unknow
   return candidate;
 }
 
+/**
+ * Rebuilds composer state from a stored CreateAnalysisRequest (the
+ * analysis's rawInput) so "Back to backlog" / "Edit inputs" restore the
+ * FULL submission — backlog text, items, constraints — not just the goal.
+ * Defensive: the input is unknown-shaped (legacy rows lack it entirely).
+ */
+export function composerValuesFromRawInput(raw: unknown): ComposerFormValues | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const input = raw as {
+    goal?: unknown;
+    backlogText?: unknown;
+    workItems?: unknown;
+    workItemSource?: unknown;
+    constraints?: { budgetUsd?: unknown; deadlineWeeks?: unknown; riskTolerance?: unknown };
+  };
+  if (typeof input.goal !== "string") return null;
+  const values = emptyComposerFormValues();
+  values.goal = input.goal;
+  if (typeof input.backlogText === "string") {
+    values.inputMode = "backlog";
+    values.backlogText = input.backlogText;
+  } else if (Array.isArray(input.workItems) && input.workItems.length > 0) {
+    values.inputMode = "structured";
+    values.structuredItems = input.workItems.map((item) => {
+      const record = (typeof item === "object" && item !== null ? item : {}) as {
+        title?: unknown;
+        estimatedHours?: { expected?: unknown };
+        labels?: unknown;
+      };
+      return {
+        title: typeof record.title === "string" ? record.title : "",
+        estimatedHours:
+          typeof record.estimatedHours?.expected === "number"
+            ? String(record.estimatedHours.expected)
+            : "",
+        labels: Array.isArray(record.labels) ? record.labels.join(", ") : "",
+      };
+    });
+  } else if (typeof input.workItemSource === "object" && input.workItemSource !== null) {
+    values.inputMode = "jira";
+    const source = input.workItemSource as { externalKeys?: unknown };
+    values.jiraExternalKeys = Array.isArray(source.externalKeys)
+      ? source.externalKeys.filter((key): key is string => typeof key === "string")
+      : [];
+  }
+  const constraints = input.constraints ?? {};
+  if (typeof constraints.budgetUsd === "number") values.budgetUsd = String(constraints.budgetUsd);
+  if (typeof constraints.deadlineWeeks === "number") values.deadlineWeeks = String(constraints.deadlineWeeks);
+  if (
+    constraints.riskTolerance === "low" ||
+    constraints.riskTolerance === "medium" ||
+    constraints.riskTolerance === "high"
+  ) {
+    values.riskTolerance = constraints.riskTolerance;
+  }
+  return values;
+}
+
 export type FieldErrors = Record<string, string>;
 
 /** Flattens Zod issues into a single message per top-level-ish field path. */

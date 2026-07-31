@@ -1,12 +1,16 @@
 {
-  "recommendedPlanId": "balanced_hybrid@0.7",
+  "recommendedPlanId": "balanced_hybrid@1",
+  "feasibility": "feasible",
+  "recommendationBasis": "within_targets",
   "named": {
     "cheapest": "ai_heavy@0.7",
     "fastest": "balanced_hybrid@0.7",
     "lowest_risk": "engineer_only@1",
-    "balanced": "balanced_hybrid@0.7",
+    "balanced": "balanced_hybrid@1",
+    "best_within_constraints": "balanced_hybrid@1",
     "ai_heavy": "ai_heavy@0.7",
-    "engineer_heavy": "engineer_only@1"
+    "engineer_heavy": "engineer_only@1",
+    "intern_friendly": "intern_friendly@1"
   },
   "warnings": [],
   "candidates": [
@@ -24,14 +28,46 @@
       },
       "risk": 0.06,
       "confidence": 0.705,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "engineer_only@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
         "engineer_heavy",
         "lowest_risk"
+      ],
+      "withinTargets": true,
+      "targetOverages": []
+    },
+    {
+      "id": "ai_heavy@1",
+      "costTotal": {
+        "optimistic": 33656.8,
+        "expected": 54043.17,
+        "pessimistic": 87295.15
+      },
+      "durationWeeks": {
+        "optimistic": 15.07,
+        "expected": 21.09,
+        "pessimistic": 29.53
+      },
+      "risk": 0.284,
+      "confidence": 0.72,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [
+        "DEADLINE_EXCEEDED"
+      ],
+      "tags": [],
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "deadline",
+          "limitValue": 16,
+          "actualValue": 21.09,
+          "overBy": 5.09,
+          "overPct": 0.3181,
+          "unit": "weeks"
+        }
       ]
     },
     {
@@ -51,7 +87,83 @@
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [
+        "balanced",
+        "best_within_constraints"
+      ],
+      "withinTargets": true,
+      "targetOverages": []
+    },
+    {
+      "id": "intern_friendly@1",
+      "costTotal": {
+        "optimistic": 43276.38,
+        "expected": 72661.15,
+        "pessimistic": 122001.37
+      },
+      "durationWeeks": {
+        "optimistic": 16.4,
+        "expected": 22.96,
+        "pessimistic": 32.14
+      },
+      "risk": 0.294,
+      "confidence": 0.705,
+      "paretoOptimal": false,
+      "dominatedBy": [
+        "ai_heavy@1",
+        "balanced_hybrid@1"
+      ],
+      "rejectionCodes": [
+        "DEADLINE_EXCEEDED"
+      ],
+      "tags": [
+        "intern_friendly"
+      ],
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "deadline",
+          "limitValue": 16,
+          "actualValue": 22.96,
+          "overBy": 6.96,
+          "overPct": 0.435,
+          "unit": "weeks"
+        }
+      ]
+    },
+    {
+      "id": "contractor_boost@1",
+      "costTotal": {
+        "optimistic": 80123.61,
+        "expected": 132084.13,
+        "pessimistic": 217893.8
+      },
+      "durationWeeks": {
+        "optimistic": 21.82,
+        "expected": 30.55,
+        "pessimistic": 42.77
+      },
+      "risk": 0.06,
+      "confidence": 0.712,
+      "paretoOptimal": false,
+      "dominatedBy": [
+        "engineer_only@1"
+      ],
+      "rejectionCodes": [
+        "DEADLINE_EXCEEDED"
+      ],
+      "tags": [],
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "deadline",
+          "limitValue": 16,
+          "actualValue": 30.55,
+          "overBy": 14.55,
+          "overPct": 0.9094,
+          "unit": "weeks"
+        }
+      ]
     },
     {
       "id": "engineer_only@0.7",
@@ -70,7 +182,9 @@
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "ai_heavy@0.7",
@@ -92,7 +206,9 @@
       "tags": [
         "ai_heavy",
         "cheapest"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -112,74 +228,10 @@
       "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "balanced",
         "fastest"
-      ]
-    }
-  ],
-  "rejected": [
-    {
-      "id": "ai_heavy@1",
-      "costTotal": {
-        "optimistic": 33656.8,
-        "expected": 54043.17,
-        "pessimistic": 87295.15
-      },
-      "durationWeeks": {
-        "optimistic": 15.07,
-        "expected": 21.09,
-        "pessimistic": 29.53
-      },
-      "risk": 0.284,
-      "confidence": 0.72,
-      "paretoOptimal": false,
-      "dominatedBy": [],
-      "rejectionCodes": [
-        "DEADLINE_EXCEEDED"
       ],
-      "tags": []
-    },
-    {
-      "id": "intern_friendly@1",
-      "costTotal": {
-        "optimistic": 43276.38,
-        "expected": 72661.15,
-        "pessimistic": 122001.37
-      },
-      "durationWeeks": {
-        "optimistic": 16.4,
-        "expected": 22.96,
-        "pessimistic": 32.14
-      },
-      "risk": 0.294,
-      "confidence": 0.705,
-      "paretoOptimal": false,
-      "dominatedBy": [],
-      "rejectionCodes": [
-        "DEADLINE_EXCEEDED"
-      ],
-      "tags": []
-    },
-    {
-      "id": "contractor_boost@1",
-      "costTotal": {
-        "optimistic": 80123.61,
-        "expected": 132084.13,
-        "pessimistic": 217893.8
-      },
-      "durationWeeks": {
-        "optimistic": 21.82,
-        "expected": 30.55,
-        "pessimistic": 42.77
-      },
-      "risk": 0.06,
-      "confidence": 0.712,
-      "paretoOptimal": false,
-      "dominatedBy": [],
-      "rejectionCodes": [
-        "DEADLINE_EXCEEDED"
-      ],
-      "tags": []
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "intern_friendly@0.7",
@@ -196,11 +248,25 @@
       "risk": 0.31,
       "confidence": 0.705,
       "paretoOptimal": false,
-      "dominatedBy": [],
+      "dominatedBy": [
+        "ai_heavy@0.7",
+        "balanced_hybrid@0.7"
+      ],
       "rejectionCodes": [
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "deadline",
+          "limitValue": 16,
+          "actualValue": 18.06,
+          "overBy": 2.06,
+          "overPct": 0.1288,
+          "unit": "weeks"
+        }
+      ]
     },
     {
       "id": "contractor_boost@0.7",
@@ -217,11 +283,25 @@
       "risk": 0.06,
       "confidence": 0.712,
       "paretoOptimal": false,
-      "dominatedBy": [],
+      "dominatedBy": [
+        "engineer_only@0.7"
+      ],
       "rejectionCodes": [
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "deadline",
+          "limitValue": 16,
+          "actualValue": 23.05,
+          "overBy": 7.05,
+          "overPct": 0.4406,
+          "unit": "weeks"
+        }
+      ]
     }
-  ]
+  ],
+  "rejected": []
 }

@@ -67,7 +67,18 @@ export async function runBacklogNormalizer(
     .join("\n");
   const prohibited = detectProhibitedData(allText);
   if (prohibited.detected) {
-    warnings.push(prohibited.message ?? "Prohibited data detected in backlog text.");
+    // The scan runs over NORMALIZED items — text the model may have
+    // rephrased. When the raw paste is clean (e.g. "accessibility audit"
+    // expanded into wording that mentions disabilities), telling the user
+    // to "remove it before analysis" blames them for words they never
+    // wrote (rescue RC7). The review flag stays either way; the wording
+    // reflects provenance.
+    const inRawInput = detectProhibitedData(rawBacklog).detected;
+    warnings.push(
+      inRawInput
+        ? (prohibited.message ?? "Prohibited data detected in backlog text.")
+        : "Protected-characteristic language appeared in the structured work items (it may come from rephrasing during normalization, not your original text). Affected plans require human review; no action is needed unless your backlog really does reference protected traits.",
+    );
     requiresHumanReview = true;
   }
   if (dependencyCycles.length > 0) {

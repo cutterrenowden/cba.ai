@@ -1,0 +1,7 @@
+
+.next-e2e-fixture/
+.next-e2e-error/
+.next-verify/
+e2e/.auth/
+test-results/
+playwright-report/

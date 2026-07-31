@@ -5,6 +5,8 @@ import { LlmValidationError } from "./errors";
 import { createAnthropicProvider } from "./providers/anthropic";
 import { createMockProvider, type MockResponder } from "./providers/mock";
 
+export type { MockResponder } from "./providers/mock";
+
 export interface LlmUsage {
   inputTokens: number;
   outputTokens: number;

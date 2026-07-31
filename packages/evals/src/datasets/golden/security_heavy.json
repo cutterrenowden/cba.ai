@@ -1,10 +1,13 @@
 {
-  "recommendedPlanId": "engineer_only@0.7",
+  "recommendedPlanId": "engineer_only@1",
+  "feasibility": "feasible",
+  "recommendationBasis": "within_targets",
   "named": {
     "cheapest": "engineer_only@0.7",
     "fastest": "engineer_only@0.7",
     "lowest_risk": "engineer_only@1",
-    "balanced": "engineer_only@0.7",
+    "balanced": "engineer_only@1",
+    "best_within_constraints": "engineer_only@1",
     "engineer_heavy": "engineer_only@1"
   },
   "warnings": [],
@@ -23,15 +26,17 @@
       },
       "risk": 0.06,
       "confidence": 0.705,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "engineer_only@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
+        "balanced",
+        "best_within_constraints",
         "engineer_heavy",
         "lowest_risk"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "engineer_only@0.7",
@@ -51,10 +56,11 @@
       "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "balanced",
         "cheapest",
         "fastest"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     }
   ],
   "rejected": [
@@ -79,7 +85,9 @@
         "AI_ON_SECURITY_SENSITIVE",
         "AI_ON_SECURITY_SENSITIVE"
       ],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "balanced_hybrid@1",
@@ -102,7 +110,9 @@
         "AI_ON_SECURITY_SENSITIVE",
         "AI_ON_SECURITY_SENSITIVE"
       ],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "ai_heavy@0.7",
@@ -124,7 +134,9 @@
         "AI_ON_SECURITY_SENSITIVE",
         "AI_ON_SECURITY_SENSITIVE"
       ],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -146,7 +158,9 @@
         "AI_ON_SECURITY_SENSITIVE",
         "AI_ON_SECURITY_SENSITIVE"
       ],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     }
   ]
 }

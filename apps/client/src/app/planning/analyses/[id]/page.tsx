@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { can, describeOverrides, groupAssumptions, listAnalysisOutcomes } from "@cba/api";
-import { scenarioDisplayName } from "@cba/contracts";
 import type { OutcomeRecordView } from "@cba/contracts";
 
 import {
@@ -23,18 +22,25 @@ import { analysisLifecycleDetail } from "@/lib/analysis-lifecycle";
 import { dataSource } from "@/lib/planning-data-source";
 import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
 import type { CapacityReportResponse, SensitivityResultSchema } from "@cba/contracts";
+import { scenarioDisplayName } from "@cba/contracts";
 import type { z } from "zod";
 
 import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime, formatPct } from "../format";
 import { recomputeVersionLabels } from "../version-labels";
 import { ActualsPanel } from "./ActualsPanel";
+import { AnalysisErrorPanel } from "./AnalysisErrorPanel";
+import { AnalysisProgressPanel } from "./AnalysisProgressPanel";
 import { BackToBacklogButton } from "./BackToBacklogButton";
 import { DeleteAnalysisButton } from "./DeleteAnalysisButton";
+import { EditInputsPanel } from "./EditInputsPanel";
 import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
+import { NoPlanPanel } from "./NoPlanPanel";
+import { OutcomeSummary } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
 import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
+import { PlanningQuestionsPanel } from "./PlanningQuestionsPanel";
 import { RecomputeArrival } from "./RecomputeArrival";
 import { RecomputeForm } from "./RecomputeForm";
 import { ReviewPanel } from "./ReviewPanel";
@@ -102,16 +108,7 @@ export default async function AnalysisDetailPage({
     );
   }
 
-  // The analyses list is fetched unconditionally now: it feeds both the
-  // recompute version labels (BL-04) and the outcome section's
-  // which-version-to-log-against hint (an analysis with recompute children
-  // needs to know they exist).
-  const [result, pricingResult, capacityResult, analysesResult] = await Promise.all([
-    dataSource.getAnalysis(id),
-    dataSource.getPricingModels(),
-    dataSource.getCapacity(),
-    dataSource.getAnalyses(),
-  ]);
+  const result = await dataSource.getAnalysis(id);
 
   if (!result.ok && result.error.code === "NOT_FOUND") {
     return (
@@ -143,12 +140,121 @@ export default async function AnalysisDetailPage({
   }
 
   const analysis = result.data;
+  const canRecompute = can(user, "runAnalysis");
+
+  const backLink = (
+    <Link
+      href="/planning/analyses"
+      className="font-plan-sans text-label-caps uppercase tracking-widest text-gold underline-offset-4 hover:underline"
+    >
+      Back to analyses
+    </Link>
+  );
+
+  // ---- Running: the staged progress view IS the page (rescue RC3). ----
+  if (analysis.status === "running") {
+    return (
+      <div className="bg-background text-on-surface">
+        <PlanningPageHeader
+          eyebrow="Planning"
+          title={analysis.goal}
+          description={`Started ${formatDateTime(analysis.createdAt)} · Analyzing`}
+          actions={backLink}
+        />
+        <div className="py-stack-lg">
+          <AnalysisProgressPanel
+            analysisId={analysis.id}
+            progress={analysis.progress ?? null}
+            goal={analysis.goal}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Errored: plain-language failure + retry; no result sections. ----
+  if (analysis.status === "error" && analysis.error) {
+    return (
+      <div className="bg-background text-on-surface">
+        <PlanningPageHeader
+          eyebrow="Planning"
+          title={analysis.goal}
+          description={`Started ${formatDateTime(analysis.createdAt)} · Interrupted`}
+          actions={backLink}
+        />
+        <div className="py-stack-lg">
+          <AnalysisErrorPanel
+            analysisId={analysis.id}
+            error={analysis.error}
+            canRetry={canRecompute}
+          />
+        </div>
+      </div>
+    );
+  }
+
   const { scenarioSet } = analysis;
-  // The engine emits this exact warning when the input yields no work packets
-  // (packages/core/src/plan/scenario.ts). In that case the fix is to edit the
-  // backlog, not to adjust constraints — so we surface a "Back to backlog"
-  // action rather than the generic no-viable-plan message.
-  const hasNoWorkPackets = analysis.warnings.includes("No work packets to plan.");
+  const questions = analysis.questions ?? [];
+  const answers = analysis.answers ?? [];
+  const reviewCapacityDeclared = analysis.evidence?.reviewCapacityDeclared ?? true;
+
+  // ---- Nothing plannable: decision support, not a dead end (RC1/RC5).
+  // Recommendation-specific sections (sensitivity, review, export,
+  // outcomes, capacity chatter) are hidden — they described a result that
+  // does not exist. Questions and input edits stay: they are the way out.
+  if (scenarioSet.candidates.length === 0) {
+    return (
+      <div className="bg-background text-on-surface">
+        <PlanningPageHeader
+          eyebrow="Planning"
+          title={analysis.goal}
+          description={`Created ${formatDateTime(analysis.createdAt)} · ${analysisLifecycleDetail(analysis, formatDateTime)}`}
+          actions={backLink}
+        />
+        <div className="flex flex-col gap-stack-lg py-stack-lg">
+          <NoPlanPanel analysis={analysis} initialGoal={analysis.goal} />
+          {questions.length > 0 ? (
+            <PlanningQuestionsPanel
+              analysisId={analysis.id}
+              questions={questions}
+              answers={answers}
+              canAnswer={canRecompute}
+            />
+          ) : null}
+          {canRecompute ? (
+            <EditInputsPanel
+              analysisId={analysis.id}
+              constraints={analysis.constraints ?? null}
+              reviewCapacityDeclared={reviewCapacityDeclared}
+            />
+          ) : null}
+          {analysis.assumptions.length > 0 ? (
+            <details>
+              <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                Assumptions used ({analysis.assumptions.length})
+              </summary>
+              <div className="mt-stack-sm">
+                <AssumptionsPanel analysis={analysis} />
+              </div>
+            </details>
+          ) : null}
+          {can(user, "deleteAnalyses") ? (
+            <Panel title="Delete analysis">
+              <DeleteAnalysisButton analysisId={analysis.id} />
+            </Panel>
+          ) : null}
+        </div>
+      </div>
+    );
+  }
+
+  // ---- Completed with candidates (feasible or near-feasible). ----
+  const [pricingResult, capacityResult, analysesResult] = await Promise.all([
+    dataSource.getPricingModels(),
+    dataSource.getCapacity(),
+    dataSource.getAnalyses(),
+  ]);
+
   const pricing = pricingResult.ok ? pricingResult.data : undefined;
   const freshness = pricingStatus(pricing);
   const pricingUpdatedAt = pricingFetchedAt(pricing);
@@ -177,7 +283,6 @@ export default async function AnalysisDetailPage({
         } (from the ai_model_price sensitivity below).`
       : undefined;
 
-  const canRecompute = can(user, "runAnalysis");
   const canReview = can(user, "reviewRecommendations");
   const canExport = can(user, "exportReports");
   const canLogOutcomes = can(user, "logOutcomes");
@@ -205,9 +310,6 @@ export default async function AnalysisDetailPage({
     : null;
 
   const latestDecision = analysis.latestReviewDecision ?? null;
-  const glossaryTerms = assumptionGlossaryTerms(
-    analysis.assumptions.map((assumption) => assumption.text),
-  );
   const scenarioOptions = scenarioSet.candidates.map((plan) => ({
     value: plan.id,
     label: scenarioDisplayName(plan.id),
@@ -276,12 +378,10 @@ export default async function AnalysisDetailPage({
         title={analysis.goal}
         description={`Created ${formatDateTime(analysis.createdAt)} · ${analysisLifecycleDetail(analysis, formatDateTime)}`}
         actions={
-          <Link
-            href="/planning/analyses"
-            className="font-plan-sans text-label-caps uppercase tracking-widest text-gold underline-offset-4 hover:underline"
-          >
-            Back to analyses
-          </Link>
+          <span className="flex flex-wrap items-center gap-stack-sm">
+            <BackToBacklogButton goal={analysis.goal} analysisId={analysis.id} />
+            {backLink}
+          </span>
         }
       />
 
@@ -304,171 +404,27 @@ export default async function AnalysisDetailPage({
           </div>
         ) : null}
 
-        <Panel>
-          <h2 className="mb-stack-md font-plan-sans text-body-md font-semibold text-on-surface">
-            Analysis overview
-          </h2>
-          <div className="grid grid-cols-1 gap-stack-md md:grid-cols-2 xl:grid-cols-3">
-            <div>
-              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                Evidence
-              </p>
-              {/* Where the numbers come from, in words. The old cell showed
-                  the internal review-gating heuristic as "Overall confidence
-                  0.77" — a decimal with no statistical meaning (trust
-                  cycle: no probability-like scores without calibration).
-                  The heuristic still gates review internally and stays in
-                  the exported brief's provenance. */}
-              <p className="mt-2 font-plan-sans text-body-md text-on-surface">
-                {analysis.evidence?.standing === "provisional"
-                  ? "Provisional"
-                  : analysis.evidence
-                    ? "Grounded inputs"
-                    : "—"}
-              </p>
-              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                {analysis.evidence?.basis ??
-                  "Evidence summary unavailable for this analysis version."}
-              </p>
-            </div>
-            <div>
-              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                Analysis completeness
-              </p>
-              <p className="mt-1 font-plan-sans text-body-md text-on-surface">
-                {formatPct(analysis.completenessScore)}
-              </p>
-              <div className="mt-2">
-                <ProgressBar value={analysis.completenessScore} label="Analysis completeness" />
-              </div>
-              <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                Required inputs and sections present when this analysis ran.
-              </p>
-            </div>
-            {/* Data freshness moved into the single pricing banner below
-                (audit BL-19): one home for the staleness fact per page. */}
-            <div>
-              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                Planning constraints
-              </p>
-              <p className="mt-2 font-plan-sans text-body-sm text-on-surface">
-                {hasCapacityWait ? "Capacity wait time detected" : "No capacity wait time detected"}
-              </p>
-              {ceilingLine ? (
-                <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                  {ceilingLine}{" "}
-                  {/* Reconciliation note for what-if versions (audit
-                      02-product-ux-V1-01): the ceiling is the live
-                      workspace figure, so a version whose premise changes
-                      capacity must say its overrides are not in it. */}
-                  {overrideParts.length > 0
-                    ? `Computed from current workspace capacity — this version's overrides (${overrideParts.join("; ")}) are not applied to this figure. `
-                    : null}
-                  {/* The what-if answer (audit ux-c2-02): display
-                      arithmetic on the two figures already shown, only
-                      when the reviewer-capacity premise is the version's
-                      sole override. */}
-                  {ceilingWhatIf ? `${ceilingWhatIf} ` : null}
-                  <Link
-                    href="/planning/capacity"
-                    className="text-gold underline underline-offset-4"
-                  >
-                    Open capacity board
-                  </Link>
-                </p>
-              ) : (
-                <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                  {hasCapacityWait
-                    ? "Review the affected scenario timelines for competing resource demand."
-                    : "Scenario timelines do not currently report capacity wait time."}
-                </p>
-              )}
-            </div>
-          </div>
-        </Panel>
+        {/* The recommendation leads (rescue: result pages answered "what
+            happened inside the engine" before "what should I do"). */}
+        {recommendedPlan ? (
+          <OutcomeSummary
+            analysis={analysis}
+            plan={recommendedPlan}
+            capacityReviewHoursPerWeek={
+              reviewCapacityDeclared && ceiling ? ceiling.reviewHoursPerWeekAvailable : null
+            }
+          />
+        ) : null}
 
-        <PricingStatusNotice
-          status={freshness}
-          fetchedAt={pricingUpdatedAt}
-          showWhenCurrent
-          materialityNote={pricingMaterialityNote}
+        <PlanningQuestionsPanel
+          analysisId={analysis.id}
+          questions={questions}
+          answers={answers}
+          canAnswer={canRecompute}
         />
 
-        <WarningList warnings={overviewWarnings} />
-
-        {analysis.clarifications.length > 0 ? (
-          <Panel title="Open questions">
-            <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-              Some information used in this analysis is missing or assumed.
-              Providing it will improve confidence on the next recompute.
-            </p>
-            <ul className="flex flex-col gap-stack-sm">
-              {analysis.clarifications.map((clarification, index) => (
-                <li
-                  key={index}
-                  className="rounded-plan-lg border border-outline-variant bg-surface-container-low p-stack-sm"
-                >
-                  <p className="font-plan-sans text-body-md text-on-surface">{clarification.question}</p>
-                  <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-                    {clarification.reason}
-                    {clarification.relatedPath ? ` (${clarification.relatedPath})` : null}
-                  </p>
-                </li>
-              ))}
-            </ul>
-          </Panel>
-        ) : null}
-
-        {analysis.assumptions.length > 0 ? (
-          <Panel title="Assumptions">
-            {/* Grouped presentation (audit BL-18): per-work-item families
-                collapse into one counted row with expandable detail, and
-                each row carries its honest provenance tag (BLR-08). */}
-            <ul className="flex flex-col gap-stack-sm">
-              {groupAssumptions(analysis.assumptions).map((group, index) => (
-                <li key={index}>
-                  {group.items && group.count > 1 ? (
-                    <details>
-                      <summary className="flex cursor-pointer items-start justify-between gap-stack-sm rounded-plan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-                        <span className="font-plan-sans text-body-sm text-on-surface">
-                          {group.text}{" "}
-                          <span className="text-on-surface-variant">(expand for per-item detail)</span>
-                        </span>
-                        <ProvenanceChip source={group.provenance} />
-                      </summary>
-                      <ul className="mt-2 flex flex-col gap-1 border-l border-outline-variant/60 pl-3">
-                        {group.items.map((item) => (
-                          <li key={item} className="font-plan-sans text-body-sm text-on-surface-variant">
-                            {item}
-                          </li>
-                        ))}
-                      </ul>
-                    </details>
-                  ) : (
-                    <div className="flex items-start justify-between gap-stack-sm">
-                      <span className="font-plan-sans text-body-sm text-on-surface">
-                        {group.text}
-                        {group.count > 1 ? ` (applies to ${group.count} items)` : ""}
-                      </span>
-                      <ProvenanceChip source={group.provenance} />
-                    </div>
-                  )}
-                </li>
-              ))}
-            </ul>
-            {/* Per-term glossary (audit ux-c2-04 / MB-13): defines only
-                the terms the visible rows actually use — an analysis with
-                no AI-cost assumption gets no AI-cost definitions. */}
-            {glossaryTerms.length > 0 ? (
-              <p className="mt-stack-sm border-t border-outline-variant/60 pt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-                Terms: {glossaryTerms.join(" · ")}.
-              </p>
-            ) : null}
-          </Panel>
-        ) : null}
-
-        <div>
-          <h2 className="font-display text-headline-md text-on-surface">Scenario routes</h2>
+        <div id="scenario-routes" className="scroll-mt-4">
+          <h2 className="font-display text-headline-md text-on-surface">Compare plans</h2>
           {/* Range semantics at first use (audit BL-20), one line; the rest
               of the reading guide sits behind a disclosure so the cards —
               not the legend — carry the page (information-overload pass). */}
@@ -483,50 +439,35 @@ export default async function AnalysisDetailPage({
             <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
               Comparisons cover cost, time, and risk — not delivered scope: a
               reduced-scope plan can better a full-scope one by delivering
-              less. Each card states its scope.
+              less. Each card states its scope, and a plan that exceeds a
+              budget or deadline target says so with the exact overage.
               {hasCapacityWait
-                ? " Cards may note capacity wait — time queued for limited review capacity in addition to task dependencies; the Planning constraints panel above links the capacity board."
+                ? " Cards may note capacity wait — time queued for limited review capacity in addition to task dependencies."
                 : null}
             </p>
           </details>
-          {scenarioSet.candidates.length === 0 ? (
-            hasNoWorkPackets ? (
-              <div className="flex flex-col items-start gap-stack-sm">
-                <BackToBacklogButton goal={analysis.goal} />
-                <EmptyState
-                  title="No work packets to plan"
-                  description="This analysis has no work items to plan. Go back to the backlog to add or fix the work, then run it again."
-                />
-              </div>
-            ) : (
-              <EmptyState
-                title="No viable plan found for the given constraints"
-                description="The current constraints leave no profitable route. Review the plans needing adjustment below, change the inputs, and run it again."
+          <div className="flex flex-col gap-stack-md">
+            {scenarioSet.candidates.map((plan) => (
+              <ScenarioCandidateCard
+                key={plan.id}
+                plan={plan}
+                named={scenarioSet.named}
+                recommended={plan.id === scenarioSet.recommendedPlanId}
+                deadlineWeeks={analysis.constraints?.deadlineWeeks ?? null}
               />
-            )
-          ) : (
-            <div className="flex flex-col gap-stack-md">
-              {scenarioSet.candidates.map((plan) => (
-                <ScenarioCandidateCard
-                  key={plan.id}
-                  plan={plan}
-                  named={scenarioSet.named}
-                  recommended={plan.id === scenarioSet.recommendedPlanId}
-                  deadlineWeeks={analysis.constraints?.deadlineWeeks ?? null}
-                />
-              ))}
-            </div>
-          )}
+            ))}
+          </div>
         </div>
 
         {scenarioSet.rejected.length > 0 ? (
           <div>
             <h2 className="font-display text-headline-md text-on-surface">
-              Plans needing adjustment
+              Blocked by company constraints
             </h2>
             <p className="mb-stack-sm mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-              These options do not currently meet one or more deadlines, capacity limits, or
-              company policies. Review the constraints below to see what would need to change.
+              These plan shapes violate a company policy or a capacity limit
+              (never just a budget or deadline target). Each card names the
+              binding constraint and what would unblock it.
             </p>
             <div className="flex flex-col gap-stack-md">
               {scenarioSet.rejected.map((plan) => (
@@ -536,19 +477,141 @@ export default async function AnalysisDetailPage({
           </div>
         ) : null}
 
-        {analysis.sensitivity.length > 0 ? (
-          <Panel title="Sensitivity">
-            {/* Defined at first use (audit BL-20). */}
-            <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-              Flip multiplier — how far a variable must move (×) before the
-              recommended option changes. “No flip within tested range” means
-              no tested multiplier changed the recommendation.
-            </p>
-            <DataTable columns={sensitivityColumns} rows={analysis.sensitivity} rowKey={(row) => row.variable} />
-          </Panel>
+        {canRecompute ? (
+          <EditInputsPanel
+            analysisId={analysis.id}
+            constraints={analysis.constraints ?? null}
+            reviewCapacityDeclared={reviewCapacityDeclared}
+          />
         ) : null}
 
-        {canRecompute ? <RecomputeForm analysisId={analysis.id} /> : null}
+        {/* Secondary detail, collapsed by default (rescue: evidence,
+            sensitivity, and capacity meta used to LEAD the page). Nothing
+            is removed — it is prioritized. */}
+        <details className="rounded-plan-lg border border-outline-variant/60 p-stack-sm">
+          <summary className="cursor-pointer rounded-plan font-plan-sans text-body-md font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            Details and evidence
+          </summary>
+          <div className="mt-stack-md flex flex-col gap-stack-lg">
+            <Panel>
+              <h2 className="mb-stack-md font-plan-sans text-body-md font-semibold text-on-surface">
+                Analysis overview
+              </h2>
+              <div className="grid grid-cols-1 gap-stack-md md:grid-cols-2 xl:grid-cols-3">
+                <div>
+                  <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                    Evidence
+                  </p>
+                  {/* Where the numbers come from, in words. The old cell showed
+                      the internal review-gating heuristic as "Overall confidence
+                      0.77" — a decimal with no statistical meaning (trust
+                      cycle: no probability-like scores without calibration). */}
+                  <p className="mt-2 font-plan-sans text-body-md text-on-surface">
+                    {analysis.evidence?.standing === "provisional"
+                      ? "Provisional"
+                      : analysis.evidence
+                        ? "Grounded inputs"
+                        : "—"}
+                  </p>
+                  <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                    {analysis.evidence?.basis ??
+                      "Evidence summary unavailable for this analysis version."}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                    Analysis completeness
+                  </p>
+                  <p className="mt-1 font-plan-sans text-body-md text-on-surface">
+                    {formatPct(analysis.completenessScore)}
+                  </p>
+                  <div className="mt-2">
+                    <ProgressBar value={analysis.completenessScore} label="Analysis completeness" />
+                  </div>
+                  <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                    Share of workspace context sections present when this
+                    analysis ran — input coverage, not plan quality.
+                  </p>
+                </div>
+                <div>
+                  <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                    Capacity
+                  </p>
+                  <p className="mt-2 font-plan-sans text-body-sm text-on-surface">
+                    {hasCapacityWait
+                      ? "Some plans queue work behind limited review capacity (see the affected cards)."
+                      : "No plan currently queues work behind review capacity."}
+                  </p>
+                  {ceilingLine ? (
+                    <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
+                      {ceilingLine}{" "}
+                      {overrideParts.length > 0
+                        ? `Computed from current workspace capacity — this version's overrides (${overrideParts.join("; ")}) are not applied to this figure. `
+                        : null}
+                      {ceilingWhatIf ? `${ceilingWhatIf} ` : null}
+                      <Link
+                        href="/planning/capacity"
+                        className="text-gold underline underline-offset-4"
+                      >
+                        Open capacity board
+                      </Link>
+                    </p>
+                  ) : null}
+                </div>
+              </div>
+            </Panel>
+
+            <PricingStatusNotice
+              status={freshness}
+              fetchedAt={pricingUpdatedAt}
+              showWhenCurrent
+              materialityNote={pricingMaterialityNote}
+            />
+
+            <WarningList warnings={overviewWarnings} />
+
+            <AssumptionsPanel analysis={analysis} />
+
+            {analysis.sensitivity.length > 0 ? (
+              <Panel title="Sensitivity">
+                {/* Defined at first use (audit BL-20). */}
+                <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+                  Flip multiplier — how far a variable must move (×) before the
+                  recommended option changes. “No flip within tested range” means
+                  no tested multiplier changed the recommendation.
+                </p>
+                <DataTable columns={sensitivityColumns} rows={analysis.sensitivity} rowKey={(row) => row.variable} />
+              </Panel>
+            ) : null}
+
+            {analysis.clarifications.length > 0 ? (
+              <details>
+                <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  Raw recorded gaps ({analysis.clarifications.length}) — the
+                  unfiltered audit trail behind the planning questions
+                </summary>
+                <ul className="mt-2 flex max-h-96 flex-col gap-1 overflow-y-auto border-l border-outline-variant/60 pl-3">
+                  {analysis.clarifications.map((clarification, index) => (
+                    <li key={index} className="font-plan-sans text-body-sm text-on-surface-variant">
+                      {clarification.question}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+
+            {canRecompute ? (
+              <details>
+                <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  Advanced what-ifs (multipliers)
+                </summary>
+                <div className="mt-stack-sm">
+                  <RecomputeForm analysisId={analysis.id} />
+                </div>
+              </details>
+            ) : null}
+          </div>
+        </details>
 
         {canReview ? (
           <ReviewPanel
@@ -642,5 +705,62 @@ export default async function AnalysisDetailPage({
         ) : null}
       </div>
     </div>
+  );
+}
+
+/**
+ * Grouped assumptions with provenance chips (audit BL-18/BLR-08), shared
+ * by the success and no-plan branches.
+ */
+function AssumptionsPanel({
+  analysis,
+}: {
+  analysis: { assumptions: { text: string; provenance: string }[] };
+}) {
+  const glossaryTerms = assumptionGlossaryTerms(
+    analysis.assumptions.map((assumption) => assumption.text),
+  );
+  return (
+    <Panel title="Assumptions">
+      <ul className="flex flex-col gap-stack-sm">
+        {groupAssumptions(
+          analysis.assumptions as Parameters<typeof groupAssumptions>[0],
+        ).map((group, index) => (
+          <li key={index}>
+            {group.items && group.count > 1 ? (
+              <details>
+                <summary className="flex cursor-pointer items-start justify-between gap-stack-sm rounded-plan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  <span className="font-plan-sans text-body-sm text-on-surface">
+                    {group.text}{" "}
+                    <span className="text-on-surface-variant">(expand for per-item detail)</span>
+                  </span>
+                  <ProvenanceChip source={group.provenance} />
+                </summary>
+                <ul className="mt-2 flex flex-col gap-1 border-l border-outline-variant/60 pl-3">
+                  {group.items.map((item) => (
+                    <li key={item} className="font-plan-sans text-body-sm text-on-surface-variant">
+                      {item}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : (
+              <div className="flex items-start justify-between gap-stack-sm">
+                <span className="font-plan-sans text-body-sm text-on-surface">
+                  {group.text}
+                  {group.count > 1 ? ` (applies to ${group.count} items)` : ""}
+                </span>
+                <ProvenanceChip source={group.provenance} />
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      {glossaryTerms.length > 0 ? (
+        <p className="mt-stack-sm border-t border-outline-variant/60 pt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          Terms: {glossaryTerms.join(" · ")}.
+        </p>
+      ) : null}
+    </Panel>
   );
 }

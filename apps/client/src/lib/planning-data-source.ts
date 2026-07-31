@@ -23,6 +23,7 @@ import type {
   JiraConnectRequest,
   JiraSyncRequest,
   PricingModelsResponse,
+  QuestionAnswer,
   RecomputeOverrides,
   ReportExportResponse,
   ReportsResponse,
@@ -42,6 +43,8 @@ export interface PlanningDataSource {
   getAnalyses(): Promise<ApiResult<AnalysisResponse[]>>;
   createAnalysis(input: CreateAnalysisRequest): Promise<ApiResult<AnalysisResponse>>;
   getAnalysis(id: string): Promise<ApiResult<AnalysisResponse>>;
+  answerQuestions(id: string, answers: QuestionAnswer[]): Promise<ApiResult<AnalysisResponse>>;
+  retryAnalysis(id: string): Promise<ApiResult<AnalysisResponse>>;
   deleteAnalysis(id: string): Promise<ApiResult<planningApi.AnalysisDeletionResponse>>;
   recomputeAnalysis(id: string, overrides: RecomputeOverrides): Promise<ApiResult<AnalysisResponse>>;
   submitReview(id: string, input: SubmitReviewRequest): Promise<ApiResult<ReviewDecisionResponse>>;
@@ -68,6 +71,8 @@ export const httpDataSource: PlanningDataSource = {
   getAnalyses: () => planningApi.getAnalyses(),
   createAnalysis: (input) => planningApi.createAnalysis(input),
   getAnalysis: (id) => planningApi.getAnalysis(id),
+  answerQuestions: (id, answers) => planningApi.answerQuestions(id, answers),
+  retryAnalysis: (id) => planningApi.retryAnalysis(id),
   deleteAnalysis: (id) => planningApi.deleteAnalysis(id),
   recomputeAnalysis: (id, overrides) => planningApi.recomputeAnalysis(id, overrides),
   submitReview: (id, input) => planningApi.submitReview(id, input),

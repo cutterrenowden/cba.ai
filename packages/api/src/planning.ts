@@ -7,6 +7,15 @@
  * (PlanningAnalysis + AnalysisRun + Recommendation, reusing the existing
  * review/approval/export machinery) → audit.
  *
+ * Execution model (rescue RC3): the analysis ROW is created first (status
+ * "running", customer-facing progress stages), then the pipeline fills it
+ * in. `createPlanningAnalysis` runs both steps synchronously (tests, evals,
+ * fast deterministic paths); the HTTP route runs `startPlanningAnalysis`
+ * then `executePlanningAnalysis` after responding, so the browser gets an
+ * id immediately and polls progress instead of holding a multi-minute POST.
+ * A terminal failure is persisted as status "error" with a plain-language,
+ * retryable reason — never a lost run.
+ *
  * Deterministic recomputation (recomputePlanningAnalysis) re-runs the
  * engines from stored normalized inputs with overrides applied and NEVER
  * calls the LLM.
@@ -15,14 +24,19 @@ import {
   buildCompanyContext,
   ContextImportSchema,
   ResourceProfileSchema,
+  type AnalysisError,
+  type AnalysisProgress,
   type AnalysisResponse,
   type CompanyContext,
   type ContextImport,
   type CreateAnalysisRequest,
+  type PlanningQuestion,
+  type QuestionAnswer,
   type RecomputeOverrides,
   type ResourceProfile,
   type WorkItemInput,
   type WorkItemSource,
+  CreateAnalysisRequestSchema,
   WorkItemInputSchema,
 } from "@cba/contracts";
 import { createHash } from "node:crypto";
@@ -43,8 +57,11 @@ import {
   computeCapacityReport,
   type AbsorptionCeiling,
 } from "@cba/core";
-import { prisma } from "@cba/db";
+import { JSON_DB_NULL, prisma } from "@cba/db";
 import {
+  LlmTimeoutError,
+  LlmUnavailableError,
+  LlmValidationError,
   runBacklogNormalizer,
   runTaskProfiler,
   type LlmClient,
@@ -58,9 +75,10 @@ import { assertCan, type SessionUser } from "./rbac";
 import { matchPricingModel, meteredComplete } from "./usage";
 import { toPublicScenarioSet } from "./planning-map";
 
-import { STORY_POINT_HOURS, toWorkPacket, type WorkItemWithProfile } from "./packets";
+import { resolveDependencyReferences, STORY_POINT_HOURS, toWorkPacket, type WorkItemWithProfile } from "./packets";
 import { loadCalibrationForPlanning } from "./calibration";
 import { deriveEvidence, deriveEvidenceFromStored, friendlyFactName } from "./evidence";
+import { buildPlanningQuestions, type QuestionSignals } from "./questions";
 
 export interface PlanningOptions {
   /** Injected LLM client (tests use a scripted mock). */
@@ -68,7 +86,12 @@ export interface PlanningOptions {
   /** Injected pricing (tests); defaults to the repo snapshot. */
   pricing?: PricingResult;
   now?: Date;
+  /** Max concurrent task-profiler calls (default 5). */
+  profileConcurrency?: number;
 }
+
+/** A run with no progress heartbeat for this long is treated as interrupted. */
+const RUNNING_STALE_MS = 10 * 60 * 1000;
 
 interface NormalizedInputs {
   packets: WorkPacket[];
@@ -110,7 +133,7 @@ interface NormalizedInputs {
 }
 
 // ---------------------------------------------------------------------------
-// Create
+// Create — synchronous wrapper (tests, evals, deterministic fast paths)
 // ---------------------------------------------------------------------------
 
 export async function createPlanningAnalysis(
@@ -118,8 +141,319 @@ export async function createPlanningAnalysis(
   request: CreateAnalysisRequest,
   options: PlanningOptions = {},
 ): Promise<AnalysisResponse> {
+  const started = await startPlanningAnalysis(user, request, options);
+  // A duplicate in-flight run is returned as-is: executing it AGAIN here
+  // would race the original execution (double LLM spend, two completion
+  // transactions on one row).
+  if (!started.created) return started.analysis;
+  return executePlanningAnalysis(user, started.analysis.id, options);
+}
+
+// ---------------------------------------------------------------------------
+// Start — create the running row immediately (progress + duplicate guard)
+// ---------------------------------------------------------------------------
+
+export function requestFingerprint(companyId: string, request: CreateAnalysisRequest): string {
+  return createHash("sha256")
+    .update(
+      JSON.stringify({
+        companyId,
+        goal: request.goal,
+        backlogText: request.backlogText ?? null,
+        workItems: request.workItems ?? null,
+        workItemSource: request.workItemSource ?? null,
+        constraints: request.constraints,
+      }),
+    )
+    .digest("hex");
+}
+
+const EMPTY_SCENARIO_SET = {
+  candidates: [],
+  rejected: [],
+  recommendedPlanId: null,
+  named: {},
+  warnings: [],
+  feasibility: "none",
+  recommendationBasis: null,
+};
+
+export interface StartAnalysisResult {
+  analysis: AnalysisResponse;
+  /**
+   * False when an identical request was already in flight and its row was
+   * returned instead. Callers must schedule execution ONLY when true —
+   * executing a returned duplicate would run the same row twice.
+   */
+  created: boolean;
+}
+
+export async function startPlanningAnalysis(
+  user: SessionUser,
+  request: CreateAnalysisRequest,
+  options: PlanningOptions = {},
+): Promise<StartAnalysisResult> {
   assertCan(user, "runAnalysis");
+  // Canonicalize BEFORE storing: rawInputJson is replayed by
+  // executePlanningAnalysis and retry, which must be able to trust the
+  // schema's defaults (labels: [], dependencies: [], ...) regardless of
+  // how disciplined the caller was. An unparsed request stored here
+  // crashed the pipeline on replay (found by the rescue test suite).
+  request = CreateAnalysisRequestSchema.parse(request);
   const now = options.now ?? new Date();
+  const fingerprint = requestFingerprint(user.companyId, request);
+
+  // Duplicate-submission guard: an identical request already in flight is
+  // returned instead of started twice (double-click, refresh + resubmit).
+  const inFlight = await prisma.planningAnalysis.findFirst({
+    where: {
+      companyId: user.companyId,
+      inputFingerprint: fingerprint,
+      status: "running",
+      createdAt: { gte: new Date(now.getTime() - RUNNING_STALE_MS) },
+    },
+    include: ANALYSIS_READ_INCLUDE,
+    orderBy: { createdAt: "desc" },
+  });
+  if (inFlight) return { analysis: rowToResponse(inFlight), created: false };
+
+  const progress: AnalysisProgress = {
+    stage: "queued",
+    startedAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+  };
+
+  const created = await prisma.$transaction(async (tx) => {
+    const run = await tx.analysisRun.create({
+      data: {
+        companyId: user.companyId,
+        initiatedById: user.id,
+        mode: "project_level",
+        status: "running",
+        modelVersions: { core: PLAN_ENGINE_VERSION } as object,
+      },
+    });
+    const row = await tx.planningAnalysis.create({
+      data: {
+        companyId: user.companyId,
+        initiatedById: user.id,
+        analysisRunId: run.id,
+        parentId: null,
+        goal: request.goal,
+        status: "running",
+        contextSnapshotJson: {} as object,
+        normalizedInputsJson: {} as object,
+        scenarioSetJson: EMPTY_SCENARIO_SET as unknown as object,
+        sensitivityJson: [] as unknown as object,
+        clarificationsJson: [] as unknown as object,
+        assumptionsJson: [] as unknown as object,
+        warningsJson: [] as unknown as object,
+        includedDataCategoriesJson: [] as unknown as object,
+        llmMetaJson: {} as object,
+        confidence: 0,
+        completenessScore: 0,
+        engineVersion: PLAN_ENGINE_VERSION,
+        progressJson: progress as unknown as object,
+        rawInputJson: request as unknown as object,
+        inputFingerprint: fingerprint,
+      },
+      include: ANALYSIS_READ_INCLUDE,
+    });
+    await writeAuditLog(
+      {
+        companyId: user.companyId,
+        actorId: user.id,
+        eventType: "planning_analysis.started",
+        targetId: row.id,
+        payload: { goal: request.goal },
+      },
+      tx,
+    );
+    return row;
+  });
+
+  return { analysis: rowToResponse(created), created: true };
+}
+
+// ---------------------------------------------------------------------------
+// Execute — run the pipeline against a running row
+// ---------------------------------------------------------------------------
+
+function analysisErrorFrom(err: unknown, now: Date): AnalysisError {
+  const occurredAt = now.toISOString();
+  if (err instanceof LlmTimeoutError) {
+    return {
+      code: "TIMEOUT",
+      message:
+        "Reading the backlog took too long and the run was stopped. Your input is saved — retry now, or switch to structured items which compute without the AI service.",
+      retryable: true,
+      occurredAt,
+    };
+  }
+  if (err instanceof LlmUnavailableError) {
+    return {
+      code: "LLM_UNAVAILABLE",
+      message:
+        "The AI service was temporarily unreachable, so the backlog was not processed. Your input is saved — retry in a moment.",
+      retryable: true,
+      occurredAt,
+    };
+  }
+  if (err instanceof LlmValidationError) {
+    return {
+      code: "LLM_INVALID_OUTPUT",
+      message:
+        "The AI service could not turn this backlog into work items, and nothing was fabricated in its place. Retry, or edit the backlog text — structured items always work.",
+      retryable: true,
+      occurredAt,
+    };
+  }
+  return {
+    code: "INTERNAL",
+    message:
+      "Something went wrong while preparing the analysis. Your input is saved — retry now; if this keeps happening, contact support.",
+    retryable: true,
+    occurredAt,
+  };
+}
+
+export async function executePlanningAnalysis(
+  user: SessionUser,
+  analysisId: string,
+  options: PlanningOptions = {},
+): Promise<AnalysisResponse> {
+  assertCan(user, "runAnalysis");
+  const row = await prisma.planningAnalysis.findFirst({
+    where: { id: analysisId, companyId: user.companyId },
+  });
+  if (!row) throw new Error("NotFound: planning analysis");
+  if (row.status !== "running") throw new Error("Conflict: analysis is not running");
+  const request = row.rawInputJson as unknown as CreateAnalysisRequest | null;
+  if (!request) throw new Error("Conflict: analysis has no stored input to run");
+
+  const startedAt =
+    (row.progressJson as unknown as AnalysisProgress | null)?.startedAt ??
+    new Date().toISOString();
+  const reportProgress = async (patch: Partial<AnalysisProgress>) => {
+    const progress: AnalysisProgress = {
+      stage: patch.stage ?? "queued",
+      ...patch,
+      startedAt,
+      updatedAt: new Date().toISOString(),
+    };
+    try {
+      await prisma.planningAnalysis.update({
+        where: { id: analysisId },
+        data: { progressJson: progress as unknown as object },
+      });
+    } catch {
+      // Progress is best-effort; the pipeline result is what matters.
+    }
+  };
+
+  try {
+    return await runCreatePipeline(user, request, options, {
+      analysisId,
+      analysisRunId: row.analysisRunId,
+      reportProgress,
+    });
+  } catch (err) {
+    const analysisError = analysisErrorFrom(err, options.now ?? new Date());
+    await prisma.$transaction(async (tx) => {
+      await tx.planningAnalysis.update({
+        where: { id: analysisId },
+        data: {
+          status: "error",
+          errorJson: analysisError as unknown as object,
+          progressJson: JSON_DB_NULL,
+        },
+      });
+      await tx.analysisRun.update({
+        where: { id: row.analysisRunId },
+        data: { status: "error", completedAt: new Date() },
+      });
+      await writeAuditLog(
+        {
+          companyId: user.companyId,
+          actorId: user.id,
+          eventType: "planning_analysis.errored",
+          targetId: analysisId,
+          payload: { code: analysisError.code },
+        },
+        tx,
+      );
+    });
+    throw err;
+  }
+}
+
+/**
+ * Retry a run that ended in "error" (or stalled): resets the row to
+ * "running" and re-executes from the stored input. The per-item LLM cache
+ * makes retries cheap — already-profiled items are not re-paid for.
+ */
+export async function retryPlanningAnalysis(
+  user: SessionUser,
+  analysisId: string,
+  options: PlanningOptions = {},
+): Promise<AnalysisResponse> {
+  assertCan(user, "runAnalysis");
+  const row = await prisma.planningAnalysis.findFirst({
+    where: { id: analysisId, companyId: user.companyId },
+  });
+  if (!row) throw new Error("NotFound: planning analysis");
+  const stale = isStaleRunning(row);
+  if (row.status !== "error" && !stale) {
+    throw new Error("Conflict: only failed runs can be retried");
+  }
+  if (!row.rawInputJson) throw new Error("Conflict: analysis has no stored input to retry");
+  const now = options.now ?? new Date();
+  const progress: AnalysisProgress = {
+    stage: "queued",
+    startedAt: now.toISOString(),
+    updatedAt: now.toISOString(),
+  };
+  await prisma.$transaction(async (tx) => {
+    await tx.planningAnalysis.update({
+      where: { id: analysisId },
+      data: {
+        status: "running",
+        errorJson: JSON_DB_NULL,
+        progressJson: progress as unknown as object,
+      },
+    });
+    await tx.analysisRun.update({
+      where: { id: row.analysisRunId },
+      data: { status: "running", completedAt: null },
+    });
+    await writeAuditLog(
+      {
+        companyId: user.companyId,
+        actorId: user.id,
+        eventType: "planning_analysis.retried",
+        targetId: analysisId,
+        payload: {},
+      },
+      tx,
+    );
+  });
+  return getPlanningAnalysis(user, analysisId) as Promise<AnalysisResponse>;
+}
+
+interface PipelineTarget {
+  analysisId: string;
+  analysisRunId: string;
+  reportProgress: (patch: Partial<AnalysisProgress>) => Promise<void>;
+}
+
+async function runCreatePipeline(
+  user: SessionUser,
+  request: CreateAnalysisRequest,
+  options: PlanningOptions,
+  target: PipelineTarget,
+): Promise<AnalysisResponse> {
+  const now = options.now ?? new Date();
+  await target.reportProgress({ stage: "reading_backlog" });
 
   // --- Safety on raw input text (deterministic, final say) ---
   const inputText = [request.goal, request.backlogText ?? ""].join("\n");
@@ -140,6 +474,15 @@ export async function createPlanningAnalysis(
   const profiles = await loadResourceProfiles(user.companyId, context);
 
   const clarifications: Array<{ question: string; relatedPath?: string; reason: string }> = [];
+  const signals: QuestionSignals = {
+    missingEstimates: [],
+    profilerGaps: [],
+    dependencyHints: [],
+    normalizerClarifications: [],
+    missingContextFacts: [...context.missingFacts],
+    reviewCapacityUndeclared: false,
+    externalDependencies: [],
+  };
   for (const path of context.missingFacts) {
     clarifications.push({
       // Human words first; the dotted fact path stays for auditability
@@ -191,7 +534,12 @@ export async function createPlanningAnalysis(
       // text (title, description, acceptance criteria, labels) — company
       // context never leaves the deterministic engine on this path.
       includedDataCategories = ["work_item_text"];
-      await profileItems(items, user.companyId, options.llmClient, warnings, clarifications);
+      await profileItems(items, user.companyId, options.llmClient, warnings, clarifications, {
+        signals,
+        concurrency: options.profileConcurrency,
+        onProgress: (profiledCount, totalItems) =>
+          target.reportProgress({ stage: "profiling_work", profiledCount, totalItems }),
+      });
       llmMeta.taskProfiler = { itemCount: items.length, source: request.workItemSource.provider };
     } else {
       warnings.push(
@@ -215,6 +563,7 @@ export async function createPlanningAnalysis(
     // an over-declaring compliance record.)
     includedDataCategories = ["backlog_text", "work_item_text"];
 
+    await target.reportProgress({ stage: "structuring_work" });
     const normalization = await meteredLlm(user.companyId, "BacklogNormalizerAgent", client, (c) =>
       runBacklogNormalizer(c, request.backlogText ?? ""),
     );
@@ -222,6 +571,7 @@ export async function createPlanningAnalysis(
     warnings.push(...normalization.meta.warnings);
     for (const question of normalization.result.clarifications) {
       clarifications.push({ question, reason: "The backlog normalizer found this unresolved." });
+      signals.normalizerClarifications.push(question);
     }
     llmMeta.backlogNormalizer = {
       promptVersion: normalization.meta.prompt_version,
@@ -230,11 +580,42 @@ export async function createPlanningAnalysis(
     };
 
     // Profile each normalized item (metered + cached per input hash).
-    await profileItems(items, user.companyId, client, warnings, clarifications);
+    await profileItems(items, user.companyId, client, warnings, clarifications, {
+      signals,
+      concurrency: options.profileConcurrency,
+      onProgress: (profiledCount, totalItems) =>
+        target.reportProgress({ stage: "profiling_work", profiledCount, totalItems }),
+    });
   }
 
+  await target.reportProgress({ stage: "checking_constraints" });
+
   // --- Deterministic packet construction ---
+  // Dependency references are resolved first: title references become key
+  // edges; references to things OUTSIDE the backlog are stripped from the
+  // DAG and asked about instead (their timing gates the schedule, but one
+  // external deliverable must never make every plan structurally invalid).
+  const dependencyResolution = resolveDependencyReferences(items);
+  for (const ref of dependencyResolution.externalDependencies) {
+    signals.externalDependencies!.push(ref);
+    clarifications.push({
+      question: `When will "${ref.dependsOn}" (needed by "${ref.title}", ${ref.key}) be available?`,
+      relatedPath: `work.items.${ref.key}`,
+      reason: "This depends on something outside the backlog; the plan assumes it arrives by the time the depending work starts.",
+    });
+  }
+  if (dependencyResolution.externalDependencies.length > 0) {
+    const names = [...new Set(dependencyResolution.externalDependencies.map((r) => `"${r.dependsOn}"`))];
+    warnings.push(
+      `${names.length === 1 ? "One dependency points" : `${names.length} dependencies point`} outside this backlog (${names.slice(0, 4).join(", ")}${names.length > 4 ? ", …" : ""}). Plans assume ${names.length === 1 ? "it arrives" : "they arrive"} in time; confirm timing in the planning questions.`,
+    );
+  }
   const rawPackets = items.map((item) => toWorkPacket(item, clarifications));
+  for (let i = 0; i < rawPackets.length; i += 1) {
+    if (rawPackets[i].effortProvenance === "default") {
+      signals.missingEstimates.push({ key: rawPackets[i].id, title: items[i].title });
+    }
+  }
 
   // --- Calibration: observed stats always; corrections applied ONLY from
   // an approved, versioned company parameter (never straight from the
@@ -302,6 +683,7 @@ export async function createPlanningAnalysis(
   // the question is asked instead.
   const ceiling = scenarioInputs.absorptionCeiling;
   if (scenarioInputs.policy.reviewCapacityDeclared === false) {
+    signals.reviewCapacityUndeclared = true;
     warnings.push(
       "Review capacity is not configured, so the absorption ceiling cannot be computed. Plans assume reviews consume general engineering time; add weekly review capacity to check how much AI output your team can absorb.",
     );
@@ -339,22 +721,27 @@ export async function createPlanningAnalysis(
     pricingFetchedAt: pricing.available ? pricing.fetchedAt : null,
   };
 
+  await target.reportProgress({ stage: "building_scenarios" });
+
   return runEnginesAndPersist({
     user,
     context,
     scenarioInputs,
     normalizedInputs,
     clarifications,
+    questions: buildPlanningQuestions(signals),
+    answers: [],
     warnings,
     includedDataCategories,
     llmMeta,
     pricingFetchedAt: pricing.available ? pricing.fetchedAt : null,
     parentId: null,
     overrides: null,
+    rawInput: request,
     now,
+    target,
   });
 }
-
 
 // ---------------------------------------------------------------------------
 // Deterministic recompute — never calls the LLM
@@ -373,6 +760,9 @@ export async function recomputePlanningAnalysis(
     where: { id: planningAnalysisId, companyId: user.companyId },
   });
   if (!existing) throw new Error("NotFound: planning analysis");
+  if (existing.status === "running" || existing.status === "error") {
+    throw new Error("Conflict: this analysis has no completed result to recompute from");
+  }
 
   const stored = existing.normalizedInputsJson as unknown as NormalizedInputs;
   const context = existing.contextSnapshotJson as unknown as CompanyContext;
@@ -415,6 +805,11 @@ export async function recomputePlanningAnalysis(
   };
   scenarioInputs = applyOverrides(scenarioInputs, overrides);
 
+  // Answered questions ride along to the recompute so the questions panel
+  // keeps its state across versions.
+  const parentQuestions = (existing.questionsJson ?? []) as unknown as PlanningQuestion[];
+  const parentAnswers = (existing.answersJson ?? []) as unknown as QuestionAnswer[];
+
   return runEnginesAndPersist({
     user,
     context,
@@ -433,13 +828,17 @@ export async function recomputePlanningAnalysis(
       engineVersion: PLAN_ENGINE_VERSION,
     },
     clarifications: existing.clarificationsJson as AnalysisResponse["clarifications"],
+    questions: parentQuestions,
+    answers: parentAnswers,
     warnings,
     includedDataCategories: existing.includedDataCategoriesJson as string[],
     llmMeta: { ...(existing.llmMetaJson as Record<string, unknown>), recomputedFrom: existing.id },
     pricingFetchedAt,
     parentId: existing.id,
     overrides,
+    rawInput: (existing.rawInputJson as unknown as CreateAnalysisRequest | null) ?? null,
     now,
+    target: null,
   });
 }
 
@@ -466,15 +865,107 @@ export function applyOverrides(inputs: ScenarioInputs, overrides: RecomputeOverr
     // scope variants. A direct override scales effort deterministically.
     result = applyMultiplier(result, "scope_pct", overrides.scopePct);
   }
+  // Answer-driven overrides (rescue: planning questions become inputs).
+  if (overrides.itemEffortHours && Object.keys(overrides.itemEffortHours).length > 0) {
+    const byId = overrides.itemEffortHours;
+    result = {
+      ...result,
+      packets: result.packets.map((p) => {
+        const hours = byId[p.id];
+        if (hours === undefined) return p;
+        return {
+          ...p,
+          effortHours: {
+            optimistic: Math.round(hours * 0.7 * 100) / 100,
+            expected: hours,
+            pessimistic: Math.round(hours * 1.3 * 100) / 100,
+          },
+          effortProvenance: "declared" as const,
+        };
+      }),
+    };
+  }
+  if (overrides.addDependencies && overrides.addDependencies.length > 0) {
+    const packetIds = new Set(result.packets.map((p) => p.id));
+    const byItem = new Map<string, string[]>();
+    for (const dep of overrides.addDependencies) {
+      if (!packetIds.has(dep.itemKey) || !packetIds.has(dep.dependsOnKey)) continue;
+      byItem.set(dep.itemKey, [...(byItem.get(dep.itemKey) ?? []), dep.dependsOnKey]);
+    }
+    if (byItem.size > 0) {
+      result = {
+        ...result,
+        packets: result.packets.map((p) => {
+          const additions = byItem.get(p.id);
+          if (!additions) return p;
+          const merged = [...p.dependencies];
+          for (const dep of additions) if (!merged.includes(dep)) merged.push(dep);
+          return { ...p, dependencies: merged };
+        }),
+      };
+    }
+  }
   const policy = { ...result.policy };
   if (overrides.budgetUsd !== undefined) policy.budgetUsd = overrides.budgetUsd;
   if (overrides.deadlineWeeks !== undefined) policy.deadlineWeeks = overrides.deadlineWeeks;
   if (overrides.riskTolerance !== undefined) policy.riskTolerance = overrides.riskTolerance;
+  if (overrides.reviewCapacityHoursPerWeek !== undefined) {
+    policy.reviewerHoursPerWeekAvailable = overrides.reviewCapacityHoursPerWeek;
+    policy.reviewCapacityDeclared = true;
+  }
   result = { ...result, policy };
   if (overrides.aiToolingAvailable === false) {
     result = { ...result, profiles: result.profiles.filter((p) => p.type !== "ai_agent"), aiPricing: null };
   }
   return result;
+}
+
+// ---------------------------------------------------------------------------
+// Answers
+// ---------------------------------------------------------------------------
+
+/**
+ * Saves answers to planning questions (no recompute — the follow-up
+ * "update analysis" recompute applies them deterministically). Answers are
+ * merged by question id; re-answering replaces the previous answer.
+ */
+export async function answerPlanningQuestions(
+  user: SessionUser,
+  analysisId: string,
+  answers: QuestionAnswer[],
+): Promise<AnalysisResponse> {
+  assertCan(user, "runAnalysis");
+  const row = await prisma.planningAnalysis.findFirst({
+    where: { id: analysisId, companyId: user.companyId },
+  });
+  if (!row) throw new Error("NotFound: planning analysis");
+  const questions = (row.questionsJson ?? []) as unknown as PlanningQuestion[];
+  const known = new Set(questions.map((q) => q.id));
+  const invalid = answers.filter((a) => !known.has(a.questionId));
+  if (invalid.length > 0) {
+    throw new Error(`ValidationError: unknown question id(s): ${invalid.map((a) => a.questionId).join(", ")}`);
+  }
+  const existing = (row.answersJson ?? []) as unknown as QuestionAnswer[];
+  const merged = new Map(existing.map((a) => [a.questionId, a]));
+  for (const answer of answers) merged.set(answer.questionId, answer);
+  const mergedList = [...merged.values()];
+  await prisma.$transaction(async (tx) => {
+    await tx.planningAnalysis.update({
+      where: { id: analysisId },
+      data: { answersJson: mergedList as unknown as object },
+    });
+    await writeAuditLog(
+      {
+        companyId: user.companyId,
+        actorId: user.id,
+        eventType: "planning_analysis.questions_answered",
+        targetId: analysisId,
+        payload: { count: answers.length },
+      },
+      tx,
+    );
+  });
+  return getPlanningAnalysis(user, analysisId) as Promise<AnalysisResponse>;
 }
 
 // ---------------------------------------------------------------------------
@@ -534,6 +1025,11 @@ export async function listPlanningAnalyses(user: SessionUser): Promise<AnalysisR
  * gaps become clarification questions, dependency hints never mutate the
  * DAG, and every decision-critical number is recomputed deterministically
  * downstream.
+ *
+ * Items are profiled CONCURRENTLY (bounded pool, default 5) — the strictly
+ * sequential loop was the dominant latency term (rescue RC3: 16 items ≈
+ * 4-6 minutes). Results are applied in item order so warnings and
+ * clarifications stay deterministic regardless of completion order.
  */
 async function profileItems(
   items: Array<WorkItemInput & { externalKey: string }>,
@@ -541,11 +1037,33 @@ async function profileItems(
   client: LlmClient,
   warnings: string[],
   clarifications: Array<{ question: string; relatedPath?: string; reason: string }>,
+  extras?: {
+    signals?: QuestionSignals;
+    concurrency?: number;
+    onProgress?: (profiledCount: number, totalItems: number) => Promise<void>;
+  },
 ): Promise<void> {
-  for (const item of items) {
-    const profile = await meteredLlm(companyId, "TaskProfilerAgent", client, (c) =>
-      runTaskProfiler(c, item),
-    );
+  const concurrency = Math.max(1, extras?.concurrency ?? 5);
+  const results = new Array<Awaited<ReturnType<typeof runTaskProfiler>>>(items.length);
+  let nextIndex = 0;
+  let completed = 0;
+  const worker = async () => {
+    while (nextIndex < items.length) {
+      const index = nextIndex;
+      nextIndex += 1;
+      results[index] = await meteredLlm(companyId, "TaskProfilerAgent", client, (c) =>
+        runTaskProfiler(c, items[index]),
+      );
+      completed += 1;
+      if (extras?.onProgress) await extras.onProgress(completed, items.length);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
+
+  const sensitivityRaised: string[] = [];
+  for (let index = 0; index < items.length; index += 1) {
+    const item = items[index];
+    const profile = results[index];
     item.securitySensitivity = profile.result.securitySensitivity;
     (item as WorkItemWithProfile).profiled = {
       aiSuitability: profile.result.aiSuitability,
@@ -556,7 +1074,16 @@ async function profileItems(
       evidence: profile.result.evidence,
       confidence: profile.meta.confidence,
     };
-    warnings.push(...profile.meta.warnings);
+    // Per-item "sensitivity raised" notes aggregate into ONE named warning
+    // below — ten identical unnamed lines told the reader nothing (rescue
+    // RC7 noise finding).
+    for (const warning of profile.meta.warnings) {
+      if (warning.startsWith("Security sensitivity raised")) {
+        sensitivityRaised.push(item.externalKey);
+      } else {
+        warnings.push(warning);
+      }
+    }
     // Profiler-reported gaps become clarification questions, never
     // invented values (missing info lowers confidence downstream).
     for (const gap of profile.result.missingInformation) {
@@ -565,6 +1092,7 @@ async function profileItems(
         relatedPath: `work.items.${item.externalKey}`,
         reason: "The task profiler needed this fact and the item does not state it.",
       });
+      extras?.signals?.profilerGaps.push({ key: item.externalKey, title: item.title, gap });
     }
     // Dependency hints are surfaced for humans; they never mutate the DAG.
     for (const hint of profile.result.dependencyHints) {
@@ -573,7 +1101,17 @@ async function profileItems(
         relatedPath: `work.items.${item.externalKey}`,
         reason: "The task profiler saw a possible dependency that is not declared on the item.",
       });
+      extras?.signals?.dependencyHints.push({
+        key: item.externalKey,
+        title: item.title,
+        dependsOn: hint,
+      });
     }
+  }
+  if (sensitivityRaised.length > 0) {
+    warnings.push(
+      `Security sensitivity was raised on ${sensitivityRaised.length} ${sensitivityRaised.length === 1 ? "item" : "items"} based on their content (${sensitivityRaised.slice(0, 6).join(", ")}${sensitivityRaised.length > 6 ? ", …" : ""}): they get stricter review and AI-assignment gates.`,
+    );
   }
 }
 
@@ -788,6 +1326,8 @@ async function runEnginesAndPersist(args: {
   scenarioInputs: ScenarioInputs;
   normalizedInputs: NormalizedInputs;
   clarifications: AnalysisResponse["clarifications"];
+  questions: PlanningQuestion[];
+  answers: QuestionAnswer[];
   warnings: string[];
   includedDataCategories: string[];
   llmMeta: Record<string, unknown>;
@@ -795,11 +1335,15 @@ async function runEnginesAndPersist(args: {
   pricingFetchedAt: string | null;
   parentId: string | null;
   overrides: RecomputeOverrides | null;
+  rawInput: CreateAnalysisRequest | null;
   now: Date;
+  /** Pre-created running row to complete; null = create rows now (recompute). */
+  target: PipelineTarget | null;
 }): Promise<AnalysisResponse> {
   const { user, scenarioInputs, now } = args;
 
   const scenarioSet = generateScenarios(scenarioInputs);
+  if (args.target) await args.target.reportProgress({ stage: "preparing_recommendation" });
   const sensitivity = runPlanSensitivity(scenarioInputs);
   const publicSet = toPublicScenarioSet(scenarioSet);
 
@@ -831,92 +1375,119 @@ async function runEnginesAndPersist(args: {
 
   const warnings = [...args.warnings, ...(recommended?.warnings ?? []), ...scenarioSet.warnings];
 
+  const resultColumns = {
+    goal: args.normalizedInputs.goal,
+    status,
+    contextSnapshotJson: args.context as unknown as object,
+    normalizedInputsJson: args.normalizedInputs as unknown as object,
+    overridesJson: (args.overrides ?? undefined) as object | undefined,
+    scenarioSetJson: publicSet as unknown as object,
+    sensitivityJson: sensitivity as unknown as object,
+    clarificationsJson: args.clarifications as unknown as object,
+    assumptionsJson: assumptions as unknown as object,
+    warningsJson: warnings as unknown as object,
+    includedDataCategoriesJson: args.includedDataCategories as unknown as object,
+    llmMetaJson: args.llmMeta as object,
+    confidence,
+    completenessScore: args.context.completenessScore,
+    pricingFetchedAt: args.pricingFetchedAt ? new Date(args.pricingFetchedAt) : null,
+    engineVersion: PLAN_ENGINE_VERSION,
+    questionsJson: args.questions as unknown as object,
+    answersJson: args.answers as unknown as object,
+    rawInputJson: (args.rawInput ?? undefined) as object | undefined,
+    progressJson: JSON_DB_NULL,
+    errorJson: JSON_DB_NULL,
+    // Answerable later without recomputing: does today's engine still
+    // reproduce this row's outputs? Hashed over the in-memory engine
+    // result; JSONB persists floats at ~15 significant digits, so
+    // compare a candidate recompute's hash against this one (like for
+    // like), not a hash of the stored JSON.
+    outputHash: createHash("sha256")
+      .update(JSON.stringify({ scenarioSet: publicSet, sensitivity }))
+      .digest("hex"),
+  };
+
+  const recommendationColumns = {
+    recommendedOption: recommended?.plan.templateId ?? null,
+    rankedOptionsJson: publicSet.candidates.map((c) => ({
+      planId: c.id,
+      label: c.label,
+      expectedCost: c.cost.total.expected,
+      expectedWeeks: c.durationWeeks.expected,
+      risk: c.risk,
+      tags: c.tags,
+    })) as object,
+    sensitivityJson: sensitivity as unknown as object,
+    assumptionsJson: assumptions as unknown as object,
+    warningsJson: warnings as unknown as object,
+    confidence,
+    requiresHumanReview,
+    reviewStatus: (requiresHumanReview ? "pending" : "not_required") as "pending" | "not_required",
+    explanation: buildExplanation(publicSet, args.context),
+    jsonSummary: {
+      recommended_plan: scenarioSet.recommendedPlanId,
+      candidates: publicSet.candidates.length,
+      rejected: publicSet.rejected.length,
+      confidence,
+    } as object,
+  };
+
+  const runStatus: "failed" | "review_required" | "complete" =
+    status === "failed" ? "failed" : status === "review_required" ? "review_required" : "complete";
+  const modelVersions = { core: PLAN_ENGINE_VERSION, llm: args.llmMeta } as object;
+
   // One transaction for run + recommendation + analysis + audit row: a crash
   // mid-sequence used to leave a Recommendation with reviewStatus="pending"
   // and no PlanningAnalysis — a ghost review that surfaced in the queue but
   // could never be decided (the only decision endpoint keys on analysis id).
   const planningAnalysis = await prisma.$transaction(async (tx) => {
-    const run = await tx.analysisRun.create({
-      data: {
-        companyId: user.companyId,
-        initiatedById: user.id,
-        mode: "project_level",
-        status: status === "failed" ? "failed" : status === "review_required" ? "review_required" : "complete",
-        modelVersions: {
-          core: PLAN_ENGINE_VERSION,
-          llm: args.llmMeta,
-        } as object,
-        completedAt: now,
-      },
-    });
-
-    await tx.recommendation.create({
-      data: {
-        analysisRunId: run.id,
-        recommendedOption: recommended?.plan.templateId ?? null,
-        rankedOptionsJson: publicSet.candidates.map((c) => ({
-          planId: c.id,
-          label: c.label,
-          expectedCost: c.cost.total.expected,
-          expectedWeeks: c.durationWeeks.expected,
-          risk: c.risk,
-          tags: c.tags,
-        })) as object,
-        sensitivityJson: sensitivity as unknown as object,
-        assumptionsJson: assumptions as unknown as object,
-        warningsJson: warnings as unknown as object,
-        confidence,
-        requiresHumanReview,
-        reviewStatus: requiresHumanReview ? "pending" : "not_required",
-        explanation: buildExplanation(publicSet, args.context),
-        jsonSummary: {
-          recommended_plan: scenarioSet.recommendedPlanId,
-          candidates: publicSet.candidates.length,
-          rejected: publicSet.rejected.length,
-          confidence,
-        } as object,
-      },
-    });
-
-    const created = await tx.planningAnalysis.create({
-      data: {
-        companyId: user.companyId,
-        initiatedById: user.id,
-        analysisRunId: run.id,
-        parentId: args.parentId,
-        goal: args.normalizedInputs.goal,
-        status,
-        contextSnapshotJson: args.context as unknown as object,
-        normalizedInputsJson: args.normalizedInputs as unknown as object,
-        overridesJson: (args.overrides ?? undefined) as object | undefined,
-        scenarioSetJson: publicSet as unknown as object,
-        sensitivityJson: sensitivity as unknown as object,
-        clarificationsJson: args.clarifications as unknown as object,
-        assumptionsJson: assumptions as unknown as object,
-        warningsJson: warnings as unknown as object,
-        includedDataCategoriesJson: args.includedDataCategories as unknown as object,
-        llmMetaJson: args.llmMeta as object,
-        confidence,
-        completenessScore: args.context.completenessScore,
-        pricingFetchedAt: args.pricingFetchedAt ? new Date(args.pricingFetchedAt) : null,
-        engineVersion: PLAN_ENGINE_VERSION,
-        // Answerable later without recomputing: does today's engine still
-        // reproduce this row's outputs? Hashed over the in-memory engine
-        // result; JSONB persists floats at ~15 significant digits, so
-        // compare a candidate recompute's hash against this one (like for
-        // like), not a hash of the stored JSON.
-        outputHash: createHash("sha256")
-          .update(JSON.stringify({ scenarioSet: publicSet, sensitivity }))
-          .digest("hex"),
-      },
-    });
+    let analysisRowId: string;
+    if (args.target) {
+      // Complete the pre-created running row in place.
+      await tx.analysisRun.update({
+        where: { id: args.target.analysisRunId },
+        data: { status: runStatus, modelVersions, completedAt: now },
+      });
+      await tx.recommendation.create({
+        data: { analysisRunId: args.target.analysisRunId, ...recommendationColumns },
+      });
+      const updated = await tx.planningAnalysis.update({
+        where: { id: args.target.analysisId },
+        data: resultColumns,
+      });
+      analysisRowId = updated.id;
+    } else {
+      const run = await tx.analysisRun.create({
+        data: {
+          companyId: user.companyId,
+          initiatedById: user.id,
+          mode: "project_level",
+          status: runStatus,
+          modelVersions,
+          completedAt: now,
+        },
+      });
+      await tx.recommendation.create({
+        data: { analysisRunId: run.id, ...recommendationColumns },
+      });
+      const created = await tx.planningAnalysis.create({
+        data: {
+          companyId: user.companyId,
+          initiatedById: user.id,
+          analysisRunId: run.id,
+          parentId: args.parentId,
+          ...resultColumns,
+        },
+      });
+      analysisRowId = created.id;
+    }
 
     await writeAuditLog(
       {
         companyId: user.companyId,
         actorId: user.id,
         eventType: args.parentId ? "plan.recomputed" : "planning_analysis.created",
-        targetId: created.id,
+        targetId: analysisRowId,
         payload: {
           goal: args.normalizedInputs.goal,
           parentId: args.parentId,
@@ -928,7 +1499,7 @@ async function runEnginesAndPersist(args: {
       tx,
     );
 
-    return created;
+    return tx.planningAnalysis.findUniqueOrThrow({ where: { id: analysisRowId } });
   });
 
   const evidence = deriveEvidence({
@@ -965,12 +1536,17 @@ async function runEnginesAndPersist(args: {
     overrides: args.overrides,
     constraints: effectiveConstraints(args.normalizedInputs.policy),
     latestReviewDecision: null,
+    questions: args.questions,
+    answers: args.answers,
+    progress: null,
+    error: null,
+    rawInput: args.rawInput ?? undefined,
   };
 }
 
 function buildExplanation(set: ReturnType<typeof toPublicScenarioSet>, context: CompanyContext): string {
   if (!set.recommendedPlanId) {
-    return "No policy-valid plan exists for this input. See rejected candidates for binding constraints.";
+    return "No plan satisfies the hard constraints for this input. See the blocked plans for exactly which constraint binds.";
   }
   const recommended = set.candidates.find((c) => c.id === set.recommendedPlanId);
   if (!recommended) return "Recommendation unavailable.";
@@ -980,8 +1556,17 @@ function buildExplanation(set: ReturnType<typeof toPublicScenarioSet>, context: 
     `expected duration ${recommended.durationWeeks.expected} weeks (range ${recommended.durationWeeks.optimistic}-${recommended.durationWeeks.pessimistic}).`,
     `Risk ${recommended.risk}, confidence ${recommended.confidence}.`,
   ];
+  if (set.recommendationBasis === "over_targets" && recommended.targetOverages) {
+    for (const overage of recommended.targetOverages) {
+      parts.push(
+        overage.target === "budget"
+          ? `Exceeds the $${overage.limitValue} budget target by $${overage.overBy} (${Math.round(overage.overPct * 100)}%).`
+          : `Exceeds the ${overage.limitValue}-week deadline target by ${overage.overBy} weeks (${Math.round(overage.overPct * 100)}%).`,
+      );
+    }
+  }
   if (context.missingFacts.length > 0) {
-    parts.push(`${context.missingFacts.length} context fact(s) are missing; answers to the clarification questions would tighten these ranges.`);
+    parts.push(`${context.missingFacts.length} context fact(s) are missing; answers to the planning questions would tighten these ranges.`);
   }
   parts.push("Decision support only: staffing recommendations require human review.");
   return parts.join(" ");
@@ -1015,6 +1600,24 @@ function effectiveConstraints(
   };
 }
 
+/**
+ * Reads a nullable Json lifecycle column defensively: SQL NULL, JSON null,
+ * and `{}` (a write-side sentinel that lost identity through a bundler)
+ * all mean "absent".
+ */
+function lifecycleJson<T>(value: unknown): T | null {
+  if (value === null || value === undefined) return null;
+  if (typeof value === "object" && Object.keys(value as object).length === 0) return null;
+  return value as T;
+}
+
+function isStaleRunning(row: { status: string; progressJson?: unknown }): boolean {
+  if (row.status !== "running") return false;
+  const progress = lifecycleJson<AnalysisProgress>(row.progressJson);
+  if (!progress?.updatedAt) return true;
+  return Date.now() - new Date(progress.updatedAt).getTime() > RUNNING_STALE_MS;
+}
+
 function rowToResponse(row: {
   id: string;
   goal: string;
@@ -1032,6 +1635,11 @@ function rowToResponse(row: {
   contextSnapshotJson: unknown;
   pricingFetchedAt: Date | null;
   includedDataCategoriesJson: unknown;
+  questionsJson?: unknown;
+  answersJson?: unknown;
+  progressJson?: unknown;
+  errorJson?: unknown;
+  rawInputJson?: unknown;
   createdAt: Date;
   analysisRun: {
     recommendation: {
@@ -1041,16 +1649,23 @@ function rowToResponse(row: {
     } | null;
   };
 }): AnalysisResponse {
+  const inProgress = row.status === "running";
+  const errored = row.status === "error";
+  // A running row whose heartbeat stopped (server restart mid-run) is
+  // surfaced as an interrupted, retryable error — never a forever-spinner.
+  const stale = isStaleRunning(row);
+
   const context = row.contextSnapshotJson as CompanyContext;
   const latestDecision = row.analysisRun.recommendation?.reviewDecisions?.[0] ?? null;
   // Evidence derives from stored state, so re-reads (and analyses created
-  // before the field existed) get the same deterministic summary.
-  const evidence = deriveEvidenceFromStored(row);
+  // before the field existed) get the same deterministic summary. Running
+  // and errored rows have no stored inputs yet — no evidence.
+  const evidence = inProgress || errored ? undefined : deriveEvidenceFromStored(row);
   return {
     evidence,
     id: row.id,
     goal: row.goal,
-    status: row.status as AnalysisResponse["status"],
+    status: stale ? "error" : (row.status as AnalysisResponse["status"]),
     scenarioSet: row.scenarioSetJson as AnalysisResponse["scenarioSet"],
     sensitivity: row.sensitivityJson as AnalysisResponse["sensitivity"],
     clarifications: row.clarificationsJson as AnalysisResponse["clarifications"],
@@ -1058,11 +1673,12 @@ function rowToResponse(row: {
     warnings: row.warningsJson as string[],
     confidence: row.confidence,
     completenessScore: row.completenessScore,
-    contextSnapshotAt: context.updatedAt,
+    contextSnapshotAt: inProgress || errored ? row.createdAt.toISOString() : context.updatedAt,
     pricingFetchedAt: row.pricingFetchedAt?.toISOString() ?? null,
     includedDataCategories: row.includedDataCategoriesJson as string[],
-    requiresHumanReview: row.analysisRun.recommendation?.requiresHumanReview ?? true,
-    reviewStatus: (row.analysisRun.recommendation?.reviewStatus ?? "pending") as AnalysisResponse["reviewStatus"],
+    requiresHumanReview: row.analysisRun.recommendation?.requiresHumanReview ?? (!inProgress && !errored),
+    reviewStatus: (row.analysisRun.recommendation?.reviewStatus ??
+      (inProgress || errored ? "not_required" : "pending")) as AnalysisResponse["reviewStatus"],
     createdAt: row.createdAt.toISOString(),
     parentId: row.parentId,
     overrides: (row.overridesJson ?? null) as AnalysisResponse["overrides"],
@@ -1083,5 +1699,18 @@ function rowToResponse(row: {
           decidedAt: latestDecision.createdAt.toISOString(),
         }
       : null,
+    questions: (row.questionsJson ?? []) as AnalysisResponse["questions"],
+    answers: (row.answersJson ?? []) as AnalysisResponse["answers"],
+    rawInput: row.rawInputJson ?? undefined,
+    progress: stale ? null : (lifecycleJson<NonNullable<AnalysisResponse["progress"]>>(row.progressJson) as AnalysisResponse["progress"]),
+    error: stale
+      ? {
+          code: "INTERRUPTED",
+          message:
+            "This analysis was interrupted before it finished (for example by a server restart). Your input is saved — retry to run it again.",
+          retryable: true,
+          occurredAt: new Date().toISOString(),
+        }
+      : (lifecycleJson<NonNullable<AnalysisResponse["error"]>>(row.errorJson) as AnalysisResponse["error"]),
   };
 }

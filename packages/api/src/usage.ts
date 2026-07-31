@@ -30,7 +30,9 @@ export const DEFAULT_USAGE_POLICY: UsagePolicyView = {
   // a single request; at 10/min any >=10-item backlog failed wholesale after
   // paying for the calls already made. 30/min still stops runaway loops
   // (spend is separately capped) without failing ordinary pilot backlogs.
-  ratePerMinute: 30,
+  // 120/min: profiling now runs ~5 concurrent calls (rescue RC3); at 30 a
+  // 40-item backlog tripped the org limit mid-analysis and died half-paid.
+  ratePerMinute: 120,
   overagesEnabled: false,
 };
 

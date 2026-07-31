@@ -1,10 +1,13 @@
 {
-  "recommendedPlanId": "ai_heavy@0.7",
+  "recommendedPlanId": "ai_heavy@1",
+  "feasibility": "feasible",
+  "recommendationBasis": "within_targets",
   "named": {
     "cheapest": "ai_heavy@0.7",
     "fastest": "ai_heavy@0.7",
     "lowest_risk": "engineer_only@1",
-    "balanced": "ai_heavy@0.7",
+    "balanced": "ai_heavy@1",
+    "best_within_constraints": "ai_heavy@1",
     "ai_heavy": "ai_heavy@1",
     "engineer_heavy": "engineer_only@1"
   },
@@ -24,15 +27,15 @@
       },
       "risk": 0.06,
       "confidence": 0.705,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "engineer_only@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
         "engineer_heavy",
         "lowest_risk"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "ai_heavy@1",
@@ -48,14 +51,16 @@
       },
       "risk": 0.36,
       "confidence": 0.74,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "ai_heavy@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "ai_heavy"
-      ]
+        "ai_heavy",
+        "balanced",
+        "best_within_constraints"
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "balanced_hybrid@1",
@@ -71,12 +76,12 @@
       },
       "risk": 0.27,
       "confidence": 0.718,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "balanced_hybrid@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "engineer_only@0.7",
@@ -95,7 +100,9 @@
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "ai_heavy@0.7",
@@ -115,10 +122,11 @@
       "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "balanced",
         "cheapest",
         "fastest"
-      ]
+      ],
+      "withinTargets": true,
+      "targetOverages": []
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -137,7 +145,9 @@
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "withinTargets": true,
+      "targetOverages": []
     }
   ],
   "rejected": []
