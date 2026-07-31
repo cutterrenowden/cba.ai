@@ -155,10 +155,13 @@ export function generateScenarios(inputs: ScenarioInputs): ScenarioSet {
 
   const named: Record<string, string> = {};
   if (candidates.length > 0) {
-    // Named cards come from the within-targets pool when one exists so
-    // "cheapest" never silently points at an over-budget plan; on the
-    // near-feasible tier every candidate is over a target and says so.
-    const pool = within.length > 0 ? within : candidates;
+    // Superlative badges compare the FULL visible candidate set: a badge
+    // must match what the eye compares across the cards (evaluator panel
+    // iteration 1: a within-targets pool of one swept Cheapest/Fastest/
+    // Lowest-risk onto a card visibly riskier than its neighbors). Each
+    // card's own overage banner already discloses when a superlative
+    // exceeds a target.
+    const pool = candidates;
     named.cheapest = minBy(pool, (e) => e.cost.total.expected).plan.id;
     named.fastest = minBy(pool, (e) => e.timeline.durationWeeks.expected).plan.id;
     named.lowest_risk = minBy(pool, (e) => e.risk).plan.id;
@@ -177,8 +180,7 @@ export function generateScenarios(inputs: ScenarioInputs): ScenarioSet {
       ["engineer_only", "engineer_heavy"],
       ["intern_friendly", "intern_friendly"],
     ] as const) {
-      const match = pool.find((e) => e.plan.templateId.startsWith(tag)) ??
-        candidates.find((e) => e.plan.templateId.startsWith(tag));
+      const match = candidates.find((e) => e.plan.templateId.startsWith(tag));
       if (match) named[key] = match.plan.id;
     }
     for (const e of candidates) {

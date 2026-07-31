@@ -1,6 +1,7 @@
 import { can } from "@cba/api";
 
 import {
+  Banner,
   ErrorBanner,
   PermissionDenied,
   PlanningPageHeader,
@@ -63,6 +64,21 @@ export default async function NewAnalysisPage({
     const source = await dataSource.getAnalysis(params.from);
     if (source.ok && source.data.rawInput !== undefined) {
       initialValues = composerValuesFromRawInput(source.data.rawInput);
+      // Recomputed versions carry negotiated budget/deadline in their
+      // EFFECTIVE constraints; restoring the abandoned originals silently
+      // reproduced the crisis the user just recomputed away (panel P2).
+      const effective = source.data.constraints ?? null;
+      if (initialValues && effective) {
+        if (effective.budgetUsd !== null && effective.budgetUsd !== undefined) {
+          initialValues.budgetUsd = String(effective.budgetUsd);
+        }
+        if (effective.deadlineWeeks !== null && effective.deadlineWeeks !== undefined) {
+          initialValues.deadlineWeeks = String(effective.deadlineWeeks);
+        }
+        if (effective.riskTolerance) {
+          initialValues.riskTolerance = effective.riskTolerance;
+        }
+      }
     }
   }
 
@@ -92,6 +108,13 @@ export default async function NewAnalysisPage({
       </div>
 
       <div className="py-stack-lg">
+        {initialValues ? (
+          <div className="mb-stack-md">
+            <Banner>
+              Restored from your earlier analysis — edit anything and resubmit.
+            </Banner>
+          </div>
+        ) : null}
         {!workItemsResult.ok ? <ErrorBanner error={workItemsResult.error} /> : null}
         <NewAnalysisForm
           workItems={workItemsResult.ok ? workItemsResult.data.items : []}

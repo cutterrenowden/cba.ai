@@ -240,9 +240,12 @@ export function checkScenarioSet(inputs: ScenarioInputs, set: ScenarioSet): Chec
         });
       }
     }
-    // Named picks come from the within-targets pool when it exists so
-    // "cheapest" never silently names an over-budget plan.
-    const pool = within.length > 0 ? within : set.candidates;
+    // Named superlatives compare the FULL candidate set: a badge must match
+    // what the eye compares across the rendered cards (evaluator panel
+    // iteration 2 — a within-targets pool of one swept every badge onto a
+    // card visibly riskier than its neighbors). Overage banners on each
+    // card disclose when a superlative exceeds a target.
+    const pool = set.candidates;
     const argmin = (key: (e: EvaluatedPlan) => number) =>
       pool.reduce((best, e) => (key(e) < key(best) ? e : best)).plan.id;
     const expectNamed: Array<[string, string]> = [

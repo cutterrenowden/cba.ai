@@ -5,6 +5,7 @@ import { scenarioDisplayName } from "@cba/contracts";
 import { Panel, TripletBar } from "@/components/planning/ui";
 import { AlertIcon } from "@/components/planning/ui/icons";
 import { formatUsd, formatWeeks } from "../format";
+import { itemLabel } from "./item-names";
 import { capacityWaitNotice } from "./scenario-notices";
 
 function riskLabel(risk: number): string {
@@ -35,10 +36,16 @@ const NAMED_TAG_LABELS: Record<string, string> = {
  * decision support ("$865 over the $30,000 budget (2.9%)").
  */
 function overageSentence(overage: NonNullable<PublicExecutionPlan["targetOverages"]>[number]): string {
+  // Past 500% a percentage reads as noise ("256913%"); a multiple of the
+  // target is the honest framing for extreme mismatches.
+  const scale =
+    overage.overPct > 5
+      ? `≈${Math.round((overage.actualValue / overage.limitValue) * 10) / 10}× the target`
+      : `${Math.round(overage.overPct * 100)}%`;
   if (overage.target === "budget") {
-    return `${formatUsd(overage.overBy)} over the ${formatUsd(overage.limitValue)} budget target (${Math.round(overage.overPct * 100)}%)`;
+    return `${formatUsd(overage.overBy)} over the ${formatUsd(overage.limitValue)} budget target (${scale})`;
   }
-  return `${formatWeeks(overage.overBy)} past the ${formatWeeks(overage.limitValue)} deadline target (${Math.round(overage.overPct * 100)}%)`;
+  return `${formatWeeks(overage.overBy)} past the ${formatWeeks(overage.limitValue)} deadline target (${scale})`;
 }
 
 /** Badge labels for named picks (cheapest/fastest/…) matching this plan. */
@@ -161,10 +168,13 @@ export function ScenarioCandidateCard({
   named,
   recommended,
   deadlineWeeks = null,
+  itemTitles = {},
 }: {
   plan: PublicExecutionPlan;
   named: PublicScenarioSet["named"];
   recommended: boolean;
+  /** Item key → title, so deferred work is named, not coded. */
+  itemTitles?: Record<string, string>;
   /**
    * The deadline this analysis was evaluated against (override-aware),
    * for the recommended card's deadline-risk note (audit BL-51). Null =
@@ -288,7 +298,7 @@ export function ScenarioCandidateCard({
       {plan.scopePct < 1 && (plan.deferredPacketIds?.length ?? 0) > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
           Deferred at this scope:{" "}
-          {plan.deferredPacketIds!.slice(0, 6).join(", ")}
+          {plan.deferredPacketIds!.slice(0, 6).map((id) => itemLabel(id, itemTitles)).join(", ")}
           {plan.deferredPacketIds!.length > 6
             ? ` and ${plan.deferredPacketIds!.length - 6} more`
             : ""}{" "}

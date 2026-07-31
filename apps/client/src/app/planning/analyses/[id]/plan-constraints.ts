@@ -1,5 +1,6 @@
 import type { PublicExecutionPlan } from "@cba/contracts";
 
+import { nameItemRefs } from "./item-names";
 import { isCapacityWaitWarning } from "./scenario-notices";
 
 type PolicyRejection = PublicExecutionPlan["rejectionReasons"][number];
@@ -36,6 +37,12 @@ export type PlanConstraint = {
   guidanceHref?: { href: string; label: string };
   /** Raw engine values, surfaced only inside "Technical details". */
   technical: { code: string; message: string; bindingConstraint: string };
+  /**
+   * Same-code constraints beyond the first three collapse into this count
+   * on the last kept entry (evaluator panel: one card listed the identical
+   * policy constraint ten times).
+   */
+  moreCount?: number;
 };
 
 export type PlanAdjustmentStatus =
@@ -262,15 +269,31 @@ const CONTENTION_CONSTRAINT: Omit<PlanConstraint, "technical" | "key"> = {
  * structured reasons do not already cover. Warnings that restate a rejection
  * are dropped so the same condition is never shown twice.
  */
-export function planConstraints(plan: PublicExecutionPlan): PlanConstraint[] {
+export function planConstraints(
+  plan: PublicExecutionPlan,
+  itemTitles: Record<string, string> = {},
+): PlanConstraint[] {
   const constraints: PlanConstraint[] = [];
   const seen = new Set<string>();
+  const keptPerCode = new Map<string, number>();
+  const MAX_PER_CODE = 3;
 
   for (const reason of plan.rejectionReasons) {
     const presentation = PRESENTERS[reason.code](reason.message);
+    presentation.detail = nameItemRefs(presentation.detail, itemTitles);
     const key = `${reason.code}:${presentation.detail}`;
     if (seen.has(key)) continue;
     seen.add(key);
+
+    // Per-packet constraints repeat one message shape many times; past
+    // three, the extra entries collapse into a count on the last kept one.
+    const kept = keptPerCode.get(reason.code) ?? 0;
+    if (kept >= MAX_PER_CODE) {
+      const last = [...constraints].reverse().find((c) => c.technical.code === reason.code);
+      if (last) last.moreCount = (last.moreCount ?? 0) + 1;
+      continue;
+    }
+    keptPerCode.set(reason.code, kept + 1);
 
     constraints.push({
       key,

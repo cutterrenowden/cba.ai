@@ -8,7 +8,7 @@
     "lowest_risk": "engineer_only@1",
     "balanced": "balanced_hybrid@1",
     "best_within_constraints": "balanced_hybrid@1",
-    "ai_heavy": "ai_heavy@0.7",
+    "ai_heavy": "ai_heavy@1",
     "engineer_heavy": "engineer_only@1",
     "intern_friendly": "intern_friendly@1"
   },
@@ -57,7 +57,9 @@
       "rejectionCodes": [
         "DEADLINE_EXCEEDED"
       ],
-      "tags": [],
+      "tags": [
+        "ai_heavy"
+      ],
       "withinTargets": false,
       "targetOverages": [
         {
@@ -204,7 +206,6 @@
       "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "ai_heavy",
         "cheapest"
       ],
       "withinTargets": true,

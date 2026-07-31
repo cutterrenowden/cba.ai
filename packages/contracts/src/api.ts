@@ -44,8 +44,17 @@ export const MAX_WORK_ITEMS = 2_000;
 export const CreateAnalysisRequestSchema = z
   .object({
     goal: z.string().min(1).max(MAX_GOAL_CHARS),
-    /** Pasted raw backlog; normalized by the LLM backlog normalizer. */
-    backlogText: z.string().max(MAX_BACKLOG_TEXT_CHARS).optional(),
+    /**
+     * Pasted raw backlog; normalized by the LLM backlog normalizer.
+     * Control characters (except tab/newline) are stripped: Postgres JSONB
+     * rejects U+0000, so a binary-garbage paste used to 500 at storage
+     * instead of degrading to a readable "nothing to plan" result.
+     */
+    backlogText: z
+      .string()
+      .max(MAX_BACKLOG_TEXT_CHARS)
+      .transform((text) => text.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, ""))
+      .optional(),
     /** Pre-structured items; used as-is (no LLM normalization needed). */
     workItems: z.array(WorkItemInputSchema).max(MAX_WORK_ITEMS).optional(),
     /**
@@ -203,6 +212,12 @@ export const AnalysisResponseSchema = z.object({
    * caller already submitted; absent on legacy rows.
    */
   rawInput: z.unknown().optional(),
+  /**
+   * Work-item key → human title (added in 1.8.0): every surface that
+   * mentions an item id ("defers: ITEM-2") can name the actual work.
+   * Absent on legacy rows.
+   */
+  itemTitles: z.record(z.string()).optional(),
 });
 export type AnalysisResponse = z.infer<typeof AnalysisResponseSchema>;
 

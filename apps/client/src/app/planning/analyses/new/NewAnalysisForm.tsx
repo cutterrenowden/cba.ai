@@ -97,20 +97,20 @@ const SAMPLE_PROJECT: {
   goal: string;
   budgetUsd: string;
   deadlineWeeks: string;
-  items: { title: string; estimatedHours: string; labels: string }[];
+  items: { title: string; estimatedHours: string; labels: string; dependsOn: string }[];
 } = {
   goal: "Deliver the client portal rebuild in 12 weeks",
   budgetUsd: "250000",
   deadlineWeeks: "12",
   items: [
-    { title: "Auth and session management on the new identity service", estimatedHours: "64", labels: "backend, security" },
-    { title: "Tenant onboarding, roles, and permissions", estimatedHours: "48", labels: "backend" },
-    { title: "Dashboard widget grid with saved layouts", estimatedHours: "72", labels: "frontend" },
-    { title: "Usage-report exports (CSV/PDF)", estimatedHours: "28", labels: "backend, reports" },
-    { title: "Billing integration with the legacy SOAP service", estimatedHours: "60", labels: "backend" },
-    { title: "Notification center (email and in-app)", estimatedHours: "36", labels: "frontend, backend" },
-    { title: "Test-suite hardening and end-to-end coverage", estimatedHours: "40", labels: "testing" },
-    { title: "Docs and onboarding guides", estimatedHours: "20", labels: "docs" },
+    { title: "Auth and session management on the new identity service", estimatedHours: "64", labels: "backend, security", dependsOn: "" },
+    { title: "Tenant onboarding, roles, and permissions", estimatedHours: "48", labels: "backend", dependsOn: "" },
+    { title: "Dashboard widget grid with saved layouts", estimatedHours: "72", labels: "frontend", dependsOn: "" },
+    { title: "Usage-report exports (CSV/PDF)", estimatedHours: "28", labels: "backend, reports", dependsOn: "" },
+    { title: "Billing integration with the legacy SOAP service", estimatedHours: "60", labels: "backend", dependsOn: "" },
+    { title: "Notification center (email and in-app)", estimatedHours: "36", labels: "frontend, backend", dependsOn: "" },
+    { title: "Test-suite hardening and end-to-end coverage", estimatedHours: "40", labels: "testing", dependsOn: "" },
+    { title: "Docs and onboarding guides", estimatedHours: "20", labels: "docs", dependsOn: "" },
   ],
 };
 
@@ -310,7 +310,7 @@ export function NewAnalysisForm({
               {values.structuredItems.map((item, index) => (
                 <div
                   key={index}
-                  className="grid grid-cols-1 gap-2 rounded-plan-lg border border-outline-variant p-stack-sm md:grid-cols-[2fr_1fr_1fr_auto]"
+                  className="grid grid-cols-1 gap-2 rounded-plan-lg border border-outline-variant p-stack-sm md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
                 >
                   <FormField label="Title" htmlFor={`item-title-${index}`} className="mb-0">
                     <Input
@@ -337,6 +337,14 @@ export function NewAnalysisForm({
                       value={item.labels}
                       onChange={(event) => updateStructuredItem(index, { labels: event.target.value })}
                       placeholder="backend, security"
+                    />
+                  </FormField>
+                  <FormField label="Depends on" htmlFor={`item-depends-${index}`} className="mb-0">
+                    <Input
+                      id={`item-depends-${index}`}
+                      value={item.dependsOn}
+                      onChange={(event) => updateStructuredItem(index, { dependsOn: event.target.value })}
+                      placeholder="Other item titles"
                     />
                   </FormField>
                   <div className="flex items-end">

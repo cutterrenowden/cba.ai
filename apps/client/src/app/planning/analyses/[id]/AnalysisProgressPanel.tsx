@@ -51,6 +51,7 @@ export function AnalysisProgressPanel({
   const router = useRouter();
   const [live, setLive] = useState<AnalysisProgress | null>(progress);
   const [now, setNow] = useState(() => Date.now());
+  const [completionNote, setCompletionNote] = useState("");
   const inFlight = useRef(false);
 
   // 1s clock for the elapsed line; separate from the poll so time never
@@ -76,7 +77,9 @@ export function AnalysisProgressPanel({
         if (status === "running") {
           if (json.data?.progress) setLive(json.data.progress);
         } else if (status) {
-          // Terminal state: let the server page render the result/error.
+          // Terminal state: announce for AT first (the live stage list is
+          // about to be replaced wholesale), then re-render server-side.
+          setCompletionNote("Analysis ready — loading results.");
           router.refresh();
         }
       } catch {
@@ -99,7 +102,9 @@ export function AnalysisProgressPanel({
       <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
         Analyzing your backlog
       </p>
-      <h2 className="mt-1 font-display text-headline-md text-on-surface">{goal}</h2>
+      {/* Plain text, not a heading: the page header already renders the
+          goal as its h1 (a11y pass: duplicated heading). */}
+      <p className="mt-1 font-display text-headline-md text-on-surface">{goal}</p>
       <p className="mt-2 max-w-2xl font-plan-sans text-body-sm text-on-surface-variant">
         You can leave this page — the analysis keeps running and will be here
         when you return.
@@ -153,6 +158,9 @@ export function AnalysisProgressPanel({
         })}
       </ol>
 
+      <p aria-live="polite" className="sr-only">
+        {completionNote}
+      </p>
       <p className="mt-stack-md font-plan-sans text-body-sm text-on-surface-variant">
         {startedAt ? `Elapsed ${formatElapsed(startedAt, now)}` : null}
         {totalItems !== undefined && totalItems >= 12

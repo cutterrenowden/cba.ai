@@ -3,6 +3,7 @@ import { can, describeOverrides } from "@cba/api";
 
 import {
   AnalysisLifecycleChip,
+  Banner,
   ButtonLink,
   DataTable,
   EmptyState,
@@ -21,8 +22,15 @@ import { recomputeVersionLabels } from "./version-labels";
 // Route title (audit BL-32): suffixed by the root layout template.
 export const metadata = { title: "Analyses" };
 
-export default async function AnalysesListPage() {
+export default async function AnalysesListPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ deleted?: string }>;
+}) {
   const user = await requireUser();
+  // Deleting redirects here with ?deleted=1; an irreversible action must
+  // visibly confirm (evaluator panel: the row was simply gone).
+  const justDeleted = (await searchParams)?.deleted === "1";
 
   if (!can(user, "viewRecommendations")) {
     return (
@@ -64,6 +72,11 @@ export default async function AnalysesListPage() {
       />
 
       <div className="py-stack-lg">
+        {justDeleted ? (
+          <div className="mb-stack-md">
+            <Banner>Analysis deleted.</Banner>
+          </div>
+        ) : null}
         {!result.ok ? (
           <ErrorBanner error={result.error} />
         ) : result.data.length === 0 ? (

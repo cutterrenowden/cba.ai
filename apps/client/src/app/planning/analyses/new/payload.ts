@@ -26,6 +26,8 @@ export type StructuredItemDraft = {
   title: string;
   estimatedHours: string;
   labels: string;
+  /** Comma-separated titles (or keys) of items this one depends on. */
+  dependsOn: string;
 };
 
 export type ComposerFormValues = {
@@ -43,6 +45,7 @@ export const EMPTY_STRUCTURED_ITEM: StructuredItemDraft = {
   title: "",
   estimatedHours: "",
   labels: "",
+  dependsOn: "",
 };
 
 export function emptyComposerFormValues(): ComposerFormValues {
@@ -87,6 +90,14 @@ export function buildCreateAnalysisCandidate(values: ComposerFormValues): unknow
           .map((label) => label.trim())
           .filter((label) => label.length > 0);
         if (labels.length > 0) workItem.labels = labels;
+        // Dependencies reference other items by TITLE (or key); the server
+        // resolves titles to keys and turns unresolvable references into
+        // external-dependency timing questions instead of failures.
+        const dependencies = item.dependsOn
+          .split(",")
+          .map((dep) => dep.trim())
+          .filter((dep) => dep.length > 0);
+        if (dependencies.length > 0) workItem.dependencies = dependencies;
         const hours = Number(item.estimatedHours);
         if (item.estimatedHours.trim() !== "" && Number.isFinite(hours) && hours > 0) {
           // Manual entry only captures a single "expected" hours figure; the
@@ -140,6 +151,9 @@ export function composerValuesFromRawInput(raw: unknown): ComposerFormValues | n
         estimatedHours?: { expected?: unknown };
         labels?: unknown;
       };
+      const draft = (typeof item === "object" && item !== null ? item : {}) as {
+        dependencies?: unknown;
+      };
       return {
         title: typeof record.title === "string" ? record.title : "",
         estimatedHours:
@@ -147,6 +161,7 @@ export function composerValuesFromRawInput(raw: unknown): ComposerFormValues | n
             ? String(record.estimatedHours.expected)
             : "",
         labels: Array.isArray(record.labels) ? record.labels.join(", ") : "",
+        dependsOn: Array.isArray(draft.dependencies) ? draft.dependencies.join(", ") : "",
       };
     });
   } else if (typeof input.workItemSource === "object" && input.workItemSource !== null) {

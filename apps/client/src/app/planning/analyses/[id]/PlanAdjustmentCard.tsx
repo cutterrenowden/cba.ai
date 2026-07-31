@@ -23,12 +23,27 @@ import {
  * Rose is reserved for genuine policy blocks; target and capacity constraints
  * use gold. Status is always spelled out in text, never signalled by color.
  */
-export function PlanAdjustmentCard({ plan }: { plan: PublicExecutionPlan }) {
-  const constraints = planConstraints(plan);
+export function PlanAdjustmentCard({
+  plan,
+  itemTitles = {},
+}: {
+  plan: PublicExecutionPlan;
+  /** Item key → title, so blocked work is named, not coded. */
+  itemTitles?: Record<string, string>;
+}) {
+  const constraints = planConstraints(plan, itemTitles);
   const status = planAdjustmentStatus(constraints);
   const policyBlocked = hasPolicyBlock(constraints);
   const leftoverWarnings = remainingWarnings(plan, constraints);
-  const corrective = constraints.filter((constraint) => constraint.guidance.length > 0);
+  // One remediation block per constraint CODE — the same guidance repeated
+  // under ten same-code entries buried the cards (evaluator panel).
+  const seenGuidanceCodes = new Set<string>();
+  const corrective = constraints.filter((constraint) => {
+    if (constraint.guidance.length === 0) return false;
+    if (seenGuidanceCodes.has(constraint.technical.code)) return false;
+    seenGuidanceCodes.add(constraint.technical.code);
+    return true;
+  });
   const blockingCount = blockingConstraints(constraints).length;
 
   return (
@@ -90,6 +105,12 @@ export function PlanAdjustmentCard({ plan }: { plan: PublicExecutionPlan }) {
                   <p className="font-plan-sans text-body-sm text-on-surface-variant">
                     {constraint.detail}
                   </p>
+                  {constraint.moreCount ? (
+                    <p className="font-plan-sans text-body-sm text-on-surface-variant">
+                      …and {constraint.moreCount} more{" "}
+                      {constraint.moreCount === 1 ? "item" : "items"} with the same constraint.
+                    </p>
+                  ) : null}
                 </div>
               </li>
             ))}

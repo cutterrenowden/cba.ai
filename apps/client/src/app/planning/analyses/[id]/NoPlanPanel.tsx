@@ -7,6 +7,7 @@ type PolicyRejection = PublicExecutionPlan["rejectionReasons"][number];
 import { Panel } from "@/components/planning/ui";
 
 import { BackToBacklogButton } from "./BackToBacklogButton";
+import { nameItemRefs } from "./item-names";
 
 /**
  * The whole result body when no plan survives (candidates empty). Three
@@ -92,9 +93,12 @@ function ActionsRow({
 export function NoPlanPanel({
   analysis,
   initialGoal,
+  itemTitles = {},
 }: {
   analysis: AnalysisResponse;
   initialGoal: string;
+  /** Item key → title, so blocked work is named, not coded. */
+  itemTitles?: Record<string, string>;
 }) {
   const hasQuestions = (analysis.questions ?? []).length > 0;
   const cycleWarnings = analysis.warnings.filter((w) => w.includes("Dependency cycle"));
@@ -131,7 +135,7 @@ export function NoPlanPanel({
               key={warning}
               className="rounded-plan-lg border border-outline-variant bg-surface-container-low px-3 py-2 font-plan-sans text-body-sm text-on-surface"
             >
-              {warning}
+              {nameItemRefs(warning, itemTitles)}
             </li>
           ))}
         </ul>

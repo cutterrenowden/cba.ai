@@ -18,6 +18,7 @@ import {
 } from "@/components/planning/ui";
 import { PricingStatusNotice } from "@/components/pricing-status-notice";
 import { requireUser } from "@/lib/auth";
+import { DELETION_COPY } from "@/lib/deletion-copy";
 import { analysisLifecycleDetail } from "@/lib/analysis-lifecycle";
 import { dataSource } from "@/lib/planning-data-source";
 import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
@@ -36,6 +37,7 @@ import { DeleteAnalysisButton } from "./DeleteAnalysisButton";
 import { EditInputsPanel } from "./EditInputsPanel";
 import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
+import { nameItemRefs } from "./item-names";
 import { NoPlanPanel } from "./NoPlanPanel";
 import { OutcomeSummary } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
@@ -212,7 +214,11 @@ export default async function AnalysisDetailPage({
           actions={backLink}
         />
         <div className="flex flex-col gap-stack-lg py-stack-lg">
-          <NoPlanPanel analysis={analysis} initialGoal={analysis.goal} />
+          <NoPlanPanel
+            analysis={analysis}
+            initialGoal={analysis.goal}
+            itemTitles={analysis.itemTitles ?? {}}
+          />
           {questions.length > 0 ? (
             <PlanningQuestionsPanel
               analysisId={analysis.id}
@@ -262,11 +268,16 @@ export default async function AnalysisDetailPage({
   // Pricing staleness renders exactly once, in the pricing banner (audit
   // BL-19) — the stored engine warning duplicating it (with a raw ISO
   // timestamp) is filtered from the list, like the capacity-wait notes.
-  const overviewWarnings = analysis.warnings.filter(
-    (warning) =>
-      !isPricingStalenessWarning(warning) &&
-      (!hasCapacityWait || !isCapacityWaitWarning(warning)),
-  );
+  const itemTitles = analysis.itemTitles ?? {};
+  const overviewWarnings = analysis.warnings
+    .filter(
+      (warning) =>
+        !isPricingStalenessWarning(warning) &&
+        (!hasCapacityWait || !isCapacityWaitWarning(warning)),
+    )
+    // Item ids in engine warnings become named work ("ITEM-2" reads as a
+    // code, not a decision input — evaluator panel P1).
+    .map((warning) => nameItemRefs(warning, itemTitles));
 
   // Materiality of stale pricing (audit BL-19), from this analysis's own
   // sensitivity run: the ai_model_price row's max cost impact bounds what
@@ -326,9 +337,19 @@ export default async function AnalysisDetailPage({
   } catch {
     outcomesUnavailable = true;
   }
-  const hasRecomputeChildren = analysesResult.ok
-    ? analysesResult.data.some((candidate) => candidate.parentId === analysis.id)
-    : false;
+  const children = analysesResult.ok
+    ? analysesResult.data.filter((candidate) => candidate.parentId === analysis.id)
+    : [];
+  const hasRecomputeChildren = children.length > 0;
+  const newestChild = hasRecomputeChildren
+    ? children.reduce((newest, candidate) =>
+        candidate.createdAt > newest.createdAt ? candidate : newest,
+      )
+    : null;
+  const newestChildLabel =
+    newestChild && analysesResult.ok
+      ? recomputeVersionLabels(analysesResult.data)[newestChild.id]
+      : undefined;
   const outcomeVersionHint = parentId
     ? "This is a recomputed what-if version. Log the outcome against the version whose plan was actually executed — an outcome attaches to one version only."
     : hasRecomputeChildren
@@ -404,6 +425,19 @@ export default async function AnalysisDetailPage({
           </div>
         ) : null}
 
+        {hasRecomputeChildren && newestChild ? (
+          <Banner>
+            A newer version of this analysis exists — you are viewing an
+            earlier version.{" "}
+            <Link
+              href={`/planning/analyses/${encodeURIComponent(newestChild.id)}`}
+              className="text-gold underline underline-offset-4"
+            >
+              {newestChildLabel ? `View ${newestChildLabel}` : "View newest version"}
+            </Link>
+          </Banner>
+        ) : null}
+
         {/* The recommendation leads (rescue: result pages answered "what
             happened inside the engine" before "what should I do"). */}
         {recommendedPlan ? (
@@ -413,6 +447,7 @@ export default async function AnalysisDetailPage({
             capacityReviewHoursPerWeek={
               reviewCapacityDeclared && ceiling ? ceiling.reviewHoursPerWeekAvailable : null
             }
+            itemTitles={itemTitles}
           />
         ) : null}
 
@@ -421,6 +456,7 @@ export default async function AnalysisDetailPage({
           questions={questions}
           answers={answers}
           canAnswer={canRecompute}
+          superseded={hasRecomputeChildren}
         />
 
         <div id="scenario-routes" className="scroll-mt-4">
@@ -441,6 +477,9 @@ export default async function AnalysisDetailPage({
               reduced-scope plan can better a full-scope one by delivering
               less. Each card states its scope, and a plan that exceeds a
               budget or deadline target says so with the exact overage.
+              Badges (Cheapest, Fastest, Lowest risk) compare every plan
+              shown, including plans that exceed a target — the card&apos;s
+              own banner says when one does.
               {hasCapacityWait
                 ? " Cards may note capacity wait — time queued for limited review capacity in addition to task dependencies."
                 : null}
@@ -454,6 +493,7 @@ export default async function AnalysisDetailPage({
                 named={scenarioSet.named}
                 recommended={plan.id === scenarioSet.recommendedPlanId}
                 deadlineWeeks={analysis.constraints?.deadlineWeeks ?? null}
+                itemTitles={itemTitles}
               />
             ))}
           </div>
@@ -471,7 +511,7 @@ export default async function AnalysisDetailPage({
             </p>
             <div className="flex flex-col gap-stack-md">
               {scenarioSet.rejected.map((plan) => (
-                <PlanAdjustmentCard key={plan.id} plan={plan} />
+                <PlanAdjustmentCard key={plan.id} plan={plan} itemTitles={itemTitles} />
               ))}
             </div>
           </div>
@@ -570,6 +610,22 @@ export default async function AnalysisDetailPage({
 
             <WarningList warnings={overviewWarnings} />
 
+            {Object.keys(itemTitles).length > 0 ? (
+              <details>
+                <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  Work items ({Object.keys(itemTitles).length}) — what the ids
+                  on this page refer to
+                </summary>
+                <ul className="mt-2 grid grid-cols-1 gap-x-stack-md gap-y-1 border-l border-outline-variant/60 pl-3 md:grid-cols-2">
+                  {Object.entries(itemTitles).map(([key, title]) => (
+                    <li key={key} className="font-plan-sans text-body-sm text-on-surface-variant">
+                      <span className="text-on-surface">{key}</span> · {title}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+
             <AssumptionsPanel analysis={analysis} />
 
             {analysis.sensitivity.length > 0 ? (
@@ -666,7 +722,11 @@ export default async function AnalysisDetailPage({
 
         {canExport ? (
           <Panel title="Export">
-            <ExportPanel analysisId={analysis.id} canReview={canReview} />
+            <ExportPanel
+              analysisId={analysis.id}
+              canReview={canReview}
+              reviewPending={awaitingReview}
+            />
           </Panel>
         ) : null}
 
@@ -700,6 +760,10 @@ export default async function AnalysisDetailPage({
 
         {canDelete ? (
           <Panel title="Delete analysis">
+            <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+              Available to managers, finance analysts, and admins.{" "}
+              {DELETION_COPY.analysis}
+            </p>
             <DeleteAnalysisButton analysisId={analysis.id} />
           </Panel>
         ) : null}

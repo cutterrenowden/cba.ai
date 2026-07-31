@@ -130,6 +130,8 @@ interface NormalizedInputs {
   aiPricing?: { inputPer1M: number; outputPer1M: number } | null;
   /** Effective date of the pricing snapshot those prices came from. */
   pricingFetchedAt?: string | null;
+  /** Work-item key → title, for every surface that shows an item id. */
+  itemTitles?: Record<string, string>;
 }
 
 // ---------------------------------------------------------------------------
@@ -719,6 +721,7 @@ async function runCreatePipeline(
     calibrationAssumptions: calibrationLabels,
     aiPricing: scenarioInputs.aiPricing,
     pricingFetchedAt: pricing.available ? pricing.fetchedAt : null,
+    itemTitles: Object.fromEntries(items.map((item) => [item.externalKey, item.title])),
   };
 
   await target.reportProgress({ stage: "building_scenarios" });
@@ -1541,6 +1544,7 @@ async function runEnginesAndPersist(args: {
     progress: null,
     error: null,
     rawInput: args.rawInput ?? undefined,
+    itemTitles: args.normalizedInputs.itemTitles,
   };
 }
 
@@ -1702,6 +1706,9 @@ function rowToResponse(row: {
     questions: (row.questionsJson ?? []) as AnalysisResponse["questions"],
     answers: (row.answersJson ?? []) as AnalysisResponse["answers"],
     rawInput: row.rawInputJson ?? undefined,
+    itemTitles:
+      (row.normalizedInputsJson as { itemTitles?: Record<string, string> } | null)?.itemTitles ??
+      undefined,
     progress: stale ? null : (lifecycleJson<NonNullable<AnalysisResponse["progress"]>>(row.progressJson) as AnalysisResponse["progress"]),
     error: stale
       ? {

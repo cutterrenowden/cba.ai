@@ -73,7 +73,7 @@ test("questions: answer estimates and update the analysis", async ({ page }) => 
     .getByRole("button", { name: "Update analysis with these answers" })
     .click();
   await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
-  await expect(page.getByText(/Recomputed version/)).toBeVisible();
+  await expect(page.getByText(/Recomputed version/).first()).toBeVisible();
   await expect(page.getByText("Recommended plan", { exact: true })).toBeVisible();
 });
 
@@ -84,8 +84,8 @@ test("edit inputs recomputes into a linked version", async ({ page }) => {
   await page.locator("#edit-budget").fill("50000");
   await page.getByRole("button", { name: "Recompute with these changes" }).click();
   await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
-  await expect(page.getByText(/Recomputed version/)).toBeVisible();
-  await expect(page.getByText(/with overrides/)).toBeVisible();
+  await expect(page.getByText(/Recomputed version/).first()).toBeVisible();
+  await expect(page.getByText(/with overrides/).first()).toBeVisible();
 });
 
 test("back to backlog restores the full submission", async ({ page }) => {

@@ -32,8 +32,8 @@ test("pasted backlog shows staged progress, then the result with questions", asy
   // Fixture item 2 has no estimate -> estimates question; profiler hints a
   // dependency -> confirm question.
   const questionsPanel = page.locator("#planning-questions");
-  await expect(questionsPanel.getByText(/hours do you expect|have no effort estimate/)).toBeVisible();
-  await expect(questionsPanel.getByText(/depend/)).toBeVisible();
+  await expect(questionsPanel.getByText(/hours do you expect|have no effort estimate/).first()).toBeVisible();
+  await expect(questionsPanel.getByText(/depend/).first()).toBeVisible();
 
   const body = await page.textContent("body");
   expect(body).not.toContain("BacklogNormalizerAgent");

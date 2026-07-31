@@ -151,6 +151,22 @@ export function describeOverrides(overrides: RecomputeOverrides | null): string[
   if (overrides.aiToolingAvailable !== undefined) {
     parts.push(overrides.aiToolingAvailable ? "AI tooling available" : "AI tooling unavailable");
   }
+  // Answer-driven overrides (rescue iteration 2): a version created from
+  // question answers used to fall through every branch above and be
+  // narrated as "no overrides (identical-input replay)" while its numbers
+  // visibly changed — the version system answering "what changed?" falsely
+  // (evaluator panel P1, confirmed by four roles + skeptic).
+  if (overrides.itemEffortHours && Object.keys(overrides.itemEffortHours).length > 0) {
+    const n = Object.keys(overrides.itemEffortHours).length;
+    parts.push(`Answered effort estimates for ${n} ${n === 1 ? "item" : "items"}`);
+  }
+  if (overrides.reviewCapacityHoursPerWeek !== undefined) {
+    parts.push(`Review capacity ${overrides.reviewCapacityHoursPerWeek} h/week (declared)`);
+  }
+  if (overrides.addDependencies && overrides.addDependencies.length > 0) {
+    const n = overrides.addDependencies.length;
+    parts.push(`${n} confirmed ${n === 1 ? "dependency" : "dependencies"} added`);
+  }
   return parts;
 }
 

@@ -27,14 +27,38 @@ interface Props {
   questions: PlanningQuestion[];
   answers: QuestionAnswer[];
   canAnswer: boolean;
+  /** True when newer recomputed versions of this analysis exist. */
+  superseded?: boolean;
 }
 
-export function PlanningQuestionsPanel({ analysisId, questions, answers, canAnswer }: Props) {
+export function PlanningQuestionsPanel({
+  analysisId,
+  questions,
+  answers,
+  canAnswer,
+  superseded = false,
+}: Props) {
   const answersById = useMemo(
     () => new Map(answers.map((answer) => [answer.questionId, answer])),
     [answers],
   );
-  const answeredCount = questions.filter((q) => answersById.has(q.id)).length;
+  // Optimistic answered-ness: server props stay the source of truth, but a
+  // saved answer counts immediately — the refresh that delivers new props
+  // can take seconds, and a silent save read as a lost save (panel P2).
+  const [optimisticAnswered, setOptimisticAnswered] = useState<Set<string>>(() => new Set());
+  const [announcement, setAnnouncement] = useState("");
+  const answeredCount = questions.filter(
+    (q) => answersById.has(q.id) || optimisticAnswered.has(q.id),
+  ).length;
+  const handleSaved = (questionId: string) => {
+    setOptimisticAnswered((prev) => {
+      const next = new Set(prev);
+      next.add(questionId);
+      const answered = questions.filter((q) => answersById.has(q.id) || next.has(q.id)).length;
+      setAnnouncement(`Answer saved. ${answered} of ${questions.length} answered.`);
+      return next;
+    });
+  };
   const [footerError, setFooterError] = useState<string | null>(null);
   const [isUpdating, startUpdate] = useTransition();
 
@@ -47,6 +71,11 @@ export function PlanningQuestionsPanel({ analysisId, questions, answers, canAnsw
         <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
           Answers sharpen the plan — nothing blocks on them. Each question shows
           what&rsquo;s assumed meanwhile.
+        </p>
+        {/* One polite announcer for save feedback (panel finding: saves were
+            silent while the refresh round-tripped). */}
+        <p aria-live="polite" className="sr-only">
+          {announcement}
         </p>
         {!canAnswer && questions.length > 0 ? (
           <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
@@ -68,6 +97,7 @@ export function PlanningQuestionsPanel({ analysisId, questions, answers, canAnsw
                   question={question}
                   saved={answersById.get(question.id)}
                   canAnswer={canAnswer}
+                  onSaved={handleSaved}
                 />
               ))}
             </ul>
@@ -84,6 +114,7 @@ export function PlanningQuestionsPanel({ analysisId, questions, answers, canAnsw
                       question={question}
                       saved={answersById.get(question.id)}
                       canAnswer={canAnswer}
+                      onSaved={handleSaved}
                     />
                   ))}
                 </ul>
@@ -91,6 +122,12 @@ export function PlanningQuestionsPanel({ analysisId, questions, answers, canAnsw
             ) : null}
 
             <div className="mt-stack-md flex flex-col gap-2 border-t border-outline-variant/60 pt-stack-sm">
+              {superseded ? (
+                <p className="font-plan-sans text-body-sm text-on-surface-variant">
+                  Newer versions exist — updating from this page creates another
+                  branch from THIS version.
+                </p>
+              ) : null}
               <div className="flex flex-wrap items-center gap-stack-sm">
                 <p className="font-plan-sans text-body-sm text-on-surface">
                   {answeredCount} of {questions.length} answered
@@ -162,16 +199,21 @@ function QuestionCard({
   question,
   saved,
   canAnswer,
+  onSaved,
 }: {
   analysisId: string;
   question: PlanningQuestion;
   saved: QuestionAnswer | undefined;
   canAnswer: boolean;
+  onSaved?: (questionId: string) => void;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
+  // Local copy of a just-saved answer so the card collapses to its answered
+  // state IMMEDIATELY; the server-prop `saved` takes over after refresh.
+  const [localSaved, setLocalSaved] = useState<QuestionAnswer | null>(null);
 
   // Drafts (kept even while collapsed so "Edit" restores what was typed).
   const [itemHours, setItemHours] = useState<Record<string, string>>(() => {
@@ -199,7 +241,9 @@ function QuestionCard({
         setError(result.message);
         return;
       }
+      setLocalSaved(answer);
       setEditing(false);
+      onSaved?.(question.id);
       router.refresh();
     });
   };
@@ -233,11 +277,14 @@ function QuestionCard({
   };
 
   const draft = draftAnswer();
+  const effectiveSaved = saved ?? localSaved ?? undefined;
   const unchanged =
-    saved !== undefined && draft !== null && JSON.stringify(draft) === JSON.stringify(saved);
+    effectiveSaved !== undefined &&
+    draft !== null &&
+    JSON.stringify(draft) === JSON.stringify(effectiveSaved);
 
   // Collapsed single-line state for an answered question.
-  if (saved && !editing) {
+  if (effectiveSaved && !editing) {
     return (
       <li className="rounded-plan-lg border border-outline-variant bg-surface-container-low p-stack-sm">
         <div className="flex flex-wrap items-center gap-2">
@@ -246,7 +293,8 @@ function QuestionCard({
             {question.question}
           </span>
           <span className="font-plan-sans text-body-sm text-on-surface-variant">
-            {answerSummary(question, saved)}
+            {answerSummary(question, effectiveSaved)}
+            {localSaved && !saved ? " — Saved ✓" : ""}
           </span>
           {canAnswer ? (
             <Button variant="secondary" className="px-3 py-1" onClick={() => setEditing(true)}>
@@ -260,7 +308,7 @@ function QuestionCard({
 
   return (
     <li className="rounded-plan-lg border border-outline-variant bg-surface-container-low p-stack-sm">
-      <p className="font-plan-sans text-body-md text-on-surface">{question.question}</p>
+      <h3 className="font-plan-sans text-body-md text-on-surface">{question.question}</h3>
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
         Why it matters: {question.why}
       </p>
@@ -388,16 +436,19 @@ function QuestionCard({
             >
               Mark unknown
             </Button>
-            {saved && editing ? (
+            {effectiveSaved && editing ? (
               <Button variant="secondary" className="px-4 py-1.5" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
             ) : null}
+            {isPending ? (
+              <span className="font-plan-sans text-body-sm text-on-surface-variant">Saving…</span>
+            ) : null}
           </div>
         </div>
-      ) : saved ? (
+      ) : effectiveSaved ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Answered: {answerSummary(question, saved)}
+          Answered: {answerSummary(question, effectiveSaved)}
         </p>
       ) : null}
     </li>

@@ -4,6 +4,7 @@ import { scenarioDisplayName } from "@cba/contracts";
 
 import { Panel } from "@/components/planning/ui";
 import { formatUsd, formatWeeks } from "../format";
+import { itemLabel } from "./item-names";
 
 /**
  * Hero panel for a completed analysis: what plan, at what cost and
@@ -19,6 +20,18 @@ function eyebrowFor(basis: AnalysisResponse["scenarioSet"]["recommendationBasis"
 
 function overageFor(plan: PublicExecutionPlan, target: TargetOverage["target"]): TargetOverage | null {
   return (plan.targetOverages ?? []).find((o) => o.target === target) ?? null;
+}
+
+/**
+ * Percentages read as noise past a few hundred percent ("256913%" against a
+ * $1 target); above 500% the honest framing is a multiple of the target.
+ */
+function overageScale(overage: TargetOverage): string {
+  if (overage.overPct > 5) {
+    const multiple = Math.round((overage.actualValue / overage.limitValue) * 10) / 10;
+    return `≈${multiple}× the target`;
+  }
+  return `${Math.round(overage.overPct * 100)}%`;
 }
 
 /** Share-weighted expected effort split by execution mode. */
@@ -81,10 +94,13 @@ export function OutcomeSummary({
   analysis,
   plan,
   capacityReviewHoursPerWeek,
+  itemTitles = {},
 }: {
   analysis: AnalysisResponse;
   plan: PublicExecutionPlan;
   capacityReviewHoursPerWeek: number | null;
+  /** Item key → title, so deferred work is named, not coded. */
+  itemTitles?: Record<string, string>;
 }) {
   const basis = analysis.scenarioSet.recommendationBasis ?? "within_targets";
   const budget = analysis.constraints?.budgetUsd ?? null;
@@ -119,7 +135,7 @@ export function OutcomeSummary({
             budgetOverage ? (
               <span className="block font-plan-sans text-body-sm font-semibold text-gold">
                 {formatUsd(budgetOverage.overBy)} over the {formatUsd(budgetOverage.limitValue)}{" "}
-                budget target ({Math.round(budgetOverage.overPct * 100)}%)
+                budget target ({overageScale(budgetOverage)})
               </span>
             ) : (
               <span className="block font-plan-sans text-body-sm text-on-surface-variant">
@@ -145,7 +161,7 @@ export function OutcomeSummary({
             deadlineOverage ? (
               <span className="block font-plan-sans text-body-sm font-semibold text-gold">
                 {formatWeeks(deadlineOverage.overBy)} past the {deadlineOverage.limitValue}-week
-                deadline target ({Math.round(deadlineOverage.overPct * 100)}%)
+                deadline target ({overageScale(deadlineOverage)})
               </span>
             ) : (
               <span className="block font-plan-sans text-body-sm text-on-surface-variant">
@@ -161,13 +177,15 @@ export function OutcomeSummary({
 
         <Stat label="Staffing">{staffingLine(plan)}</Stat>
 
-        <Stat label="Work split">
+        <Stat label="Implementation split">
           {split.aiPct === 0
             ? "All-human plan"
-            : `${split.humanPct}% human / ${split.aiPct}% AI-assisted (with human review)`}
+            : split.humanPct === 0
+              ? "100% AI-assisted implementation — humans review and oversee (see review load)"
+              : `${split.humanPct}% human / ${split.aiPct}% AI-assisted implementation`}
         </Stat>
 
-        <Stat label="Review load">
+        <Stat label="Review load (this plan)">
           ~{Math.round(reviewLoad * 10) / 10} h/week
           {capacityReviewHoursPerWeek !== null ? (
             <span
@@ -191,7 +209,8 @@ export function OutcomeSummary({
           ) : (
             <span className="font-semibold text-gold">
               Delivers ~{Math.round(plan.scopePct * 100)}% of the backlog — defers:{" "}
-              {(plan.deferredPacketIds ?? []).join(", ") || "lowest-priority items"}
+              {(plan.deferredPacketIds ?? []).map((id) => itemLabel(id, itemTitles)).join(", ") ||
+                "lowest-priority items"}
             </span>
           )}
         </Stat>
