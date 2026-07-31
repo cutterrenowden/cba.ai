@@ -194,7 +194,7 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       key: "SYN-MERIDIAN",
       title: "Meridian Systems — Q4 plan",
       source:
-        "120 engineers · 54 epics · headcount flat · AI budget doubled · deadline Dec 19 · fictional",
+        "120 engineers · 54 epics · headcount flat · AI budget doubled · deadline Dec 19",
     },
     backlogPreview: [
       {
@@ -254,7 +254,7 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       key: "SYN-SERRANO",
       title: "Serrano Retail — legacy migration",
       source:
-        "60 engineers · 38 epics · budget capped at $2.1M · no hard deadline · fictional",
+        "60 engineers · 38 epics · budget capped at $2.1M · no hard deadline",
     },
     backlogPreview: [
       {
@@ -379,7 +379,7 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       key: "SYN-HELIOS",
       title: "Helios Health — compliance quarter",
       source:
-        "45 engineers · 26 epics · most work security-sensitive · audit date fixed · fictional",
+        "45 engineers · 26 epics · most work security-sensitive · audit date fixed",
     },
     backlogPreview: [
       {

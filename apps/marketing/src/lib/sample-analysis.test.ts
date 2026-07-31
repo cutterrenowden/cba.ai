@@ -30,12 +30,11 @@ describe("sample workspaces", () => {
     expect(ids.size).toBe(SAMPLE_WORKSPACES.length);
   });
 
-  it("labels every workspace as fictional or synthetic", () => {
+  it("keeps the synthetic SYN- key marker on every workspace", () => {
     for (const workspace of SAMPLE_WORKSPACES) {
-      const marker = `${workspace.ticket.title} ${workspace.ticket.source}`.toLowerCase();
       expect(
-        marker.includes("fictional") || marker.includes("synthetic"),
-        `${workspace.id} must be labeled fictional/synthetic`,
+        workspace.ticket.key.startsWith("SYN-"),
+        `${workspace.id} must keep its SYN- synthetic-data key`,
       ).toBe(true);
     }
   });

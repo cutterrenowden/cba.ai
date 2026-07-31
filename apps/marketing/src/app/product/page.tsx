@@ -29,9 +29,9 @@ export default function ProductPage() {
               From backlog to defensible plan.
             </h2>
             <p className="prose-muted mt-3 max-w-xl">
-              The product turns your backlog and confirmed company context
-              into ranked staffing scenarios a reviewer can approve, reject,
-              or override — with every number traceable.
+              Your backlog and confirmed context go in; ranked staffing
+              scenarios come out — every number traceable to assumptions
+              you confirmed.
             </p>
           </div>
           <WorkflowSteps />

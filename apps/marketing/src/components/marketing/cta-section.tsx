@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { ButtonLink } from "./button";
 
 export function CtaSection({
@@ -18,9 +19,12 @@ export function CtaSection({
   return (
     <section className="section border-t border-outline-variant">
       <div className="container-page text-center">
-        <div className="mb-stack-md inline-block border border-gold/30 px-6 py-2">
+        <Link
+          href="/sample-analysis"
+          className="mb-stack-md inline-block border border-gold/30 px-6 py-2"
+        >
           <span className="eyebrow">{eyebrow}</span>
-        </div>
+        </Link>
         <h2 className="mx-auto mb-stack-lg max-w-3xl font-display text-headline-xl text-on-surface">
           {title}
         </h2>
