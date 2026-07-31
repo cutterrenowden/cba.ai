@@ -68,8 +68,9 @@ The site supports light and dark mode through semantic CSS variables mapped in `
 | `surface-container-high` | `#2a2a2a` | soft warm gray | Table/header fills, progress tracks |
 | `surface-container-low` | `#1c1b1b` | very light warm surface | Subtle cards/banners |
 | `grid-stroke` | muted light gray | muted dark gray | Animated homepage grid lines |
-| `efficiency-from` | white | black | Homepage "Efficiency" gradient text stop |
-| `gold` | `#D4AF37` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges, grid flashes |
+| `efficiency-from` | white | black | Homepage hero gradient text stop (the animated word) |
+| `gold` | `#D4AF37` | `#D4AF37` | Accents: eyebrows, CTAs, highlights, status badges, grid flashes, hero gradient gold stop |
+| `gold-ink` | `#D4AF37` | darkened bronze-gold | `text-gold` only, so gold text keeps 4.5:1 on light surfaces |
 
 Use **semantic tokens** (`bg-background`, `bg-surface`, `text-on-surface`) rather than hardcoded `bg-black` / `text-white`. Use **gold sparingly** - eyebrows, primary buttons, key metrics, and one accent per section at most.
 

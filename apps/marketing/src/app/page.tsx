@@ -54,21 +54,21 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 items-center gap-stack-lg">
             <div className="max-w-2xl">
               <h1 className="mb-stack-md font-display text-headline-xl text-on-surface">
-                AI ships faster than <br /> you can{" "}
+                Decide how your team should <br />
                 <AnimatedGradientText
                   speed={0.6}
                   colorFrom="rgb(var(--color-efficiency-from))"
-                  colorTo="rgb(var(--color-gold-ink))"
+                  colorTo="rgb(var(--color-gold))"
                   className="font-display text-headline-xl"
                 >
-                  absorb
-                </AnimatedGradientText>
-                .
+                  build
+                </AnimatedGradientText>{" "}
+                before work begins.
               </h1>
               <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
-                Capacity planning for hybrid human + AI engineering teams:
-                see what your review capacity can merge, and the staffing
-                plan that ships — with math a CFO can sign.
+                ARCHITECT turns your backlog, team capacity, and real costs
+                into ranked human, AI, and hybrid execution plans&mdash;showing
+                the expected timeline, staffing, cost, and risk of each option.
               </p>
               <div className="flex flex-wrap gap-stack-md">
                 <ButtonLink href="/sample-analysis">

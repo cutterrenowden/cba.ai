@@ -245,7 +245,7 @@ export function SampleDemo() {
             <div>
               <p className="eyebrow">Interactive sample</p>
               <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                Pick a synthetic workspace, then watch the plan form.
+                Pick a sample workspace, then watch the plan form.
               </h2>
               <p className="prose-muted mt-2 max-w-2xl">
                 ARCHITECT reads the backlog, profiles what needs human care,
@@ -283,7 +283,7 @@ export function SampleDemo() {
                   Finding what binds the plan.
                 </h2>
                 <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-                  Reading the synthetic Jira backlog — effort, dependencies,
+                  Reading the sample Jira backlog — effort, dependencies,
                   security sensitivity, and review load — before any scenario
                   is priced.
                 </p>
@@ -446,9 +446,8 @@ export function SampleDemo() {
             </ul>
 
             <p className="font-sans text-body-sm text-on-surface-variant">
-              Illustrative figures from a fictional workspace — in the
-              product, every number is computed from your own context and
-              backlog.
+              In the product, every number is computed from your own context
+              and backlog.
             </p>
           </>
         ) : null}
