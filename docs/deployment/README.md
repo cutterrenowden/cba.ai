@@ -15,7 +15,7 @@ Two Railway environments in one project, deployed from this repository:
 | Purpose | Internal testing, migration verification, pre-release QA | First company pilot, real customer data |
 | Database | Own Railway Postgres | Own Railway Postgres (never shared with staging) |
 | Data | Synthetic only (smoke tenant); never real customer data or production Jira credentials | Real pilot data |
-| Domain | Railway-generated URL | Custom domain (TBD; set `APP_URL` when it exists) |
+| Domain | Railway-generated URL | `app.architectai.pro` (see [Custom domain](#custom-domain)) |
 | Anthropic key | Separate key, conservative limits | Separate key |
 | Deploys | On every push to `main` (or manual) | Manual promotion of a staging-verified commit |
 
@@ -41,9 +41,9 @@ start** in production mode when any required value is missing or unsafe
 | `DATABASE_URL` | yes | Reference Railway Postgres: `${{Postgres.DATABASE_URL}}` |
 | `AUTH_SECRET` | yes | 32+ random chars, unique per environment. Generate: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
 | `INTEGRATION_CREDENTIALS_KEY` | yes | 16+ (use 32+) random chars; encrypts stored Jira credentials. Rotating it invalidates stored integration credentials. |
-| `APP_URL` | yes | Absolute base URL. Staging: the Railway-generated URL. Production: the custom domain once it exists. Also the origin of emailed password-reset and invitation links. |
+| `APP_URL` | yes | Absolute base URL. Staging: the Railway-generated URL. Production: `https://app.architectai.pro`. Also the origin of emailed password-reset and invitation links. |
 | `RESEND_API_KEY` | yes | Resend API key used to send password-reset and invitation email. Shared with the marketing app's demo-request mailer (same provider account). |
-| `AUTH_EMAIL_FROM` | yes | Sender for password-reset and invitation email only, e.g. `ARCHITECT <no-reply@yourdomain>`. Must be a verified Resend sender. Distinct from the marketing app's `DEMO_REQUEST_FROM_EMAIL`/`DEMO_REQUEST_TO_EMAIL`, which are unchanged. |
+| `AUTH_EMAIL_FROM` | yes | Sender for password-reset and invitation email only: `ARCHITECT <no-reply@mail.architectai.pro>`. `mail.architectai.pro` is the Resend-verified sending subdomain; the display-name form is accepted here (unlike the marketing app's `DEMO_REQUEST_FROM_EMAIL`, which must be a bare address). |
 | `ANTHROPIC_API_KEY` | staging/prod | Separate key per environment. Without it the mock LLM provider is used (fine for CI, not for pilots). |
 
 > **Deploying the invitation/password-reset release for the first time**: set
@@ -66,10 +66,32 @@ injects it). Never copy production values into staging or vice versa.
    - Set the variables from the table above (fresh random secrets per
      environment — never reuse between environments).
    - Generate a public domain for the service (staging) / attach the custom
-     domain (production, when available).
+     domain (production, see [Custom domain](#custom-domain)).
 4. Configure deploy triggers: staging deploys from `main`; production has
    auto-deploy **disabled** (promotion is manual, see below).
 5. Verify staging (see [Post-deploy verification](#post-deploy-verification)).
+
+## Custom domain
+
+`architectai.pro` and `www.architectai.pro` serve the marketing site from
+Vercel (project `architect6/marketing`); DNS is hosted at Squarespace. The
+client app takes its own subdomain so the two deployments never contend for a
+hostname.
+
+1. Railway → service → Settings → Networking → Custom Domain →
+   `app.architectai.pro`. Railway returns a CNAME target
+   (`<id>.up.railway.app`) and issues the TLS certificate itself.
+2. Squarespace DNS → add a record: host `app`, type `CNAME`, data the Railway
+   target. Leave the apex `A` record, the `www` `CNAME`, and the Resend
+   DKIM/SPF records untouched.
+3. Set `APP_URL=https://app.architectai.pro` and redeploy.
+
+Step 3 is load-bearing. `APP_URL` is the base for the post-login redirect
+(`apps/client/src/app/api/login/route.ts`) and for emailed password-reset and
+invitation links (`apps/client/src/lib/auth-emails.ts`), and the `cba_session`
+cookie is host-only. A stale `APP_URL` therefore bounces anyone who signs in on
+the custom domain over to the old Railway host, where they arrive with no
+session and appear logged out.
 
 ## Release workflow
 
