@@ -1,0 +1,590 @@
+/**
+ * Pass-3 Part 14 — 30-scenario engine matrix for the three-layer AI-usage
+ * estimator (ai-usage.ts). Every required scenario is an assertable test;
+ * this map is the audit trail (EXISTS = covered by a pre-existing test,
+ * NEW = added here).
+ *
+ *  S1  Tiny 1-agent few-day hybrid            NEW    "S1: tiny project — 1 agent, few days, hybrid — small but above the plausibility floor"
+ *  S2  Small team, 2-week ai_heavy            NEW    "S2: small team 2-week ai_heavy — ~100M tokens, low hundreds of dollars"
+ *  S3  Mid-size 4-agent anchor (~530M)        EXISTS ai-usage.test.ts "ai_heavy 4 agents × 8h × 25 working days lands at hundreds of millions of tokens, hundreds-to-low-thousands of dollars" (6,400 loops × ~83k tokens/loop = ~531M expected)
+ *  S4  500-engineer 40-week program           NEW    "S4: 500-engineer 40-week ai_heavy program — billions of tokens, finite, Number-safe" (also EXISTS, modified benchmarks: ai-usage.test.ts "handles a billions-of-tokens scenario (40 weeks, high context) finitely and safely")
+ *  S5  Very long duration (72+ weeks)         NEW    "S5: very long duration (78 weeks) — no overflow, monotone vs 40 weeks"
+ *  S6  High cache-hit variant                 NEW    "S6/S7: high-cache vs low-cache token mix at the same scope — low-cache costs more per token"
+ *  S7  Low cache-hit variant                  NEW    (same test as S6 — the two variants are asserted against each other)
+ *  S8  Model mix between cheap/expensive      NEW    "S8: blended sonnet/opus-class rates price between the all-cheap and all-expensive bounds"
+ *  S9  Pricier mix ⇒ cost non-decreasing      NEW    "S9: pricier rates never lower provider cost; engine monotonicity probes stay clean"
+ *  S10 Internal model (zero provider rates)   NEW    "S10: internal model — internal compute only, zero provider rates, sane attributed vs incremental"
+ *  S11 Committed spend                        EXISTS ai-usage.test.ts "applies customer rates, discount, internal compute, subscription, and committed spend" (incremental < attributed per band)
+ *  S12 Enterprise discount 40%                NEW    "S12: a 40% enterprise discount prices provider tokens at exactly 0.6× undiscounted"
+ *  S13 Subscription seats                     NEW    "S13: subscription allocates months × attribution, included in attributed, excluded from provider token cost" (also EXISTS combined: ai-usage.test.ts "applies customer rates, discount, internal compute, subscription, and committed spend")
+ *  S14 Runaway agent (>5M tokens/agent-hour)  NEW    "S14: runaway calibrated burn (8M tokens/agent-hour) fails the scale bound and is revised down"
+ *  S15 Implausibly small ($17 class)          EXISTS ai-usage.test.ts "rejects and revises a Layer-1 output rigged to the retired ~45k tokens/effort-hour scale" (BURN_OUT_OF_RANGE + SCALE_IMPLAUSIBLY_SMALL + TOP_DOWN_MISMATCH, revised upward, audited)
+ *  S16 One-call-per-task detection            EXISTS ai-usage.test.ts "detects one-call-per-task workloads (loops < AI-assigned items) and floors the loops" (ONE_CALL_PER_TASK)
+ *  S17 Zero-AI plan (engineer_only)           EXISTS ai-usage.test.ts "returns null when the plan has no AI-executed work (engineer_only)"; scenario.test.ts "gives engineer-only plans no estimate and a zero ai bucket"
+ *  S18 Hybrid share scaling 25% vs 75%        NEW    "S18: hybrid AI-share scaling — a 25% AI share runs fewer agent-hours and tokens than 75%"
+ *  S19 More agents ⇒ tokens non-decreasing    EXISTS ai-usage.test.ts "more concurrency (below the cap) never lowers tokens"
+ *  S20 More retries ⇒ cost non-decreasing     EXISTS ai-usage.test.ts "a higher retry multiplier never lowers cost"
+ *  S21 Longer duration ⇒ tokens non-decr.     EXISTS ai-usage.test.ts "more agent-hours (longer duration) never lower tokens"
+ *  S22 Reconciliation (tokens + cost sums)    EXISTS ai-usage.test.ts "reconciles exactly: token types sum to totals, cost types sum to provider, components sum to attributed"; NEW supplement with nonzero internal/subscription: "S22: reconciliation holds exactly with internal compute, subscription, discount, and committed spend in play"
+ *  S23 Cross-strategy ordering                EXISTS engine-level: ai-usage.test.ts "a balanced hybrid consumes fewer tokens than ai_heavy for the same scope"; scenario-level: scenario.test.ts "orders expected tokens engineer_only (0) <= balanced_hybrid <= ai_heavy at the same scope" (crossStrategyTokenWarnings)
+ *  S24 Company-history calibration (800k)     NEW    "S24: company-history calibration at 800k tokens/agent-hour is used, labeled company_history, and passes"
+ *  S25 Custom customer rates flow through     NEW    "S25: customer rates flow through to the cost math and are labeled customer_input" (also EXISTS: ai-usage.test.ts "applies customer rates…", "prefers customer rates over the snapshot…"; scenario.test.ts "estimates from the customer AI cost profile when the pricing snapshot is unavailable")
+ *  S26 Extreme complexity (all complex)       NEW    "S26: all-complex items run 6 loops/hour with high multipliers and still validate"
+ *  S27 All-simple items                       NEW    "S27: all-simple items run 10 loops/hour; per-loop tokens follow the complexity-independent benchmark"
+ *  S28 Range integrity (low ≤ exp ≤ high)     NEW    "S28: optimistic ≤ expected ≤ pessimistic for every workload and cost triplet across scenarios"
+ *  S29 Determinism                            EXISTS ai-usage.test.ts "is deterministic"
+ *  S30 Validation audit structure             NEW    "S30: revised runs record step/failures/change in the audit; unresolved runs list unresolved notes" (also EXISTS partial: ai-usage.test.ts "returns status unresolved with notes and a best-supported range when validators conflict")
+ */
+import { describe, expect, it } from "vitest";
+
+import {
+  DEFAULT_AI_USAGE_BENCHMARKS,
+  calculateAiCost,
+  estimateAiUsage,
+  resolveAiCostProfile,
+  type AiUsageBenchmarks,
+  type AiUsageEstimate,
+  type EstimateAiUsageInputs,
+} from "./ai-usage";
+import type { Triplet } from "@cba/contracts";
+
+import { T } from "./triplet";
+import type { Assignment, WorkPacket } from "./types";
+
+const PRICING = { inputPer1M: 3, outputPer1M: 15 };
+const PRICING_EXPENSIVE = { inputPer1M: 15, outputPer1M: 75 };
+const PRICING_BLENDED = { inputPer1M: 9, outputPer1M: 45 }; // 50/50 sonnet/opus-class mix
+
+const BANDS = ["optimistic", "expected", "pessimistic"] as const;
+
+function packet(id: string, effortExpected: number, overrides: Partial<WorkPacket> = {}): WorkPacket {
+  return {
+    id,
+    taskRefs: [id],
+    category: "feature",
+    effortHours: {
+      optimistic: Math.round((effortExpected / 1.4) * 100) / 100,
+      expected: effortExpected,
+      pessimistic: Math.round(effortExpected * 1.4 * 100) / 100,
+    },
+    aiSuitability: 0.7,
+    requiredSkills: [],
+    securitySensitivity: "none",
+    dependencies: [],
+    ...overrides,
+  };
+}
+
+function aiAssignment(packetId: string, share = 1): Assignment {
+  return { packetId, resourceRef: "ai", share, executionMode: "ai_generation" };
+}
+
+function humanAssignment(packetId: string, share = 1): Assignment {
+  return { packetId, resourceRef: "eng", share, executionMode: "human" };
+}
+
+/** Same anchor as ai-usage.test.ts: ai_heavy, 4 agents, 5-week expected. */
+function anchorInputs(overrides: Partial<EstimateAiUsageInputs> = {}): EstimateAiUsageInputs {
+  const packets = Array.from({ length: 8 }, (_, i) => packet(`p${i + 1}`, 100));
+  return {
+    templateId: "ai_heavy",
+    packets,
+    assignments: packets.map((p) => aiAssignment(p.id)),
+    durationWeeks: { optimistic: 4, expected: 5, pessimistic: 6.5 },
+    agentQuantity: 4,
+    modelId: "anthropic/claude-sonnet-5",
+    aiPricing: PRICING,
+    ...overrides,
+  };
+}
+
+/** A 500-engineer, 40-week ai_heavy program (concurrency capped by the engine). */
+function largeProgramInputs(overrides: Partial<EstimateAiUsageInputs> = {}): EstimateAiUsageInputs {
+  const packets = Array.from({ length: 40 }, (_, i) => packet(`prog${i + 1}`, 400));
+  return anchorInputs({
+    packets,
+    assignments: packets.map((p) => aiAssignment(p.id)),
+    durationWeeks: { optimistic: 32, expected: 40, pessimistic: 52 },
+    agentQuantity: 500,
+    ...overrides,
+  });
+}
+
+describe("AI-usage scenario matrix — size and duration (S1, S2, S4, S5)", () => {
+  it("S1: tiny project — 1 agent, few days, hybrid — small but above the plausibility floor", () => {
+    const packets = [packet("t1", 12), packet("t2", 12)];
+    const estimate = estimateAiUsage(
+      anchorInputs({
+        templateId: "balanced_hybrid",
+        packets,
+        assignments: packets.flatMap((p) => [aiAssignment(p.id, 0.5), humanAssignment(p.id, 0.5)]),
+        durationWeeks: { optimistic: 0.4, expected: 0.6, pessimistic: 1 },
+        agentQuantity: 1,
+      }),
+    )!;
+    expect(estimate).not.toBeNull();
+    const { workload, cost, validation } = estimate;
+    expect(workload.strategy).toBe("scaled");
+    expect(workload.agents).toBe(1);
+    // ceil(0.6 × 5) = 3 full days, halved by the 50% AI share ⇒ 2 days, 16 agent-hours.
+    expect(workload.workingDays).toBe(2);
+    expect(workload.agentHours).toBe(16);
+    // Tens of millions of tokens or below…
+    expect(workload.totalTokens.expected).toBeGreaterThan(1e6);
+    expect(workload.totalTokens.expected).toBeLessThanOrEqual(50e6);
+    // …cost small but at/above the $0.05/agent-hour plausibility floor.
+    expect(cost.providerTotal.expected).toBeLessThan(100);
+    expect(cost.providerTotal.expected).toBeGreaterThanOrEqual(workload.agentHours * 0.05);
+    // The engine accepts this outright — no revision or unresolved caveat needed.
+    expect(validation.status).toBe("passed");
+    expect(validation.unresolved).toEqual([]);
+  });
+
+  it("S2: small team 2-week ai_heavy — ~100M tokens, low hundreds of dollars", () => {
+    const packets = Array.from({ length: 6 }, (_, i) => packet(`s${i + 1}`, 40));
+    const estimate = estimateAiUsage(
+      anchorInputs({
+        packets,
+        assignments: packets.map((p) => aiAssignment(p.id)),
+        durationWeeks: { optimistic: 1.6, expected: 2, pessimistic: 2.8 },
+        agentQuantity: 2,
+      }),
+    )!;
+    const { workload, cost, validation } = estimate;
+    expect(workload.agents).toBe(2);
+    expect(workload.workingDays).toBe(10);
+    expect(workload.agentHours).toBe(160);
+    // 1,280 loops × ~83k tokens/loop ⇒ ~106M expected tokens, ~$200 provider spend.
+    expect(workload.totalTokens.expected).toBeGreaterThanOrEqual(50e6);
+    expect(workload.totalTokens.expected).toBeLessThanOrEqual(250e6);
+    expect(cost.providerTotal.expected).toBeGreaterThanOrEqual(100);
+    expect(cost.providerTotal.expected).toBeLessThanOrEqual(600);
+    // 10 sustained working days is inside the SCALE_IMPLAUSIBLY_SMALL window,
+    // and the estimate clears it on real numbers rather than an exemption.
+    expect(validation.status).toBe("passed");
+    expect(validation.revisions).toBe(0);
+  });
+
+  it("S4: 500-engineer 40-week ai_heavy program — billions of tokens, finite, Number-safe", () => {
+    const estimate = estimateAiUsage(largeProgramInputs())!;
+    const { workload, cost, validation } = estimate;
+    // 500 staffed agents cap at 4 concurrent; 200 working days ⇒ 6,400 agent-hours.
+    expect(workload.agents).toBe(4);
+    expect(workload.workingDays).toBe(200);
+    expect(workload.agentHours).toBe(6400);
+    // BILLIONS of tokens, still safely inside plain-Number range.
+    expect(workload.totalTokens.expected).toBeGreaterThan(1e9);
+    expect(workload.totalTokens.pessimistic).toBeLessThan(2 ** 50);
+    for (const band of BANDS) {
+      expect(Number.isFinite(workload.totalTokens[band])).toBe(true);
+      expect(Number.isFinite(cost.attributedTotal[band])).toBe(true);
+    }
+    // Real money at this scale — thousands of dollars, not $17.
+    expect(cost.providerTotal.expected).toBeGreaterThan(1000);
+    // Validation passes (or would have resolved) — here it passes outright.
+    expect(validation.status).toBe("passed");
+    expect(validation.unresolved).toEqual([]);
+  });
+
+  it("S5: very long duration (78 weeks) — no overflow, monotone vs 40 weeks", () => {
+    const base = estimateAiUsage(largeProgramInputs())!;
+    const long = estimateAiUsage(
+      largeProgramInputs({ durationWeeks: { optimistic: 60, expected: 78, pessimistic: 100 } }),
+    )!;
+    expect(long.workload.workingDays).toBe(390);
+    expect(long.workload.agentHours).toBeGreaterThan(base.workload.agentHours);
+    // Monotone in duration for the same scope.
+    for (const band of BANDS) {
+      expect(long.workload.totalTokens[band]).toBeGreaterThanOrEqual(base.workload.totalTokens[band]);
+      expect(Number.isFinite(long.workload.totalTokens[band])).toBe(true);
+      expect(Number.isFinite(long.cost.attributedTotal[band])).toBe(true);
+    }
+    // No overflow: inside the 2^50 guard, so no TOKEN_OVERFLOW failure fires.
+    expect(long.workload.totalTokens.pessimistic).toBeLessThan(2 ** 50);
+    expect(long.validation.failures.map((f) => f.code)).not.toContain("TOKEN_OVERFLOW");
+    expect(long.validation.status).toBe("passed");
+  });
+});
+
+describe("AI-usage scenario matrix — cache mix and rates (S6/S7, S8, S9)", () => {
+  it("S6/S7: high-cache vs low-cache token mix at the same scope — low-cache costs more per token", () => {
+    const highCache: AiUsageBenchmarks = {
+      ...DEFAULT_AI_USAGE_BENCHMARKS,
+      perLoopTokens: {
+        ...DEFAULT_AI_USAGE_BENCHMARKS.perLoopTokens,
+        uncachedInput: { optimistic: 1_000, expected: 2_000, pessimistic: 3_500 },
+        cachedRead: { optimistic: 20_000, expected: 70_000, pessimistic: 110_000 },
+      },
+    };
+    const lowCache: AiUsageBenchmarks = {
+      ...DEFAULT_AI_USAGE_BENCHMARKS,
+      perLoopTokens: {
+        ...DEFAULT_AI_USAGE_BENCHMARKS.perLoopTokens,
+        uncachedInput: { optimistic: 40_000, expected: 62_000, pessimistic: 100_000 },
+        cachedRead: { optimistic: 3_000, expected: 10_000, pessimistic: 16_000 },
+      },
+    };
+    const high = estimateAiUsage(anchorInputs({ benchmarks: highCache }))!;
+    const low = estimateAiUsage(anchorInputs({ benchmarks: lowCache }))!;
+
+    // Same scope and schedule — the mix, not the workload shape, differs.
+    expect(high.workload.agentHours).toBe(low.workload.agentHours);
+    expect(high.validation.status).toBe("passed");
+    expect(low.validation.status).toBe("passed");
+    // The mixes really are opposite: cache-read dominant vs uncached dominant.
+    expect(high.workload.tokensByType.cachedRead.expected).toBeGreaterThan(
+      high.workload.tokensByType.uncachedInput.expected,
+    );
+    expect(low.workload.tokensByType.uncachedInput.expected).toBeGreaterThan(
+      low.workload.tokensByType.cachedRead.expected,
+    );
+
+    // Directional cost relation: with cacheRead at 0.1× the input rate, the
+    // low-cache variant pays MORE per token overall.
+    const perToken = (e: AiUsageEstimate) =>
+      e.cost.providerTotal.expected / e.workload.totalTokens.expected;
+    expect(perToken(low)).toBeGreaterThan(perToken(high));
+    expect(perToken(low)).toBeGreaterThan(perToken(high) * 1.5); // decisively, not by noise
+  });
+
+  it("S8: blended sonnet/opus-class rates price between the all-cheap and all-expensive bounds", () => {
+    const cheap = estimateAiUsage(anchorInputs({ aiPricing: PRICING }))!;
+    const blended = estimateAiUsage(anchorInputs({ aiPricing: PRICING_BLENDED }))!;
+    const expensive = estimateAiUsage(anchorInputs({ aiPricing: PRICING_EXPENSIVE }))!;
+    // Pricing never changes the inferred workload.
+    expect(blended.workload.totalTokens.expected).toBeCloseTo(cheap.workload.totalTokens.expected, 6);
+    expect(expensive.workload.totalTokens.expected).toBeCloseTo(cheap.workload.totalTokens.expected, 6);
+    for (const band of BANDS) {
+      expect(blended.cost.providerTotal[band]).toBeGreaterThan(cheap.cost.providerTotal[band]);
+      expect(blended.cost.providerTotal[band]).toBeLessThan(expensive.cost.providerTotal[band]);
+    }
+  });
+
+  it("S9: pricier rates never lower provider cost; engine monotonicity probes stay clean", () => {
+    const estimate = estimateAiUsage(anchorInputs())!;
+    // Same workload, pricier profile ⇒ every band non-decreasing (strictly up here).
+    const cheapCost = calculateAiCost(estimate.workload, resolveAiCostProfile(PRICING));
+    const priceyCost = calculateAiCost(estimate.workload, resolveAiCostProfile(PRICING_EXPENSIVE));
+    for (const band of BANDS) {
+      expect(priceyCost.providerTotal[band]).toBeGreaterThanOrEqual(cheapCost.providerTotal[band]);
+    }
+    expect(priceyCost.providerTotal.expected).toBeGreaterThan(cheapCost.providerTotal.expected);
+    // The engine's own monotonicity probes (retry, duration, concurrency) ran
+    // at step 0 and raised nothing.
+    expect(estimate.audit[0].failures.map((f) => f.code)).not.toContain("MONOTONICITY");
+    expect(estimate.validation.failures.map((f) => f.code)).not.toContain("MONOTONICITY");
+  });
+});
+
+describe("AI-usage scenario matrix — cost-profile economics (S10, S12, S13, S22, S25)", () => {
+  it("S10: internal model — internal compute only, zero provider rates, sane attributed vs incremental", () => {
+    const estimate = estimateAiUsage(
+      anchorInputs({
+        costProfile: {
+          rates: { inputPer1M: 0, outputPer1M: 0, cacheReadPer1M: 0, cacheWritePer1M: 0 },
+          internalComputePerAgentHourUsd: 2.5,
+        },
+      }),
+    )!;
+    const { workload, cost, validation } = estimate;
+    for (const band of BANDS) {
+      // Provider token spend is exactly zero at zero rates…
+      expect(cost.providerTotal[band]).toBe(0);
+      // …so attributed = internal compute (+ zero subscription).
+      expect(cost.internalComputeUsd[band]).toBeCloseTo(workload.agentHours * 2.5, 6);
+      expect(cost.attributedTotal[band]).toBeCloseTo(cost.internalComputeUsd[band], 6);
+      // Nothing rides committed spend, so incremental equals attributed.
+      expect(cost.incrementalTotal[band]).toBeCloseTo(cost.attributedTotal[band], 6);
+    }
+    expect(cost.internalComputeUsd.expected).toBeCloseTo(800 * 2.5, 6);
+    // Custom economics (customer_input + internal rate) legitimately exempt the
+    // per-hour cost floor, so validation passes rather than flagging $0 tokens.
+    expect(validation.status).toBe("passed");
+    expect(estimate.assumptions.some((a) => a.text.includes("Internal inference"))).toBe(true);
+  });
+
+  it("S12: a 40% enterprise discount prices provider tokens at exactly 0.6× undiscounted", () => {
+    const workload = estimateAiUsage(anchorInputs())!.workload;
+    const undiscounted = calculateAiCost(workload, resolveAiCostProfile(PRICING));
+    // NOTE: discountPct is a 0-1 fraction — 40% = 0.4 (the engine clamps to [0,1]).
+    const discounted = calculateAiCost(workload, resolveAiCostProfile(PRICING, { discountPct: 0.4 }));
+    for (const band of BANDS) {
+      expect(discounted.providerTotal[band]).toBeCloseTo(0.6 * undiscounted.providerTotal[band], 6);
+      for (const type of Object.keys(discounted.byType) as (keyof typeof discounted.byType)[]) {
+        expect(discounted.byType[type][band]).toBeCloseTo(0.6 * undiscounted.byType[type][band], 8);
+      }
+    }
+  });
+
+  it("S13: subscription allocates months × attribution, included in attributed, excluded from provider token cost", () => {
+    const baseline = estimateAiUsage(anchorInputs())!;
+    const withSeats = estimateAiUsage(
+      anchorInputs({
+        costProfile: { subscriptionMonthlyUsd: 4_200, subscriptionAttributionPct: 0.25 },
+      }),
+    )!;
+    // Seats math: $4,200/month × (25 working days / 21 per month) × 25% = $1,250.
+    for (const band of BANDS) {
+      expect(withSeats.cost.subscriptionAllocationUsd[band]).toBeCloseTo(4_200 * (25 / 21) * 0.25, 6);
+      // Included in attributed…
+      expect(withSeats.cost.attributedTotal[band]).toBeCloseTo(
+        withSeats.cost.providerTotal[band] + withSeats.cost.subscriptionAllocationUsd[band],
+        6,
+      );
+      // …and excluded from provider token cost (identical to the no-seats run).
+      expect(withSeats.cost.providerTotal[band]).toBeCloseTo(baseline.cost.providerTotal[band], 6);
+    }
+    expect(
+      withSeats.assumptions.some((a) => a.source === "customer_input" && a.text.includes("subscription")),
+    ).toBe(true);
+  });
+
+  it("S22: reconciliation holds exactly with internal compute, subscription, discount, and committed spend in play", () => {
+    const estimate = estimateAiUsage(
+      anchorInputs({
+        costProfile: {
+          rates: { inputPer1M: 2, outputPer1M: 10 },
+          discountPct: 0.25,
+          internalComputePerAgentHourUsd: 1.5,
+          subscriptionMonthlyUsd: 1_050,
+          subscriptionAttributionPct: 0.5,
+          committedSpend: true,
+        },
+      }),
+    )!;
+    const { workload, cost } = estimate;
+    for (const band of BANDS) {
+      const tokenSum = Object.values(workload.tokensByType).reduce((sum, t) => sum + t[band], 0);
+      expect(tokenSum).toBeCloseTo(workload.totalTokens[band], 6);
+      const costSum = Object.values(cost.byType).reduce((sum, t) => sum + t[band], 0);
+      expect(costSum).toBeCloseTo(cost.providerTotal[band], 6);
+      expect(
+        cost.providerTotal[band] + cost.internalComputeUsd[band] + cost.subscriptionAllocationUsd[band],
+      ).toBeCloseTo(cost.attributedTotal[band], 6);
+      // Committed spend: incremental = attributed − provider tokens, to the cent.
+      expect(cost.incrementalTotal[band]).toBeCloseTo(
+        cost.internalComputeUsd[band] + cost.subscriptionAllocationUsd[band],
+        6,
+      );
+      expect(cost.incrementalTotal[band]).toBeLessThanOrEqual(cost.attributedTotal[band]);
+    }
+  });
+
+  it("S25: customer rates flow through to the cost math and are labeled customer_input", () => {
+    const estimate = estimateAiUsage(
+      anchorInputs({
+        costProfile: {
+          source: "customer_input",
+          rates: { inputPer1M: 4, outputPer1M: 20, cacheReadPer1M: 0.5, cacheWritePer1M: 5 },
+        },
+      }),
+    )!;
+    const { workload, cost } = estimate;
+    // Re-derive provider cost from the tokens at the CUSTOMER rates exactly.
+    const rederived =
+      (workload.tokensByType.uncachedInput.expected * 4 +
+        workload.tokensByType.cachedRead.expected * 0.5 +
+        workload.tokensByType.cacheWrite.expected * 5 +
+        workload.tokensByType.tool.expected * 4 +
+        workload.tokensByType.output.expected * 20) /
+      1_000_000;
+    expect(cost.providerTotal.expected).toBeCloseTo(rederived, 6);
+    // Labeled: the rate assumption carries the customer_input source.
+    expect(
+      estimate.assumptions.some(
+        (a) => a.source === "customer_input" && a.text.includes("your AI cost profile"),
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("AI-usage scenario matrix — validation behaviors (S14, S24, S30)", () => {
+  it("S14: runaway calibrated burn (8M tokens/agent-hour) fails the scale bound and is revised down", () => {
+    const estimate = estimateAiUsage(
+      anchorInputs({ calibration: { tokensPerAgentHour: 8_000_000 } }),
+    )!;
+    // The initial pass trips the >5M/agent-hour ceiling (and the top-down anchor).
+    const initialCodes = estimate.audit[0].failures.map((f) => f.code);
+    expect(initialCodes).toContain("BURN_OUT_OF_RANGE");
+    expect(initialCodes).toContain("TOP_DOWN_MISMATCH");
+    // A bounded revision resolves it (or it would surface as unresolved with
+    // the same code) — here one downward revision lands in range.
+    expect(estimate.validation.status).toBe("revised");
+    expect(estimate.validation.revisions).toBeGreaterThanOrEqual(1);
+    expect(estimate.audit.some((a) => a.change.includes("revised Layer-1 burn"))).toBe(true);
+    const finalBurn = estimate.workload.totalTokens.expected / estimate.workload.agentHours;
+    expect(finalBurn).toBeLessThanOrEqual(5_000_000);
+    expect(finalBurn).toBeGreaterThanOrEqual(50_000);
+    // The calibration input stays visible (labeled) even after revision.
+    expect(estimate.assumptions.some((a) => a.source === "company_history")).toBe(true);
+  });
+
+  it("S24: company-history calibration at 800k tokens/agent-hour is used, labeled company_history, and passes", () => {
+    const estimate = estimateAiUsage(
+      anchorInputs({ calibration: { tokensPerAgentHour: 800_000 } }),
+    )!;
+    const { workload, validation } = estimate;
+    // The calibrated burn is actually USED: expected burn reproduces 800k/agent-hour.
+    expect(workload.totalTokens.expected / workload.agentHours).toBeCloseTo(800_000, 1);
+    // Labeled as company history, not a benchmark.
+    expect(
+      estimate.assumptions.some(
+        (a) => a.source === "company_history" && a.text.includes("800k tokens per active agent-hour"),
+      ),
+    ).toBe(true);
+    // 800k sits inside every plausibility band, so validation passes untouched.
+    expect(validation.status).toBe("passed");
+    expect(validation.revisions).toBe(0);
+    expect(validation.unresolved).toEqual([]);
+  });
+
+  it("S30: revised runs record step/failures/change in the audit; unresolved runs list unresolved notes", () => {
+    // Revised run: the runaway-calibration scenario from S14.
+    const revised = estimateAiUsage(
+      anchorInputs({ calibration: { tokensPerAgentHour: 8_000_000 } }),
+    )!;
+    expect(revised.validation.status).toBe("revised");
+    expect(revised.audit.length).toBeGreaterThanOrEqual(2);
+    const first = revised.audit[0];
+    expect(first.step).toBe(0);
+    expect(first.failures.length).toBeGreaterThanOrEqual(1);
+    for (const failure of first.failures) {
+      expect(failure.code.length).toBeGreaterThan(0);
+      expect(failure.detail.length).toBeGreaterThan(0);
+      expect([1, 2]).toContain(failure.layer);
+    }
+    expect(first.change).toMatch(/revised Layer-1 burn|floored Layer-1 execution loops/);
+    // The terminal entry closes the trail explicitly.
+    expect(revised.audit[revised.audit.length - 1].change).toBe("validation passed");
+
+    // Unresolved run: a degenerate top-down anchor no revision can reconcile.
+    const unresolved = estimateAiUsage(
+      anchorInputs({
+        benchmarks: {
+          ...DEFAULT_AI_USAGE_BENCHMARKS,
+          topDownBurnPerAgentHour: { optimistic: 1, expected: 1, pessimistic: 1 },
+        },
+      }),
+    )!;
+    expect(unresolved.validation.status).toBe("unresolved");
+    expect(unresolved.validation.unresolved.length).toBeGreaterThan(0);
+    for (const note of unresolved.validation.unresolved) {
+      // Each note names its failure code and how to resolve it.
+      expect(note).toMatch(/^[A-Z_]+: /);
+      expect(note).toContain("Provide measured provider usage or an AI cost profile to resolve.");
+    }
+    expect(unresolved.audit[unresolved.audit.length - 1].change).toMatch(
+      /revision budget exhausted|no revision available/,
+    );
+  });
+});
+
+describe("AI-usage scenario matrix — workload shape (S18, S26, S27, S28)", () => {
+  function hybridWithAiShare(aiShare: number): EstimateAiUsageInputs {
+    const packets = Array.from({ length: 8 }, (_, i) => packet(`h${i + 1}`, 100));
+    return anchorInputs({
+      templateId: "balanced_hybrid",
+      packets,
+      assignments: packets.flatMap((p) => [
+        aiAssignment(p.id, aiShare),
+        humanAssignment(p.id, 1 - aiShare),
+      ]),
+      agentQuantity: 2,
+    });
+  }
+
+  it("S18: hybrid AI-share scaling — a 25% AI share runs fewer agent-hours and tokens than 75%", () => {
+    const quarter = estimateAiUsage(hybridWithAiShare(0.25))!;
+    const threeQuarters = estimateAiUsage(hybridWithAiShare(0.75))!;
+    expect(quarter.workload.aiEffortShare).toBeCloseTo(0.25, 3);
+    expect(threeQuarters.workload.aiEffortShare).toBeCloseTo(0.75, 3);
+    // 25 full working days scale to ceil(25×0.25)=7 vs ceil(25×0.75)=19.
+    expect(quarter.workload.workingDays).toBe(7);
+    expect(threeQuarters.workload.workingDays).toBe(19);
+    expect(quarter.workload.agentHours).toBeLessThan(threeQuarters.workload.agentHours);
+    expect(quarter.workload.totalTokens.expected).toBeLessThan(
+      threeQuarters.workload.totalTokens.expected,
+    );
+    // Tokens scale with the share-scaled schedule (same burn rate both sides).
+    expect(
+      quarter.workload.totalTokens.expected / threeQuarters.workload.totalTokens.expected,
+    ).toBeCloseTo(7 / 19, 6);
+    expect(quarter.validation.status).toBe("passed");
+    expect(threeQuarters.validation.status).toBe("passed");
+  });
+
+  function complexityInputs(reviewIntensity: number): EstimateAiUsageInputs {
+    const packets = Array.from({ length: 8 }, (_, i) => packet(`c${i + 1}`, 100, { reviewIntensity }));
+    return anchorInputs({ packets, assignments: packets.map((p) => aiAssignment(p.id)) });
+  }
+
+  it("S26: all-complex items run 6 loops/hour with high multipliers and still validate", () => {
+    const estimate = estimateAiUsage(complexityInputs(0.8))!;
+    expect(estimate.workload.loopsPerHour).toBe(6);
+    expect(estimate.workload.loops).toBe(estimate.workload.agentHours * 6);
+    expect(
+      estimate.assumptions.some((a) => a.source === "derived" && a.text.includes('read as "complex"')),
+    ).toBe(true);
+    // Retry/review multipliers are applied (per-loop tokens exceed the raw sum
+    // of the un-multiplied benchmarks: 6k+50k+6k+10k+2.5k = 74.5k).
+    const perLoop = estimate.workload.totalTokens.expected / estimate.workload.loops;
+    expect(perLoop).toBeGreaterThan(74_500);
+    // Slower looping is still a plausible sustained workload.
+    expect(estimate.validation.status).toBe("passed");
+  });
+
+  it("S27: all-simple items run 10 loops/hour; per-loop tokens follow the complexity-independent benchmark", () => {
+    const simple = estimateAiUsage(complexityInputs(0.1))!;
+    const complex = estimateAiUsage(complexityInputs(0.8))!;
+    expect(simple.workload.loopsPerHour).toBe(10);
+    expect(
+      simple.assumptions.some((a) => a.source === "derived" && a.text.includes('read as "simple"')),
+    ).toBe(true);
+    // The engine models complexity through loop RATE, not per-loop size: the
+    // per-loop token cost is the same benchmark either way, so simple work
+    // burns more loops/hour but identical tokens per loop.
+    const perLoop = (e: AiUsageEstimate) => e.workload.totalTokens.expected / e.workload.loops;
+    expect(perLoop(simple)).toBeCloseTo(perLoop(complex), 6);
+    // Same duration ⇒ the faster loop rate dominates total consumption.
+    expect(simple.workload.totalTokens.expected).toBeGreaterThan(complex.workload.totalTokens.expected);
+    expect(simple.validation.status).toBe("passed");
+  });
+
+  it("S28: optimistic ≤ expected ≤ pessimistic for every workload and cost triplet across scenarios", () => {
+    const estimates = [
+      estimateAiUsage(anchorInputs())!,
+      estimateAiUsage(largeProgramInputs())!,
+      estimateAiUsage(hybridWithAiShare(0.25))!,
+      // A revised run keeps range integrity too.
+      estimateAiUsage(anchorInputs({ calibration: { tokensPerAgentHour: 8_000_000 } }))!,
+      // Full economics: internal compute + subscription + discount.
+      estimateAiUsage(
+        anchorInputs({
+          costProfile: {
+            rates: { inputPer1M: 2, outputPer1M: 10 },
+            discountPct: 0.25,
+            internalComputePerAgentHourUsd: 1.5,
+            subscriptionMonthlyUsd: 1_050,
+            subscriptionAttributionPct: 0.5,
+            committedSpend: true,
+          },
+        }),
+      )!,
+    ];
+    for (const estimate of estimates) {
+      const triplets: Triplet[] = [
+        ...Object.values(estimate.workload.tokensByType),
+        estimate.workload.totalTokens,
+        ...Object.values(estimate.cost.byType),
+        estimate.cost.providerTotal,
+        estimate.cost.internalComputeUsd,
+        estimate.cost.subscriptionAllocationUsd,
+        estimate.cost.attributedTotal,
+        estimate.cost.incrementalTotal,
+      ];
+      for (const triplet of triplets) {
+        expect(T.isValid(triplet)).toBe(true);
+      }
+    }
+  });
+});
