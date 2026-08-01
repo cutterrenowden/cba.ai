@@ -3,6 +3,8 @@ import { scenarioDisplayName } from "@cba/contracts";
 import Link from "next/link";
 
 import { Panel } from "@/components/planning/ui";
+
+import { humanizeWeekMentions } from "../format";
 import { AlertIcon, LockIcon } from "@/components/planning/ui/icons";
 
 import {
@@ -105,7 +107,7 @@ export function PlanAdjustmentCard({
                     {constraint.title}
                   </p>
                   <p className="font-plan-sans text-body-sm text-on-surface-variant">
-                    {constraint.detail}
+                    {humanizeWeekMentions(constraint.detail)}
                   </p>
                   {constraint.moreCount ? (
                     <p className="font-plan-sans text-body-sm text-on-surface-variant">
@@ -130,7 +132,7 @@ export function PlanAdjustmentCard({
               <li key={`${constraint.key}-guidance`} className="min-w-0">
                 <p className="font-plan-sans text-body-sm text-on-surface-variant">
                   <span className="text-on-surface">{constraint.title}:</span>{" "}
-                  {constraint.guidance.join(" ")}
+                  {humanizeWeekMentions(constraint.guidance.join(" "))}
                 </p>
                 {constraint.guidanceHref ? (
                   <Link
@@ -191,7 +193,7 @@ function TechnicalDetails({
           <div key={`${constraint.key}-technical`} className="min-w-0">
             <dt className="break-all text-on-surface">{constraint.technical.code}</dt>
             <dd className="break-words">
-              {constraint.technical.message}{" "}
+              {humanizeWeekMentions(constraint.technical.message)}{" "}
               <span className="text-on-surface-variant">
                 (binding constraint: {constraint.technical.bindingConstraint})
               </span>

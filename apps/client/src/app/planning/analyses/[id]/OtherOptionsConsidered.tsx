@@ -1,6 +1,7 @@
 import type { PublicExecutionPlan } from "@cba/contracts";
 import { scenarioDisplayName } from "@cba/contracts";
 
+import { humanizeWeekMentions } from "../format";
 import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
 import { blockingConstraints, planConstraints } from "./plan-constraints";
 
@@ -77,11 +78,12 @@ export function OtherOptionsConsidered({
                 </span>
               </div>
               <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-                {group.primary}
+                {humanizeWeekMentions(group.primary)}
               </p>
               {group.minimumChange ? (
                 <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
-                  <span className="text-on-surface">Minimum change:</span> {group.minimumChange}
+                  <span className="text-on-surface">Minimum change:</span>{" "}
+                  {humanizeWeekMentions(group.minimumChange)}
                 </p>
               ) : null}
               {group.plans.map((plan) => (

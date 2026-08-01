@@ -3,7 +3,12 @@ import type { AnalysisResponse, PublicExecutionPlan, TargetOverage } from "@cba/
 import { scenarioDisplayName } from "@cba/contracts";
 
 import { Panel } from "@/components/planning/ui";
-import { formatUsd, formatWeeks } from "../format";
+import {
+  formatUsd,
+  formatWorkingCompact,
+  formatWorkingDelta,
+  formatWorkingDuration,
+} from "../format";
 import { itemLabel } from "./item-names";
 
 /**
@@ -140,7 +145,7 @@ export function OutcomeSummary({
     const short = first
       ? first.target === "budget"
         ? `${formatUsd(first.overBy)} over budget`
-        : `${formatWeeks(first.overBy)} late`
+        : `${formatWorkingDelta(first.overBy)} late`
       : "over a target";
     return { plan: best, short };
   })();
@@ -190,20 +195,26 @@ export function OutcomeSummary({
         </Stat>
 
         <Stat label="Timeline">
-          {formatWeeks(plan.durationWeeks.expected)} expected
+          {formatWorkingDuration(plan.durationWeeks.expected)} expected
           <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-            range {formatWeeks(plan.durationWeeks.optimistic)}–{formatWeeks(plan.durationWeeks.pessimistic)}
+            range {formatWorkingCompact(plan.durationWeeks.optimistic)}–{formatWorkingCompact(plan.durationWeeks.pessimistic)}
           </span>
           {deadline !== null ? (
             deadlineOverage ? (
               <span className="block font-plan-sans text-body-sm font-semibold text-gold">
-                {formatWeeks(deadlineOverage.overBy)} late — total{" "}
-                {formatWeeks(deadlineOverage.actualValue)} vs the {deadlineOverage.limitValue}-week
-                deadline ({overageScale(deadlineOverage)})
+                {formatWorkingDelta(deadlineOverage.overBy)} late — total{" "}
+                {formatWorkingDuration(deadlineOverage.actualValue)} vs the{" "}
+                {Number.isInteger(deadlineOverage.limitValue)
+                  ? `${deadlineOverage.limitValue}-week deadline`
+                  : `${formatWorkingDuration(deadlineOverage.limitValue)} deadline`}{" "}
+                ({overageScale(deadlineOverage)})
               </span>
             ) : (
               <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-                within the {deadline}-week deadline
+                within the{" "}
+                {Number.isInteger(deadline)
+                  ? `${deadline}-week deadline`
+                  : `${formatWorkingDuration(deadline)} deadline`}
               </span>
             )
           ) : (

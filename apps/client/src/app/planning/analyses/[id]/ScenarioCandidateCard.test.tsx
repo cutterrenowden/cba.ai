@@ -110,7 +110,9 @@ describe("ScenarioCandidateCard deadline-risk note (BL-51)", () => {
 
     expect(
       screen.getByText(
-        "Deadline risk: expected duration 11.78w meets the 16-week deadline; pessimistic duration 17.98w exceeds it by 1.98 weeks.",
+        // The engine sentence carries decimal weeks; the card humanizes
+        // them into working-day prose (pass-3 readable-time rule).
+        "Deadline risk: expected duration 11 weeks and 4 working days meets the 16-week deadline; pessimistic duration 18 weeks exceeds it by 2 weeks.",
       ),
     ).toBeInTheDocument();
   });

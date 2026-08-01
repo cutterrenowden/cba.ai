@@ -4,7 +4,13 @@ import { scenarioDisplayName } from "@cba/contracts";
 
 import { Panel, TripletBar } from "@/components/planning/ui";
 import { AlertIcon } from "@/components/planning/ui/icons";
-import { formatUsd, formatWeeks } from "../format";
+import {
+  formatUsd,
+  formatWorkingCompact,
+  formatWorkingDelta,
+  formatWorkingDuration,
+  humanizeWeekMentions,
+} from "../format";
 import { itemLabel } from "./item-names";
 import { capacityWaitNotice } from "./scenario-notices";
 
@@ -50,7 +56,10 @@ function overageSentence(overage: NonNullable<PublicExecutionPlan["targetOverage
   if (overage.target === "budget") {
     return `${formatUsd(overage.overBy)} over budget — total ${formatUsd(overage.actualValue)} vs the ${formatUsd(overage.limitValue)} target (${scale})`;
   }
-  return `${formatWeeks(overage.overBy)} late — total ${formatWeeks(overage.actualValue)} vs the ${formatWeeks(overage.limitValue)} deadline (${scale})`;
+  const deadlineLabel = Number.isInteger(overage.limitValue)
+    ? `${overage.limitValue}-week deadline`
+    : `${formatWorkingDuration(overage.limitValue)} deadline`;
+  return `${formatWorkingDelta(overage.overBy)} late — total ${formatWorkingDuration(overage.actualValue)} vs the ${deadlineLabel} (${scale})`;
 }
 
 /** Badge labels for named picks (cheapest/fastest/…) matching this plan. */
@@ -259,7 +268,7 @@ export function ScenarioCandidateCard({
             optimistic={plan.durationWeeks.optimistic}
             expected={plan.durationWeeks.expected}
             pessimistic={plan.durationWeeks.pessimistic}
-            format={formatWeeks}
+            format={formatWorkingCompact}
           />
           {capacityNotice ? (
             // Static informational note — deliberately NOT a live region
@@ -275,7 +284,7 @@ export function ScenarioCandidateCard({
             // as the capacity notice — icon + text, no live region.
             <div className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
               <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-              <p>{deadlineNotice}</p>
+              <p>{humanizeWeekMentions(deadlineNotice)}</p>
             </div>
           ) : null}
         </div>

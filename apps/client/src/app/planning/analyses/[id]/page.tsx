@@ -27,7 +27,7 @@ import { scenarioDisplayName } from "@cba/contracts";
 import type { z } from "zod";
 
 import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
-import { formatDateTime, formatPct, formatUsd } from "../format";
+import { formatDateTime, formatPct, formatUsd, humanizeWeekMentions } from "../format";
 import { recomputeVersionLabels } from "../version-labels";
 import { ActualsPanel } from "./ActualsPanel";
 import { AnalysisErrorPanel } from "./AnalysisErrorPanel";
@@ -295,7 +295,7 @@ export default async function AnalysisDetailPage({
     )
     // Item ids in engine warnings become named work ("ITEM-2" reads as a
     // code, not a decision input — evaluator panel P1).
-    .map((warning) => nameItemRefs(warning, itemTitles));
+    .map((warning) => humanizeWeekMentions(nameItemRefs(warning, itemTitles)));
 
   // Materiality of stale pricing (audit BL-19), from this analysis's own
   // sensitivity run: the ai_model_price row's max cost impact bounds what
