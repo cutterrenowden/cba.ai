@@ -1,0 +1,16 @@
+{
+  "schemaVersion": "1.9.0",
+  "fixtureNote": "SYNTHETIC usage-export fixture (partial-columns variant) for parseProviderUsageExport tests. ARCHITECT has no live provider ingestion — real export ingestion is future work gated on the trust-readiness workstream. Some rows omit cache token columns and per-day cost, as real exports sometimes do; the parser must degrade honestly (lower-bound totals, no invented spend).",
+  "export": {
+    "provider": "anthropic",
+    "kind": "usage_report_daily",
+    "generated_at": "2026-07-25T06:00:00Z",
+    "days": [
+      { "date": "2026-07-20", "model": "claude-sonnet-5", "uncached_input_tokens": 450000, "cache_read_input_tokens": 2900000, "cache_creation_input_tokens": 360000, "output_tokens": 170000, "estimated_cost_usd": 5.9 },
+      { "date": "2026-07-21", "uncached_input_tokens": 520000, "output_tokens": 190000 },
+      { "date": "2026-07-22", "model": "claude-sonnet-5", "uncached_input_tokens": 480000, "cache_read_input_tokens": 3100000, "cache_creation_input_tokens": 380000, "output_tokens": 180000 },
+      { "date": "2026-07-23", "model": "claude-sonnet-5", "uncached_input_tokens": 610000, "cache_read_input_tokens": 3800000, "cache_creation_input_tokens": 470000, "output_tokens": 220000, "estimated_cost_usd": 7.6 },
+      { "date": "2026-07-24", "model": "claude-sonnet-5", "uncached_input_tokens": 400000, "cache_read_input_tokens": 2500000, "cache_creation_input_tokens": 310000, "output_tokens": 150000, "estimated_cost_usd": 5.1 }
+    ]
+  }
+}

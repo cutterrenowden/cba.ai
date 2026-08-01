@@ -379,6 +379,11 @@ model OutcomeRecord {
   unplannedHours          Float?
   /// Packet ids from the plan that were NOT delivered (scope drift).
   undeliveredPacketIdsJson Json?
+  /// Recorded ACTUAL AI usage for the delivery (contracts AiUsageActuals):
+  /// workspace/analysis-level aggregates only (tokens, agent-hours, loops,
+  /// retries, provider spend). Source is manual entry or a synthetic
+  /// export FIXTURE — no live provider tracking exists. NULL = none.
+  aiUsageActualsJson       Json?
   /// True = met, false = missed, null = unknown/not tracked.
   deadlineMet             Boolean?
   notes                   String?

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ProviderUsageExportFixtureSchema } from "./ai-usage-actuals";
 import {
   AnalysisConstraintsSchema,
   AnalysisResponseSchema,
@@ -117,4 +118,10 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
 
   // Capacity (Phase 3)
   "capacity-report": CAPACITY_FIXTURE_SCHEMA,
+
+  // AI-usage actuals (pass 3): SYNTHETIC provider usage-export fixtures for
+  // parseProviderUsageExport. No live provider ingestion exists — real
+  // export ingestion is future work gated on the trust workstream.
+  "provider-usage-export-anthropic": ProviderUsageExportFixtureSchema,
+  "provider-usage-export-anthropic-partial": ProviderUsageExportFixtureSchema,
 };

@@ -33,13 +33,15 @@ import {
 import {
   computeAccuracyReport,
   computeCalibration,
+  deriveAiCalibrationFromOutcomes,
   T,
   type AccuracySample,
   type CalibrationResult,
   type OutcomeSample,
 } from "@cba/core";
-import { prisma } from "@cba/db";
+import { JSON_DB_NULL, prisma, type Prisma } from "@cba/db";
 
+import { toAiUsageActualsView } from "./ai-usage-actuals";
 import { writeAuditLog } from "./audit";
 import {
   createProposal,
@@ -382,6 +384,10 @@ export async function logAnalysisOutcome(
       actualAiSpendUsd: input.actualAiSpendUsd ?? null,
       unplannedHours: input.unplannedHours ?? null,
       undeliveredPacketIdsJson: input.undeliveredPacketIds ?? undefined,
+      // JSON_DB_NULL (never Prisma.DbNull directly — bundler-identity bug)
+      // keeps "no actuals recorded" a SQL NULL, not `{}`.
+      aiUsageActualsJson:
+        (input.aiUsageActuals as Prisma.InputJsonValue | undefined) ?? JSON_DB_NULL,
       deadlineMet: input.deadlineMet ?? null,
       notes: input.notes?.trim() ? input.notes.trim() : null,
     },
@@ -397,6 +403,8 @@ export async function logAnalysisOutcome(
       status: input.status,
       deadlineMet: input.deadlineMet ?? null,
       supersedesCount: priorCount,
+      /** Provenance only — never the usage numbers themselves. */
+      aiUsageActualsSource: input.aiUsageActuals?.source ?? null,
     },
   });
 
@@ -442,6 +450,7 @@ export async function listAnalysisOutcomes(
     unplannedHours: row.unplannedHours,
     undeliveredPacketIds: (row.undeliveredPacketIdsJson as string[] | null) ?? null,
     deadlineMet: row.deadlineMet,
+    aiUsageActuals: toAiUsageActualsView(row.aiUsageActualsJson),
     notes: row.notes,
     loggedBy: row.loggedBy,
     createdAt: row.createdAt.toISOString(),
@@ -533,6 +542,16 @@ export async function getCalibrationOverview(user: SessionUser): Promise<Calibra
   const history = await listParameters(companyId, EFFORT_CORRECTION_KEY);
   const current = history.find((p) => p.status === "approved") ?? null;
 
+  // OBSERVED AI-usage calibration from recorded actuals (latest outcome per
+  // analysis, same window as effort samples). Observation only: nothing
+  // here is applied to estimates — application would follow the same
+  // approval-gated company-parameter path as the effort correction.
+  const aiActualsSamples = rows
+    .map((row) => toAiUsageActualsView(row.aiUsageActualsJson))
+    .filter((s): s is NonNullable<typeof s> => s !== null)
+    .slice(0, CALIBRATION_WINDOW);
+  const aiDerived = deriveAiCalibrationFromOutcomes(aiActualsSamples);
+
   const proposalCandidate =
     calibration.effortCorrectionFactor !== null
       ? {
@@ -554,5 +573,12 @@ export async function getCalibrationOverview(user: SessionUser): Promise<Calibra
     parameterHistory: history.map(viewOf),
     costBiasFactor: calibration.costBiasFactor,
     costResidualFactor: calibration.costResidualFactor,
+    aiCalibration: {
+      tokensPerAgentHour: aiDerived.tokensPerAgentHour,
+      retryFactor: aiDerived.retryFactor,
+      loopsPerHour: aiDerived.loopsPerHour,
+      sampleSize: aiDerived.sampleSize,
+      confidenceNote: aiDerived.confidenceNote,
+    },
   };
 }

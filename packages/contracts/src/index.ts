@@ -11,5 +11,6 @@ export * from "./integrations";
 export * from "./reviews";
 export * from "./reports";
 export * from "./outcomes";
+export * from "./ai-usage-actuals";
 export * from "./auth";
 export * from "./fixture-schemas";

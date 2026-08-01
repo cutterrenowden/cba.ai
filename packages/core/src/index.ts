@@ -5,6 +5,7 @@ export * from "./safety";
 export * from "./plan/triplet";
 export * from "./plan/types";
 export * from "./plan/ai-usage";
+export * from "./plan/ai-actuals";
 export * from "./plan/cost";
 export * from "./plan/capacity";
 export * from "./plan/timeline";

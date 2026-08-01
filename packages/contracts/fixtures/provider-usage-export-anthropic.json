@@ -1,0 +1,23 @@
+{
+  "schemaVersion": "1.9.0",
+  "fixtureNote": "SYNTHETIC usage-export fixture for parseProviderUsageExport tests and demos. ARCHITECT has no live provider ingestion — real export ingestion is future work gated on the trust-readiness workstream. All values are invented. Attribution columns (workspace_id, api_key_name) are ignored by the parser: workspace-level totals only, never per-person metering.",
+  "export": {
+    "provider": "anthropic",
+    "kind": "usage_report_daily",
+    "generated_at": "2026-07-18T06:00:00Z",
+    "days": [
+      { "date": "2026-07-06", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 820000, "cache_read_input_tokens": 5600000, "cache_creation_input_tokens": 700000, "output_tokens": 310000, "estimated_cost_usd": 11.4 },
+      { "date": "2026-07-07", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 910000, "cache_read_input_tokens": 6300000, "cache_creation_input_tokens": 760000, "output_tokens": 350000, "estimated_cost_usd": 12.8 },
+      { "date": "2026-07-08", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 1050000, "cache_read_input_tokens": 7100000, "cache_creation_input_tokens": 860000, "output_tokens": 400000, "estimated_cost_usd": 14.6 },
+      { "date": "2026-07-09", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 880000, "cache_read_input_tokens": 6000000, "cache_creation_input_tokens": 730000, "output_tokens": 340000, "estimated_cost_usd": 12.3 },
+      { "date": "2026-07-09", "model": "claude-haiku-4", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "ci-agents", "uncached_input_tokens": 140000, "cache_read_input_tokens": 500000, "cache_creation_input_tokens": 90000, "output_tokens": 60000, "estimated_cost_usd": 0.6 },
+      { "date": "2026-07-10", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 760000, "cache_read_input_tokens": 5100000, "cache_creation_input_tokens": 640000, "output_tokens": 290000, "estimated_cost_usd": 10.6 },
+      { "date": "2026-07-13", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 990000, "cache_read_input_tokens": 6700000, "cache_creation_input_tokens": 810000, "output_tokens": 380000, "estimated_cost_usd": 13.7 },
+      { "date": "2026-07-14", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 1120000, "cache_read_input_tokens": 7600000, "cache_creation_input_tokens": 930000, "output_tokens": 430000, "estimated_cost_usd": 15.6 },
+      { "date": "2026-07-14", "model": "claude-haiku-4", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "ci-agents", "uncached_input_tokens": 160000, "cache_read_input_tokens": 600000, "cache_creation_input_tokens": 100000, "output_tokens": 70000, "estimated_cost_usd": 0.7 },
+      { "date": "2026-07-15", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 840000, "cache_read_input_tokens": 5700000, "cache_creation_input_tokens": 700000, "output_tokens": 320000, "estimated_cost_usd": 11.7 },
+      { "date": "2026-07-16", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 930000, "cache_read_input_tokens": 6400000, "cache_creation_input_tokens": 780000, "output_tokens": 360000, "estimated_cost_usd": 13.1 },
+      { "date": "2026-07-17", "model": "claude-sonnet-5", "workspace_id": "wrkspc_fixture_delivery", "api_key_name": "delivery-agents", "uncached_input_tokens": 700000, "cache_read_input_tokens": 4800000, "cache_creation_input_tokens": 590000, "output_tokens": 270000, "estimated_cost_usd": 9.9 }
+    ]
+  }
+}

@@ -9,6 +9,7 @@ import { prisma } from "@cba/db";
 import type { PricingResult } from "@cba/pricing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { parseProviderUsageExport } from "./ai-usage-actuals";
 import {
   getCalibrationOverview,
   listAnalysisOutcomes,
@@ -284,6 +285,126 @@ describe("outcome integrity", () => {
     expect(partialRow?.effortRatio).toBeNull();
     expect(partialRow?.notes.some((n) => n.includes("not comparable"))).toBe(true);
     expect(overview.analysesWithoutOutcome).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("AI-usage actuals on outcomes", () => {
+  it("persists actuals with the outcome and reads them back with derived burn", async () => {
+    const analysis = await makeAnalysis(admin, "AI actuals roundtrip");
+    await logAnalysisOutcome(admin, analysis.id, {
+      actualTimeHours: 200,
+      aiUsageActuals: {
+        source: "manual",
+        periodCovered: { from: "2026-07-06", to: "2026-07-17" },
+        totalTokens: 82_970_000,
+        agentHours: 160,
+        loops: 1_200,
+        retriesObserved: 300,
+        providerSpendUsd: 127,
+        notes: "Typed from the provider console for the delivery window.",
+      },
+    });
+
+    const outcomes = await listAnalysisOutcomes(admin, analysis.id);
+    expect(outcomes[0].aiUsageActuals).toMatchObject({
+      source: "manual",
+      totalTokens: 82_970_000,
+      agentHours: 160,
+      tokensPerAgentHour: 518_563, // derived at read time, never stored
+    });
+
+    // A record without actuals stays SQL NULL (never `{}`) and reads null.
+    const bare = await logAnalysisOutcome(admin, analysis.id, { actualTimeHours: 210 });
+    const bareRow = await prisma.outcomeRecord.findUniqueOrThrow({ where: { id: bare.id } });
+    expect(bareRow.aiUsageActualsJson).toBeNull();
+    const relisted = await listAnalysisOutcomes(admin, analysis.id);
+    expect(relisted[0].aiUsageActuals).toBeNull();
+    expect(relisted[1].aiUsageActuals?.totalTokens).toBe(82_970_000);
+  });
+
+  it("rejects negative and contradictory actuals at the door", async () => {
+    const analysis = await makeAnalysis(admin, "AI actuals validation");
+    await expect(
+      logAnalysisOutcome(admin, analysis.id, {
+        actualTimeHours: 100,
+        aiUsageActuals: { source: "manual", totalTokens: -1 },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      logAnalysisOutcome(admin, analysis.id, {
+        actualTimeHours: 100,
+        aiUsageActuals: {
+          source: "manual",
+          totalTokens: 1_000,
+          tokensByType: {
+            uncachedInput: 900,
+            cachedRead: 900,
+            cacheWrite: 100,
+            tool: 50,
+            output: 50,
+          },
+        },
+      }),
+    ).rejects.toThrow(/contradicts/);
+  });
+
+  it("a parsed provider-export fixture logs and reads back as fixture-sourced actuals", async () => {
+    const analysis = await makeAnalysis(admin, "AI actuals from export fixture");
+    const actuals = parseProviderUsageExport(
+      loadFixture("provider-usage-export-anthropic"),
+    );
+    await logAnalysisOutcome(admin, analysis.id, {
+      actualTimeHours: 320,
+      aiUsageActuals: actuals,
+    });
+    const [latest] = await listAnalysisOutcomes(admin, analysis.id);
+    expect(latest.aiUsageActuals?.source).toBe("provider_export_fixture");
+    expect(latest.aiUsageActuals?.totalTokens).toBe(82_970_000);
+    expect(latest.aiUsageActuals?.providerSpendUsd).toBe(127);
+    // The export knows no agent-hours, so no burn rate is invented.
+    expect(latest.aiUsageActuals?.tokensPerAgentHour).toBeNull();
+    expect(latest.aiUsageActuals?.notes).toMatch(/SYNTHETIC/);
+  });
+
+  it("overview aiCalibration gates below 3 recorded outcomes, then derives the median", async () => {
+    // Isolated tenant: sample counts must not depend on sibling tests.
+    const c = await makeTenant("C", "admin");
+    try {
+      await importCompanyContext(c.user, loadFixture("context-import-template"));
+
+      const first = await makeAnalysis(c.user, "AI calibration sample 1");
+      await logAnalysisOutcome(c.user, first.id, {
+        actualTimeHours: 250,
+        aiUsageActuals: { source: "manual", totalTokens: 80_000_000, agentHours: 200 },
+      });
+      const gated = await getCalibrationOverview(c.user);
+      expect(gated.aiCalibration).toMatchObject({
+        tokensPerAgentHour: null,
+        sampleSize: 1,
+      });
+      expect(gated.aiCalibration?.confidenceNote).toMatch(/Insufficient history/);
+      expect(gated.aiCalibration?.confidenceNote).toMatch(/1 of 3/);
+
+      const second = await makeAnalysis(c.user, "AI calibration sample 2");
+      await logAnalysisOutcome(c.user, second.id, {
+        actualTimeHours: 260,
+        aiUsageActuals: { source: "manual", totalTokens: 100_000_000, agentHours: 200 },
+      });
+      const third = await makeAnalysis(c.user, "AI calibration sample 3");
+      await logAnalysisOutcome(c.user, third.id, {
+        actualTimeHours: 270,
+        aiUsageActuals: { source: "manual", totalTokens: 120_000_000, agentHours: 200 },
+      });
+
+      const derived = await getCalibrationOverview(c.user);
+      expect(derived.aiCalibration).toMatchObject({
+        tokensPerAgentHour: 500_000, // median of 400k / 500k / 600k
+        sampleSize: 3,
+      });
+      expect(derived.aiCalibration?.confidenceNote).toMatch(/median/i);
+    } finally {
+      await cleanupTenant(c.companyId);
+    }
   });
 });
 
