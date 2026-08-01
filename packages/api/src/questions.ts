@@ -335,6 +335,23 @@ export function buildPlanningQuestions(signals: QuestionSignals): PlanningQuesti
  * numeric/structural answers change the computation; free-text answers are
  * provenance for the human reader (they never feed a formula).
  */
+/**
+ * An answer is COMPUTATIONAL when it can change the engines' inputs
+ * (numeric estimates, review capacity, confirmed dependency edges).
+ * Free-text answers are reviewer context: recorded, never computed.
+ */
+export function isComputationalAnswer(
+  questions: PlanningQuestion[],
+  answer: QuestionAnswer,
+): boolean {
+  const question = questions.find((q) => q.id === answer.questionId);
+  if (!question || answer.response !== "answered") return false;
+  if (question.kind === "estimates") return answer.itemValues !== undefined && Object.keys(answer.itemValues).length > 0;
+  if (question.kind === "review_capacity") return typeof answer.value === "number";
+  if (question.kind === "dependency" && question.dependency) return answer.confirmed === true;
+  return false;
+}
+
 export function overridesFromAnswers(
   questions: PlanningQuestion[],
   answers: QuestionAnswer[],

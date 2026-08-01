@@ -102,5 +102,11 @@ export const RecomputeOverridesSchema = z.object({
    * numeric override.
    */
   answersApplied: z.number().int().min(0).optional(),
+  /**
+   * Metadata only: saved answers that are RECORDED for reviewers but do
+   * not feed any computation (free-text answers). Split from
+   * answersApplied so the lineage never overclaims what moved the numbers.
+   */
+  answersRecorded: z.number().int().min(0).optional(),
 });
 export type RecomputeOverrides = z.infer<typeof RecomputeOverridesSchema>;

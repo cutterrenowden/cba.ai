@@ -419,6 +419,10 @@ function QuestionCard({
                 value={text}
                 onChange={(event) => setText(event.target.value)}
               />
+              <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+                Recorded for reviewers and the audit trail — free-text answers
+                do not reschedule the plan.
+              </p>
             </FormField>
           ) : null}
 

@@ -168,9 +168,14 @@ export function describeOverrides(overrides: RecomputeOverrides | null): string[
     parts.push(`${n} confirmed ${n === 1 ? "dependency" : "dependencies"} added`);
   }
   if (overrides.answersApplied !== undefined && overrides.answersApplied > 0) {
-    // Counts EVERY saved answer (free-text ones produce no numeric
-    // override line above but still ride along as reviewer context).
     parts.push(`${overrides.answersApplied} saved ${overrides.answersApplied === 1 ? "answer" : "answers"} applied`);
+  }
+  if (overrides.answersRecorded !== undefined && overrides.answersRecorded > 0) {
+    // Free-text answers inform reviewers; they never move the numbers —
+    // saying "applied" for them overclaimed (iteration-3 P1).
+    parts.push(
+      `${overrides.answersRecorded} ${overrides.answersRecorded === 1 ? "answer" : "answers"} recorded for reviewers (does not change the numbers)`,
+    );
   }
   return parts;
 }

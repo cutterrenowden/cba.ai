@@ -78,7 +78,7 @@ import { toPublicScenarioSet } from "./planning-map";
 import { resolveDependencyReferences, STORY_POINT_HOURS, toWorkPacket, type WorkItemWithProfile } from "./packets";
 import { loadCalibrationForPlanning } from "./calibration";
 import { deriveEvidence, deriveEvidenceFromStored, friendlyFactName } from "./evidence";
-import { buildPlanningQuestions, overridesFromAnswers, type QuestionSignals } from "./questions";
+import { buildPlanningQuestions, isComputationalAnswer, overridesFromAnswers, type QuestionSignals } from "./questions";
 
 export interface PlanningOptions {
   /** Injected LLM client (tests use a scripted mock). */
@@ -633,15 +633,18 @@ async function runCreatePipeline(
       const deps = declared.get(hint.key);
       if (!deps || deps.size === 0) return true;
       const hintNorm = hint.dependsOn.trim().toLowerCase();
+      const hintTokens = hintNorm.split(/[^a-z0-9]+/).filter((t) => t.length > 2);
       for (const dep of deps) {
         const depTitle = titleByKey.get(dep) ?? "";
-        if (
-          dep.toLowerCase() === hintNorm ||
-          depTitle === hintNorm ||
-          (hintNorm.length >= 4 && depTitle.includes(hintNorm)) ||
-          (depTitle.length >= 4 && hintNorm.includes(depTitle))
-        ) {
-          return false;
+        if (dep.toLowerCase() === hintNorm || depTitle === hintNorm) return false;
+        if (hintNorm.length >= 4 && depTitle.includes(hintNorm)) return false;
+        if (depTitle.length >= 4 && hintNorm.includes(depTitle)) return false;
+        // Word-stem overlap: "enriched events" vs "Event enrichment
+        // pipeline" share their content stems even though neither string
+        // contains the other.
+        if (hintTokens.length > 0) {
+          const overlapping = hintTokens.filter((t) => depTitle.includes(t.slice(0, Math.max(4, t.length - 2))));
+          if (overlapping.length / hintTokens.length >= 0.6) return false;
         }
       }
       return true;
@@ -828,6 +831,27 @@ export async function recomputePlanningAnalysis(
   // silently reprice AI costs because the snapshot moved. Only legacy rows
   // (created before pinning) fall back to the current snapshot, and say so.
   const warnings: string[] = [];
+  // Input-provenance warnings describe the SUBMISSION (external
+  // dependencies, sensitivity raises, story-point conversions, widened
+  // point estimates, self-references) and stay true on every recompute —
+  // dropping them made v2's summary silently lose the external-dependency
+  // and sensitivity cautions while the underlying facts still applied
+  // (iteration-3 finding). Engine warnings are regenerated fresh.
+  const INPUT_WARNING_MARKERS = [
+    "point outside this backlog",
+    "points outside this backlog",
+    "Security sensitivity was raised",
+    "converted from story points",
+    "arrived as a single number",
+    "listed itself as a dependency",
+    "Review capacity is not configured",
+    "Imported work items contain prohibited",
+  ];
+  for (const warning of (existing.warningsJson as string[] | null) ?? []) {
+    if (INPUT_WARNING_MARKERS.some((marker) => warning.includes(marker)) && !warnings.includes(warning)) {
+      warnings.push(warning);
+    }
+  }
   let aiPricing = stored.aiPricing ?? null;
   let pricingFetchedAt = stored.pricingFetchedAt ?? null;
   if (stored.aiPricing === undefined) {
@@ -884,8 +908,14 @@ export async function recomputePlanningAnalysis(
           ],
         }
       : {}),
-    ...(parentAnswers.length > 0 ? { answersApplied: parentAnswers.length } : {}),
   };
+  // Honest accounting (iteration-3 P1): only answers that CAN move the
+  // numbers count as "applied"; free-text answers are "recorded" reviewer
+  // context and must never be stamped as applied.
+  const appliedCount = parentAnswers.filter((a) => isComputationalAnswer(parentQuestions, a)).length;
+  const recordedCount = parentAnswers.length - appliedCount;
+  if (appliedCount > 0) mergedOverrides.answersApplied = appliedCount;
+  if (recordedCount > 0) mergedOverrides.answersRecorded = recordedCount;
   overrides = mergedOverrides;
 
   let scenarioInputs: ScenarioInputs = {
