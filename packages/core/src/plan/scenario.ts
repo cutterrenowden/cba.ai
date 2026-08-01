@@ -10,6 +10,11 @@
 import type { ResourceProfile, Triplet } from "@cba/contracts";
 
 import {
+  estimateAiUsage,
+  type AiCostProfileInput,
+  type AiUsageEstimate,
+} from "./ai-usage";
+import {
   computePlanCost,
   DEFAULT_PLAN_COST_CONFIG,
   type AiModelPricing,
@@ -28,6 +33,12 @@ export interface ScenarioInputs {
   aiPricing: AiModelPricing | null;
   policy: PolicyContext;
   costConfig?: PlanCostConfig;
+  /**
+   * Company AI-cost economics (org.aiCostProfile): contract rates,
+   * discounts, internal inference, subscriptions. Feeds Layer 2 of the AI
+   * usage estimate; absent fields fall back to the pricing snapshot.
+   */
+  aiCostProfile?: AiCostProfileInput;
   /** Cap on generated candidates (default 24). */
   maxCandidates?: number;
   /** Risk-tolerance-aware weights for the balanced pick. */
@@ -37,6 +48,13 @@ export interface ScenarioInputs {
 export interface EvaluatedPlan {
   plan: ExecutionPlanInput;
   cost: PlanCostBreakdown;
+  /**
+   * Three-layer AI usage estimate (ai-usage.ts): present exactly when the
+   * plan staffs an AI agent resource and a token-rate source exists
+   * (pricing snapshot or customer cost profile). cost.ai equals its
+   * attributed total.
+   */
+  aiUsage?: AiUsageEstimate;
   timeline: TimelineResult;
   /** Deterministic composite 0-1 (documented in riskScore()). */
   risk: number;
@@ -114,6 +132,7 @@ export function generateScenarios(inputs: ScenarioInputs): ScenarioSet {
   }
 
   const evaluated = drafts.map((draft) => evaluatePlan(draft, inputs));
+  warnings.push(...crossStrategyTokenWarnings(evaluated));
 
   // Feasibility ladder (rescue RC1): hard constraints (safety, policy,
   // capacity) remove a plan; budget/deadline TARGET overages keep it as a
@@ -670,9 +689,53 @@ function buildCandidateDrafts(inputs: ScenarioInputs): {
 // Evaluation
 // ---------------------------------------------------------------------------
 
+/**
+ * The AI usage estimate for a plan that staffs agents: the three-layer
+ * pipeline (ai-usage.ts) fed from the plan's own staffing and the computed
+ * timeline. Skipped (undefined) when no token-rate source exists at all
+ * (no pricing snapshot AND no customer rates) — computePlanCost then uses
+ * its labeled per-effort-hour fallback instead of inventing rates.
+ */
+function estimatePlanAiUsage(
+  plan: ExecutionPlanInput,
+  durationWeeks: Triplet,
+  inputs: ScenarioInputs,
+  costConfig: PlanCostConfig,
+): AiUsageEstimate | undefined {
+  const aiResources = plan.resources.filter((r) => r.profile.type === "ai_agent");
+  if (aiResources.length === 0) return undefined;
+  const customerRates = inputs.aiCostProfile?.rates;
+  const hasRateSource =
+    inputs.aiPricing !== null ||
+    customerRates?.inputPer1M !== undefined ||
+    customerRates?.outputPer1M !== undefined;
+  if (!hasRateSource) return undefined;
+  return (
+    estimateAiUsage({
+      templateId: plan.templateId,
+      packets: plan.packets,
+      assignments: plan.assignments,
+      durationWeeks,
+      agentQuantity: aiResources.reduce((sum, r) => sum + r.quantity, 0),
+      modelId: aiResources[0].profile.aiModel?.id ?? plan.aiModelId,
+      benchmarks: costConfig.aiUsageBenchmarks,
+      costProfile: inputs.aiCostProfile,
+      aiPricing: inputs.aiPricing,
+    }) ?? undefined
+  );
+}
+
 function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): EvaluatedPlan {
   const timeline = computeTimeline(plan);
-  const cost = computePlanCost(plan, timeline.durationWeeks, inputs.aiPricing, inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG);
+  const costConfig = inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG;
+  const aiUsage = estimatePlanAiUsage(plan, timeline.durationWeeks, inputs, costConfig);
+  const cost = computePlanCost(
+    plan,
+    timeline.durationWeeks,
+    inputs.aiPricing,
+    costConfig,
+    aiUsage?.cost.attributedTotal,
+  );
 
   const reviewHoursExpected = Object.values(plan.reviewChains)
     .flat()
@@ -689,6 +752,7 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
   return {
     plan,
     cost,
+    aiUsage,
     timeline,
     risk: riskScore(plan),
     confidence: confidenceScore(cost.total, timeline.durationWeeks),
@@ -698,6 +762,43 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
     tags: [],
     warnings: [...cost.warnings, ...timeline.warnings],
   };
+}
+
+/**
+ * Cross-strategy AI-consumption ordering for the same scope: engineer_only
+ * meters nothing (0 tokens), the balanced hybrid runs agents for the AI
+ * share of the plan, and ai_heavy runs them sustained — so expected tokens
+ * must be ordered engineer_only ≤ balanced_hybrid ≤ ai_heavy. A violation
+ * is disclosed as a set-level warning naming the cause instead of being
+ * silently shipped.
+ */
+export function crossStrategyTokenWarnings(evaluated: EvaluatedPlan[]): string[] {
+  const warnings: string[] = [];
+  const byScope = new Map<number, Map<string, EvaluatedPlan>>();
+  for (const e of evaluated) {
+    const scoped = byScope.get(e.plan.scopePct) ?? new Map<string, EvaluatedPlan>();
+    scoped.set(e.plan.templateId, e);
+    byScope.set(e.plan.scopePct, scoped);
+  }
+  for (const [scope, plans] of byScope) {
+    const hybrid = plans.get("balanced_hybrid");
+    const aiHeavy = plans.get("ai_heavy");
+    // engineer_only carries no estimate (0 tokens), which cannot exceed a
+    // non-negative hybrid estimate — only hybrid vs ai_heavy can invert.
+    if (!hybrid?.aiUsage || !aiHeavy?.aiUsage) continue;
+    const hybridTokens = hybrid.aiUsage.workload.totalTokens.expected;
+    const aiHeavyTokens = aiHeavy.aiUsage.workload.totalTokens.expected;
+    if (hybridTokens > aiHeavyTokens) {
+      const cause =
+        hybrid.aiUsage.workload.agentHours > aiHeavy.aiUsage.workload.agentHours
+          ? "the hybrid schedule implies more sustained agent-hours than the AI-heavy plan"
+          : "the hybrid burn rate exceeds the AI-heavy plan's at fewer agent-hours";
+      warnings.push(
+        `AI-consumption ordering violated at scope ${Math.round(scope * 100)}%: the balanced hybrid is estimated at ${Math.round(hybridTokens / 1e6)}M expected tokens vs ${Math.round(aiHeavyTokens / 1e6)}M for AI-heavy — ${cause}.`,
+      );
+    }
+  }
+  return warnings;
 }
 
 /**

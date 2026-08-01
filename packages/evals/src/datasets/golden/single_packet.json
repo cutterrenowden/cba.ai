@@ -36,14 +36,15 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": null
     },
     {
       "id": "ai_heavy@1",
       "costTotal": {
-        "optimistic": 882.38,
-        "expected": 1341.7,
-        "pessimistic": 2057.02
+        "optimistic": 1004.31,
+        "expected": 1576.51,
+        "pessimistic": 2558.12
       },
       "durationWeeks": {
         "optimistic": 0.77,
@@ -51,7 +52,7 @@
         "pessimistic": 1.52
       },
       "risk": 0.36,
-      "confidence": 0.738,
+      "confidence": 0.72,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -64,14 +65,19 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": {
+        "totalTokensExpected": 127389696,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 248.81
+      }
     },
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 1728.93,
-        "expected": 2820.22,
-        "pessimistic": 4619.75
+        "optimistic": 1777.9,
+        "expected": 2915.49,
+        "pessimistic": 4824.95
       },
       "durationWeeks": {
         "optimistic": 1.04,
@@ -79,14 +85,19 @@
         "pessimistic": 2.04
       },
       "risk": 0.24,
-      "confidence": 0.715,
+      "confidence": 0.712,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": {
+        "totalTokensExpected": 53079040,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 103.67
+      }
     }
   ],
   "rejected": []

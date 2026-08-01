@@ -39,6 +39,17 @@ function summarize(set: ScenarioSet) {
     targetOverages: [...e.policy.targetOverages].sort((a, b) =>
       a.target.localeCompare(b.target),
     ),
+    // plan-engine-v4 three-layer AI usage estimate, pinned so scale
+    // regressions (the retired $2–17 "AI-heavy project") cannot return
+    // silently. Null for plans without AI-executed work or a rate source.
+    aiUsage: e.aiUsage
+      ? {
+          totalTokensExpected: Math.round(e.aiUsage.workload.totalTokens.expected),
+          validationStatus: e.aiUsage.validation.status,
+          attributedTotalExpected:
+            Math.round(e.aiUsage.cost.attributedTotal.expected * 100) / 100,
+        }
+      : null,
   });
   return {
     recommendedPlanId: set.recommendedPlanId,

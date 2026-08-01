@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.8.0",
+  "schemaVersion": "1.9.0",
   "error": {
     "code": "VALIDATION_ERROR",
     "message": "Request body failed validation.",

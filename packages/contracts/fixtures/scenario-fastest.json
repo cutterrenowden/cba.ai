@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.8.0",
+  "schemaVersion": "1.9.0",
   "plan": {
     "id": "balanced_hybrid@0.7",
     "templateId": "balanced_hybrid",

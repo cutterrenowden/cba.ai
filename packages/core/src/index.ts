@@ -4,6 +4,7 @@ export * from "./safety";
 // Planning engine (execution plans over flexible resource compositions).
 export * from "./plan/triplet";
 export * from "./plan/types";
+export * from "./plan/ai-usage";
 export * from "./plan/cost";
 export * from "./plan/capacity";
 export * from "./plan/timeline";

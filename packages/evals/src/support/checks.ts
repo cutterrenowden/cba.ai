@@ -84,6 +84,41 @@ export function checkScenarioSet(inputs: ScenarioInputs, set: ScenarioSet): Chec
     failures.push(...checkEvaluatedPlan(inputs, evaluated));
   }
 
+  // --- Cross-strategy AI-consumption ordering (plan-engine-v4): for the
+  //     same scope, engineer_only meters nothing (0), the hybrid runs
+  //     agents for the AI share, ai_heavy runs them sustained — expected
+  //     tokens must be ordered hybrid <= ai_heavy, and a violation must be
+  //     DISCLOSED as a set warning (and never falsely claimed). Re-derived
+  //     from the plans' own estimates, mirroring the engine's comparison
+  //     exactly (same floats on both sides, so no epsilon). ---
+  const scopes = new Set(all.map((e) => e.plan.scopePct));
+  for (const scope of scopes) {
+    const at = (templateId: string) =>
+      all.find((e) => e.plan.templateId === templateId && e.plan.scopePct === scope);
+    const hybrid = at("balanced_hybrid");
+    const aiHeavy = at("ai_heavy");
+    if (!hybrid?.aiUsage || !aiHeavy?.aiUsage) continue;
+    const hybridTokens = hybrid.aiUsage.workload.totalTokens.expected;
+    const aiHeavyTokens = aiHeavy.aiUsage.workload.totalTokens.expected;
+    const violated = hybridTokens > aiHeavyTokens;
+    const warned = set.warnings.some(
+      (w) =>
+        w.includes("AI-consumption ordering") && w.includes(`at scope ${Math.round(scope * 100)}%`),
+    );
+    if (violated && !warned) {
+      failures.push({
+        check: "ai_usage_cross_strategy",
+        detail: `scope ${scope}: hybrid expected tokens ${Math.round(hybridTokens / 1e6)}M > ai_heavy ${Math.round(aiHeavyTokens / 1e6)}M without a set warning`,
+      });
+    }
+    if (!violated && warned) {
+      failures.push({
+        check: "ai_usage_cross_strategy",
+        detail: `scope ${scope}: ordering warning emitted but hybrid <= ai_heavy`,
+      });
+    }
+  }
+
   // --- Feasibility partition (plan-engine-v2): candidates carry no HARD
   //     rejection; budget/deadline TARGET overages keep a plan a candidate
   //     with structured disclosure. Rejected = hard-blocked only. ---
@@ -374,6 +409,114 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
   for (let i = 0; i < 3; i++) {
     if (Math.abs(sum[i] - total[i]) > ROUND_EPS) {
       failures.push({ check: "bucket_sum", detail: `${id} band ${i}: buckets sum ${sum[i]} != total ${total[i]}` });
+    }
+  }
+
+  // --- AI usage estimate (plan-engine-v4). Presence, reconciliation,
+  //     scale bounds, and the ai bucket are each re-derived from raw
+  //     outputs, never read back from the engine's own verdicts. ---
+  const aiAssignedPackets = new Set(
+    e.plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
+  );
+  const customerRates = inputs.aiCostProfile?.rates;
+  const rateSourceExists =
+    inputs.aiPricing !== null ||
+    customerRates?.inputPer1M !== undefined ||
+    customerRates?.outputPer1M !== undefined;
+  if (aiAssignedPackets.size > 0 && rateSourceExists && !e.aiUsage) {
+    failures.push({ check: "ai_usage_presence", detail: `${id} has AI work and a rate source but no usage estimate` });
+  }
+  if (e.aiUsage && aiAssignedPackets.size === 0) {
+    failures.push({ check: "ai_usage_presence", detail: `${id} carries a usage estimate without AI-executed work` });
+  }
+  if (e.aiUsage) {
+    const workload = e.aiUsage.workload;
+    const cost = e.aiUsage.cost;
+    for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+      // Token-type and cost-type reconciliation, re-added from parts.
+      const tokenSum = Object.values(workload.tokensByType).reduce((sum, t) => sum + t[band], 0);
+      if (Math.abs(tokenSum - workload.totalTokens[band]) > Math.max(1, workload.totalTokens[band] * 1e-9)) {
+        failures.push({
+          check: "ai_usage_reconciliation",
+          detail: `${id} ${band}: token types sum ${tokenSum} != totalTokens ${workload.totalTokens[band]}`,
+        });
+      }
+      const costSum = Object.values(cost.byType).reduce((sum, t) => sum + t[band], 0);
+      if (Math.abs(costSum - cost.providerTotal[band]) > Math.max(0.01, cost.providerTotal[band] * 1e-9)) {
+        failures.push({
+          check: "ai_usage_reconciliation",
+          detail: `${id} ${band}: cost types sum ${costSum} != providerTotal ${cost.providerTotal[band]}`,
+        });
+      }
+      const attributed =
+        cost.providerTotal[band] + cost.internalComputeUsd[band] + cost.subscriptionAllocationUsd[band];
+      if (Math.abs(attributed - cost.attributedTotal[band]) > Math.max(0.01, attributed * 1e-9)) {
+        failures.push({
+          check: "ai_usage_reconciliation",
+          detail: `${id} ${band}: provider+internal+subscription ${attributed} != attributedTotal ${cost.attributedTotal[band]}`,
+        });
+      }
+      if (!Number.isFinite(workload.totalTokens[band]) || !Number.isFinite(cost.attributedTotal[band])) {
+        failures.push({ check: "ai_usage_finite", detail: `${id} ${band}: non-finite token or cost value` });
+      }
+      // The plan's ai bucket IS the attributed total (rounded to cents).
+      if (Math.abs(e.cost.ai[band] - cost.attributedTotal[band]) > ROUND_EPS) {
+        failures.push({
+          check: "ai_bucket_source",
+          detail: `${id} ${band}: cost.ai ${e.cost.ai[band]} != aiUsage attributedTotal ${cost.attributedTotal[band]}`,
+        });
+      }
+    }
+    for (const t of [workload.totalTokens, cost.providerTotal, cost.attributedTotal, cost.incrementalTotal]) {
+      if (!ordered(t)) failures.push({ check: "ai_usage_triplet_order", detail: `${id} aiUsage triplet out of order` });
+    }
+    // Scale bounds, re-derived (skip an estimate the engine itself already
+    // flags unresolved — it reports a best-supported range with notes).
+    if (e.aiUsage.validation.status !== "unresolved") {
+      const burn = workload.totalTokens.expected / Math.max(1, workload.agentHours);
+      if (burn < 50_000 || burn > 5_000_000) {
+        failures.push({
+          check: "ai_usage_scale",
+          detail: `${id}: ${Math.round(burn / 1000)}k tokens/agent-hour outside [50k, 5M]`,
+        });
+      }
+      if (!inputs.aiCostProfile) {
+        const perHour = cost.providerTotal.expected / Math.max(1, workload.agentHours);
+        if (perHour < 0.05 || perHour > 50) {
+          failures.push({
+            check: "ai_usage_scale",
+            detail: `${id}: provider $${perHour.toFixed(2)}/agent-hour outside [$0.05, $50] at standard rates`,
+          });
+        }
+      }
+      if (workload.loops < aiAssignedPackets.size) {
+        failures.push({
+          check: "ai_usage_scale",
+          detail: `${id}: ${workload.loops} loops < ${aiAssignedPackets.size} AI-assigned items (one-call-per-task shape)`,
+        });
+      }
+    }
+  }
+
+  // --- Per-packet cost rollup: packet ids match the plan, and
+  //     sum(packetCosts) + coordination + mentor re-adds to total. ---
+  const packetCostIds = Object.keys(e.cost.packetCosts).sort();
+  const planPacketIds = e.plan.packets.map((p) => p.id).sort();
+  if (JSON.stringify(packetCostIds) !== JSON.stringify(planPacketIds)) {
+    failures.push({ check: "packet_costs_keys", detail: `${id} packetCosts keys != plan packets` });
+  } else {
+    // Tolerance: each packet cost and each bucket rounds to cents
+    // independently (n + 9 rounded quantities).
+    const tolerance = 0.005 * (planPacketIds.length + 9);
+    for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+      const packetSum = planPacketIds.reduce((sum, pid) => sum + e.cost.packetCosts[pid][band], 0);
+      const readd = packetSum + e.cost.coordination[band] + e.cost.mentor[band];
+      if (Math.abs(readd - e.cost.total[band]) > tolerance) {
+        failures.push({
+          check: "packet_costs_sum",
+          detail: `${id} ${band}: packets ${packetSum} + coordination + mentor = ${readd} != total ${e.cost.total[band]}`,
+        });
+      }
     }
   }
 

@@ -262,6 +262,87 @@ describe("generateScenarios", () => {
   });
 });
 
+describe("AI usage integration (plan-engine-v4)", () => {
+  it("attaches a three-layer estimate to AI-staffed plans and prices the ai bucket from it", () => {
+    const set = generateScenarios(inputs());
+    const ai = set.candidates.find((c) => c.plan.templateId === "ai_heavy");
+    expect(ai?.aiUsage).toBeDefined();
+    const usage = ai!.aiUsage!;
+    expect(usage.validation.status).toBe("passed");
+    // The ai bucket IS the estimate's attributed total (rounded to cents).
+    for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+      expect(ai!.cost.ai[band]).toBeCloseTo(usage.cost.attributedTotal[band], 1);
+    }
+    // The retired scale is gone: a multi-week sustained agent plan costs
+    // real money, not $2–17.
+    expect(usage.cost.providerTotal.expected).toBeGreaterThan(50);
+    expect(usage.workload.totalTokens.expected).toBeGreaterThan(50e6);
+    expect(ai!.cost.assumptions).toContain(
+      "AI compute from the three-layer usage estimate; see the AI operating plan.",
+    );
+  });
+
+  it("gives engineer-only plans no estimate and a zero ai bucket", () => {
+    const set = generateScenarios(inputs());
+    const eng = set.candidates.find((c) => c.plan.templateId === "engineer_only");
+    expect(eng).toBeDefined();
+    expect(eng!.aiUsage).toBeUndefined();
+    expect(eng!.cost.ai).toEqual({ optimistic: 0, expected: 0, pessimistic: 0 });
+  });
+
+  it("orders expected tokens engineer_only (0) <= balanced_hybrid <= ai_heavy at the same scope", () => {
+    const set = generateScenarios(inputs());
+    const tokensOf = (templateId: string) =>
+      set.candidates.find((c) => c.plan.templateId === templateId && c.plan.scopePct === 1)?.aiUsage
+        ?.workload.totalTokens.expected ?? 0;
+    expect(tokensOf("engineer_only")).toBe(0);
+    expect(tokensOf("balanced_hybrid")).toBeGreaterThan(0);
+    expect(tokensOf("balanced_hybrid")).toBeLessThanOrEqual(tokensOf("ai_heavy"));
+    // Ordering holds, so no set-level ordering warning is emitted.
+    expect(set.warnings.join(" ")).not.toContain("AI-consumption ordering");
+  });
+
+  it("skips the estimate and uses the labeled fallback when no rate source exists", () => {
+    const set = generateScenarios(inputs({ aiPricing: null }));
+    const ai = set.candidates.find((c) => c.plan.templateId === "ai_heavy");
+    expect(ai).toBeDefined();
+    expect(ai!.aiUsage).toBeUndefined();
+    expect(ai!.cost.warnings.join(" ")).toContain("fallback blended rate");
+  });
+
+  it("estimates from the customer AI cost profile when the pricing snapshot is unavailable", () => {
+    const set = generateScenarios(
+      inputs({
+        aiPricing: null,
+        aiCostProfile: { rates: { inputPer1M: 3, outputPer1M: 15 } },
+      }),
+    );
+    const ai = set.candidates.find((c) => c.plan.templateId === "ai_heavy");
+    expect(ai?.aiUsage).toBeDefined();
+    expect(
+      ai!.aiUsage!.assumptions.some(
+        (a) => a.source === "customer_input" && a.text.includes("your AI cost profile"),
+      ),
+    ).toBe(true);
+  });
+
+  it("per-packet costs + coordination + mentor reconcile to each plan's total", () => {
+    const set = generateScenarios(inputs());
+    for (const e of [...set.candidates, ...set.rejected]) {
+      const ids = Object.keys(e.cost.packetCosts).sort();
+      expect(ids).toEqual(e.plan.packets.map((p) => p.id).sort());
+      const tolerance = 0.005 * (ids.length + 9);
+      for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+        const packetSum = ids.reduce((sum, id) => sum + e.cost.packetCosts[id][band], 0);
+        expect(
+          Math.abs(packetSum + e.cost.coordination[band] + e.cost.mentor[band] - e.cost.total[band]),
+          `${e.plan.id} ${band}`,
+        ).toBeLessThanOrEqual(tolerance);
+      }
+    }
+  });
+});
+
 describe("risk and confidence scores", () => {
   it("AI-heavy plans score riskier than engineer-only plans", () => {
     const set = generateScenarios(inputs());

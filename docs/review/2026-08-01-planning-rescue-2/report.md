@@ -178,11 +178,38 @@ three phases; phase 1 deliberately deferred to the trust workstream
   assumption) + one-time edit-path guidance for free-text answers;
   panel splits number questions from context questions.
 
-## 16–17. Browser scenarios and suites
+## 16–17. Browser scenarios and suites (final)
 
-(Filled at completion: pass-2 E2E spec list + counts; suites core 111,
-api 21 files, ai 4 files, contracts 3 files, pricing, client 43 files /
-335, evals 205.)
+Playwright 26/26: prior 13 (progress, success, failure, retry, questions,
+edits, restore, duplicates) + pass-2 additions — hybrid routing with the
+RBAC fixture item, compact Other-options hierarchy with DOM-order check,
+overage wording with arithmetic re-derived from rendered strings, edit
+prefill + diff-based lineage, answer chips across Update, confidence-free
+review queue, uncertainty section, sensitivity replacement, capacity
+projection + bare views, outcome hierarchy, structured security-label
+routing, delete-cascade disclosure. Unit/eval suites: core 111 · api 216
+(21 files) · ai 24 · contracts 23 · pricing 17 · client 43 files ·
+evals 205 (policy_routing invariant + regenerated goldens) — all green.
+
+## Evaluation panel (7 fresh roles + adversarial reviewer)
+
+36 scenario-evaluations, grand average 4.04; all 7 evaluators completed
+every flow without developer assistance. Verdicts: arithmetic "airtight"
+(buckets sum to the dollar, cross-version numbers match exactly),
+hierarchy and tradeoff framing decision-ready, edit→recompute→restore
+"best flow in the product". Defects they found — all reproduced, root-
+caused, fixed, and E2E-covered in the same pass: mid-chain delete
+cascade undisclosed (P0 → confirm now names descendant versions),
+structured security LABEL not raising sensitivity (P1 → label-derived
+sensitivity with evidence; the false "No items required policy
+rerouting" is structurally impossible now), capacity board scope mixing
+(P1 → every figure marked This plan / Workspace-wide), 57s ready-stall
+(P1 → guarded self-heal reload), "lowest-priority" claim without
+priorities (P1 → honest basis wording + closest full-scope near-miss
+named on reduced-scope recommendations), stale hero question count,
+capacity links without context, legacy history label, stranded-refresh
+recovery, grammar/pluralization (P2/P3 batch). One panel P1 was refuted
+by the adversarial reviewer as an intermittent race (silent Update).
 
 ## 18. Remaining limitations
 
@@ -195,4 +222,13 @@ api 21 files, ai 4 files, contracts 3 files, pricing, client 43 files /
 - low-sensitivity nudges (none→low) carry weak evidence quotes but have
   zero gating effect.
 - Outcome tracking phases 1–2 are designs, not implementations.
-- Analyses list still lacks search/pagination at 50+ rows.
+- Analyses list caps at 50 rows and the review queue at 100, both
+  without search/filter/pagination (DB now holds 350+ eval-generated
+  analyses); duplicate version rows in the queue invite approving a
+  superseded analysis.
+- Company-context page lacks visible policy/history sections, so two
+  advertised correction paths end at a page without the control.
+- Confirmed-dependency answers add DAG edges on recompute but the
+  schedule delta is not called out per answer.
+- Dev-server cold compiles (10-25s first hits) recorded; warm behavior
+  is seconds. No production measurements exist.

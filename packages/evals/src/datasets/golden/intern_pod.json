@@ -36,14 +36,15 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": null
     },
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 20814.45,
-        "expected": 34597.92,
-        "pessimistic": 57607.79
+        "optimistic": 20898.64,
+        "expected": 34769.21,
+        "pessimistic": 57991.24
       },
       "durationWeeks": {
         "optimistic": 4.34,
@@ -51,7 +52,7 @@
         "pessimistic": 8.5
       },
       "risk": 0.148,
-      "confidence": 0.709,
+      "confidence": 0.708,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -61,7 +62,12 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": {
+        "totalTokensExpected": 106158080,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 207.34
+      }
     },
     {
       "id": "intern_friendly@1",
@@ -85,7 +91,8 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": null
     },
     {
       "id": "engineer_only@0.7",
@@ -107,14 +114,15 @@
       "tags": [],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": null
     },
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 16947.08,
-        "expected": 28144.69,
-        "pessimistic": 46826.87
+        "optimistic": 17023.28,
+        "expected": 28299.45,
+        "pessimistic": 47172.81
       },
       "durationWeeks": {
         "optimistic": 3.67,
@@ -122,7 +130,7 @@
         "pessimistic": 7.19
       },
       "risk": 0.154,
-      "confidence": 0.709,
+      "confidence": 0.708,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -131,7 +139,12 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": {
+        "totalTokensExpected": 95542272,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 186.61
+      }
     },
     {
       "id": "intern_friendly@0.7",
@@ -155,7 +168,8 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": null
     }
   ],
   "rejected": []

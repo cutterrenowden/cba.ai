@@ -1510,6 +1510,8 @@ function buildScenarioInputs(args: {
     aiPricing: resolvedAiPricing.pricing,
     policy,
     costConfig: args.costConfig,
+    // Company AI-cost economics feed Layer 2 of the AI usage estimate.
+    aiCostProfile: context.org.aiCostProfile,
     absorptionCeiling: capacity.absorptionCeiling,
     aiPricingWarning: resolvedAiPricing.warning,
   };

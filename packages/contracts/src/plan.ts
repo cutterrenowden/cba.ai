@@ -56,9 +56,106 @@ export const PlanCostBreakdownSchema = z.object({
   coordination: TripletSchema,
   rework: TripletSchema,
   total: TripletSchema,
+  /**
+   * Per-packet cost rollup (added in 1.9.0): each packet's labor + review
+   * + qa + security review + rework, plus its allocated share of the
+   * plan-level AI bucket (proportional to AI share-hours). Sum over
+   * packets + coordination + mentor = total (within rounding). Optional
+   * so pre-1.9.0 stored payloads remain valid.
+   */
+  packetCosts: z.record(TripletSchema).optional(),
   assumptions: z.array(z.string()),
   warnings: z.array(z.string()),
 });
+
+// ---------------------------------------------------------------------------
+// AI usage estimation (added in 1.9.0) — the three-layer operating model
+// that replaced the retired tokens-per-effort-hour AI cost formula. The
+// engine infers an agent OPERATING workload (Layer 1), prices it per token
+// type against an AI cost profile (Layer 2), and validates the result
+// independently with a bounded revision loop (Layer 3).
+// ---------------------------------------------------------------------------
+
+/**
+ * Optional company AI-cost economics (org.aiCostProfile). Every field is
+ * optional: absent rates fall back to the pricing snapshot, with cache
+ * rates derived from the input rate (10% read / 125% write).
+ */
+export const AiCostProfileSchema = z.object({
+  source: z.enum(["customer_input", "pricing_snapshot_default"]).optional(),
+  rates: z
+    .object({
+      inputPer1M: z.number().min(0).optional(),
+      outputPer1M: z.number().min(0).optional(),
+      cacheReadPer1M: z.number().min(0).optional(),
+      cacheWritePer1M: z.number().min(0).optional(),
+    })
+    .optional(),
+  /** 0-1 enterprise discount applied to provider token spend. */
+  discountPct: z.number().min(0).max(1).optional(),
+  /** $/active agent-hour for internally hosted inference, when used. */
+  internalComputePerAgentHourUsd: z.number().min(0).optional(),
+  /** Fixed monthly platform/seat subscription attributable to AI delivery. */
+  subscriptionMonthlyUsd: z.number().min(0).optional(),
+  /** Share of the subscription attributed to this project (0-1). */
+  subscriptionAttributionPct: z.number().min(0).max(1).optional(),
+  /** Provider tokens ride an existing committed-spend agreement. */
+  committedSpend: z.boolean().optional(),
+});
+export type AiCostProfile = z.infer<typeof AiCostProfileSchema>;
+
+export const AiUsageAssumptionSourceSchema = z.enum([
+  "benchmark",
+  "company_history",
+  "customer_input",
+  "derived",
+  "pricing_snapshot",
+]);
+
+export const AiUsageEstimateSchema = z.object({
+  /** Layer 1 — inferred agent operating workload. */
+  workload: z.object({
+    /** Concurrent agents in sustained operation (capped). */
+    agents: z.number(),
+    activeHoursPerDay: z.number(),
+    workingDays: z.number(),
+    agentHours: z.number(),
+    /** Agentic execution loops (edit/test/inspect cycles). */
+    loops: z.number(),
+    /** Billed tokens by type over the whole plan. */
+    tokensByType: z.object({
+      uncachedInput: TripletSchema,
+      cachedRead: TripletSchema,
+      cacheWrite: TripletSchema,
+      tool: TripletSchema,
+      output: TripletSchema,
+    }),
+    totalTokens: TripletSchema,
+  }),
+  /** Layer 2 — deterministic token-type × rate pricing. */
+  cost: z.object({
+    byType: z.record(TripletSchema),
+    providerTotal: TripletSchema,
+    internalComputeUsd: TripletSchema,
+    subscriptionAllocationUsd: TripletSchema,
+    /** Everything the plan consumes: provider + internal + subscription. */
+    attributedTotal: TripletSchema,
+    /** New spend the plan causes (committed spend absorbs provider tokens). */
+    incrementalTotal: TripletSchema,
+  }),
+  modelMix: z.array(z.object({ modelId: z.string(), share: z.number().min(0).max(1) })),
+  /** Every operating assumption, labeled with where it came from. */
+  assumptions: z.array(
+    z.object({ text: z.string(), source: AiUsageAssumptionSourceSchema }),
+  ),
+  /** Layer 3 — independent validation with a bounded revision loop. */
+  validation: z.object({
+    status: z.enum(["passed", "revised", "unresolved"]),
+    revisions: z.number().int().min(0),
+    unresolved: z.array(z.string()),
+  }),
+});
+export type PublicAiUsageEstimate = z.infer<typeof AiUsageEstimateSchema>;
 
 export const ScheduleEntrySchema = z.object({
   packetId: z.string(),
@@ -155,6 +252,14 @@ export const ExecutionPlanSchema = z.object({
   /** Non-empty exactly when the plan was policy-rejected. */
   rejectionReasons: z.array(PolicyRejectionSchema),
   warnings: z.array(z.string()),
+  /**
+   * Three-layer AI usage estimate (added in 1.9.0): present exactly when
+   * the plan staffs an AI agent resource and a token-rate source exists
+   * (pricing snapshot or customer AI cost profile). The cost.ai bucket
+   * equals this estimate's attributed total. Optional so pre-1.9.0 stored
+   * payloads remain valid.
+   */
+  aiUsage: AiUsageEstimateSchema.optional(),
   /**
    * Whether the plan meets every submitted target (added in 1.8.0).
    * Optional so pre-1.8.0 payloads remain valid; absence on a candidate

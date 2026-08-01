@@ -198,9 +198,15 @@ describe("agent work carries human orchestration labor (trust cycle 2)", () => {
     expect(
       aiHeavy.cost.assumptions.some((a) => a.startsWith("AI orchestration:")),
     ).toBe(true);
-    expect(
-      aiHeavy.cost.assumptions.some((a) => a.includes("anthropic/claude-sonnet-5")),
-    ).toBe(true);
+    // Model disclosure moved with the pricing: the three-layer usage
+    // estimate (plan-engine-v4) names the model in its mix, and the cost
+    // breakdown points at it.
+    expect(aiHeavy.aiUsage?.workload.modelMix).toEqual([
+      { modelId: "anthropic/claude-sonnet-5", share: 1 },
+    ]);
+    expect(aiHeavy.cost.assumptions).toContain(
+      "AI compute from the three-layer usage estimate; see the AI operating plan.",
+    );
   });
 
   it("keeps human-only plans free of orchestration charges", () => {

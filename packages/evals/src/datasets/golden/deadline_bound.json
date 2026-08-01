@@ -37,14 +37,15 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": null
     },
     {
       "id": "ai_heavy@1",
       "costTotal": {
-        "optimistic": 33656.8,
-        "expected": 54043.17,
-        "pessimistic": 87295.15
+        "optimistic": 35810.11,
+        "expected": 58190.38,
+        "pessimistic": 96146.35
       },
       "durationWeeks": {
         "optimistic": 15.07,
@@ -52,7 +53,7 @@
         "pessimistic": 29.53
       },
       "risk": 0.284,
-      "confidence": 0.72,
+      "confidence": 0.713,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [
@@ -72,14 +73,19 @@
           "overPct": 0.3181,
           "unit": "weeks"
         }
-      ]
+      ],
+      "aiUsage": {
+        "totalTokensExpected": 2250551296,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 4395.71
+      }
     },
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 41179.44,
-        "expected": 67104.29,
-        "pessimistic": 109830.97
+        "optimistic": 41355.28,
+        "expected": 67505.39,
+        "pessimistic": 110809.06
       },
       "durationWeeks": {
         "optimistic": 6.68,
@@ -87,7 +93,7 @@
         "pessimistic": 13.1
       },
       "risk": 0.241,
-      "confidence": 0.715,
+      "confidence": 0.714,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -97,7 +103,12 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": {
+        "totalTokensExpected": 307858432,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 601.3
+      }
     },
     {
       "id": "intern_friendly@1",
@@ -135,7 +146,8 @@
           "overPct": 0.435,
           "unit": "weeks"
         }
-      ]
+      ],
+      "aiUsage": null
     },
     {
       "id": "contractor_boost@1",
@@ -170,7 +182,8 @@
           "overPct": 0.9094,
           "unit": "weeks"
         }
-      ]
+      ],
+      "aiUsage": null
     },
     {
       "id": "engineer_only@0.7",
@@ -192,14 +205,15 @@
       "tags": [],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": null
     },
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 25628.33,
-        "expected": 41119.37,
-        "pessimistic": 66371.31
+        "optimistic": 27249.93,
+        "expected": 44244.38,
+        "pessimistic": 73044.53
       },
       "durationWeeks": {
         "optimistic": 11.4,
@@ -207,7 +221,7 @@
         "pessimistic": 22.34
       },
       "risk": 0.286,
-      "confidence": 0.721,
+      "confidence": 0.713,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -216,14 +230,19 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": {
+        "totalTokensExpected": 1698529280,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 3317.51
+      }
     },
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 30556.94,
-        "expected": 49669.03,
-        "pessimistic": 81112.69
+        "optimistic": 30694.81,
+        "expected": 49984.92,
+        "pessimistic": 81885.31
       },
       "durationWeeks": {
         "optimistic": 5.04,
@@ -231,7 +250,7 @@
         "pessimistic": 9.88
       },
       "risk": 0.249,
-      "confidence": 0.716,
+      "confidence": 0.715,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -240,7 +259,12 @@
       ],
       "policyReroutedPacketIds": [],
       "withinTargets": true,
-      "targetOverages": []
+      "targetOverages": [],
+      "aiUsage": {
+        "totalTokensExpected": 244163584,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 476.89
+      }
     },
     {
       "id": "intern_friendly@0.7",
@@ -276,7 +300,8 @@
           "overPct": 0.1288,
           "unit": "weeks"
         }
-      ]
+      ],
+      "aiUsage": null
     },
     {
       "id": "contractor_boost@0.7",
@@ -311,7 +336,8 @@
           "overPct": 0.4406,
           "unit": "weeks"
         }
-      ]
+      ],
+      "aiUsage": null
     }
   ],
   "rejected": []

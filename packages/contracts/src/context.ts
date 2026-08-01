@@ -6,6 +6,7 @@ import {
   SensitivityLevelSchema,
   TripletSchema,
 } from "./common";
+import { AiCostProfileSchema } from "./plan";
 import { ResourceProfileSchema } from "./resources";
 
 /**
@@ -80,6 +81,12 @@ export const OrgContextInputSchema = z.object({
   privacyPolicies: z.array(z.string()).default([]),
   complianceRequirements: z.array(z.string()).default([]),
   aiUsagePolicy: AiUsagePolicySchema.optional(),
+  /**
+   * Company AI-cost economics (added in 1.9.0): contract token rates,
+   * discounts, internal inference, subscriptions. Feeds Layer 2 of the
+   * AI usage estimate; absent fields fall back to the pricing snapshot.
+   */
+  aiCostProfile: AiCostProfileSchema.optional(),
   techStack: z.array(z.string()).default([]),
   domainNotes: z.array(z.string()).default([]),
 });

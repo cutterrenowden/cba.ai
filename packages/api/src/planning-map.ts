@@ -2,8 +2,48 @@
  * Maps internal engine results (@cba/core) to the public contracts shapes
  * (@cba/contracts). Internal types never cross the API boundary directly.
  */
-import type { EvaluatedPlan, ScenarioSet } from "@cba/core";
-import type { PublicExecutionPlan, PublicScenarioSet } from "@cba/contracts";
+import type { AiUsageEstimate, EvaluatedPlan, ScenarioSet } from "@cba/core";
+import type {
+  PublicAiUsageEstimate,
+  PublicExecutionPlan,
+  PublicScenarioSet,
+} from "@cba/contracts";
+
+/**
+ * Public projection of the three-layer AI usage estimate: the workload and
+ * cost summaries, labeled assumptions, and the validation verdict. Engine
+ * internals (per-failure details, the revision audit trail, drivers) stay
+ * server-side in normalizedInputs.
+ */
+function toPublicAiUsage(estimate: AiUsageEstimate): PublicAiUsageEstimate {
+  const { workload, cost, validation } = estimate;
+  return {
+    workload: {
+      agents: workload.agents,
+      activeHoursPerDay: workload.activeHoursPerDay,
+      workingDays: workload.workingDays,
+      agentHours: workload.agentHours,
+      loops: workload.loops,
+      tokensByType: workload.tokensByType,
+      totalTokens: workload.totalTokens,
+    },
+    cost: {
+      byType: cost.byType,
+      providerTotal: cost.providerTotal,
+      internalComputeUsd: cost.internalComputeUsd,
+      subscriptionAllocationUsd: cost.subscriptionAllocationUsd,
+      attributedTotal: cost.attributedTotal,
+      incrementalTotal: cost.incrementalTotal,
+    },
+    modelMix: workload.modelMix,
+    assumptions: estimate.assumptions,
+    validation: {
+      status: validation.status,
+      revisions: validation.revisions,
+      unresolved: validation.unresolved,
+    },
+  };
+}
 
 export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
   const { plan } = evaluated;
@@ -52,6 +92,7 @@ export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
     warnings: evaluated.warnings,
     withinTargets: evaluated.policy.withinTargets,
     targetOverages: evaluated.policy.targetOverages,
+    aiUsage: evaluated.aiUsage ? toPublicAiUsage(evaluated.aiUsage) : undefined,
   };
 }
 
