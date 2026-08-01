@@ -28,8 +28,11 @@ function overageFor(plan: PublicExecutionPlan, target: TargetOverage["target"]):
  */
 function overageScale(overage: TargetOverage): string {
   if (overage.overPct > 5) {
+    // The leading figure is cost MINUS target; the multiple is cost OVER
+    // target — naming the referent stops the apparent off-by-one
+    // (iteration-2: "$5,874 over ... ≈5,874.9×" read as inconsistent).
     const multiple = Math.round((overage.actualValue / overage.limitValue) * 10) / 10;
-    return `≈${multiple}× the target`;
+    return `total ≈${multiple}× the target`;
   }
   return `${Math.round(overage.overPct * 100)}%`;
 }
@@ -58,7 +61,9 @@ function reviewLoadPerWeek(plan: PublicExecutionPlan): number {
 }
 
 function staffingLine(plan: PublicExecutionPlan): string {
-  return plan.resources.map((r) => `${r.quantity} × ${r.label}`).join(", ");
+  // "Label × N" order: profile labels are plural nouns ("Mid-level
+  // engineers"), so "1 × Mid-level engineers" clashed number with noun.
+  return plan.resources.map((r) => `${r.label} × ${r.quantity}`).join(", ");
 }
 
 /** Prefer capacity/timeline caveats; dedupe; keep at most three. */

@@ -95,5 +95,12 @@ export const RecomputeOverridesSchema = z.object({
     .array(z.object({ itemKey: z.string(), dependsOnKey: z.string() }))
     .max(500)
     .optional(),
+  /**
+   * Metadata only (never feeds a computation): how many saved question
+   * answers were applied to this recompute, so the lineage banner can
+   * account for answers (including free-text ones) that produce no
+   * numeric override.
+   */
+  answersApplied: z.number().int().min(0).optional(),
 });
 export type RecomputeOverrides = z.infer<typeof RecomputeOverridesSchema>;

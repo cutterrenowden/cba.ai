@@ -60,6 +60,22 @@ const HARD_CONSTRAINT_COPY: Record<
   },
 };
 
+/**
+ * True when the no-plan state can only be fixed by editing the BACKLOG
+ * (nothing to plan, a dependency loop, or structurally invalid input) —
+ * budget/deadline/capacity recompute levers are useless there, so the
+ * page must not offer them (iteration-2 finding: the cycle page promised
+ * "nothing is lost" beside the one flow that required a full retype).
+ */
+export function requiresBacklogEdit(analysis: Pick<AnalysisResponse, "warnings">): boolean {
+  return analysis.warnings.some(
+    (warning) =>
+      warning === "No work packets to plan." ||
+      warning.includes("Dependency cycle") ||
+      warning.includes("could not be structured"),
+  );
+}
+
 function ActionsRow({
   goal,
   analysisId,
@@ -71,7 +87,10 @@ function ActionsRow({
 }) {
   return (
     <div className="mt-stack-md flex flex-wrap items-center gap-stack-sm">
-      <BackToBacklogButton goal={goal} />
+      {/* analysisId restores the FULL stored submission (?from=), never just
+          the goal — losing the backlog on the one page where editing it is
+          mandatory was the iteration-2 P2. */}
+      <BackToBacklogButton goal={goal} analysisId={analysisId} />
       <Link
         href={`/planning/analyses/new?from=${encodeURIComponent(analysisId)}`}
         className="font-plan-sans text-body-sm text-gold underline underline-offset-4"

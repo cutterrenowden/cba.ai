@@ -38,9 +38,11 @@ const NAMED_TAG_LABELS: Record<string, string> = {
 function overageSentence(overage: NonNullable<PublicExecutionPlan["targetOverages"]>[number]): string {
   // Past 500% a percentage reads as noise ("256913%"); a multiple of the
   // target is the honest framing for extreme mismatches.
+  // "total ≈N×" names the referent: the leading figure is cost MINUS
+  // target while the multiple is cost OVER target (iteration-2 nit).
   const scale =
     overage.overPct > 5
-      ? `≈${Math.round((overage.actualValue / overage.limitValue) * 10) / 10}× the target`
+      ? `total ≈${Math.round((overage.actualValue / overage.limitValue) * 10) / 10}× the target`
       : `${Math.round(overage.overPct * 100)}%`;
   if (overage.target === "budget") {
     return `${formatUsd(overage.overBy)} over the ${formatUsd(overage.limitValue)} budget target (${scale})`;
@@ -309,7 +311,7 @@ export function ScenarioCandidateCard({
       {plan.resources.length > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
           Resources:{" "}
-          {plan.resources.map((resource) => `${resource.quantity}x ${resource.label}`).join(", ")}
+          {plan.resources.map((resource) => `${resource.label} × ${resource.quantity}`).join(", ")}
         </p>
       ) : null}
 
@@ -343,6 +345,51 @@ export function ScenarioCandidateCard({
             </div>
           ) : null}
         </dl>
+        {plan.schedule.length > 0 ? (
+          <div className="mt-2 overflow-x-auto">
+            {/* The per-item schedule is the proof that dependency chains
+                were honored; it always existed in the payload and rendered
+                nowhere (iteration-2 P2). */}
+            <table className="w-full min-w-[24rem] border-collapse font-plan-sans text-body-sm">
+              <thead>
+                <tr className="border-b border-outline-variant text-left">
+                  <th scope="col" className="py-1 pr-3 font-medium text-on-surface-variant">
+                    Item
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium text-on-surface-variant">
+                    Start wk
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium text-on-surface-variant">
+                    Finish wk
+                  </th>
+                  <th scope="col" className="py-1 text-right font-medium text-on-surface-variant">
+                    Critical path
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...plan.schedule]
+                  .sort((a, b) => a.startWeek - b.startWeek)
+                  .map((entry) => (
+                    <tr key={entry.packetId} className="border-b border-outline-variant/40">
+                      <td className="py-1 pr-3 text-on-surface">
+                        {itemLabel(entry.packetId, itemTitles)}
+                      </td>
+                      <td className="py-1 pr-3 text-right text-on-surface-variant">
+                        {Math.round(entry.startWeek * 100) / 100}
+                      </td>
+                      <td className="py-1 pr-3 text-right text-on-surface-variant">
+                        {Math.round(entry.finishWeek * 100) / 100}
+                      </td>
+                      <td className="py-1 text-right text-on-surface-variant">
+                        {entry.onCriticalPath ? "✓" : "—"}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </details>
     </Panel>
   );

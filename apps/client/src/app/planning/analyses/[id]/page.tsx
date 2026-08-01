@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { can, describeOverrides, groupAssumptions, listAnalysisOutcomes } from "@cba/api";
-import type { OutcomeRecordView } from "@cba/contracts";
+import type { AnalysisResponse, OutcomeRecordView } from "@cba/contracts";
 
 import {
   Banner,
@@ -38,7 +38,7 @@ import { EditInputsPanel } from "./EditInputsPanel";
 import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
 import { nameItemRefs } from "./item-names";
-import { NoPlanPanel } from "./NoPlanPanel";
+import { NoPlanPanel, requiresBacklogEdit } from "./NoPlanPanel";
 import { OutcomeSummary } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
 import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
@@ -227,7 +227,11 @@ export default async function AnalysisDetailPage({
               canAnswer={canRecompute}
             />
           ) : null}
-          {canRecompute ? (
+          {/* Constraint levers only help when a CONSTRAINT blocks planning;
+              for empty/cyclic/unstructurable input the fix is the backlog,
+              and offering a recompute that promises "nothing is lost" on
+              that page was the iteration-2 contradiction. */}
+          {canRecompute && !requiresBacklogEdit(analysis) ? (
             <EditInputsPanel
               analysisId={analysis.id}
               constraints={analysis.constraints ?? null}
@@ -240,7 +244,7 @@ export default async function AnalysisDetailPage({
                 Assumptions used ({analysis.assumptions.length})
               </summary>
               <div className="mt-stack-sm">
-                <AssumptionsPanel analysis={analysis} />
+                <AssumptionsPanel analysis={analysis} itemTitles={analysis.itemTitles ?? {}} />
               </div>
             </details>
           ) : null}
@@ -337,12 +341,31 @@ export default async function AnalysisDetailPage({
   } catch {
     outcomesUnavailable = true;
   }
-  const children = analysesResult.ok
-    ? analysesResult.data.filter((candidate) => candidate.parentId === analysis.id)
-    : [];
-  const hasRecomputeChildren = children.length > 0;
+  // Descendants are collected TRANSITIVELY: with a v1→v2→v3 chain, v1's
+  // stale banner must point at v3, not stop one hop in (iteration-2 P3).
+  const descendants: AnalysisResponse[] = [];
+  if (analysesResult.ok) {
+    const frontier = new Set([analysis.id]);
+    let grew = true;
+    while (grew) {
+      grew = false;
+      for (const candidate of analysesResult.data) {
+        if (
+          candidate.parentId !== null &&
+          candidate.parentId !== undefined &&
+          frontier.has(candidate.parentId) &&
+          !frontier.has(candidate.id)
+        ) {
+          frontier.add(candidate.id);
+          descendants.push(candidate);
+          grew = true;
+        }
+      }
+    }
+  }
+  const hasRecomputeChildren = descendants.length > 0;
   const newestChild = hasRecomputeChildren
-    ? children.reduce((newest, candidate) =>
+    ? descendants.reduce((newest, candidate) =>
         candidate.createdAt > newest.createdAt ? candidate : newest,
       )
     : null;
@@ -479,7 +502,9 @@ export default async function AnalysisDetailPage({
               budget or deadline target says so with the exact overage.
               Badges (Cheapest, Fastest, Lowest risk) compare every plan
               shown, including plans that exceed a target — the card&apos;s
-              own banner says when one does.
+              own banner says when one does. Recommended marks the plan the
+              ranking selected; Closest to targets appears when no plan meets
+              every target and marks the smallest total overage.
               {hasCapacityWait
                 ? " Cards may note capacity wait — time queued for limited review capacity in addition to task dependencies."
                 : null}
@@ -626,7 +651,7 @@ export default async function AnalysisDetailPage({
               </details>
             ) : null}
 
-            <AssumptionsPanel analysis={analysis} />
+            <AssumptionsPanel analysis={analysis} itemTitles={analysis.itemTitles ?? {}} />
 
             {analysis.sensitivity.length > 0 ? (
               <Panel title="Sensitivity">
@@ -760,9 +785,11 @@ export default async function AnalysisDetailPage({
 
         {canDelete ? (
           <Panel title="Delete analysis">
+            {/* Scope copy (DELETION_COPY.analysis) renders inside the
+                button's confirm step — repeating it here read as a stutter
+                (iteration-2 P3). */}
             <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-              Available to managers, finance analysts, and admins.{" "}
-              {DELETION_COPY.analysis}
+              Available to managers, finance analysts, and admins.
             </p>
             <DeleteAnalysisButton analysisId={analysis.id} />
           </Panel>
@@ -778,8 +805,11 @@ export default async function AnalysisDetailPage({
  */
 function AssumptionsPanel({
   analysis,
+  itemTitles = {},
 }: {
   analysis: { assumptions: { text: string; provenance: string }[] };
+  /** Item key → title so per-item assumption detail is named, not coded. */
+  itemTitles?: Record<string, string>;
 }) {
   const glossaryTerms = assumptionGlossaryTerms(
     analysis.assumptions.map((assumption) => assumption.text),
@@ -795,7 +825,7 @@ function AssumptionsPanel({
               <details>
                 <summary className="flex cursor-pointer items-start justify-between gap-stack-sm rounded-plan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                   <span className="font-plan-sans text-body-sm text-on-surface">
-                    {group.text}{" "}
+                    {nameItemRefs(group.text, itemTitles)}{" "}
                     <span className="text-on-surface-variant">(expand for per-item detail)</span>
                   </span>
                   <ProvenanceChip source={group.provenance} />
@@ -803,7 +833,7 @@ function AssumptionsPanel({
                 <ul className="mt-2 flex flex-col gap-1 border-l border-outline-variant/60 pl-3">
                   {group.items.map((item) => (
                     <li key={item} className="font-plan-sans text-body-sm text-on-surface-variant">
-                      {item}
+                      {nameItemRefs(item, itemTitles)}
                     </li>
                   ))}
                 </ul>
@@ -811,7 +841,7 @@ function AssumptionsPanel({
             ) : (
               <div className="flex items-start justify-between gap-stack-sm">
                 <span className="font-plan-sans text-body-sm text-on-surface">
-                  {group.text}
+                  {nameItemRefs(group.text, itemTitles)}
                   {group.count > 1 ? ` (applies to ${group.count} items)` : ""}
                 </span>
                 <ProvenanceChip source={group.provenance} />

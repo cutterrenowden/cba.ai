@@ -48,31 +48,43 @@ export interface ExternalDependencyRef {
  */
 export function resolveDependencyReferences(
   items: Array<WorkItemInput & { externalKey: string }>,
-): { externalDependencies: ExternalDependencyRef[] } {
+): {
+  externalDependencies: ExternalDependencyRef[];
+  /** Items that listed themselves - almost always a typo; warned, never silent. */
+  selfReferences: Array<{ key: string; title: string }>;
+} {
   const keys = new Set(items.map((item) => item.externalKey));
   const byTitle = new Map<string, string>();
   for (const item of items) {
     byTitle.set(item.title.trim().toLowerCase(), item.externalKey);
   }
   const external: ExternalDependencyRef[] = [];
+  const selfReferences: Array<{ key: string; title: string }> = [];
   for (const item of items) {
     const resolved: string[] = [];
+    let selfNoted = false;
+    const noteSelf = () => {
+      if (!selfNoted) selfReferences.push({ key: item.externalKey, title: item.title });
+      selfNoted = true;
+    };
     for (const dep of item.dependencies) {
       const trimmed = dep.trim();
       if (keys.has(trimmed)) {
-        if (trimmed !== item.externalKey && !resolved.includes(trimmed)) resolved.push(trimmed);
+        if (trimmed === item.externalKey) noteSelf();
+        else if (!resolved.includes(trimmed)) resolved.push(trimmed);
         continue;
       }
       const byTitleKey = byTitle.get(trimmed.toLowerCase());
       if (byTitleKey !== undefined) {
-        if (byTitleKey !== item.externalKey && !resolved.includes(byTitleKey)) resolved.push(byTitleKey);
+        if (byTitleKey === item.externalKey) noteSelf();
+        else if (!resolved.includes(byTitleKey)) resolved.push(byTitleKey);
         continue;
       }
       external.push({ key: item.externalKey, title: item.title, dependsOn: trimmed });
     }
     item.dependencies = resolved;
   }
-  return { externalDependencies: external };
+  return { externalDependencies: external, selfReferences };
 }
 
 export function toWorkPacket(

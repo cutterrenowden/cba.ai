@@ -60,9 +60,11 @@ export default async function NewAnalysisPage({
   // param remains as the legacy fallback.
   const initialGoal = params?.goal;
   let initialValues: ComposerFormValues | null = null;
+  let restoredFromGoal: string | null = null;
   if (params?.from) {
     const source = await dataSource.getAnalysis(params.from);
     if (source.ok && source.data.rawInput !== undefined) {
+      restoredFromGoal = source.data.goal;
       initialValues = composerValuesFromRawInput(source.data.rawInput);
       // Recomputed versions carry negotiated budget/deadline in their
       // EFFECTIVE constraints; restoring the abandoned originals silently
@@ -111,7 +113,8 @@ export default async function NewAnalysisPage({
         {initialValues ? (
           <div className="mb-stack-md">
             <Banner>
-              Restored from your earlier analysis — edit anything and resubmit.
+              Restored from {restoredFromGoal ? `“${restoredFromGoal}”` : "your earlier analysis"} — edit
+              anything and resubmit.
             </Banner>
           </div>
         ) : null}

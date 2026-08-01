@@ -78,7 +78,7 @@ import { toPublicScenarioSet } from "./planning-map";
 import { resolveDependencyReferences, STORY_POINT_HOURS, toWorkPacket, type WorkItemWithProfile } from "./packets";
 import { loadCalibrationForPlanning } from "./calibration";
 import { deriveEvidence, deriveEvidenceFromStored, friendlyFactName } from "./evidence";
-import { buildPlanningQuestions, type QuestionSignals } from "./questions";
+import { buildPlanningQuestions, overridesFromAnswers, type QuestionSignals } from "./questions";
 
 export interface PlanningOptions {
   /** Injected LLM client (tests use a scripted mock). */
@@ -539,6 +539,7 @@ async function runCreatePipeline(
       await profileItems(items, user.companyId, options.llmClient, warnings, clarifications, {
         signals,
         concurrency: options.profileConcurrency,
+        goalText: request.goal,
         onProgress: (profiledCount, totalItems) =>
           target.reportProgress({ stage: "profiling_work", profiledCount, totalItems }),
       });
@@ -581,10 +582,33 @@ async function runCreatePipeline(
       confidence: normalization.meta.confidence,
     };
 
+    // Deterministic guard behind the prompt rule: a normalizer triplet with
+    // zero spread came from rough prose, and rough prose never supports
+    // point certainty (iteration-2 real-model P1: degenerate ranges with
+    // risk 0.00 from an "about 40 hours" phrase).
+    let widened = 0;
+    for (const item of items) {
+      const est = item.estimatedHours;
+      if (est && est.optimistic === est.expected && est.expected === est.pessimistic && est.expected > 0) {
+        item.estimatedHours = {
+          optimistic: Math.round(est.expected * 0.7 * 100) / 100,
+          expected: est.expected,
+          pessimistic: Math.round(est.expected * 1.5 * 100) / 100,
+        };
+        widened += 1;
+      }
+    }
+    if (widened > 0) {
+      warnings.push(
+        `${widened} pasted estimate${widened === 1 ? "" : "s"} arrived as a single number; a -30%/+50% range was applied (text estimates are never point-certain).`,
+      );
+    }
+
     // Profile each normalized item (metered + cached per input hash).
     await profileItems(items, user.companyId, client, warnings, clarifications, {
       signals,
       concurrency: options.profileConcurrency,
+      goalText: request.goal,
       onProgress: (profiledCount, totalItems) =>
         target.reportProgress({ stage: "profiling_work", profiledCount, totalItems }),
     });
@@ -598,6 +622,36 @@ async function runCreatePipeline(
   // DAG and asked about instead (their timing gates the schedule, but one
   // external deliverable must never make every plan structurally invalid).
   const dependencyResolution = resolveDependencyReferences(items);
+  // Hints that duplicate a now-ENCODED edge are settled facts, not
+  // questions ("Does the API depend on the schema?" when packets already
+  // carry that edge). Match hint text against the resolved dependency's
+  // key and title, loosely (hints quote fragments).
+  if (signals.dependencyHints.length > 0) {
+    const titleByKey = new Map(items.map((item) => [item.externalKey, item.title.toLowerCase()]));
+    const declared = new Map(items.map((item) => [item.externalKey, new Set(item.dependencies)]));
+    signals.dependencyHints = signals.dependencyHints.filter((hint) => {
+      const deps = declared.get(hint.key);
+      if (!deps || deps.size === 0) return true;
+      const hintNorm = hint.dependsOn.trim().toLowerCase();
+      for (const dep of deps) {
+        const depTitle = titleByKey.get(dep) ?? "";
+        if (
+          dep.toLowerCase() === hintNorm ||
+          depTitle === hintNorm ||
+          (hintNorm.length >= 4 && depTitle.includes(hintNorm)) ||
+          (depTitle.length >= 4 && hintNorm.includes(depTitle))
+        ) {
+          return false;
+        }
+      }
+      return true;
+    });
+  }
+  for (const self of dependencyResolution.selfReferences) {
+    warnings.push(
+      `"${self.title}" (${self.key}) listed itself as a dependency - ignored. If a different item was intended, add it in the composer.`,
+    );
+  }
   for (const ref of dependencyResolution.externalDependencies) {
     signals.externalDependencies!.push(ref);
     clarifications.push({
@@ -799,6 +853,41 @@ export async function recomputePlanningAnalysis(
     );
   }
 
+  // Answered questions ride along to the recompute so the questions panel
+  // keeps its state across versions.
+  const parentQuestions = (existing.questionsJson ?? []) as unknown as PlanningQuestion[];
+  const parentAnswers = (existing.answersJson ?? []) as unknown as QuestionAnswer[];
+
+  // Saved answers are INPUTS: every recompute derived from this analysis
+  // re-applies them (idempotent for unchanged answers; an EDITED answer
+  // replaces the old basis). Without this, editing an answer and then
+  // recomputing via Edit inputs produced a version that DISPLAYED the new
+  // answer while computing from the old one (iteration-2 skeptic P1).
+  // Explicit overrides win on key conflicts.
+  const answerOverrides = overridesFromAnswers(parentQuestions, parentAnswers);
+  const mergedOverrides: RecomputeOverrides = {
+    ...answerOverrides,
+    ...overrides,
+    ...(answerOverrides.itemEffortHours || overrides.itemEffortHours
+      ? { itemEffortHours: { ...answerOverrides.itemEffortHours, ...overrides.itemEffortHours } }
+      : {}),
+    ...(answerOverrides.addDependencies || overrides.addDependencies
+      ? {
+          addDependencies: [
+            ...(answerOverrides.addDependencies ?? []),
+            ...(overrides.addDependencies ?? []).filter(
+              (dep) =>
+                !(answerOverrides.addDependencies ?? []).some(
+                  (existing_) => existing_.itemKey === dep.itemKey && existing_.dependsOnKey === dep.dependsOnKey,
+                ),
+            ),
+          ],
+        }
+      : {}),
+    ...(parentAnswers.length > 0 ? { answersApplied: parentAnswers.length } : {}),
+  };
+  overrides = mergedOverrides;
+
   let scenarioInputs: ScenarioInputs = {
     packets: stored.packets,
     profiles: stored.profiles,
@@ -807,11 +896,6 @@ export async function recomputePlanningAnalysis(
     costConfig,
   };
   scenarioInputs = applyOverrides(scenarioInputs, overrides);
-
-  // Answered questions ride along to the recompute so the questions panel
-  // keeps its state across versions.
-  const parentQuestions = (existing.questionsJson ?? []) as unknown as PlanningQuestion[];
-  const parentAnswers = (existing.answersJson ?? []) as unknown as QuestionAnswer[];
 
   return runEnginesAndPersist({
     user,
@@ -1044,6 +1128,8 @@ async function profileItems(
     signals?: QuestionSignals;
     concurrency?: number;
     onProgress?: (profiledCount: number, totalItems: number) => Promise<void>;
+    /** Goal text: profiler hints that merely echo the goal are noise. */
+    goalText?: string;
   },
 ): Promise<void> {
   const concurrency = Math.max(1, extras?.concurrency ?? 5);
@@ -1098,7 +1184,12 @@ async function profileItems(
       extras?.signals?.profilerGaps.push({ key: item.externalKey, title: item.title, gap });
     }
     // Dependency hints are surfaced for humans; they never mutate the DAG.
+    // Hints that merely echo the analysis GOAL are phantoms (the goal
+    // phrase is not a work item) - dropped before they become questions.
+    const goalNorm = extras?.goalText?.trim().toLowerCase();
     for (const hint of profile.result.dependencyHints) {
+      const hintNorm = hint.trim().toLowerCase();
+      if (goalNorm && hintNorm.length > 0 && (goalNorm.includes(hintNorm) || hintNorm.includes(goalNorm))) continue;
       clarifications.push({
         question: `Confirm whether "${item.title}" (${item.externalKey}) depends on "${hint}".`,
         relatedPath: `work.items.${item.externalKey}`,

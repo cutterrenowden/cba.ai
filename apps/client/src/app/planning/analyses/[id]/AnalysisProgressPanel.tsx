@@ -52,6 +52,10 @@ export function AnalysisProgressPanel({
   const [live, setLive] = useState<AnalysisProgress | null>(progress);
   const [now, setNow] = useState(() => Date.now());
   const [completionNote, setCompletionNote] = useState("");
+  // Terminal flag: every stage renders complete once the run has finished,
+  // so "Analysis ready" never sits beside a mid-progress list while the
+  // server re-render is in flight (iteration-2 P3).
+  const [finished, setFinished] = useState(false);
   const inFlight = useRef(false);
 
   // 1s clock for the elapsed line; separate from the poll so time never
@@ -79,6 +83,7 @@ export function AnalysisProgressPanel({
         } else if (status) {
           // Terminal state: announce for AT first (the live stage list is
           // about to be replaced wholesale), then re-render server-side.
+          setFinished(true);
           setCompletionNote("Analysis ready — loading results.");
           router.refresh();
         }
@@ -112,7 +117,13 @@ export function AnalysisProgressPanel({
 
       <ol aria-live="polite" className="mt-stack-md flex flex-col gap-3">
         {STEPS.map((step, index) => {
-          const state = index < activeIndex ? "done" : index === activeIndex ? "active" : "upcoming";
+          const state = finished
+            ? "done"
+            : index < activeIndex
+              ? "done"
+              : index === activeIndex
+                ? "active"
+                : "upcoming";
           const showItemCounter =
             step.key === "structure" &&
             state === "active" &&

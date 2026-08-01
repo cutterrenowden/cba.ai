@@ -167,6 +167,11 @@ export function describeOverrides(overrides: RecomputeOverrides | null): string[
     const n = overrides.addDependencies.length;
     parts.push(`${n} confirmed ${n === 1 ? "dependency" : "dependencies"} added`);
   }
+  if (overrides.answersApplied !== undefined && overrides.answersApplied > 0) {
+    // Counts EVERY saved answer (free-text ones produce no numeric
+    // override line above but still ride along as reviewer context).
+    parts.push(`${overrides.answersApplied} saved ${overrides.answersApplied === 1 ? "answer" : "answers"} applied`);
+  }
   return parts;
 }
 

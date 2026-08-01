@@ -61,6 +61,13 @@ export function PlanningQuestionsPanel({
   };
   const [footerError, setFooterError] = useState<string | null>(null);
   const [isUpdating, startUpdate] = useTransition();
+  // In-flight save count: "Update analysis" must wait for every save to
+  // land, not merely for one answer to exist — with one answer saved and a
+  // second save in flight, the update raced the save (iteration-2 repro:
+  // the counter resolved 154ms AFTER the update click).
+  const [pendingSaves, setPendingSaves] = useState(0);
+  const handleSavePending = (delta: number) =>
+    setPendingSaves((count) => Math.max(0, count + delta));
 
   const primary = questions.slice(0, PRIMARY_QUESTION_COUNT);
   const rest = questions.slice(PRIMARY_QUESTION_COUNT);
@@ -98,6 +105,7 @@ export function PlanningQuestionsPanel({
                   saved={answersById.get(question.id)}
                   canAnswer={canAnswer}
                   onSaved={handleSaved}
+                  onSavePending={handleSavePending}
                 />
               ))}
             </ul>
@@ -115,6 +123,7 @@ export function PlanningQuestionsPanel({
                       saved={answersById.get(question.id)}
                       canAnswer={canAnswer}
                       onSaved={handleSaved}
+                      onSavePending={handleSavePending}
                     />
                   ))}
                 </ul>
@@ -135,7 +144,7 @@ export function PlanningQuestionsPanel({
                 {canAnswer ? (
                   <Button
                     variant="primary"
-                    disabled={answeredCount === 0}
+                    disabled={answeredCount === 0 || pendingSaves > 0}
                     pending={isUpdating}
                     onClick={() => {
                       setFooterError(null);
@@ -149,6 +158,11 @@ export function PlanningQuestionsPanel({
                   </Button>
                 ) : null}
               </div>
+              {pendingSaves > 0 ? (
+                <p className="font-plan-sans text-body-sm text-on-surface-variant">
+                  Waiting for answers to finish saving…
+                </p>
+              ) : null}
               {footerError ? (
                 <p role="alert" className="font-plan-sans text-body-sm text-rose">
                   {footerError}
@@ -200,12 +214,15 @@ function QuestionCard({
   saved,
   canAnswer,
   onSaved,
+  onSavePending,
 }: {
   analysisId: string;
   question: PlanningQuestion;
   saved: QuestionAnswer | undefined;
   canAnswer: boolean;
   onSaved?: (questionId: string) => void;
+  /** +1 when a save starts, -1 when it settles (success or error). */
+  onSavePending?: (delta: number) => void;
 }) {
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
@@ -235,16 +252,21 @@ function QuestionCard({
 
   const submit = (answer: QuestionAnswer) => {
     setError(null);
+    onSavePending?.(1);
     startTransition(async () => {
-      const result = await saveAnswersAction(analysisId, [answer]);
-      if (!result.ok) {
-        setError(result.message);
-        return;
+      try {
+        const result = await saveAnswersAction(analysisId, [answer]);
+        if (!result.ok) {
+          setError(result.message);
+          return;
+        }
+        setLocalSaved(answer);
+        setEditing(false);
+        onSaved?.(question.id);
+        router.refresh();
+      } finally {
+        onSavePending?.(-1);
       }
-      setLocalSaved(answer);
-      setEditing(false);
-      onSaved?.(question.id);
-      router.refresh();
     });
   };
 

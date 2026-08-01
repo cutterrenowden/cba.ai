@@ -67,7 +67,7 @@ test("questions: answer estimates and update the analysis", async ({ page }) => 
     await hourInputs.nth(index).fill("40");
   }
   await questionsPanel.getByRole("button", { name: "Save answer" }).first().click();
-  await expect(questionsPanel.getByText(/1 of \d+ answered/)).toBeVisible();
+  await expect(questionsPanel.getByText(/1 of \d+ answered/, { exact: false }).last()).toBeVisible();
 
   await questionsPanel
     .getByRole("button", { name: "Update analysis with these answers" })

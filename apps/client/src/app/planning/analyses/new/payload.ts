@@ -184,6 +184,13 @@ export function composerValuesFromRawInput(raw: unknown): ComposerFormValues | n
   return values;
 }
 
+/** Invisible characters that must not count as content (zero-width family). */
+const INVISIBLE_CHARS = /[​-‍⁠⁣﻿]/g;
+
+export function visibleLength(text: string): number {
+  return text.replace(INVISIBLE_CHARS, "").trim().length;
+}
+
 export type FieldErrors = Record<string, string>;
 
 /** Flattens Zod issues into a single message per top-level-ish field path. */
@@ -220,7 +227,7 @@ export function validateComposerFormValues(values: ComposerFormValues): FieldErr
     errors.goal = "Goal is required.";
   }
 
-  if (values.inputMode === "backlog" && values.backlogText.trim() === "") {
+  if (values.inputMode === "backlog" && visibleLength(values.backlogText) === 0) {
     errors.backlogText = MISSING_WORK_ITEMS_MESSAGE;
   }
 
