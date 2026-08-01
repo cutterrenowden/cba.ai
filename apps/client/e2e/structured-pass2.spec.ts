@@ -1,0 +1,235 @@
+import { expect, test, type Page } from "@playwright/test";
+
+import { createStructuredAnalysis } from "./helpers";
+
+/**
+ * Pass-2 rescue coverage (structured, deterministic path): recommendation
+ * hierarchy vs set-aside options, uncertainty section, sensitivity
+ * replacement, overage wording arithmetic, edit-input prefill with
+ * diff-based overrides, answer-application chips, review-queue evidence,
+ * capacity-board projection, outcome-form hierarchy.
+ */
+
+const SAMPLE_ITEMS = [
+  { title: "Auth and session management on the new identity service", hours: 64, labels: "backend, security" },
+  { title: "Tenant onboarding, roles, and permissions", hours: 48, labels: "backend" },
+  { title: "Dashboard widget grid with saved layouts", hours: 72, labels: "frontend" },
+  { title: "Usage-report exports (CSV/PDF)", hours: 28, labels: "backend" },
+  { title: "Billing integration with the legacy SOAP service", hours: 60, labels: "backend" },
+  { title: "Notification center (email and in-app)", hours: 36, labels: "frontend" },
+  { title: "Test-suite hardening and end-to-end coverage", hours: 40, labels: "testing" },
+  // Unestimated on purpose: drives the estimates question, the defaulted-
+  // effort uncertainty entry, and provisional evidence.
+  { title: "Docs and onboarding guides", labels: "docs" },
+];
+
+/** y-order assertion: `first` must render above `second`. */
+async function expectAbove(page: Page, first: ReturnType<Page["locator"]>, second: ReturnType<Page["locator"]>) {
+  const a = await first.boundingBox();
+  const b = await second.boundingBox();
+  expect(a, "first element must be visible").not.toBeNull();
+  expect(b, "second element must be visible").not.toBeNull();
+  expect(a!.y).toBeLessThan(b!.y);
+}
+
+test.describe.configure({ mode: "serial" });
+
+let sharedUrl = "";
+let sharedId = "";
+
+test("hierarchy: recommendation first, set-aside options compact and collapsed", async ({ page }) => {
+  await createStructuredAnalysis(page, {
+    goal: `PASS2 hierarchy ${Date.now()}`,
+    items: SAMPLE_ITEMS,
+    budget: 250_000,
+    deadline: 16,
+  });
+  sharedUrl = page.url();
+  sharedId = sharedUrl.match(/analyses\/(c[a-z0-9]+)/)![1];
+
+  // Recommendation hero leads the page.
+  const hero = page.getByText(/Recommended plan/i).first();
+  await expect(hero).toBeVisible();
+
+  // Old wall-of-cards heading is gone.
+  await expect(page.getByText("Blocked by company constraints")).toHaveCount(0);
+
+  // Compact set-aside section: collapsed <details>, summary carries count.
+  const summary = page.getByText(/Other options considered \(\d+\)/);
+  await expect(summary).toBeVisible();
+  const details = page.locator("details", { has: summary }).first();
+  await expect(details).not.toHaveAttribute("open", "");
+  await expectAbove(page, hero, summary);
+
+  // Expand: primary reason + minimum change, full detail nested.
+  await summary.click();
+  await expect(details.getByText("Set aside").first()).toBeVisible();
+  await expect(details.getByText(/Minimum change:/).first()).toBeVisible();
+});
+
+test("what remains uncertain: defaulted estimates entry, no numeric confidence", async ({ page }) => {
+  await page.goto(sharedUrl);
+  const section = page.locator("section, div").filter({ hasText: /^What remains uncertain/ }).first();
+  await expect(page.getByText("What remains uncertain")).toBeVisible();
+  await expect(page.getByText(/no effort estimate/i).first()).toBeVisible();
+  // Resolve link targets the questions panel.
+  await expect(page.locator('a[href="#planning-questions"]').first()).toBeVisible();
+  // No bare confidence decimal in the primary surfaces (scoped to the
+  // uncertainty section's text).
+  const text = await section.innerText();
+  expect(text).not.toMatch(/\b0\.\d{2,3}\b/);
+});
+
+test("sensitivity: plain-language section visible, raw table only behind advanced details", async ({ page }) => {
+  await page.goto(sharedUrl);
+  const plain = page.getByText("What could change this recommendation?");
+  const emptyState = page.getByText(/Within everything we tested/);
+  expect((await plain.count()) + (await emptyState.count())).toBeGreaterThan(0);
+
+  // snake_case variables are not visible on the primary journey (they
+  // exist in the DOM only inside collapsed advanced disclosures).
+  for (const element of await page.getByText("effort_estimates").all()) {
+    await expect(element).not.toBeVisible();
+  }
+
+  // The raw table lives behind Details and evidence > Full sensitivity.
+  await page.getByText("Details and evidence", { exact: true }).click();
+  const advanced = page.getByText("Full sensitivity analysis (advanced)");
+  await expect(advanced).toBeVisible();
+  await advanced.click();
+  await expect(page.getByText("Flip multiplier").first()).toBeVisible();
+});
+
+test("capacity board: projected plan view and bare view", async ({ page }) => {
+  await page.goto(`/planning/capacity?analysis=${sharedId}`);
+  await expect(page.getByText(/Projected from the recommendation/)).toBeVisible();
+  await expect(page.getByText("People on the proposed plan")).toBeVisible();
+  await expect(page.getByText(/not employee hours/i).first()).toBeVisible();
+  await expect(
+    page.getByText(/would need [\d.]+ review h\/wk(;| and) the team sustains [\d.]+/).first(),
+  ).toBeVisible();
+
+  await page.goto("/planning/capacity");
+  await expect(page.getByText(/No plan is being projected/)).toBeVisible();
+});
+
+test("outcome form: primary fields before optional breakdown", async ({ page }) => {
+  await page.goto(sharedUrl);
+  const outcomes = page.locator("div").filter({ hasText: /^Outcomes/ }).last();
+  await expect(page.getByText("Total actual cost (USD)")).toBeVisible();
+  const breakdown = page.getByText(/Detailed breakdown \(optional\)/);
+  await expect(breakdown).toBeVisible();
+  await expectAbove(page, page.getByText("Total actual cost (USD)"), breakdown);
+  await breakdown.click();
+  await expect(page.getByText("AI supervision hours")).toBeVisible();
+  await expect(page.getByText("Scope changes or exceptional events — optional")).toBeVisible();
+  void outcomes;
+});
+
+test("overage wording: deltas, totals, and percentages agree", async ({ page }) => {
+  await createStructuredAnalysis(page, {
+    goal: `PASS2 overage ${Date.now()}`,
+    items: [
+      { title: "Deep platform refactor", hours: 120 },
+      { title: "Data migration tooling", hours: 80 },
+    ],
+    // Moderate overages stay in the percent form ("N% beyond") that this
+    // test's arithmetic checks target; extreme mismatches switch to the
+    // multiple form ("total ≈N× the target") by design.
+    budget: 15_000,
+    deadline: 4,
+  });
+
+  // Wait past the loading skeleton before reading the page text.
+  await expect(page.getByText(/Closest plan|Recommended plan/).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  const body = await page.locator("main, body").first().innerText();
+
+  const deadlineMatch = body.match(
+    /([\d.]+)w late — total ([\d.]+)w vs the ([\d.]+)(?:w|-week) deadline \((\d+)% beyond\)/,
+  );
+  expect(deadlineMatch, `deadline wording present in:\n${body.slice(0, 2000)}`).not.toBeNull();
+  const [, lateS, totalS, targetS, pctS] = deadlineMatch!;
+  const late = parseFloat(lateS);
+  const total = parseFloat(totalS);
+  const target = parseFloat(targetS);
+  expect(Math.abs(late - (total - target))).toBeLessThanOrEqual(0.02);
+  expect(Math.abs(Math.round((late / target) * 100) - parseInt(pctS, 10))).toBeLessThanOrEqual(1);
+
+  const budgetMatch = body.match(
+    /\$([\d,]+) over budget — total \$([\d,]+) vs the \$([\d,]+) target/,
+  );
+  expect(budgetMatch, "budget wording present").not.toBeNull();
+  const usd = (s: string) => parseInt(s.replace(/,/g, ""), 10);
+  const [, overS, totS, tgtS] = budgetMatch!;
+  expect(Math.abs(usd(overS) - (usd(totS) - usd(tgtS)))).toBeLessThanOrEqual(1);
+});
+
+test("edit inputs: actual values prefilled, diff-based override lineage", async ({ page }) => {
+  await createStructuredAnalysis(page, {
+    goal: `PASS2 prefill ${Date.now()}`,
+    items: [
+      { title: "API endpoints", hours: 60 },
+      { title: "Web client", hours: 40 },
+    ],
+    budget: 50_000,
+    deadline: 12,
+  });
+
+  const panel = page.locator("#edit-inputs");
+  await expect(panel.locator("#edit-budget")).toHaveValue("50000");
+  await expect(panel.locator("#edit-deadline")).toHaveValue("12");
+  await expect(panel.getByText(/Source: your submission/).first()).toBeVisible();
+  // <option> elements are never "visible" to Playwright; assert presence.
+  expect(await panel.locator("option", { hasText: "(current)" }).count()).toBeGreaterThan(0);
+  await expect(panel.getByText("Unchanged")).toHaveCount(0);
+
+  // Change ONLY the budget; the lineage must not mention the deadline.
+  await panel.locator("#edit-budget").fill("60000");
+  await panel.getByRole("button", { name: /Recompute with these changes/ }).click();
+  await page.waitForURL(/recomputed=1/, { timeout: 60_000 });
+  const banner = page.getByText(/Recomputed version/).first();
+  await expect(banner).toBeVisible();
+  const bannerText = await page.getByText(/derived from/).first().innerText();
+  expect(bannerText).toContain("Budget $60,000");
+  expect(bannerText).not.toMatch(/Deadline \d/);
+});
+
+test("answer chips: not-yet-applied becomes applied after update", async ({ page }) => {
+  await createStructuredAnalysis(page, {
+    goal: `PASS2 chips ${Date.now()}`,
+    items: [
+      { title: "Payment service", hours: 60 },
+      { title: "Ledger reconciliation", labels: "backend" },
+    ],
+    budget: 40_000,
+    deadline: 10,
+  });
+
+  await expect(page.getByText(/Recommended plan|Closest plan/).first()).toBeVisible({
+    timeout: 30_000,
+  });
+  const questions = page.locator("#planning-questions");
+  // A single unestimated item gets the singular phrasing.
+  await expect(
+    questions.getByText(/no effort estimate|How many hours do you expect/).first(),
+  ).toBeVisible();
+  await questions.getByPlaceholder("Hours").first().fill("24");
+  await questions.getByRole("button", { name: "Save answer" }).first().click();
+  await expect(questions.getByText(/Not yet applied/).first()).toBeVisible({ timeout: 20_000 });
+
+  await questions.getByRole("button", { name: /Update analysis with these answers/ }).click();
+  await page.waitForURL(/recomputed=1/, { timeout: 90_000 });
+  await expect(page.locator("#planning-questions").getByText("Applied to this analysis").first()).toBeVisible();
+});
+
+test("review queue: evidence column, no numeric confidence", async ({ page }) => {
+  await page.goto("/planning/reviews");
+  const table = page.locator("table").first();
+  await expect(table).toBeVisible();
+  await expect(table.getByText("Evidence").first()).toBeVisible();
+  await expect(page.getByText("Overall confidence")).toHaveCount(0);
+  const tableText = await table.innerText();
+  expect(tableText).not.toMatch(/\b0\.\d{2,3}\b/);
+});

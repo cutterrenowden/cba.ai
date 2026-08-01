@@ -54,7 +54,7 @@ export default defineConfig({
     },
     {
       name: "llm-fixture",
-      testMatch: /llm-progress\.spec\.ts/,
+      testMatch: /llm-(progress|pass2)\.spec\.ts/,
       dependencies: ["setup"],
       use: {
         baseURL: "http://localhost:3105",

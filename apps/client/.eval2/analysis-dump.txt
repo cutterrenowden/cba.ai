@@ -1,0 +1,758 @@
+expandable buttons found: 0
+BODY LENGTH: 23465
+----- FULL PAGE TEXT -----
+Skip to content
+ARCHITECT
+Dashboard
+Analyses
+Reports
+Settings
+E2E
+Manager
+Sign out
+
+PLANNING
+
+EVAL planning-engine-reviewer diag 1785553923805
+
+Created Jul 31, 2026, 11:12 PM · Awaiting review
+
+BACK TO BACKLOG
+BACK TO ANALYSES
+
+RECOMMENDED PLAN — REDUCED SCOPE
+
+AI-heavy — 70% scope
+COST
+$5,510 expected
+range $2,551–$9,029
+within the $40,000 budget ($34,490 under)
+TIMELINE
+5.63w expected
+range 2.81w–8.44w
+within the 6-week deadline
+STAFFING
+Coding agents × 4, Mid-level engineers × 1, Staff engineer (review rotation) × 1
+IMPLEMENTATION SPLIT
+100% AI-assisted implementation — humans review and oversee (see review load)
+REVIEW LOAD (THIS PLAN)
+~2.7 h/week
+of 3.2 h/week available
+SCOPE
+Delivers ~70% of the backlog — defers: Role-based access control (ITEM-3), Marketing landing page (ITEM-5)
+Compare alternatives
+Change inputs
+What remains uncertain
+
+How much delivered work will need rework.
+
+Assumed for now: Rework probability 12% from your workspace profile (history.reworkRate) — a configured setting, not yet validated against logged outcomes. Expected rework is priced at this probability times a 30% fix-effort fraction.
+
+Effect: Expected rework on the recommended plan: $846 (already included in its total).
+
+Confirm or change the rework setting in company context
+
+How your team's actuals compare with these forecasts.
+
+Assumed for now: Ranges reflect estimate spread only — they are not yet calibrated against logged outcomes.
+
+Log outcomes to start calibrating
+Planning questions
+
+Number questions feed the engines on the next update; context questions inform reviewers and the audit trail. Each question shows what’s assumed meanwhile — nothing blocks on an answer.
+
+No open questions — the backlog gave the planner what it needed.
+
+Compare plans
+
+Ranges are optimistic – expected – pessimistic; the bold figure is the expected value.
+
+How to read these cards
+
+Comparisons cover cost, time, and risk — not delivered scope: a reduced-scope plan can better a full-scope one by delivering less. Each card states its scope, and a plan that exceeds a budget or deadline target says so with the exact overage. Badges (Cheapest, Fastest, Lowest risk) compare every plan shown, including plans that exceed a target — the card's own banner says when one does. Recommended marks the plan the ranking selected; Closest to targets appears when no plan meets every target and marks the smallest total overage. Cards may note capacity wait — time queued for limited review capacity in addition to task dependencies.
+
+Engineer-led
+
+Engineer-led delivery
+
+LOWEST RISK
+
+Exceeds a target: 1.75w late — total 7.75w vs the 6w deadline (29% beyond). Still a credible plan — shown so you can trade off, not hidden.
+
+COST
+
+$8,750
+$20,444
+$35,552
+
+DURATION
+
+3.87w
+7.75w
+11.62w
+
+Includes capacity wait time.
+
+Risk: Low
+Scope: 100%
+
+Resources: Mid-level engineers × 3, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $20,444?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$7,140	$16,728	$29,070
+AI usage (tokens)	$0	$0	$0
+Mentoring time	not staffed in this plan
+Reviewer time	$1,224	$2,856	$5,049
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$129	$258	$387
+Rework	$257	$602	$1,046
+Total	$8,750	$20,444	$35,552
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+engineer_only@1
+Template
+engineer_only
+Risk index (composite, 0-1)
+0.07
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.61
+Item	Start wk	Finish wk	Critical path
+Payments database schema (ITEM-1)	0	1.9	✓
+Marketing landing page (ITEM-5)	0.65	2.65	—
+Payment processing API (ITEM-2)	1.9	4.76	✓
+Role-based access control (ITEM-3)	4.76	6.19	—
+Checkout UI (ITEM-4)	5.25	7.75	✓
+AI-heavy
+
+AI implementation with human review
+
+Exceeds a target: 0.81w late — total 6.81w vs the 6w deadline (14% beyond). Still a credible plan — shown so you can trade off, not hidden.
+
+COST
+
+$3,467
+$7,488
+$12,340
+
+DURATION
+
+3.41w
+6.81w
+10.34w
+
+Includes capacity wait time.
+
+Risk: Moderate
+Scope: 100%
+
+Resources: Coding agents × 4, Mid-level engineers × 1, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $7,488?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$1,698	$3,396	$5,095
+AI usage (tokens)	$24	$48	$72
+Mentoring time	not staffed in this plan
+Reviewer time	$1,224	$2,856	$5,115
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$19	$38	$57
+Rework	$502	$1,150	$2,001
+Total	$3,467	$7,488	$12,340
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+ai_heavy@1
+Template
+ai_heavy
+Risk index (composite, 0-1)
+0.38
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.63
+AI model
+anthropic/claude-sonnet-5
+Item	Start wk	Finish wk	Critical path
+Payments database schema (ITEM-1)	0	1.5	✓
+Marketing landing page (ITEM-5)	0.25	2.25	—
+Payment processing API (ITEM-2)	1.5	4.13	✓
+Role-based access control (ITEM-3)	4.13	5.25	—
+Checkout UI (ITEM-4)	4.31	6.81	✓
+Balanced hybrid
+
+Split execution: AI-suitable share to agents, rest to engineers
+
+Exceeds a target: 0.9w late — total 6.9w vs the 6w deadline (15% beyond). Still a credible plan — shown so you can trade off, not hidden.
+
+COST
+
+$5,632
+$12,775
+$21,811
+
+DURATION
+
+3.45w
+6.9w
+10.48w
+
+Includes capacity wait time.
+
+Risk: Moderate
+Scope: 100%
+
+Resources: Coding agents × 2, Mid-level engineers × 3, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $12,775?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$3,875	$8,729	$14,685
+AI usage (tokens)	$14	$29	$43
+Mentoring time	not staffed in this plan
+Reviewer time	$1,224	$2,856	$5,115
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$115	$230	$349
+Rework	$404	$931	$1,619
+Total	$5,632	$12,775	$21,811
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+balanced_hybrid@1
+Template
+balanced_hybrid
+Risk index (composite, 0-1)
+0.26
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.62
+AI model
+anthropic/claude-sonnet-5
+Item	Start wk	Finish wk	Critical path
+Payments database schema (ITEM-1)	0	1.55	✓
+Marketing landing page (ITEM-5)	0.3	2.3	—
+Payment processing API (ITEM-2)	1.55	4.18	✓
+Role-based access control (ITEM-3)	4.18	5.34	—
+Checkout UI (ITEM-4)	4.4	6.9	✓
+Engineer-led — 70% scope
+
+Engineer-led delivery (scope 70%, lowest-priority work deferred)
+
+Exceeds a target: 1.14w late — total 7.14w vs the 6w deadline (19% beyond). Still a credible plan — shown so you can trade off, not hidden.
+
+COST
+
+$6,458
+$15,081
+$26,214
+
+DURATION
+
+3.57w
+7.14w
+10.71w
+Risk: Low
+Scope: 70% — defers 2 items
+
+Deferred at this scope: Role-based access control (ITEM-3), Marketing landing page (ITEM-5) — lowest-priority work whose dependents are also deferred.
+
+Resources: Mid-level engineers × 3, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $15,081?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$5,250	$12,300	$21,375
+AI usage (tokens)	$0	$0	$0
+Mentoring time	not staffed in this plan
+Reviewer time	$900	$2,100	$3,713
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$119	$238	$357
+Rework	$189	$443	$769
+Total	$6,458	$15,081	$26,214
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+engineer_only@0.7
+Template
+engineer_only
+Risk index (composite, 0-1)
+0.07
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.61
+Item	Start wk	Finish wk	Critical path
+Payments database schema (ITEM-1)	0	1.9	✓
+Payment processing API (ITEM-2)	1.9	4.76	✓
+Checkout UI (ITEM-4)	4.76	7.14	✓
+AI-heavy — 70% scope
+
+AI implementation with human review (scope 70%, lowest-priority work deferred)
+
+RECOMMENDED
+FASTEST
+CHEAPEST
+
+COST
+
+$2,551
+$5,510
+$9,029
+
+DURATION
+
+2.81w
+5.63w
+8.44w
+
+Deadline risk: expected duration 5.63w meets the 6-week deadline; pessimistic duration 8.44w exceeds it by 2.44 weeks.
+
+Risk: Moderate
+Scope: 70% — defers 2 items
+
+Deferred at this scope: Role-based access control (ITEM-3), Marketing landing page (ITEM-5) — lowest-priority work whose dependents are also deferred.
+
+Resources: Coding agents × 4, Mid-level engineers × 1, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $5,510?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$1,249	$2,498	$3,746
+AI usage (tokens)	$17	$35	$53
+Mentoring time	not staffed in this plan
+Reviewer time	$900	$2,100	$3,712
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$16	$31	$47
+Rework	$369	$846	$1,471
+Total	$2,551	$5,510	$9,029
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+ai_heavy@0.7
+Template
+ai_heavy
+Risk index (composite, 0-1)
+0.38
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.64
+AI model
+anthropic/claude-sonnet-5
+Item	Start wk	Finish wk	Critical path
+Payments database schema (ITEM-1)	0	1.5	✓
+Payment processing API (ITEM-2)	1.5	3.75	✓
+Checkout UI (ITEM-4)	3.75	5.63	✓
+Balanced hybrid — 70% scope
+
+Split execution: AI-suitable share to agents, rest to engineers (scope 70%, lowest-priority work deferred)
+
+COST
+
+$4,154
+$9,418
+$16,023
+
+DURATION
+
+2.91w
+5.81w
+8.72w
+Risk: Moderate
+Scope: 70% — defers 2 items
+
+Deferred at this scope: Role-based access control (ITEM-3), Marketing landing page (ITEM-5) — lowest-priority work whose dependents are also deferred.
+
+Resources: Coding agents × 2, Mid-level engineers × 3, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $9,418?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$2,849	$6,419	$10,798
+AI usage (tokens)	$11	$21	$32
+Mentoring time	not staffed in this plan
+Reviewer time	$900	$2,100	$3,712
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$97	$193	$290
+Rework	$297	$685	$1,191
+Total	$4,154	$9,418	$16,023
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+balanced_hybrid@0.7
+Template
+balanced_hybrid
+Risk index (composite, 0-1)
+0.26
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.62
+AI model
+anthropic/claude-sonnet-5
+Item	Start wk	Finish wk	Critical path
+Payments database schema (ITEM-1)	0	1.55	✓
+Payment processing API (ITEM-2)	1.55	3.88	✓
+Checkout UI (ITEM-4)	3.88	5.81	✓
+What could change this recommendation?
+AI share of work at ×0.50 of the estimate would change which plan wins — cost could move up to 122% and timeline up to 14%.
+Effort estimates moves total cost by up to 100% across the tested range; the recommended plan stays the same.
+Labor rates moves total cost by up to 99% across the tested range; the recommended plan stays the same.
+
+The full multiplier-by-multiplier analysis is in Details and evidence below.
+
+Other options considered (2) — why they were set aside
+
+These plan shapes were evaluated and set aside because a company policy or a capacity limit prevents them — never just a budget or deadline target. Expand any option for its full detail.
+
+Intern pod · Intern pod — 70% scope
+SET ASIDE
+
+Intern capacity exceeded: This plan requires 2 interns, but the current team can support at most 1.
+
+Minimum change: Reduce the number of interns, or use employees and contractors for some of the work.
+
+Full detail — Intern pod
+Intern pod
+
+Intern pod (2) with mentor and structured review
+
+Needs adjustment
+3 constraints to resolve
+
+This plan is limited by a mix of target, capacity, and policy constraints.
+
+WHAT PREVENTS THIS PLAN FROM MEETING THE CURRENT REQUIREMENTS
+1
+
+Intern capacity exceeded
+
+This plan requires 2 interns, but the current team can support at most 1.
+
+2
+
+Mentor capacity exceeded
+
+This plan requires 8 mentor hours per week, but only 6.4 hours are available. 1.6 additional mentor hours per week would be required.
+
+3
+
+Deadline exceeds target
+
+Expected duration is 8.97 weeks, which is 2.97 weeks beyond the current 6-week target.
+
+WHAT COULD MAKE THIS PLAN WORK
+
+Intern capacity exceeded: Reduce the number of interns, or use employees and contractors for some of the work. Add mentoring availability in company context if more supervision is possible.
+
+Open capacity board
+
+Mentor capacity exceeded: Reduce the intern workload this plan depends on. Add mentoring availability, or choose a staffing option requiring less supervision.
+
+Open capacity board
+
+Deadline exceeds target: Extend the delivery target or reduce scope, then recompute with overrides. Compare a faster staffing option among the scenario routes above.
+
+Technical details
+Scenario identifier
+intern_friendly@1
+TOO_MANY_INTERNS
+Plan staffs 2 interns but mentor capacity supports at most 1. (binding constraint: mentor capacity)
+MENTOR_CAPACITY_EXCEEDED
+Plan needs 8 mentor h/wk but only 6.4 are available. (binding constraint: mentor hours per week)
+DEADLINE_EXCEEDED
+Expected duration 8.97 weeks exceeds the 6-week deadline target by 2.97 weeks. (binding constraint: deadline)
+Full detail — Intern pod — 70% scope
+Intern pod — 70% scope
+
+Intern pod (2) with mentor and structured review (scope 70%, lowest-priority work deferred)
+
+Needs adjustment
+3 constraints to resolve
+
+This plan is limited by a mix of target, capacity, and policy constraints.
+
+WHAT PREVENTS THIS PLAN FROM MEETING THE CURRENT REQUIREMENTS
+1
+
+Intern capacity exceeded
+
+This plan requires 2 interns, but the current team can support at most 1.
+
+2
+
+Mentor capacity exceeded
+
+This plan requires 8 mentor hours per week, but only 6.4 hours are available. 1.6 additional mentor hours per week would be required.
+
+3
+
+Deadline exceeds target
+
+Expected duration is 7.5 weeks, which is 1.5 weeks beyond the current 6-week target.
+
+WHAT COULD MAKE THIS PLAN WORK
+
+Intern capacity exceeded: Reduce the number of interns, or use employees and contractors for some of the work. Add mentoring availability in company context if more supervision is possible.
+
+Open capacity board
+
+Mentor capacity exceeded: Reduce the intern workload this plan depends on. Add mentoring availability, or choose a staffing option requiring less supervision.
+
+Open capacity board
+
+Deadline exceeds target: Extend the delivery target or reduce scope, then recompute with overrides. Compare a faster staffing option among the scenario routes above.
+
+Technical details
+Scenario identifier
+intern_friendly@0.7
+TOO_MANY_INTERNS
+Plan staffs 2 interns but mentor capacity supports at most 1. (binding constraint: mentor capacity)
+MENTOR_CAPACITY_EXCEEDED
+Plan needs 8 mentor h/wk but only 6.4 are available. (binding constraint: mentor hours per week)
+DEADLINE_EXCEEDED
+Expected duration 7.5 weeks exceeds the 6-week deadline target by 1.5 weeks. (binding constraint: deadline)
+Edit inputs
+
+These fields show the values this analysis actually used. Change any of them and recompute — the result is a new linked version.
+
+BUDGET (USD)
+
+Source: your submission
+
+DEADLINE (WEEKS)
+
+Source: your submission
+
+SCOPE TO DELIVER
+Full scope (current)
+90% of scope
+80% of scope
+70% of scope
+
+Lower scope defers the lowest-priority items; the plan names exactly which.
+
+REVIEW CAPACITY (HOURS/WEEK)
+
+Source: company profile (declared review hours × availability)
+
+LABOR RATES
+Keep current rates (from team profiles)
+−20%
+−10%
++10%
++25%
+
+If your real rates differ from the team-profile rates.
+
+RISK TOLERANCE
+Low
+Medium (current)
+High
+
+Source: your submission (or workspace default)
+
+How strongly lower-risk plans are preferred in the ranking.
+
+AI TOOLING
+Available (current)
+Not available
+
+“Not available” removes AI-agent plans from consideration.
+
+RECOMPUTE WITH THESE CHANGES
+
+Recomputes deterministically (no AI re-read) — typically well under a minute here. Creates a new version linked to this one; nothing is lost.
+
+Details and evidence
+Analysis overview
+
+EVIDENCE
+
+Grounded inputs
+
+Estimates for 5 items: 5 declared; heuristic task profiles; forecasts not yet calibrated (0 logged outcomes).
+
+ANALYSIS COMPLETENESS
+
+100%
+
+Share of workspace context sections present when this analysis ran — input coverage, not plan quality.
+
+CAPACITY
+
+Some plans queue work behind limited review capacity (see the affected cards).
+
+AI review headroom (workspace-wide, not this plan): review capacity supports 77% of proposed AI output — 3.2 review h/wk sustained vs 4.15 needed. Open capacity board
+
+Model pricing was updated Jul 27, 2026.
+
+Work items (5) — what the ids on this page refer to
+ITEM-1 · Payments database schema
+ITEM-2 · Payment processing API
+ITEM-3 · Role-based access control
+ITEM-4 · Checkout UI
+ITEM-5 · Marketing landing page
+Assumptions
+Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.
+ASSUMPTION
+Rework probability 12% from your workspace profile (history.reworkRate) — a configured setting, not yet validated against logged outcomes. Expected rework is priced at this probability times a 30% fix-effort fraction. — expected rework on the recommended plan: $846 (already included in its total).
+HISTORICAL
+AI cost for 3 work items: 30k in / 15k out tokens per effort hour, retry factor 1/0.9 (~1.11) from model reliability. (expand for per-item detail)
+ASSUMPTION
+AI cost for “Payments database schema” (ITEM-1): 30k in / 15k out tokens per effort hour, retry factor 1/0.9 (~1.11) from model reliability.
+AI cost for “Payment processing API” (ITEM-2): 30k in / 15k out tokens per effort hour, retry factor 1/0.9 (~1.11) from model reliability.
+AI cost for “Checkout UI” (ITEM-4): 30k in / 15k out tokens per effort hour, retry factor 1/0.9 (~1.11) from model reliability.
+Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.
+ASSUMPTION
+AI orchestration: 0.15 human hours per AI effort-hour (~23h at avg $111/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.
+CALCULATED
+AI usage priced for anthropic/claude-sonnet-5 at $2/1M input and $10/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.
+CALCULATED
+Coordination overhead: k=0.05 across 2 people at avg $111/h.
+CALCULATED
+
+Terms: retry factor — extra generation attempts priced in (1 ÷ model reliability) · model reliability — the assumed share of agent output usable without a retry · k — the coordination-cost constant applied per pair of collaborators · 30k / 15k — thousands of tokens.
+
+Full sensitivity analysis (advanced)
+
+Flip multiplier — how far a variable must move (×) before the recommended option changes. “No flip within tested range” means no tested multiplier changed the recommendation.
+
+VARIABLE	DESCRIPTION	FLIP MULTIPLIER	MAX COST IMPACT	MAX DURATION IMPACT
+effort_estimates	Work-packet effort estimates	No flip within tested range	100%	100%
+ai_suitability	Share of work suitable for AI execution	×0.50	122%	14%
+reviewer_capacity	Available reviewer hours per week	No flip within tested range	36%	83%
+labor_rates	Loaded hourly labor rates	No flip within tested range	99%	0%
+ai_orchestration	Human orchestration hours per AI effort-hour	No flip within tested range	47%	0%
+ai_model_price	AI model token pricing	No flip within tested range	1%	0%
+mentor_capacity	Available mentor hours per week	No flip within tested range	0%	0%
+uncertainty_spread	Estimate uncertainty spread	No flip within tested range	0%	0%
+Advanced what-ifs (multipliers)
+Recompute with overrides
+
+Adjust assumptions and create a new analysis version. Leave any field blank to keep its current value.
+
+The existing backlog interpretation will be reused while cost, capacity, timeline, and policy outcomes are recalculated.
+
+LABOR RATE MULTIPLIER
+EFFORT MULTIPLIER
+AI SUITABILITY MULTIPLIER
+AI PRICE MULTIPLIER
+REVIEWER CAPACITY MULTIPLIER
+MENTOR CAPACITY MULTIPLIER
+UNCERTAINTY MULTIPLIER
+SCOPE (0-1)
+BUDGET (USD)
+DEADLINE (WEEKS)
+RISK TOLERANCE
+Unchanged
+Low
+Medium
+High
+AI TOOLING AVAILABLE
+Unchanged
+Available
+Unavailable
+RECOMPUTE
+
+Review
+Current status:
+Awaiting review
+
+Only a reviewer or admin can approve, reject, or override this analysis. Your role cannot record the decision. Open review queue
+
+Export
+
+Export the current recommendation as a decision brief with its approval trail, assumptions, costs, and timeline.
+
+FORMAT
+Markdown
+JSON
+EXPORT REPORT
+
+Export unlocks once a reviewer approves this analysis.
+
+Outcomes
+
+No outcome has been logged for this analysis yet.
+
+See how logged outcomes compare with forecasts on the forecast accuracy page.
+
+When the work is done, log what actually happened. Outcomes feed the forecast-accuracy report and, once enough are logged, a proposed effort correction that a human approves before it applies to future analyses.
+
+Usually filled after the plan is adopted and work has begun.
+
+WHAT SCOPE WAS DELIVERED?
+Delivered
+Partially delivered
+Abandoned
+
+Partially delivered opens a checklist of undelivered items below.
+
+WAS THE ADOPTED PLAN ACTUALLY FOLLOWED?
+Yes — the adopted plan
+Engineer-led
+AI-heavy
+Balanced hybrid
+Engineer-led — 70% scope
+AI-heavy — 70% scope
+Balanced hybrid — 70% scope
+
+Keep the default if you executed the adopted plan; otherwise pick the plan you actually ran.
+
+TOTAL ACTUAL COST (USD)
+
+All-in: labor + AI/provider spend + contractors. Leave blank if unknown — an unknown cost is honest; an invented one corrupts calibration.
+
+TOTAL ACTUAL EFFORT (PERSON-HOURS)
+
+Everyone's hours combined — including AI supervision and review time — not elapsed calendar time.
+
+WHEN WAS IT COMPLETED?
+Unknown
+Met
+Missed
+
+Relative to the plan's deadline. (Exact completion dates arrive with automated tracking.)
+
+Detailed breakdown (optional) — supervision, review, rework, unplanned work, AI spend
+AI SUPERVISION HOURS
+
+Time spent directing, checking, and correcting AI-assisted work (excluding formal review).
+
+REVIEW HOURS
+
+Time reviewing code, designs, tests, security, or AI-generated work.
+
+REWORK HOURS
+
+Time correcting or rebuilding work that had already been considered complete.
+
+UNPLANNED WORK HOURS
+
+Bugs, incidents, scope additions, and other work not included in the original plan (excluded from the calibration comparison).
+
+AI PROVIDER SPEND (USD)
+
+Metered/billed AI provider cost, if known.
+
+SCOPE CHANGES OR EXCEPTIONAL EVENTS — OPTIONAL
+
+Vendor delays, major scope changes, incidents, staffing changes, customer-requested postponements.
+
+LOG OUTCOME
+Delete analysis
+
+Available to managers, finance analysts, and admins.
+
+Deletes this analysis and its related ARCHITECT results — recommendation, reviews, exports, and logged outcomes. It does not affect your Jira data. This cannot be undone.
+
+Backups and third-party provider records (such as hosting backups and the AI provider’s API logs) may remain temporarily under their own retention policies.
+
+DELETE ANALYSIS
+ARCHITECT provides planning analysis, not legal, financial, tax, or employment advice. Review important decisions with qualified counsel. Legal notice.

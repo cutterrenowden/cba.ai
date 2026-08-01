@@ -1,0 +1,334 @@
+----- LINKS -----
+ARCHITECT -> /dashboard
+Dashboard -> /dashboard
+Back to backlog -> /planning/analyses/new?from=cms9speea0017sf88mrjea8st
+Confirm or change the rework setting in company co -> /planning/context
+Open capacity board -> /planning/capacity
+Open capacity board -> /planning/capacity
+Open capacity board -> /planning/capacity
+Open capacity board -> /planning/capacity
+Open capacity board -> /planning/capacity?analysis=cms9speea0017sf88mrjea8st
+Open review queue -> /planning/reviews
+----- INPUT VALUES ON ANALYSIS PAGE -----
+input#edit-budget label="Budget (USD)" value="40000"
+input#edit-deadline label="Deadline (weeks)" value="6"
+select#edit-scope label="Scope to deliver" value="Full scope (current)"
+input#edit-review-capacity label="Review capacity (hours/week)" value="3.2"
+select#edit-rates label="Labor rates" value="Keep current rates (from team profiles)"
+select#edit-risk label="Risk tolerance" value="Medium (current)"
+select#edit-ai-tooling label="AI tooling" value="Available (current)"
+input#- label="" value=""
+input#- label="" value="{"id":"60735b4846a1fbd683a87a86a588cf8e243288e0c4","bound":"$@1"}"
+input#- label="" value="[{"status":"idle"}]"
+input#- label="" value="ke912da5a063838d830e1d84440d59a50"
+input#- label="" value="cms9speea0017sf88mrjea8st"
+input#recompute-laborRateMultiplier label="Labor rate multiplier" value=""
+input#recompute-effortMultiplier label="Effort multiplier" value=""
+input#recompute-aiSuitabilityMultiplier label="AI suitability multiplier" value=""
+input#recompute-aiPriceMultiplier label="AI price multiplier" value=""
+input#recompute-reviewerCapacityMultiplier label="Reviewer capacity multiplier" value=""
+input#recompute-mentorCapacityMultiplier label="Mentor capacity multiplier" value=""
+input#recompute-uncertaintyMultiplier label="Uncertainty multiplier" value=""
+input#recompute-scopePct label="Scope (0-1)" value=""
+input#recompute-budgetUsd label="Budget (USD)" value=""
+input#recompute-deadlineWeeks label="Deadline (weeks)" value=""
+select#recompute-riskTolerance label="Risk tolerance" value="Unchanged"
+select#recompute-aiToolingAvailable label="AI tooling available" value="Unchanged"
+input#- label="" value=""
+input#- label="" value="{"id":"60ab3dc2d29aa52f756949010058586e4c811b1ee5","bound":"$@1"}"
+input#- label="" value="[{"status":"idle"}]"
+input#- label="" value="k3247cb00cec7e0b2c860583edd9cab71"
+input#- label="" value="cms9speea0017sf88mrjea8st"
+select#export-format label="Format" value="Markdown"
+input#- label="" value=""
+input#- label="" value="{"id":"609a73c389f029cb094041a991919b447d71204cb2","bound":"$@1"}"
+input#- label="" value="[{"status":"idle"}]"
+input#- label="" value="k327d30d13ccb5677058abb2018df3add"
+input#- label="" value="cms9speea0017sf88mrjea8st"
+select#outcome-status label="What scope was delivered?" value="Delivered"
+select#outcome-executedPlanId label="Was the adopted plan actually followed?" value="Yes — the adopted plan"
+input#actualCostUsd label="Total actual cost (USD)" value=""
+input#actualTimeHours label="Total actual effort (person-hours)" value=""
+select#outcome-deadlineMet label="When was it completed?" value="Unknown"
+input#actualSupervisionHours label="AI supervision hours" value=""
+input#actualReviewHours label="Review hours" value=""
+input#actualReworkHours label="Rework hours" value=""
+input#unplannedHours label="Unplanned work hours" value=""
+input#actualAiSpendUsd label="AI provider spend (USD)" value=""
+input#- label="" value=""
+input#- label="" value="{"id":"6060f6860cf5885bf79f8e08423bfde8157c73ad3a","bound":"$@1"}"
+input#- label="" value="[{"status":"idle"}]"
+input#- label="" value="k427cbce243d6f2aebd697eb4351a4f76"
+input#- label="" value="cms9speea0017sf88mrjea8st"
+
+===== CAPACITY BOARD /planning/capacity?analysis=cms9speea0017sf88mrjea8st =====
+Skip to content
+ARCHITECT
+Dashboard
+Analyses
+Reports
+Settings
+E2E
+Manager
+Sign out
+
+PLANNING
+
+Capacity board
+
+Who does the work, who reviews it, and where the team runs out of room — for the plan you are evaluating.
+
+Projected from the recommendation of “EVAL planning-engine-reviewer diag 1785553923805” — this plan is not yet adopted; figures below labeled “projected” show what it would use.
+
+AI review headroom
+
+Full AI execution of this backlog would need 4.15 review h/wk; the team sustains 3.2. Beyond that, finished AI work waits for review and the schedule stretches.
+
+Review capacity supports 77% of proposed AI output.
+
+The absorption ceiling is the share of proposed AI output your review capacity can sustain.
+
+REVIEW HRS/WK AVAILABLE
+
+3.2
+
+REVIEW HRS/WK DEMANDED (FULL AI)
+
+4.15
+
+DEMAND OVER CAPACITY
+
++0.95 hrs/wk
+
+Binding constraint: reviewer capacity
+
+Reviewer-bound plans stretch to fit review capacity; they are rejected only when a deadline, budget, or policy makes that stretch infeasible.
+
+People on the proposed plan
+
+The recommended plan assigns no human implementation work (review and oversight still apply — see the review sections).
+
+AVAILABLE, NOT ASSIGNED BY THIS PLAN
+
+Interns (planned) — 80 hrs/wk available
+Mid-level engineers — 61.2 hrs/wk available
+QA engineers — 25.2 hrs/wk available
+Senior engineers — 32 hrs/wk available
+Staff engineer (review rotation) — 32 hrs/wk available
+
+Projections spread each assignment’s expected effort over the plan’s expected duration; the plan is not yet adopted.
+
+AI-assisted work (recommended plan)
+
+WORK ITEMS WITH AN AI SHARE
+
+3 of 3
+
+PROPOSED AI EFFORT (HRS, TOTAL)
+
+150
+
+Not employee hours - agents parallelize, but their output creates the review demand shown next.
+
+REVIEW DEMAND CREATED (HRS/WK)
+
+2.66
+
+Against 3.2 review h/wk sustained.
+
+AI PROVIDER COST (EXPECTED)
+
+$35
+
+EXPECTED REWORK (PRICED IN)
+
+$846
+
+Rework is performed by humans and is already included in the plan total.
+
+HUMAN-OWNED PER POLICY
+
+0
+
+No items required policy rerouting.
+
+Human supervision (directing and checking agent output) is priced into the plan’s coordination and review buckets - see the plan’s cost breakdown for the exact figures.
+
+Bottlenecks
+Mentoring: Mentor capacity supports at most 1 intern.
+Review capacity: Review capacity supports 77% of the review load full agent execution of this backlog would create; agent output beyond that queues at review, extending timelines rather than blocking them.
+Reviewer capacity
+
+AVAILABLE HRS/WK
+
+3.2
+
+Dedicated review hours — a different quantity from the utilization table's total working hours.
+
+REQUIRED BY COMMITTED PLANS (HRS/WK)
+
+0
+
+Review hours demanded by AI packets in committed plans — 0 until a plan is committed. The ceiling card above shows hypothetical full-AI demand instead.
+
+MAX AI PACKETS/WK
+
+1
+
+AI packets are reviewable units of agent work; this is how many per week the review rotation can absorb.
+
+How the available hours are derived:
+
+Staff engineer (review rotation): 1 × 4 dedicated review h/wk × 80% availability = 3.2 h/wk
+
+Total working hours vs review budget:
+
+Staff engineer (review rotation): total for planned work 32 h/wk · of which formal review budget 3.2 h/wk
+
+A person’s total weekly hours and their formal-review budget are different quantities — reviews come out of the declared review rotation, not out of every available hour.
+
+Intern planning
+
+RECOMMENDED INTERN RANGE
+
+1
+
+MENTOR HOURS/WK AVAILABLE
+
+6.4
+
+SUPPORTED BY MENTOR CAPACITY
+
+1
+
+SUPPORTED BY WORK VOLUME
+
+6
+
+Mentor capacity supports at most 1 intern; this backlog’s intern-suitable work supports at most 6. The effective limit is the smaller of the two.
+
+Intern-suitable work available: 704 hrs (total across backlog)
+
+How the mentor hours are derived:
+
+Senior engineers: 2 × 4 mentor h/wk × 80% availability = 6.4 h/wk
+Mentor capacity is the binding constraint on intern count.
+ARCHITECT provides planning analysis, not legal, financial, tax, or employment advice. Review important decisions with qualified counsel. Legal notice.
+
+===== CAPACITY BOARD /planning/capacity =====
+Skip to content
+ARCHITECT
+Dashboard
+Analyses
+Reports
+Settings
+E2E
+Manager
+Sign out
+
+PLANNING
+
+Capacity board
+
+Who does the work, who reviews it, and where the team runs out of room — for the plan you are evaluating.
+
+AI review headroom
+
+Full AI execution of this backlog would need 4.15 review h/wk; the team sustains 3.2. Beyond that, finished AI work waits for review and the schedule stretches.
+
+Review capacity supports 77% of proposed AI output.
+
+The absorption ceiling is the share of proposed AI output your review capacity can sustain.
+
+REVIEW HRS/WK AVAILABLE
+
+3.2
+
+REVIEW HRS/WK DEMANDED (FULL AI)
+
+4.15
+
+DEMAND OVER CAPACITY
+
++0.95 hrs/wk
+
+Binding constraint: reviewer capacity
+
+Reviewer-bound plans stretch to fit review capacity; they are rejected only when a deadline, budget, or policy makes that stretch infeasible.
+
+Team availability
+TEAM	ROLE	AVAILABLE FOR PLANNED WORK (HRS/WK)
+Interns (planned)	Intern (Junior)	80
+Mid-level engineers	Engineer (Mid)	61.2
+QA engineers	QA engineer (Mid)	25.2
+Senior engineers	Engineer (Senior)	32
+Staff engineer (review rotation)	Reviewer (Staff)	32
+
+No plan is being projected — open the capacity view from a specific analysis to see what its recommended plan would use.
+
+AI-assisted work
+
+AI effort-hours are not employee hours - agents parallelize, but every hour of AI output creates human review and supervision load.
+
+Full AI execution of this backlog would need 4.15 review h/wk against 3.2 sustained. Open the capacity view from an analysis to see the recommended plan’s actual AI share, review demand, and provider cost.
+
+Bottlenecks
+Mentoring: Mentor capacity supports at most 1 intern.
+Review capacity: Review capacity supports 77% of the review load full agent execution of this backlog would create; agent output beyond that queues at review, extending timelines rather than blocking them.
+Reviewer capacity
+
+AVAILABLE HRS/WK
+
+3.2
+
+Dedicated review hours — a different quantity from the utilization table's total working hours.
+
+REQUIRED BY COMMITTED PLANS (HRS/WK)
+
+0
+
+Review hours demanded by AI packets in committed plans — 0 until a plan is committed. The ceiling card above shows hypothetical full-AI demand instead.
+
+MAX AI PACKETS/WK
+
+1
+
+AI packets are reviewable units of agent work; this is how many per week the review rotation can absorb.
+
+How the available hours are derived:
+
+Staff engineer (review rotation): 1 × 4 dedicated review h/wk × 80% availability = 3.2 h/wk
+
+Total working hours vs review budget:
+
+Staff engineer (review rotation): total for planned work 32 h/wk · of which formal review budget 3.2 h/wk
+
+A person’s total weekly hours and their formal-review budget are different quantities — reviews come out of the declared review rotation, not out of every available hour.
+
+Intern planning
+
+RECOMMENDED INTERN RANGE
+
+1
+
+MENTOR HOURS/WK AVAILABLE
+
+6.4
+
+SUPPORTED BY MENTOR CAPACITY
+
+1
+
+SUPPORTED BY WORK VOLUME
+
+6
+
+Mentor capacity supports at most 1 intern; this backlog’s intern-suitable work supports at most 6. The effective limit is the smaller of the two.
+
+Intern-suitable work available: 704 hrs (total across backlog)
+
+How the mentor hours are derived:
+
+Senior engineers: 2 × 4 mentor h/wk × 80% availability = 6.4 h/wk
+Mentor capacity is the binding constraint on intern count.
+ARCHITECT provides planning analysis, not legal, financial, tax, or employment advice. Review important decisions with qualified counsel. Legal notice.

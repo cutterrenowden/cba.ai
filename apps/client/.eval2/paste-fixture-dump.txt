@@ -1,0 +1,56 @@
+navigated at t+ 3 s -> http://localhost:3111/planning/analyses/cms9sw0ng003psf88pajjc692
+BODY LENGTH: 766
+Skip to content
+ARCHITECT
+Dashboard
+Analyses
+Reports
+Settings
+E2E
+Manager
+Sign out
+
+PLANNING
+
+EVAL planning-engine-reviewer paste-fixture 1785554232795
+
+Started Jul 31, 2026, 11:17 PM · Analyzing
+
+BACK TO ANALYSES
+
+ANALYZING YOUR BACKLOG
+
+EVAL planning-engine-reviewer paste-fixture 1785554232795
+
+You can leave this page — the analysis keeps running and will be here when you return.
+
+✓
+
+Reading backlog
+— done
+
+✓
+
+Structuring work
+— done
+
+✓
+
+Checking team and constraints
+— done
+
+✓
+
+Building scenarios
+— done
+
+✓
+
+Comparing plans and preparing recommendation
+— done
+
+Analysis ready — loading results.
+
+Elapsed 4s
+
+ARCHITECT provides planning analysis, not legal, financial, tax, or employment advice. Review important decisions with qualified counsel. Legal notice.

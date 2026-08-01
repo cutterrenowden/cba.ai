@@ -1,0 +1,19 @@
+ANALYSIS URL: http://localhost:3111/planning/analyses/cms9tgjna008bsf88ih99tg0u reached in 14397 ms
+----- FULL PAGE TEXT (all details expanded) -----
+Skip to content
+ARCHITECT
+Dashboard
+Analyses
+Reports
+Settings
+E2E
+Manager
+Sign out
+
+PLANNING
+
+Analysis
+Loading analysis — scenario routes, costs, and constraints…
+ARCHITECT provides planning analysis, not legal, financial, tax, or employment advice. Review important decisions with qualified counsel. Legal notice.
+----- END -----
+FINAL URL: http://localhost:3111/planning/analyses/cms9tgjna008bsf88ih99tg0u

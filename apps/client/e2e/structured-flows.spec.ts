@@ -37,7 +37,7 @@ test("over-target project is near-feasible, not failed", async ({ page }) => {
   await createStructuredAnalysis(page, { goal, items: ITEMS, budget: 1_000, deadline: 1 });
 
   await expect(page.getByText("Closest plan — exceeds a target")).toBeVisible();
-  await expect(page.getByText(/over the .* budget target/).first()).toBeVisible();
+  await expect(page.getByText(/over budget — total .* vs the .* target/).first()).toBeVisible();
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
 
   const body = await page.textContent("body");
@@ -57,7 +57,7 @@ test("questions: answer estimates and update the analysis", async ({ page }) => 
     deadline: 20,
   });
 
-  await expect(page.getByText(/have no effort estimate/)).toBeVisible();
+  await expect(page.getByText(/have no effort estimate/).first()).toBeVisible();
 
   const questionsPanel = page.locator("#planning-questions");
   const hourInputs = questionsPanel.getByPlaceholder("Hours");

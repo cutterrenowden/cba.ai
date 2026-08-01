@@ -8,7 +8,10 @@ import { createPastedAnalysis } from "./helpers";
  * carries the triaged questions the fixtures are designed to produce.
  */
 
+// Unique per run: an identical paste cache-hits the normalizer from a
+// previous run and completes before the progress view can render.
 const BACKLOG = [
+  `- Cache buster ${Date.now()}: context note, not a work item.`,
   "- Set up analytics data pipeline (nightly ETL). ~2 weeks.",
   "- Build dashboard UI with KPI cards.",
   "- Role-based access control for admins vs CSMs.",

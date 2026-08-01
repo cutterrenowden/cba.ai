@@ -1,0 +1,772 @@
+logged in: http://localhost:3007/dashboard
+run URL: http://localhost:3007/planning/analyses/cms9t4yvf00f3sfc40r3hbmd3 at t+ 3.5 s
+----- AFTER MID-RUN RELOAD (progress preserved?) -----
+Skip to content
+ARCHITECT
+Dashboard
+Analyses
+Reports
+Settings
+E2E
+Manager
+Sign out
+
+PLANNING
+
+EVAL planning-engine-reviewer REAL sensitivity 1785554649078
+
+Started Jul 31, 2026, 11:24 PM · Analyzing
+
+BACK TO ANALYSES
+
+ANALYZING YOUR BACKLOG
+
+EVAL planning-engine-reviewer REAL sensitivity 1785554649078
+
+You can leave this page — the analysis keeps running and will be here when you return.
+
+✓
+
+Reading backlog
+— done
+
+Structuring work
+— in progress
+
+Reading and structuring the backlog is usually the longest step.
+
+Checking team and constraints
+
+Building scenarios
+
+Comparing plans and preparing recommendation
+
+Elapsed 31s
+
+ARCHITECT provides planning analysis, not legal, financial, tax, or employment advice. Review important decisions with qualified counsel. Legal notice.
+done: false elapsed 398 s
+BODY LENGTH: 25985
+Skip to content
+ARCHITECT
+Dashboard
+Analyses
+Reports
+Settings
+E2E
+Manager
+Sign out
+
+PLANNING
+
+EVAL planning-engine-reviewer REAL sensitivity 1785554649078
+
+Created Jul 31, 2026, 11:24 PM · Awaiting review
+
+BACK TO BACKLOG
+BACK TO ANALYSES
+
+RECOMMENDED PLAN
+
+Engineer-led
+COST
+$13,031 expected
+range $7,813–$22,674
+within the $30,000 budget ($16,969 under)
+TIMELINE
+6.5w expected
+range 4.55w–9.76w
+within the 8-week deadline
+STAFFING
+Mid-level engineers × 3, Staff engineer (review rotation) × 1
+IMPLEMENTATION SPLIT
+All-human plan
+REVIEW LOAD (THIS PLAN)
+~2.9 h/week
+of 3.2 h/week available
+SCOPE
+Full backlog
+
+WHAT TO WATCH
+
+Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible — the schedule stretches to fit review capacity.
+Security sensitivity was raised on 1 item based on their content (ITEM-5): they get stricter review and AI-assignment gates.
+Answer planning questions (12 unanswered)
+Compare alternatives
+Change inputs
+What remains uncertain
+
+How much delivered work will need rework.
+
+Assumed for now: Rework probability 12% from your workspace profile (history.reworkRate) — a configured setting, not yet validated against logged outcomes. Expected rework is priced at this probability times a 30% fix-effort fraction.
+
+Effect: Expected rework on the recommended plan: $354 (already included in its total).
+
+Confirm or change the rework setting in company context
+
+How your team's actuals compare with these forecasts.
+
+Assumed for now: Ranges reflect estimate spread only — they are not yet calibrated against logged outcomes.
+
+Log outcomes to start calibrating
+
+What are the new support hours to be displayed on the FAQ page?
+
+Assumed for now: The most conservative reading of the backlog text is used.
+
+Effect: Affects scope, timeline.
+
+Answer below
+Planning questions
+
+Number questions feed the engines on the next update; context questions inform reviewers and the audit trail. Each question shows what’s assumed meanwhile — nothing blocks on an answer.
+
+CONTEXT QUESTIONS (RECORDED FOR REVIEWERS)
+What are the new support hours to be displayed on the FAQ page?
+
+Why it matters: Reading the backlog left this genuinely ambiguous at the project level.
+
+Assumed for now: The most conservative reading of the backlog text is used.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+Are there specific requirements or constraints for the new build runners in the CI pipeline migration?
+
+Why it matters: Reading the backlog left this genuinely ambiguous at the project level.
+
+Assumed for now: The most conservative reading of the backlog text is used.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+Should dark mode preference be persisted per user or per session?
+
+Why it matters: Reading the backlog left this genuinely ambiguous at the project level.
+
+Assumed for now: The most conservative reading of the backlog text is used.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+Are there security, access-control, or compliance requirements beyond what the backlog states?
+
+Why it matters: Security-sensitive work is gated by company policy (AI assignment, review depth); unstated requirements change who can do the work.
+
+Assumed for now: The plan proceeds from the backlog as written; unstated details use conservative defaults.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+What are the concrete performance and data-volume targets?
+
+Why it matters: Performance targets change architecture-level effort; the plan assumes the targets stated in the backlog and nothing stricter.
+
+Assumed for now: The plan proceeds from the backlog as written; unstated details use conservative defaults.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+More questions (7)
+How many CI jobs/pipelines exist and what is their current complexity (simple builds vs. multi-stage deployments with external dependencies)
+
+Why it matters: External delivery dates gate the schedule directly; the plan assumes they arrive when the depending work is reached.
+
+Assumed for now: The plan proceeds from the backlog as written; unstated details use conservative defaults.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+What is the source and schema of the employee salary data to be processed
+
+Why it matters: Integration unknowns widen effort ranges; the plan assumes the systems named in the backlog are reachable and documented.
+
+Assumed for now: The plan proceeds from the backlog as written; unstated details use conservative defaults.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+Scope of 'all UI components': how many components/pages exist in the internal admin UI that must be themed
+
+Why it matters: The task profiler flagged this as materially affecting the item's effort or risk.
+
+Assumed for now: The plan proceeds from the backlog as written; a conservative default is assumed.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+What are the technical differences between current and new build runners (OS, architecture, installed tools, resource limits) that may require pipeline configuration changes
+
+Why it matters: The task profiler flagged this as materially affecting the item's effort or risk.
+
+Assumed for now: The plan proceeds from the backlog as written; a conservative default is assumed.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+What constitutes 'all relevant reporting data' - which specific fields, tables, or data sources must be included in the export
+
+Why it matters: The task profiler flagged this as materially affecting the item's effort or risk.
+
+Assumed for now: The plan proceeds from the backlog as written; a conservative default is assumed.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+What is the rollback strategy and testing approach (parallel running, phased migration, or direct cutover)
+
+Why it matters: The task profiler flagged this as materially affecting the item's effort or risk.
+
+Assumed for now: The plan proceeds from the backlog as written; a conservative default is assumed.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+Where is the authoritative source or approval for the new support hours?
+
+Why it matters: The task profiler flagged this as materially affecting the item's effort or risk.
+
+Assumed for now: The plan proceeds from the backlog as written; a conservative default is assumed.
+
+YOUR ANSWER
+
+Recorded for reviewers and the audit trail — free-text answers do not reschedule the plan.
+
+SAVE ANSWER
+MARK UNKNOWN
+
+0 of 12 answered
+
+UPDATE ANALYSIS WITH THESE ANSWERS
+
+Re-runs the deterministic engines with your answers — never re-reads the backlog with AI; typically well under a minute here. Creates a new version; this one is kept.
+
+Compare plans
+
+Ranges are optimistic – expected – pessimistic; the bold figure is the expected value.
+
+How to read these cards
+
+Comparisons cover cost, time, and risk — not delivered scope: a reduced-scope plan can better a full-scope one by delivering less. Each card states its scope, and a plan that exceeds a budget or deadline target says so with the exact overage. Badges (Cheapest, Fastest, Lowest risk) compare every plan shown, including plans that exceed a target — the card's own banner says when one does. Recommended marks the plan the ranking selected; Closest to targets appears when no plan meets every target and marks the smallest total overage. Cards may note capacity wait — time queued for limited review capacity in addition to task dependencies.
+
+Engineer-led
+
+Engineer-led delivery
+
+RECOMMENDED
+LOWEST RISK
+
+COST
+
+$7,813
+$13,031
+$22,674
+
+DURATION
+
+4.55w
+6.5w
+9.76w
+
+Includes capacity wait time.
+
+Deadline risk: expected duration 6.5w meets the 8-week deadline; pessimistic duration 9.76w exceeds it by 1.76 weeks.
+
+Risk: Low
+Scope: 100%
+
+Resources: Mid-level engineers × 3, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $13,031?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$5,880	$9,840	$17,100
+AI usage (tokens)	$0	$0	$0
+Mentoring time	not staffed in this plan
+Reviewer time	$1,570	$2,621	$4,633
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$151	$216	$325
+Rework	$212	$354	$616
+Total	$7,813	$13,031	$22,674
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+engineer_only@1
+Template
+engineer_only
+Risk index (composite, 0-1)
+0.07
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.68
+Item	Start wk	Finish wk	Critical path
+Compensation review tool: implement the annual raise calculation module (ITEM-1)	0	2.97	—
+Refresh the marketing site FAQ page copy with the new support hours (ITEM-2)	0.65	3.24	—
+Build CSV export for the reporting dashboard (ITEM-3)	0.78	4.18	—
+Migrate the CI pipeline to the new build runners (ITEM-4)	1.18	5.88	—
+Add dark mode to the internal admin UI (ITEM-5)	1.7	6.5	✓
+AI-heavy
+
+AI implementation with human review
+
+Exceeds a target: 0.16w late — total 8.16w vs the 8w deadline (2% beyond). Still a credible plan — shown so you can trade off, not hidden.
+
+COST
+
+$6,871
+$11,519
+$20,328
+
+DURATION
+
+5.57w
+8.16w
+12.87w
+
+Includes capacity wait time.
+
+Risk: Low
+Scope: 100%
+
+Kept human-owned per company policy: Build CSV export for the reporting dashboard (ITEM-3) — security-sensitive work is not assigned to AI.
+
+Resources: Coding agents × 4, Mid-level engineers × 1, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $11,519?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$4,973	$8,272	$14,279
+AI usage (tokens)	$4	$6	$9
+Mentoring time	not staffed in this plan
+Reviewer time	$1,610	$2,777	$5,240
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$31	$45	$72
+Rework	$253	$419	$728
+Total	$6,871	$11,519	$20,328
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+ai_heavy@1
+Template
+ai_heavy
+Risk index (composite, 0-1)
+0.14
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.66
+AI model
+anthropic/claude-sonnet-5
+Item	Start wk	Finish wk	Critical path
+Compensation review tool: implement the annual raise calculation module (ITEM-1)	0	4.27	—
+Refresh the marketing site FAQ page copy with the new support hours (ITEM-2)	0	4.9	—
+Add dark mode to the internal admin UI (ITEM-5)	0.05	8.16	✓
+Build CSV export for the reporting dashboard (ITEM-3)	1.96	5.84	—
+Migrate the CI pipeline to the new build runners (ITEM-4)	3.14	7.54	—
+Balanced hybrid
+
+Split execution: AI-suitable share to agents, rest to engineers
+
+COST
+
+$7,253
+$12,151
+$21,429
+
+DURATION
+
+4.65w
+6.85w
+10.91w
+
+Includes capacity wait time.
+
+Risk: Low
+Scope: 100%
+
+Kept human-owned per company policy: Compensation review tool: implement the annual raise calculation module (ITEM-1), Build CSV export for the reporting dashboard (ITEM-3), Migrate the CI pipeline to the new build runners (ITEM-4) — security-sensitive work is not assigned to AI.
+
+Resources: Coding agents × 2, Mid-level engineers × 3, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $12,151?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$5,245	$8,742	$15,126
+AI usage (tokens)	$3	$4	$6
+Mentoring time	not staffed in this plan
+Reviewer time	$1,610	$2,778	$5,240
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$155	$228	$363
+Rework	$240	$399	$694
+Total	$7,253	$12,151	$21,429
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+balanced_hybrid@1
+Template
+balanced_hybrid
+Risk index (composite, 0-1)
+0.12
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.65
+AI model
+anthropic/claude-sonnet-5
+Item	Start wk	Finish wk	Critical path
+Compensation review tool: implement the annual raise calculation module (ITEM-1)	0	2.97	—
+Refresh the marketing site FAQ page copy with the new support hours (ITEM-2)	0.65	3.59	—
+Build CSV export for the reporting dashboard (ITEM-3)	0.72	4.53	—
+Migrate the CI pipeline to the new build runners (ITEM-4)	1.12	6.23	—
+Add dark mode to the internal admin UI (ITEM-5)	1.64	6.85	✓
+Engineer-led — 70% scope
+
+Engineer-led delivery (scope 70%, lowest-priority work deferred)
+
+FASTEST
+CHEAPEST
+
+COST
+
+$6,314
+$10,559
+$18,373
+
+DURATION
+
+3.91w
+5.6w
+8.41w
+
+Includes capacity wait time.
+
+Risk: Low
+Scope: 70% — defers 2 items
+
+Deferred at this scope: Add dark mode to the internal admin UI (ITEM-5), Refresh the marketing site FAQ page copy with the new support hours (ITEM-2) — lowest-priority work whose dependents are also deferred.
+
+Resources: Mid-level engineers × 3, Staff engineer (review rotation) × 1
+
+Cost breakdown — what's in the $10,559?
+Cost bucket	Optimistic	Expected	Pessimistic
+Engineering labor	$4,690	$7,872	$13,680
+AI usage (tokens)	$0	$0	$0
+Mentoring time	not staffed in this plan
+Reviewer time	$1,325	$2,218	$3,920
+QA time	not staffed in this plan
+Security review	not staffed in this plan
+Coordination overhead	$130	$186	$280
+Rework	$169	$283	$493
+Total	$6,314	$10,559	$18,373
+
+The eight buckets sum to the plan total. Optimistic / expected / pessimistic follow the same range convention as the card above.
+
+Technical details
+Scenario identifier
+engineer_only@0.7
+Template
+engineer_only
+Risk index (composite, 0-1)
+0.07
+Estimate-tightness index (0-1, uncalibrated heuristic)
+0.68
+Item	Start wk	Finish wk	Critical path
+Compensation review tool: implement the annual raise calculation module (ITEM-1)	0	2.97	—
+Build CSV export for the reporting dashboard (ITEM-3)	0.65	3.9	—
+Migrate the CI pipeline to the new build runners (ITEM-4)	1.05	5.6	✓
+What could change this recommendation?
+Review capacity at ×2.00 of the estimate would change which plan wins — cost could move up to 19% and timeline up to 62%.
+Labor rates moves total cost by up to 100% across the tested range; the recommended plan stays the same.
+Effort estimates moves the timeline by up to 73% and cost by up to 62% across the tested range; the recommended plan stays the same.
+
+The full multiplier-by-multiplier analysis is in Details and evidence below.
+
+Edit inputs
+
+These fields show the values this analysis actually used. Change any of them and recompute — the result is a new linked version.
+
+BUDGET (USD)
+
+Source: your submission
+
+DEADLINE (WEEKS)
+
+Source: your submission
+
+SCOPE TO DELIVER
+Full scope (current)
+90% of scope
+80% of scope
+70% of scope
+
+Lower scope defers the lowest-priority items; the plan names exactly which.
+
+REVIEW CAPACITY (HOURS/WEEK)
+
+Source: company profile (declared review hours × availability)
+
+LABOR RATES
+Keep current rates (from team profiles)
+−20%
+−10%
++10%
++25%
+
+If your real rates differ from the team-profile rates.
+
+RISK TOLERANCE
+Low
+Medium (current)
+High
+
+Source: your submission (or workspace default)
+
+How strongly lower-risk plans are preferred in the ranking.
+
+AI TOOLING
+Available (current)
+Not available
+
+“Not available” removes AI-agent plans from consideration.
+
+RECOMPUTE WITH THESE CHANGES
+
+Recomputes deterministically (no AI re-read) — typically well under a minute here. Creates a new version linked to this one; nothing is lost.
+
+Details and evidence
+Analysis overview
+
+EVIDENCE
+
+Grounded inputs
+
+Estimates for 5 items: 5 declared; AI-drafted task profiles; forecasts not yet calibrated (0 logged outcomes).
+
+ANALYSIS COMPLETENESS
+
+100%
+
+Share of workspace context sections present when this analysis ran — input coverage, not plan quality.
+
+CAPACITY
+
+Some plans queue work behind limited review capacity (see the affected cards).
+
+AI review headroom (workspace-wide, not this plan): review capacity supports 77% of proposed AI output — 3.2 review h/wk sustained vs 4.15 needed. Open capacity board
+
+Model pricing was updated Jul 27, 2026.
+
+Security sensitivity was raised on 1 item based on their content (“Add dark mode to the internal admin UI” (ITEM-5)): they get stricter review and AI-assignment gates.
+Work items (5) — what the ids on this page refer to
+ITEM-1 · Compensation review tool: implement the annual raise calculation module
+ITEM-2 · Refresh the marketing site FAQ page copy with the new support hours
+ITEM-3 · Build CSV export for the reporting dashboard
+ITEM-4 · Migrate the CI pipeline to the new build runners
+ITEM-5 · Add dark mode to the internal admin UI
+Assumptions
+Effort estimates are uncalibrated defaults (0 of 3 required logged outcomes). Log actual outcomes to calibrate.
+ASSUMPTION
+Rework probability 12% from your workspace profile (history.reworkRate) — a configured setting, not yet validated against logged outcomes. Expected rework is priced at this probability times a 30% fix-effort fraction. — expected rework on the recommended plan: $354 (already included in its total).
+HISTORICAL
+Coordination overhead: k=0.05 across 4 people at avg $111/h.
+CALCULATED
+
+Terms: k — the coordination-cost constant applied per pair of collaborators.
+
+Full sensitivity analysis (advanced)
+
+Flip multiplier — how far a variable must move (×) before the recommended option changes. “No flip within tested range” means no tested multiplier changed the recommendation.
+
+VARIABLE	DESCRIPTION	FLIP MULTIPLIER	MAX COST IMPACT	MAX DURATION IMPACT
+effort_estimates	Work-packet effort estimates	No flip within tested range	62%	73%
+labor_rates	Loaded hourly labor rates	No flip within tested range	100%	0%
+reviewer_capacity	Available reviewer hours per week	×2.00	19%	62%
+ai_model_price	AI model token pricing	No flip within tested range	0%	0%
+ai_orchestration	Human orchestration hours per AI effort-hour	No flip within tested range	0%	0%
+ai_suitability	Share of work suitable for AI execution	No flip within tested range	0%	0%
+mentor_capacity	Available mentor hours per week	No flip within tested range	0%	0%
+uncertainty_spread	Estimate uncertainty spread	No flip within tested range	0%	0%
+All recorded planning gaps (18) — unfiltered audit trail
+What are the new support hours to be displayed on the FAQ page?
+What specific data fields should be included in the CSV export for the reporting dashboard?
+Are there specific requirements or constraints for the new build runners in the CI pipeline migration?
+Should dark mode preference be persisted per user or per session?
+What specific business rules, formulas, or criteria determine raise amounts (e.g., performance ratings, market adjustments, budget constraints, tenure, current salary bands) ("Compensation review tool: implement the annual raise calculation module", ITEM-1)
+What is the source and schema of the employee salary data to be processed ("Compensation review tool: implement the annual raise calculation module", ITEM-1)
+What approval workflows, audit requirements, or compliance constraints must the module support ("Compensation review tool: implement the annual raise calculation module", ITEM-1)
+What are the new support hours to be displayed? ("Refresh the marketing site FAQ page copy with the new support hours", ITEM-2)
+Where is the authoritative source or approval for the new support hours? ("Refresh the marketing site FAQ page copy with the new support hours", ITEM-2)
+What constitutes 'all relevant reporting data' - which specific fields, tables, or data sources must be included in the export ("Build CSV export for the reporting dashboard", ITEM-3)
+What is the expected data volume - number of rows/records that must be supported, as this affects architecture choices (streaming vs. in-memory, async vs. sync) ("Build CSV export for the reporting dashboard", ITEM-3)
+What authorization/access control rules apply - whether users can only export data they have permission to view, or if there are row-level security requirements ("Build CSV export for the reporting dashboard", ITEM-3)
+What are the technical differences between current and new build runners (OS, architecture, installed tools, resource limits) that may require pipeline configuration changes ("Migrate the CI pipeline to the new build runners", ITEM-4)
+How many CI jobs/pipelines exist and what is their current complexity (simple builds vs. multi-stage deployments with external dependencies) ("Migrate the CI pipeline to the new build runners", ITEM-4)
+What is the rollback strategy and testing approach (parallel running, phased migration, or direct cutover) ("Migrate the CI pipeline to the new build runners", ITEM-4)
+Scope of 'all UI components': how many components/pages exist in the internal admin UI that must be themed ("Add dark mode to the internal admin UI", ITEM-5)
+Whether theme preference should persist across sessions (storage requirement) ("Add dark mode to the internal admin UI", ITEM-5)
+Accessibility requirements: WCAG compliance level or contrast ratio standards for dark mode ("Add dark mode to the internal admin UI", ITEM-5)
+Why items were classified security-sensitive (1)
+
+Add dark mode to the internal admin UI (ITEM-5): declared none → assessed low
+
+“Implement dark mode theme for the internal admin user interface”
+“Dark mode theme is available in internal admin UI”
+“Users can toggle between light and dark modes”
+
+AI coding agents can generate CSS variables, theme switching logic, and component style updates effectively. However, ensuring visual consistency, accessibility (contrast ratios), and testing across all UI components requires human judgment and design sensibility. The toggle mechanism is straightforward, but verifying 'all UI components render correctly' across an unknown component inventory needs human oversight.
+
+Advanced what-ifs (multipliers)
+Recompute with overrides
+
+Adjust assumptions and create a new analysis version. Leave any field blank to keep its current value.
+
+The existing backlog interpretation will be reused while cost, capacity, timeline, and policy outcomes are recalculated.
+
+LABOR RATE MULTIPLIER
+EFFORT MULTIPLIER
+AI SUITABILITY MULTIPLIER
+AI PRICE MULTIPLIER
+REVIEWER CAPACITY MULTIPLIER
+MENTOR CAPACITY MULTIPLIER
+UNCERTAINTY MULTIPLIER
+SCOPE (0-1)
+BUDGET (USD)
+DEADLINE (WEEKS)
+RISK TOLERANCE
+Unchanged
+Low
+Medium
+High
+AI TOOLING AVAILABLE
+Unchanged
+Available
+Unavailable
+RECOMPUTE
+
+Review
+Current status:
+Awaiting review
+
+Only a reviewer or admin can approve, reject, or override this analysis. Your role cannot record the decision. Open review queue
+
+Export
+
+Export the current recommendation as a decision brief with its approval trail, assumptions, costs, and timeline.
+
+FORMAT
+Markdown
+JSON
+EXPORT REPORT
+
+Export unlocks once a reviewer approves this analysis.
+
+Outcomes
+
+No outcome has been logged for this analysis yet.
+
+See how logged outcomes compare with forecasts on the forecast accuracy page.
+
+When the work is done, log what actually happened. Outcomes feed the forecast-accuracy report and, once enough are logged, a proposed effort correction that a human approves before it applies to future analyses.
+
+Usually filled after the plan is adopted and work has begun.
+
+WHAT SCOPE WAS DELIVERED?
+Delivered
+Partially delivered
+Abandoned
+
+Partially delivered opens a checklist of undelivered items below.
+
+WAS THE ADOPTED PLAN ACTUALLY FOLLOWED?
+Yes — the adopted plan
+Engineer-led
+AI-heavy
+Balanced hybrid
+Engineer-led — 70% scope
+
+Keep the default if you executed the adopted plan; otherwise pick the plan you actually ran.
+
+TOTAL ACTUAL COST (USD)
+
+All-in: labor + AI/provider spend + contractors. Leave blank if unknown — an unknown cost is honest; an invented one corrupts calibration.
+
+TOTAL ACTUAL EFFORT (PERSON-HOURS)
+
+Everyone's hours combined — including AI supervision and review time — not elapsed calendar time.
+
+WHEN WAS IT COMPLETED?
+Unknown
+Met
+Missed
+
+Relative to the plan's deadline. (Exact completion dates arrive with automated tracking.)
+
+Detailed breakdown (optional) — supervision, review, rework, unplanned work, AI spend
+AI SUPERVISION HOURS
+
+Time spent directing, checking, and correcting AI-assisted work (excluding formal review).
+
+REVIEW HOURS
+
+Time reviewing code, designs, tests, security, or AI-generated work.
+
+REWORK HOURS
+
+Time correcting or rebuilding work that had already been considered complete.
+
+UNPLANNED WORK HOURS
+
+Bugs, incidents, scope additions, and other work not included in the original plan (excluded from the calibration comparison).
+
+AI PROVIDER SPEND (USD)
+
+Metered/billed AI provider cost, if known.
+
+SCOPE CHANGES OR EXCEPTIONAL EVENTS — OPTIONAL
+
+Vendor delays, major scope changes, incidents, staffing changes, customer-requested postponements.
+
+LOG OUTCOME
+Delete analysis
+
+Available to managers, finance analysts, and admins.
+
+Deletes this analysis and its related ARCHITECT results — recommendation, reviews, exports, and logged outcomes. It does not affect your Jira data. This cannot be undone.
+
+Backups and third-party provider records (such as hosting backups and the AI provider’s API logs) may remain temporarily under their own retention policies.
+
+DELETE ANALYSIS
+ARCHITECT provides planning analysis, not legal, financial, tax, or employment advice. Review important decisions with qualified counsel. Legal notice.
