@@ -10,7 +10,6 @@ import {
   Panel,
   PermissionDenied,
   PlanningPageHeader,
-  ProgressBar,
   ProvenanceChip,
   ReviewStatusChip,
   WarningList,
@@ -22,26 +21,26 @@ import { DELETION_COPY } from "@/lib/deletion-copy";
 import { analysisLifecycleDetail } from "@/lib/analysis-lifecycle";
 import { dataSource } from "@/lib/planning-data-source";
 import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
-import type { CapacityReportResponse, SensitivityResultSchema } from "@cba/contracts";
+import type { SensitivityResultSchema } from "@cba/contracts";
 import { scenarioDisplayName } from "@cba/contracts";
 import type { z } from "zod";
 
-import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
 import { formatDateTime, formatPct, formatUsd, humanizeWeekMentions } from "../format";
 import { recomputeVersionLabels } from "../version-labels";
 import { ActualsPanel } from "./ActualsPanel";
+import { AiOperatingPlan } from "./AiOperatingPlan";
 import { AnalysisErrorPanel } from "./AnalysisErrorPanel";
 import { AnalysisProgressPanel } from "./AnalysisProgressPanel";
 import { BackToBacklogButton } from "./BackToBacklogButton";
 import { DeleteAnalysisButton } from "./DeleteAnalysisButton";
 import { EditInputsPanel } from "./EditInputsPanel";
-import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
-import { correctLegacyAssumption, nameItemRefs } from "./item-names";
+import { correctLegacyAssumption, humanizeEngineTerms, itemLabel, nameItemRefs } from "./item-names";
 import { NoPlanPanel, requiresBacklogEdit } from "./NoPlanPanel";
 import { OtherOptionsConsidered } from "./OtherOptionsConsidered";
 import { OutcomeSummary } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
+import { PhaseTimeline } from "./PhaseTimeline";
 import { PlanningQuestionsPanel } from "./PlanningQuestionsPanel";
 import { RecomputeArrival } from "./RecomputeArrival";
 import { RecomputeForm } from "./RecomputeForm";
@@ -57,23 +56,6 @@ import {
 } from "./scenario-notices";
 
 type SensitivityResult = z.infer<typeof SensitivityResultSchema>;
-
-/**
- * One-line absorption-ceiling statement in the canonical cross-app form
- * (audit BL-08/BL-26): percentage of proposed AI output plus the visible
- * hours ledger. Reflects the org's current capacity report. Hours use the
- * board-wide precision rule (`formatCapacityHours`, audit BL-17) so the
- * same quantity never renders at two precisions on different surfaces.
- */
-function ceilingSummary(ceiling: CapacityReportResponse["absorptionCeiling"]): string | null {
-  const ratio = ceiling.maxAiThroughputMultiplier;
-  if (ratio === null) return null;
-  const ledger = `${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained vs ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} needed.`;
-  if (ratio >= 1) {
-    return `AI review headroom (workspace-wide, not this plan): review capacity supports the full proposed AI output (${formatCapacityHours(ratio)}x headroom) — ${ledger}`;
-  }
-  return `AI review headroom (workspace-wide, not this plan): review capacity supports ${Math.round(ratio * 100)}% of proposed AI output — ${ledger}`;
-}
 
 /**
  * Route title (audit BL-32): the analysis goal, suffixed by the root
@@ -294,8 +276,11 @@ export default async function AnalysisDetailPage({
         (!hasCapacityWait || !isCapacityWaitWarning(warning)),
     )
     // Item ids in engine warnings become named work ("ITEM-2" reads as a
-    // code, not a decision input — evaluator panel P1).
-    .map((warning) => humanizeWeekMentions(nameItemRefs(warning, itemTitles)));
+    // code, not a decision input — evaluator panel P1), and surviving
+    // engine vocabulary ("packets") becomes customer words (pass 3).
+    .map((warning) =>
+      humanizeEngineTerms(humanizeWeekMentions(nameItemRefs(warning, itemTitles))),
+    );
 
   // Materiality of stale pricing (audit BL-19), from this analysis's own
   // sensitivity run: the ai_model_price row's max cost impact bounds what
@@ -339,10 +324,6 @@ export default async function AnalysisDetailPage({
   const recommendedPlan =
     scenarioSet.candidates.find((plan) => plan.id === scenarioSet.recommendedPlanId) ?? null;
   const ceiling = capacityResult.ok ? capacityResult.data.absorptionCeiling : null;
-  const ceilingLine = ceiling ? ceilingSummary(ceiling) : null;
-  const ceilingWhatIf = ceiling
-    ? ceilingWhatIfClause(analysis.overrides ?? null, ceiling)
-    : null;
 
   const latestDecision = analysis.latestReviewDecision ?? null;
   const scenarioOptions = scenarioSet.candidates.map((plan) => ({
@@ -404,7 +385,8 @@ export default async function AnalysisDetailPage({
   for (const plan of scenarioSet.candidates) {
     for (const packet of plan.packets) {
       if (!packetById.has(packet.id)) {
-        packetById.set(packet.id, `${packet.id} · ${packet.category}`);
+        // Named work, not "<id> · <category>" codes (pass-3 term audit).
+        packetById.set(packet.id, itemLabel(packet.id, itemTitles));
       }
     }
   }
@@ -496,6 +478,14 @@ export default async function AnalysisDetailPage({
           />
         ) : null}
 
+        {/* Execution timeline + AI operating plan for the RECOMMENDED plan
+            (pass-3 hierarchy sections 2–3). Phase costs render inside the
+            timeline; the hero carries the total-vs-budget comparison. */}
+        {recommendedPlan ? (
+          <PhaseTimeline plan={recommendedPlan} itemTitles={itemTitles} />
+        ) : null}
+        {recommendedPlan ? <AiOperatingPlan plan={recommendedPlan} /> : null}
+
         <WhatRemainsUncertain analysis={analysis} recommendedPlan={recommendedPlan} />
 
         <PlanningQuestionsPanel
@@ -568,79 +558,45 @@ export default async function AnalysisDetailPage({
 
         {/* Secondary detail, collapsed by default (rescue: evidence,
             sensitivity, and capacity meta used to LEAD the page). Nothing
-            is removed — it is prioritized. */}
+            is removed — it is prioritized. The capacity narration that
+            duplicated the capacity board lives THERE now (pass-3 deletion);
+            this section links instead of repeating it. */}
         <details className="rounded-plan-lg border border-outline-variant/60 p-stack-sm">
           <summary className="cursor-pointer rounded-plan font-plan-sans text-body-md font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-            Details and evidence
+            Assumptions and calculations
           </summary>
           <div className="mt-stack-md flex flex-col gap-stack-lg">
-            <Panel>
-              <h2 className="mb-stack-md font-plan-sans text-body-md font-semibold text-on-surface">
-                Analysis overview
-              </h2>
-              <div className="grid grid-cols-1 gap-stack-md md:grid-cols-2 xl:grid-cols-3">
-                <div>
-                  <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                    Evidence
-                  </p>
-                  {/* Where the numbers come from, in words. The old cell showed
-                      the internal review-gating heuristic as "Overall confidence
-                      0.77" — a decimal with no statistical meaning (trust
-                      cycle: no probability-like scores without calibration). */}
-                  <p className="mt-2 font-plan-sans text-body-md text-on-surface">
-                    {analysis.evidence?.standing === "provisional"
-                      ? "Provisional"
-                      : analysis.evidence
-                        ? "Grounded inputs"
-                        : "—"}
-                  </p>
-                  <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                    {analysis.evidence?.basis ??
-                      "Evidence summary unavailable for this analysis version."}
-                  </p>
-                </div>
-                <div>
-                  <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                    Analysis completeness
-                  </p>
-                  <p className="mt-1 font-plan-sans text-body-md text-on-surface">
-                    {formatPct(analysis.completenessScore)}
-                  </p>
-                  <div className="mt-2">
-                    <ProgressBar value={analysis.completenessScore} label="Analysis completeness" />
-                  </div>
-                  <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                    Share of workspace context sections present when this
-                    analysis ran — input coverage, not plan quality.
-                  </p>
-                </div>
-                <div>
-                  <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-                    Capacity
-                  </p>
-                  <p className="mt-2 font-plan-sans text-body-sm text-on-surface">
-                    {hasCapacityWait
-                      ? "Some plans queue work behind limited review capacity (see the affected cards)."
-                      : "No plan currently queues work behind review capacity."}
-                  </p>
-                  {ceilingLine ? (
-                    <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-                      {ceilingLine}{" "}
-                      {overrideParts.length > 0
-                        ? `Computed from current workspace capacity — this version's overrides (${overrideParts.join("; ")}) are not applied to this figure. `
-                        : null}
-                      {ceilingWhatIf ? `${ceilingWhatIf} ` : null}
-                      <Link
-                        href={`/planning/capacity?analysis=${encodeURIComponent(analysis.id)}`}
-                        className="text-gold underline underline-offset-4"
-                      >
-                        Open capacity board
-                      </Link>
-                    </p>
-                  ) : null}
-                </div>
-              </div>
-            </Panel>
+            <div className="flex flex-col gap-1 font-plan-sans text-body-sm text-on-surface-variant">
+              {/* Where the numbers come from, in words — never the internal
+                  review-gating heuristic as a decimal (trust cycle: no
+                  probability-like scores without calibration). */}
+              <p>
+                <span className="font-semibold text-on-surface">
+                  Inputs:{" "}
+                  {analysis.evidence?.standing === "provisional"
+                    ? "needs confirmation"
+                    : analysis.evidence
+                      ? "grounded"
+                      : "—"}
+                </span>{" "}
+                — {analysis.evidence?.basis ??
+                  "input summary unavailable for this analysis version."}{" "}
+                Workspace context coverage when this ran:{" "}
+                {formatPct(analysis.completenessScore)} (input coverage, not
+                plan quality).
+              </p>
+              <p>
+                {hasCapacityWait
+                  ? "Some plans queue work behind limited review capacity (see the affected cards)."
+                  : "No plan currently queues work behind review capacity."}{" "}
+                <Link
+                  href={`/planning/capacity?analysis=${encodeURIComponent(analysis.id)}`}
+                  className="text-gold underline underline-offset-4"
+                >
+                  Open capacity board
+                </Link>
+              </p>
+            </div>
 
             <PricingStatusNotice
               status={freshness}
@@ -748,6 +704,18 @@ export default async function AnalysisDetailPage({
           </div>
         </details>
 
+        {/* Administrative panels, one collapsed group (pass-3 deletion-first:
+            four stacked panels of forms outweighed the decision content).
+            The hero's next-action line routes reviewers to the queue. */}
+        <details
+          id="manage-analysis"
+          className="rounded-plan-lg border border-outline-variant/60 p-stack-sm"
+        >
+          <summary className="cursor-pointer rounded-plan font-plan-sans text-body-md font-semibold text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            Manage this analysis — review, export, outcomes
+            {canDelete ? ", delete" : ""}
+          </summary>
+          <div className="mt-stack-md flex flex-col gap-stack-lg">
         {canReview ? (
           <ReviewPanel
             analysisId={analysis.id}
@@ -843,15 +811,14 @@ export default async function AnalysisDetailPage({
             {/* Scope copy (DELETION_COPY.analysis) renders inside the
                 button's confirm step — repeating it here read as a stutter
                 (iteration-2 P3). */}
-            <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-              Available to managers, finance analysts, and admins.
-            </p>
             <DeleteAnalysisButton
               analysisId={analysis.id}
               descendantCount={descendants.length}
             />
           </Panel>
         ) : null}
+          </div>
+        </details>
       </div>
     </div>
   );

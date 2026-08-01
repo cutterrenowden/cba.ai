@@ -175,9 +175,11 @@ export function PlanningQuestionsPanel({
           <>
             {numberQuestions.length > 0 ? (
               <>
-                <h3 className="mb-2 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                {/* Group labels are styled captions, not h3s: heading count
+                    is budgeted page-wide (pass-3, ≤12 H2/H3 sections). */}
+                <p className="mb-2 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                   Questions that update the numbers
-                </h3>
+                </p>
                 <ul className="flex flex-col gap-stack-sm">
                   {numberQuestions.map((question) => (
                     <QuestionCard
@@ -196,9 +198,9 @@ export function PlanningQuestionsPanel({
             ) : null}
             {contextPrimary.length > 0 ? (
               <>
-                <h3 className="mb-2 mt-stack-sm font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                <p className="mb-2 mt-stack-sm font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                   Context questions (recorded for reviewers)
-                </h3>
+                </p>
                 <ul className="flex flex-col gap-stack-sm">
                   {contextPrimary.map((question) => (
                     <QuestionCard
@@ -221,9 +223,9 @@ export function PlanningQuestionsPanel({
                   More questions ({rest.length})
                 </summary>
                 {contextPrimary.length === 0 ? (
-                  <h3 className="mb-2 mt-stack-sm font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                  <p className="mb-2 mt-stack-sm font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                     Context questions (recorded for reviewers)
-                  </h3>
+                  </p>
                 ) : null}
                 <ul className="mt-stack-sm flex flex-col gap-stack-sm">
                   {rest.map((question) => (
@@ -453,7 +455,7 @@ function QuestionCard({
 
   return (
     <li className="rounded-plan-lg border border-outline-variant bg-surface-container-low p-stack-sm">
-      <h3 className="font-plan-sans text-body-md text-on-surface">{question.question}</h3>
+      <p className="font-plan-sans text-body-md text-on-surface">{question.question}</p>
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
         Why it matters: {question.why}
       </p>

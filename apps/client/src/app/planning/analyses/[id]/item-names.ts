@@ -19,6 +19,22 @@ export function correctLegacyAssumption(text: string): string {
   );
 }
 
+/**
+ * Rewrites engine vocabulary that survives inside stored prose (warnings,
+ * messages) into customer words on primary surfaces (pass-3 banned-term
+ * audit): "work packet(s)"/"packet(s)" → "item(s)". Case of the first
+ * letter is preserved for sentence starts.
+ */
+export function humanizeEngineTerms(text: string): string {
+  return text
+    .replace(/\bwork packets\b/g, "work items")
+    .replace(/\bWork packets\b/g, "Work items")
+    .replace(/\bpackets\b/g, "items")
+    .replace(/\bPackets\b/g, "Items")
+    .replace(/\bpacket\b/g, "item")
+    .replace(/\bPacket\b/g, "Item");
+}
+
 export function itemLabel(key: string, titles: Record<string, string>): string {
   const title = titles[key];
   return title ? `${title} (${key})` : key;

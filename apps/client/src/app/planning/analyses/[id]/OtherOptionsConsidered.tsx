@@ -60,9 +60,8 @@ export function OtherOptionsConsidered({
         Other options considered ({rejected.length}) — why they were set aside
       </summary>
       <p className="mt-2 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-        These plan shapes were evaluated and set aside because a company
-        policy or a capacity limit prevents them — never just a budget or
-        deadline target. Expand any option for its full detail.
+        Set aside because a company policy or a capacity limit prevents them
+        — never just a budget or deadline target.
       </p>
       <ul className="mt-stack-sm flex flex-col divide-y divide-outline-variant/40">
         {order.map((key) => {

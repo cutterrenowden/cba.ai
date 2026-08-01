@@ -11,6 +11,7 @@ import {
   formatWorkingDuration,
   humanizeWeekMentions,
 } from "../format";
+import { formatTokenCount, roundBroadUsd } from "./AiOperatingPlan";
 import { itemLabel } from "./item-names";
 import { capacityWaitNotice } from "./scenario-notices";
 
@@ -169,8 +170,7 @@ function CostBreakdown({ plan }: { plan: PublicExecutionPlan }) {
           </tbody>
         </table>
         <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-          The eight buckets sum to the plan total. Optimistic / expected /
-          pessimistic follow the same range convention as the card above.
+          The eight buckets sum to the plan total.
         </p>
       </div>
     </details>
@@ -207,9 +207,12 @@ export function ScenarioCandidateCard({
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-headline-md text-on-surface">
+          {/* Styled as a heading but NOT an h3: eight candidate cards would
+              octuple the page's section count (pass-3 target: ≤12 H2/H3
+              customer sections in the default view). */}
+          <p className="font-display text-headline-md text-on-surface">
             {scenarioDisplayName(plan.id)}
-          </h3>
+          </p>
           <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.label}</p>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -242,8 +245,7 @@ export function ScenarioCandidateCard({
           <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
           <p>
             Exceeds {overages.length === 1 ? "a target" : "targets"}:{" "}
-            {overages.map(overageSentence).join(" · ")}. Still a credible plan —
-            shown so you can trade off, not hidden.
+            {overages.map(overageSentence).join(" · ")}.
           </p>
         </div>
       ) : null}
@@ -337,6 +339,21 @@ export function ScenarioCandidateCard({
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
           Resources:{" "}
           {plan.resources.map((resource) => `${resource.label} × ${resource.quantity}`).join(", ")}
+        </p>
+      ) : null}
+
+      {/* One-line AI summary for non-recommended candidates; the
+          recommended plan's full AI operating plan renders at page level. */}
+      {!recommended && plan.aiUsage ? (
+        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          AI usage: ~{formatTokenCount(plan.aiUsage.workload.totalTokens.expected)} tokens,{" "}
+          {formatUsd(
+            roundBroadUsd(
+              plan.aiUsage.cost.providerTotal.expected +
+                plan.aiUsage.cost.internalComputeUsd.expected,
+            ),
+          )}{" "}
+          expected AI compute.
         </p>
       ) : null}
 

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import type { AnalysisResponse, PublicExecutionPlan, TargetOverage } from "@cba/contracts";
-import { scenarioDisplayName } from "@cba/contracts";
+import { parseScenarioId, scenarioDisplayName, scenarioFamilyName } from "@cba/contracts";
 
 import { Panel } from "@/components/planning/ui";
 import {
@@ -9,18 +9,32 @@ import {
   formatWorkingDelta,
   formatWorkingDuration,
 } from "../format";
-import { itemLabel } from "./item-names";
 
 /**
- * Hero panel for a completed analysis: what plan, at what cost and
- * duration vs the submitted targets, with what staffing, human/AI split,
- * review load, scope, and what to do next — before any advanced section.
+ * Recommended-action hero (pass 3): the first screen answers, in plain
+ * sentences, what to do, what happens first and next, who does what, where
+ * AI is used and what stays human, total duration and cost vs targets, the
+ * main bottleneck, and the single next action — without opening anything.
+ * The compact stat strip below the sentences carries the ranges.
  */
 
 function eyebrowFor(basis: AnalysisResponse["scenarioSet"]["recommendationBasis"]): string {
   if (basis === "over_targets") return "Closest plan — exceeds a target";
   if (basis === "reduced_scope") return "Recommended plan — reduced scope";
   return "Recommended plan";
+}
+
+/** Plain-language delivery approach, derived from the template family. */
+function approachFor(plan: PublicExecutionPlan, reroutedCount: number): string {
+  const { templateId } = parseScenarioId(plan.templateId);
+  if (templateId === "engineer_only") return "Engineer-led delivery";
+  if (templateId === "balanced_hybrid") {
+    return reroutedCount > 0
+      ? "Human-led architecture and security with AI-assisted implementation"
+      : "Human-led delivery with AI-assisted implementation";
+  }
+  if (templateId === "ai_heavy") return "AI-led implementation under human review";
+  return `${scenarioFamilyName(templateId)} delivery`;
 }
 
 function overageFor(plan: PublicExecutionPlan, target: TargetOverage["target"]): TargetOverage | null {
@@ -33,13 +47,14 @@ function overageFor(plan: PublicExecutionPlan, target: TargetOverage["target"]):
  */
 function overageScale(overage: TargetOverage): string {
   if (overage.overPct > 5) {
-    // The leading figure is cost MINUS target; the multiple is cost OVER
-    // target — naming the referent stops the apparent off-by-one
-    // (iteration-2: "$5,874 over ... ≈5,874.9×" read as inconsistent).
     const multiple = Math.round((overage.actualValue / overage.limitValue) * 10) / 10;
     return `total ≈${multiple}× the target`;
   }
   return `${Math.round(overage.overPct * 100)}% beyond`;
+}
+
+function deadlineLabel(weeks: number): string {
+  return Number.isInteger(weeks) ? `${weeks}-week deadline` : `${formatWorkingDuration(weeks)} deadline`;
 }
 
 /** Share-weighted expected effort split by execution mode. */
@@ -66,27 +81,90 @@ function reviewLoadPerWeek(plan: PublicExecutionPlan): number {
 }
 
 function staffingLine(plan: PublicExecutionPlan): string {
-  // "Label × N" order: profile labels are plural nouns ("Mid-level
-  // engineers"), so "1 × Mid-level engineers" clashed number with noun.
   return plan.resources.map((r) => `${r.label} × ${r.quantity}`).join(", ");
 }
 
-/** Prefer capacity/timeline caveats; dedupe; keep at most three. */
-function watchList(plan: PublicExecutionPlan, analysis: AnalysisResponse): string[] {
-  const all = [...plan.warnings, ...analysis.warnings];
-  const seen = new Set<string>();
-  const unique = all.filter((w) => {
-    const key = w.slice(0, 60);
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-  const priority = (w: string) =>
-    /review capacity|reviewer-bound|absorption|capacity wait|deadline|timeline/i.test(w) ? 0 : 1;
-  return unique
-    .sort((a, b) => priority(a) - priority(b))
-    .slice(0, 3)
-    .map((w) => (w.length > 220 ? `${w.slice(0, 217)}…` : w));
+/** Distinct items executed by AI in this plan. */
+function aiItemCount(plan: PublicExecutionPlan): number {
+  return new Set(
+    plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
+  ).size;
+}
+
+const REVIEWER_BOUND = /reviewer-bound|review capacity|resource wait|resource contention/i;
+
+/**
+ * Main bottleneck, in priority order: a reviewer-bound plan is throttled by
+ * staff review capacity; otherwise the phase carrying most of the critical
+ * path sets the end date; otherwise an unconfirmed dependency question.
+ */
+function bottleneckFor(
+  plan: PublicExecutionPlan,
+  analysis: AnalysisResponse,
+  reviewOver: boolean,
+): string | null {
+  if (reviewOver || [...plan.warnings, ...analysis.warnings].some((w) => REVIEWER_BOUND.test(w))) {
+    return "Staff-engineer review capacity — AI output waits for human review.";
+  }
+  const phases = plan.phases ?? [];
+  if (phases.length > 0) {
+    const critical = new Set(plan.criticalPath);
+    const scored = phases.map((phase) => ({
+      phase,
+      count: phase.packetIds.filter((id) => critical.has(id)).length,
+    }));
+    const top = scored.reduce((best, entry) => (entry.count > best.count ? entry : best));
+    if (top.count > 0) {
+      return `The “${top.phase.name}” phase — it carries the critical path, so delays there move the end date.`;
+    }
+  }
+  const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
+  const dependencyQuestion = (analysis.questions ?? []).find(
+    (q) => q.kind === "dependency" && !answeredIds.has(q.id),
+  );
+  if (dependencyQuestion) return `An unconfirmed dependency: ${dependencyQuestion.question}`;
+  return null;
+}
+
+/**
+ * The single next action, in priority order: unresolved AI-usage validation,
+ * then the cheapest lever for an over-target plan, then unanswered number
+ * questions, then the review decision.
+ */
+function nextActionFor(
+  plan: PublicExecutionPlan,
+  analysis: AnalysisResponse,
+  unansweredNumberQuestions: number,
+): string {
+  if (plan.aiUsage?.validation.status === "unresolved") {
+    return "Confirm the AI usage inputs (agent count, working days, token rates) in company context so the AI estimate can be validated.";
+  }
+  const overages = plan.targetOverages ?? [];
+  if (overages.length > 0) {
+    const cheapest = overages.reduce((min, o) => (o.overPct < min.overPct ? o : min));
+    if (cheapest.target === "deadline") {
+      return `Extend the deadline by ${formatWorkingDelta(cheapest.overBy)} (to ${formatWorkingDuration(cheapest.actualValue)}), or reduce scope, to bring this plan within targets.`;
+    }
+    return `Raise the budget by ${formatUsd(cheapest.overBy)} (to ${formatUsd(cheapest.actualValue)}), or reduce scope, to bring this plan within targets.`;
+  }
+  if (unansweredNumberQuestions > 0) {
+    return `Answer the ${unansweredNumberQuestions === 1 ? "estimate question" : `${unansweredNumberQuestions} estimate questions`} below — the answers update cost and timeline directly.`;
+  }
+  const awaitingReview =
+    analysis.requiresHumanReview &&
+    (analysis.reviewStatus === "pending" || analysis.reviewStatus === "info_requested");
+  if (awaitingReview) {
+    return "Approve or reject this plan in the review queue.";
+  }
+  return "None blocking — this plan is ready to hand to the delivery team.";
+}
+
+function Sentence({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <p className="font-plan-sans text-body-md text-on-surface">
+      <span className="font-semibold">{label}:</span> {children}
+    </p>
+  );
 }
 
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
@@ -109,7 +187,7 @@ export function OutcomeSummary({
   analysis: AnalysisResponse;
   plan: PublicExecutionPlan;
   capacityReviewHoursPerWeek: number | null;
-  /** Item key → title, so deferred work is named, not coded. */
+  /** Item key → title, so work is named, not coded. */
   itemTitles?: Record<string, string>;
 }) {
   const basis = analysis.scenarioSet.recommendationBasis ?? "within_targets";
@@ -121,11 +199,33 @@ export function OutcomeSummary({
   const reviewLoad = reviewLoadPerWeek(plan);
   const reviewOver =
     capacityReviewHoursPerWeek !== null && reviewLoad > capacityReviewHoursPerWeek;
-  const watch = watchList(plan, analysis);
-  const reroutedCount = plan.policyReroutedPacketIds?.length ?? 0;
+  const rerouted = plan.policyReroutedPacketIds ?? [];
+  const phases = plan.phases ?? [];
+  const aiItems = aiItemCount(plan);
 
   const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
-  const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id)).length;
+  const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id));
+  const unansweredNumbers = unanswered.filter(
+    (q) => q.kind === "estimates" || q.kind === "review_capacity" || q.kind === "dependency",
+  ).length;
+
+  const title = (key: string) => itemTitles[key] ?? key;
+
+  // What happens first / next, from the derived phases.
+  const firstPhase = phases[0] ?? null;
+  const firstItems = firstPhase
+    ? firstPhase.packetIds.slice(0, 3).map((id) => `“${title(id)}”`).join(", ")
+    : null;
+  const laterPhaseNames = phases.slice(1).map((phase) => phase.name);
+
+  // Who does what.
+  const owners =
+    phases.length > 0
+      ? [...new Set(phases.flatMap((phase) => phase.humanRoles))]
+      : plan.resources.filter((r) => r.type !== "ai_agent").map((r) => r.label);
+
+  const bottleneck = bottleneckFor(plan, analysis, reviewOver);
+  const nextAction = nextActionFor(plan, analysis, unansweredNumbers);
 
   // Reduced-scope context (pass-2 panel P1): the ladder preferred an
   // on-target scope cut over a slightly-late full-scope plan; the page must
@@ -153,10 +253,10 @@ export function OutcomeSummary({
   return (
     <Panel>
       <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
-        {eyebrowFor(basis)}
+        {eyebrowFor(basis)} — {scenarioDisplayName(plan.id)}
       </p>
       <h2 className="mt-1 font-display text-headline-lg text-on-surface">
-        {scenarioDisplayName(plan.id)}
+        Recommended approach: {approachFor(plan, rerouted.length)}
       </h2>
       {basis === "reduced_scope" && bestFullScope ? (
         <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
@@ -166,74 +266,92 @@ export function OutcomeSummary({
         </p>
       ) : null}
 
-      <dl className="mt-stack-md grid grid-cols-1 gap-stack-md sm:grid-cols-2 xl:grid-cols-3">
-        <Stat label="Cost">
-          {formatUsd(plan.cost.total.expected)} expected
-          <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-            range {formatUsd(plan.cost.total.optimistic)}–{formatUsd(plan.cost.total.pessimistic)}
-          </span>
-          {budget !== null ? (
-            budgetOverage ? (
-              <span className="block font-plan-sans text-body-sm font-semibold text-gold">
-                {formatUsd(budgetOverage.overBy)} over budget — total{" "}
-                {formatUsd(budgetOverage.actualValue)} vs the{" "}
-                {formatUsd(budgetOverage.limitValue)} target ({overageScale(budgetOverage)})
-              </span>
-            ) : (
-              <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-                within the {formatUsd(budget)} budget
-                {budget > plan.cost.total.expected
-                  ? ` (${formatUsd(budget - plan.cost.total.expected)} under)`
-                  : ""}
-              </span>
-            )
-          ) : (
-            <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-              no budget target submitted
-            </span>
-          )}
-        </Stat>
-
-        <Stat label="Timeline">
-          {formatWorkingDuration(plan.durationWeeks.expected)} expected
-          <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-            range {formatWorkingCompact(plan.durationWeeks.optimistic)}–{formatWorkingCompact(plan.durationWeeks.pessimistic)}
-          </span>
+      <div className="mt-stack-md flex max-w-3xl flex-col gap-1.5">
+        {firstPhase ? (
+          <Sentence label="Start with">
+            {firstPhase.name} — {firstItems}
+            {firstPhase.packetIds.length > 3 ? ` and ${firstPhase.packetIds.length - 3} more` : ""}.
+          </Sentence>
+        ) : null}
+        {laterPhaseNames.length > 0 ? (
+          <Sentence label="Then">{laterPhaseNames.join(", then ")}.</Sentence>
+        ) : null}
+        {owners.length > 0 ? (
+          <Sentence label="Owners">{owners.join(", ")}.</Sentence>
+        ) : null}
+        <Sentence label="AI's role">
+          {aiItems > 0
+            ? `implementation and tests for ${aiItems} ${aiItems === 1 ? "item" : "items"} — every AI-written change is reviewed by a person.`
+            : "none — implementation in this plan is all-human."}
+        </Sentence>
+        {rerouted.length > 0 ? (
+          <Sentence label="Stays human">
+            {rerouted.slice(0, 3).map((id) => `“${title(id)}”`).join(", ")}
+            {rerouted.length > 3 ? ` and ${rerouted.length - 3} more` : ""} — company policy
+            keeps security-sensitive work human-owned.
+          </Sentence>
+        ) : null}
+        <Sentence label="Completion">
+          about {formatWorkingDuration(plan.durationWeeks.expected)}
           {deadline !== null ? (
             deadlineOverage ? (
-              <span className="block font-plan-sans text-body-sm font-semibold text-gold">
-                {formatWorkingDelta(deadlineOverage.overBy)} late — total{" "}
+              <span className="font-semibold text-gold">
+                {" "}— {formatWorkingDelta(deadlineOverage.overBy)} late: total{" "}
                 {formatWorkingDuration(deadlineOverage.actualValue)} vs the{" "}
-                {Number.isInteger(deadlineOverage.limitValue)
-                  ? `${deadlineOverage.limitValue}-week deadline`
-                  : `${formatWorkingDuration(deadlineOverage.limitValue)} deadline`}{" "}
-                ({overageScale(deadlineOverage)})
+                {deadlineLabel(deadlineOverage.limitValue)} ({overageScale(deadlineOverage)}).
               </span>
             ) : (
-              <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-                within the{" "}
-                {Number.isInteger(deadline)
-                  ? `${deadline}-week deadline`
-                  : `${formatWorkingDuration(deadline)} deadline`}
-              </span>
+              ` — within the ${deadlineLabel(deadline)}.`
             )
           ) : (
-            <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-              no deadline submitted
-            </span>
+            " (no deadline submitted)."
           )}
+        </Sentence>
+        <Sentence label="Total cost">
+          {formatUsd(plan.cost.total.expected)} expected
+          {budget !== null ? (
+            budgetOverage ? (
+              <span className="font-semibold text-gold">
+                {" "}— {formatUsd(budgetOverage.overBy)} over budget: total{" "}
+                {formatUsd(budgetOverage.actualValue)} vs the{" "}
+                {formatUsd(budgetOverage.limitValue)} target ({overageScale(budgetOverage)}).
+              </span>
+            ) : (
+              ` — within the ${formatUsd(budget)} budget${
+                budget > plan.cost.total.expected
+                  ? ` (${formatUsd(budget - plan.cost.total.expected)} under)`
+                  : ""
+              }.`
+            )
+          ) : (
+            " (no budget target submitted)."
+          )}
+        </Sentence>
+        {bottleneck ? <Sentence label="Main bottleneck">{bottleneck}</Sentence> : null}
+        <Sentence label="Next action">{nextAction}</Sentence>
+      </div>
+
+      <dl className="mt-stack-md grid grid-cols-1 gap-stack-md border-t border-outline-variant/60 pt-stack-sm sm:grid-cols-2 xl:grid-cols-3">
+        <Stat label="Cost range">
+          {formatUsd(plan.cost.total.optimistic)}–{formatUsd(plan.cost.total.pessimistic)}
+          <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+            expected {formatUsd(plan.cost.total.expected)}
+          </span>
         </Stat>
-
+        <Stat label="Timeline range">
+          {formatWorkingCompact(plan.durationWeeks.optimistic)}–{formatWorkingCompact(plan.durationWeeks.pessimistic)}
+          <span className="block font-plan-sans text-body-sm text-on-surface-variant">
+            expected {formatWorkingCompact(plan.durationWeeks.expected)}
+          </span>
+        </Stat>
         <Stat label="Staffing">{staffingLine(plan)}</Stat>
-
         <Stat label="Implementation split">
           {split.aiPct === 0
             ? "All-human plan"
             : split.humanPct === 0
-              ? "100% AI-assisted implementation — humans review and oversee (see review load)"
-              : `${split.humanPct}% human / ${split.aiPct}% AI-assisted implementation`}
+              ? "100% AI-assisted — humans review and oversee"
+              : `${split.humanPct}% human / ${split.aiPct}% AI-assisted`}
         </Stat>
-
         <Stat label="Review load (this plan)">
           ~{Math.round(reviewLoad * 10) / 10} h/week
           {capacityReviewHoursPerWeek !== null ? (
@@ -251,44 +369,21 @@ export function OutcomeSummary({
             </span>
           )}
         </Stat>
-
         <Stat label="Scope">
           {plan.scopePct >= 1 ? (
             "Full backlog"
           ) : (
             <span className="font-semibold text-gold">
               Delivers ~{Math.round(plan.scopePct * 100)}% of the backlog — defers:{" "}
-              {(plan.deferredPacketIds ?? []).map((id) => itemLabel(id, itemTitles)).join(", ") ||
+              {(plan.deferredPacketIds ?? []).map((id) => title(id)).join(", ") ||
                 "the smallest deferrable items"}
             </span>
           )}
         </Stat>
       </dl>
 
-      {watch.length > 0 || reroutedCount > 0 ? (
-        <div className="mt-stack-md border-t border-outline-variant/60 pt-stack-sm">
-          <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-            What to watch
-          </p>
-          <ul className="mt-2 flex flex-col gap-1">
-            {reroutedCount > 0 ? (
-              <li className="font-plan-sans text-body-sm text-on-surface-variant">
-                Policy-restricted work: {reroutedCount}{" "}
-                {reroutedCount === 1 ? "item is" : "items are"} kept human-owned
-                (company policy does not assign security-sensitive work to AI).
-              </li>
-            ) : null}
-            {watch.map((warning) => (
-              <li key={warning.slice(0, 60)} className="font-plan-sans text-body-sm text-on-surface-variant">
-                {warning}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
-
       <div className="mt-stack-md flex flex-wrap items-center gap-stack-sm border-t border-outline-variant/60 pt-stack-sm">
-        {unanswered > 0 ? (
+        {unanswered.length > 0 ? (
           <Link
             href="#planning-questions"
             className="font-plan-sans text-body-sm text-gold underline underline-offset-4"

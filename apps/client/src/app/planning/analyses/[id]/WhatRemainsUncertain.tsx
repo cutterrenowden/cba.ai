@@ -23,7 +23,8 @@ interface UncertaintyEntry {
 }
 
 const IMPACT_WORDS: Record<string, string> = {
-  feasibility: "feasibility",
+  // "feasibility" is engine vocabulary (pass-3 banned-term audit).
+  feasibility: "whether a plan is possible",
   timeline: "timeline",
   cost: "cost",
   staffing: "staffing",
@@ -127,38 +128,59 @@ export function WhatRemainsUncertain({
     });
   }
 
-  const shown = entries.slice(0, 5);
+  // At most 3 entries visible by default (pass-3 deletion-first); the rest
+  // sit behind a disclosure rather than being dropped.
+  const shown = entries.slice(0, 3);
+  const overflow = entries.slice(3, 5);
   if (shown.length === 0) return null;
 
   return (
     <Panel title="What remains uncertain">
       <ul className="flex flex-col gap-stack-sm">
         {shown.map((entry) => (
-          <li key={entry.key}>
-            <p className="font-plan-sans text-body-sm font-medium text-on-surface">
-              {entry.unknown}
-            </p>
-            {entry.assumption ? (
-              <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
-                Assumed for now: {entry.assumption}
-              </p>
-            ) : null}
-            {entry.effect ? (
-              <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
-                Effect: {entry.effect}
-              </p>
-            ) : null}
-            {entry.resolve ? (
-              <Link
-                href={entry.resolve.href}
-                className="mt-0.5 inline-block rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-              >
-                {entry.resolve.label}
-              </Link>
-            ) : null}
-          </li>
+          <UncertaintyItem key={entry.key} entry={entry} />
         ))}
       </ul>
+      {overflow.length > 0 ? (
+        <details className="mt-stack-sm">
+          <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+            More unknowns ({overflow.length})
+          </summary>
+          <ul className="mt-stack-sm flex flex-col gap-stack-sm">
+            {overflow.map((entry) => (
+              <UncertaintyItem key={entry.key} entry={entry} />
+            ))}
+          </ul>
+        </details>
+      ) : null}
     </Panel>
+  );
+}
+
+function UncertaintyItem({ entry }: { entry: UncertaintyEntry }) {
+  return (
+    <li>
+      <p className="font-plan-sans text-body-sm font-medium text-on-surface">
+        {entry.unknown}
+      </p>
+      {entry.assumption ? (
+        <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
+          Assumed for now: {entry.assumption}
+        </p>
+      ) : null}
+      {entry.effect ? (
+        <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
+          Effect: {entry.effect}
+        </p>
+      ) : null}
+      {entry.resolve ? (
+        <Link
+          href={entry.resolve.href}
+          className="mt-0.5 inline-block rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+        >
+          {entry.resolve.label}
+        </Link>
+      ) : null}
+    </li>
   );
 }

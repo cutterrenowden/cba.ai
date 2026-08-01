@@ -11,7 +11,7 @@ type SensitivityResult = z.infer<typeof SensitivityResultSchema>;
  * within tested range" served engineers debugging the engine, not a VP
  * choosing a plan). Shows at most the three variables that materially
  * affect THIS recommendation, each as one quantified sentence; the full
- * multiplier table stays available in Details and evidence.
+ * multiplier table stays available in Assumptions and calculations.
  */
 
 const HUMAN_NAMES: Record<string, string> = {
@@ -61,7 +61,9 @@ export function WhatCouldChangeThis({ sensitivity }: { sensitivity: SensitivityR
         Math.max(a.maxCostImpactPct, a.maxDurationImpactPct)
       );
     })
-    .slice(0, 3);
+    // Max two sentences on the primary surface (pass-3 deletion-first);
+    // the full table stays in Assumptions and calculations.
+    .slice(0, 2);
 
   return (
     <Panel title="What could change this recommendation?">
@@ -80,10 +82,6 @@ export function WhatCouldChangeThis({ sensitivity }: { sensitivity: SensitivityR
           ))}
         </ul>
       )}
-      <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-        The full multiplier-by-multiplier analysis is in Details and evidence
-        below.
-      </p>
     </Panel>
   );
 }
