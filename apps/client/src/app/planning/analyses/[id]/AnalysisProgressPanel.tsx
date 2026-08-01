@@ -65,6 +65,18 @@ export function AnalysisProgressPanel({
     return () => clearInterval(timer);
   }, []);
 
+  // Self-heal: router.refresh() can leave this view mounted for a long
+  // server re-render (adversarial run: 57s behind the word "ready"). If
+  // the results have not replaced the panel ~8s after readiness, force a
+  // full navigation once — unmount cancels the timer on the happy path.
+  useEffect(() => {
+    if (!finished) return;
+    const timer = setTimeout(() => {
+      window.location.reload();
+    }, 8000);
+    return () => clearTimeout(timer);
+  }, [finished]);
+
   useEffect(() => {
     const poll = async () => {
       if (inFlight.current) return;
@@ -84,7 +96,7 @@ export function AnalysisProgressPanel({
           // Terminal state: announce for AT first (the live stage list is
           // about to be replaced wholesale), then re-render server-side.
           setFinished(true);
-          setCompletionNote("Analysis ready — loading results.");
+          setCompletionNote("Analysis ready — loading results…");
           router.refresh();
         }
       } catch {
@@ -175,9 +187,11 @@ export function AnalysisProgressPanel({
         })}
       </ol>
 
-      <p aria-live="polite" className="sr-only">
-        {completionNote}
-      </p>
+      {completionNote ? (
+        <p aria-live="polite" className="mt-stack-sm font-plan-sans text-body-sm text-gold">
+          {completionNote}
+        </p>
+      ) : null}
       <p className="mt-stack-md font-plan-sans text-body-sm text-on-surface-variant">
         {startedAt ? `Elapsed ${formatElapsed(startedAt, now)}` : null}
         {totalItems !== undefined && totalItems >= 12

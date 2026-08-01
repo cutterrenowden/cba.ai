@@ -32,6 +32,7 @@ export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
       securitySensitivity: p.securitySensitivity,
       blastRadius: p.blastRadius,
       dependencies: p.dependencies,
+      priority: p.priority,
     })),
     assignments: plan.assignments,
     reviewChains: plan.reviewChains,

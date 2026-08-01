@@ -261,7 +261,7 @@ export function computeCalibration(
       // not a measured outcome statistic — "taken from company history" read
       // as validated evidence (rendered-audit finding). Name the real source
       // and what the number does.
-      text: `Rework probability ${Math.round(history.reworkRate * 100)}% from your workspace profile (history.reworkRate) — a configured setting, not yet validated against logged outcomes. Expected rework is priced at this probability times a 30% fix-effort fraction.`,
+      text: `Rework probability ${Math.round(history.reworkRate * 100)}% from the rework setting in your workspace profile — a configured value, not yet validated against logged outcomes. Expected rework is priced at this probability times a 30% fix-effort fraction.`,
       provenance: "historical_measurement",
     });
   } else {

@@ -318,7 +318,9 @@ export function ScenarioCandidateCard({
           {plan.deferredPacketIds!.length > 6
             ? ` and ${plan.deferredPacketIds!.length - 6} more`
             : ""}{" "}
-          — lowest-priority work whose dependents are also deferred.
+          {plan.packets.some((packet) => packet.priority)
+            ? "— lowest-priority work whose dependents are also deferred."
+            : "— deferred to fit the scope target. No priorities were set, so items were chosen among equals (set priorities in the composer to control this)."}
         </p>
       ) : null}
 

@@ -22,9 +22,11 @@ interface RejectedGroup {
 }
 
 export function OtherOptionsConsidered({
+  analysisId,
   rejected,
   itemTitles = {},
 }: {
+  analysisId?: string;
   rejected: PublicExecutionPlan[];
   /** Item key → title, so blocked work is named, not coded. */
   itemTitles?: Record<string, string>;
@@ -34,7 +36,7 @@ export function OtherOptionsConsidered({
   const groups = new Map<string, RejectedGroup>();
   const order: string[] = [];
   for (const plan of rejected) {
-    const constraints = planConstraints(plan, itemTitles);
+    const constraints = planConstraints(plan, itemTitles, analysisId);
     const blocking = blockingConstraints(constraints);
     const first = blocking[0] ?? constraints[0] ?? null;
     const primary = first
@@ -88,7 +90,7 @@ export function OtherOptionsConsidered({
                     Full detail — {scenarioDisplayName(plan.id)}
                   </summary>
                   <div className="mt-2">
-                    <PlanAdjustmentCard plan={plan} itemTitles={itemTitles} />
+                    <PlanAdjustmentCard plan={plan} analysisId={analysisId} itemTitles={itemTitles} />
                   </div>
                 </details>
               ))}

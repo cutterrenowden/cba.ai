@@ -3,6 +3,7 @@ import type { AnalysisResponse, PublicExecutionPlan } from "@cba/contracts";
 
 import { Panel } from "@/components/planning/ui";
 import { formatUsd } from "../format";
+import { correctLegacyAssumption } from "./item-names";
 
 /**
  * The honest replacement for a numeric confidence score (rescue pass 2):
@@ -82,7 +83,7 @@ export function WhatRemainsUncertain({
     entries.push({
       key: "rework",
       unknown: "How much delivered work will need rework.",
-      assumption: reworkAssumption.text,
+      assumption: correctLegacyAssumption(reworkAssumption.text),
       effect:
         recommendedPlan && recommendedPlan.cost.rework.expected > 0
           ? `Expected rework on the recommended plan: ${formatUsd(recommendedPlan.cost.rework.expected)} (already included in its total).`

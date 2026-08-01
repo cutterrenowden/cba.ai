@@ -625,6 +625,39 @@ async function runCreatePipeline(
 
   await target.reportProgress({ stage: "checking_constraints" });
 
+  // A user-supplied "security"-family LABEL is an explicit flag, not a
+  // folksonomy tag: on the structured path (no profiler sensitivity pass
+  // when keyless, and labels were previously skills-only) it must raise
+  // sensitivity so policy routing fires — an item labeled security was
+  // scheduled 100% to AI while the board asserted "No items required
+  // policy rerouting" (pass-2 panel P1, both adversarially reproduced).
+  const SECURITY_LABELS = /^(security|sec|auth[nz]?|authentication|authorization|compliance|pii|privacy|credentials?|secrets?)$/i;
+  const labelRaised: Array<{ key: string; title: string; label: string }> = [];
+  for (const item of items) {
+    if (item.securitySensitivity === "none" || item.securitySensitivity === "low") {
+      const hit = item.labels.find((label) => SECURITY_LABELS.test(label.trim()));
+      if (hit) {
+        const declared = item.securitySensitivity;
+        item.securitySensitivity = "medium";
+        labelRaised.push({ key: item.externalKey, title: item.title, label: hit });
+        signals.sensitivityFindings = signals.sensitivityFindings ?? [];
+        signals.sensitivityFindings.push({
+          key: item.externalKey,
+          title: item.title,
+          declared,
+          assessed: "medium",
+          evidence: [`Labeled "${hit}" in the submission`],
+          rationale: "A security-family label is treated as an explicit sensitivity flag; the item stays human-owned under the AI usage policy.",
+        });
+      }
+    }
+  }
+  if (labelRaised.length > 0) {
+    warnings.push(
+      `${labelRaised.length} ${labelRaised.length === 1 ? "item was" : "items were"} marked security-sensitive from ${labelRaised.length === 1 ? "its label" : "their labels"} (${labelRaised.map((r) => r.key).join(", ")}): kept human-owned under the AI usage policy.`,
+    );
+  }
+
   // --- Deterministic packet construction ---
   // Dependency references are resolved first: title references become key
   // edges; references to things OUTSIDE the backlog are stripped from the

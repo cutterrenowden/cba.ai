@@ -24,14 +24,16 @@ import {
  * use gold. Status is always spelled out in text, never signalled by color.
  */
 export function PlanAdjustmentCard({
+  analysisId,
   plan,
   itemTitles = {},
 }: {
+  analysisId?: string;
   plan: PublicExecutionPlan;
   /** Item key → title, so blocked work is named, not coded. */
   itemTitles?: Record<string, string>;
 }) {
-  const constraints = planConstraints(plan, itemTitles);
+  const constraints = planConstraints(plan, itemTitles, analysisId);
   const status = planAdjustmentStatus(constraints);
   const policyBlocked = hasPolicyBlock(constraints);
   const leftoverWarnings = remainingWarnings(plan, constraints);

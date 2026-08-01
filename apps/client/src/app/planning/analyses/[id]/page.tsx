@@ -37,7 +37,7 @@ import { DeleteAnalysisButton } from "./DeleteAnalysisButton";
 import { EditInputsPanel } from "./EditInputsPanel";
 import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
-import { nameItemRefs } from "./item-names";
+import { correctLegacyAssumption, nameItemRefs } from "./item-names";
 import { NoPlanPanel, requiresBacklogEdit } from "./NoPlanPanel";
 import { OtherOptionsConsidered } from "./OtherOptionsConsidered";
 import { OutcomeSummary } from "./OutcomeSummary";
@@ -207,6 +207,13 @@ export default async function AnalysisDetailPage({
   // outcomes, capacity chatter) are hidden — they described a result that
   // does not exist. Questions and input edits stay: they are the way out.
   if (scenarioSet.candidates.length === 0) {
+    // Descendant count for the delete-cascade disclosure (deleting a
+    // version also deletes everything derived from it — panel P0). A
+    // failed analysis can still have recomputed children.
+    const listForDeletion = can(user, "deleteAnalyses") ? await dataSource.getAnalyses() : null;
+    const noPlanDescendants = listForDeletion?.ok
+      ? countDescendants(listForDeletion.data, analysis.id)
+      : 0;
     return (
       <div className="bg-background text-on-surface">
         <PlanningPageHeader
@@ -254,7 +261,10 @@ export default async function AnalysisDetailPage({
           ) : null}
           {can(user, "deleteAnalyses") ? (
             <Panel title="Delete analysis">
-              <DeleteAnalysisButton analysisId={analysis.id} />
+              <DeleteAnalysisButton
+                analysisId={analysis.id}
+                descendantCount={noPlanDescendants}
+              />
             </Panel>
           ) : null}
         </div>
@@ -318,6 +328,12 @@ export default async function AnalysisDetailPage({
   const versionLabel = analysesResult.ok
     ? recomputeVersionLabels(analysesResult.data)[analysis.id]
     : undefined;
+  // "derived from <goal>" is ambiguous in multi-version chains (every
+  // version shares the goal); name the parent's version when known.
+  const parentVersionLabel =
+    parentId && analysesResult.ok
+      ? recomputeVersionLabels(analysesResult.data)[parentId]
+      : undefined;
   const overrideParts = describeOverrides(analysis.overrides ?? null);
 
   const recommendedPlan =
@@ -443,7 +459,9 @@ export default async function AnalysisDetailPage({
                 href={`/planning/analyses/${encodeURIComponent(parentId)}`}
                 className="text-gold underline underline-offset-4"
               >
-                {parentGoal ? `"${parentGoal}"` : "the parent analysis"}
+                {parentGoal
+                  ? `${parentVersionLabel ? `${parentVersionLabel} of ` : ""}"${parentGoal}"`
+                  : "the parent analysis"}
               </Link>{" "}
               {overrideParts.length > 0
                 ? `with overrides: ${overrideParts.join("; ")}.`
@@ -533,7 +551,11 @@ export default async function AnalysisDetailPage({
 
         {recommendedPlan ? <WhatCouldChangeThis sensitivity={analysis.sensitivity} /> : null}
 
-        <OtherOptionsConsidered rejected={scenarioSet.rejected} itemTitles={itemTitles} />
+        <OtherOptionsConsidered
+          rejected={scenarioSet.rejected}
+          itemTitles={itemTitles}
+          analysisId={analysis.id}
+        />
 
         {canRecompute ? (
           <EditInputsPanel
@@ -824,12 +846,38 @@ export default async function AnalysisDetailPage({
             <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
               Available to managers, finance analysts, and admins.
             </p>
-            <DeleteAnalysisButton analysisId={analysis.id} />
+            <DeleteAnalysisButton
+              analysisId={analysis.id}
+              descendantCount={descendants.length}
+            />
           </Panel>
         ) : null}
       </div>
     </div>
   );
+}
+
+/** Transitive recompute-descendant count (delete cascades to all of them). */
+function countDescendants(analyses: AnalysisResponse[], rootId: string): number {
+  const frontier = new Set([rootId]);
+  let count = 0;
+  let grew = true;
+  while (grew) {
+    grew = false;
+    for (const candidate of analyses) {
+      if (
+        candidate.parentId !== null &&
+        candidate.parentId !== undefined &&
+        frontier.has(candidate.parentId) &&
+        !frontier.has(candidate.id)
+      ) {
+        frontier.add(candidate.id);
+        count += 1;
+        grew = true;
+      }
+    }
+  }
+  return count;
 }
 
 /**
@@ -863,7 +911,7 @@ function AssumptionsPanel({
               <details>
                 <summary className="flex cursor-pointer items-start justify-between gap-stack-sm rounded-plan focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
                   <span className="font-plan-sans text-body-sm text-on-surface">
-                    {nameItemRefs(group.text, itemTitles)}{" "}
+                    {nameItemRefs(correctLegacyAssumption(group.text), itemTitles)}{" "}
                     <span className="text-on-surface-variant">(expand for per-item detail)</span>
                   </span>
                   <ProvenanceChip source={group.provenance} />
@@ -879,7 +927,7 @@ function AssumptionsPanel({
             ) : (
               <div className="flex items-start justify-between gap-stack-sm">
                 <span className="font-plan-sans text-body-sm text-on-surface">
-                  {nameItemRefs(group.text, itemTitles)}
+                  {nameItemRefs(correctLegacyAssumption(group.text), itemTitles)}
                   {group.count > 1 ? ` (applies to ${group.count} items)` : ""}
                   {group.text.startsWith("Rework probability") &&
                   recommendedReworkUsd !== null &&

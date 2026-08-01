@@ -14,6 +14,8 @@ export const WorkPacketSchema = z.object({
   securitySensitivity: SensitivityLevelSchema,
   blastRadius: z.enum(["low", "medium", "high"]).optional(),
   dependencies: z.array(z.string()),
+  /** Added in 1.8.0: lets the UI say WHY something was deferred honestly. */
+  priority: z.enum(["critical", "high", "medium", "low"]).optional(),
 });
 export type PublicWorkPacket = z.infer<typeof WorkPacketSchema>;
 

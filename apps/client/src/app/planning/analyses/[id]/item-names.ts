@@ -6,6 +6,19 @@
  * map is absent (legacy rows).
  */
 
+/**
+ * Legacy stored assumption text claimed the rework rate was "taken from
+ * company history"; the engine label was corrected (pass 2b) but old rows
+ * keep the stored string forever — fix it at render time so no customer
+ * surface repeats the retracted provenance claim.
+ */
+export function correctLegacyAssumption(text: string): string {
+  return text.replace(
+    /taken from company history\.?$/,
+    "from the rework setting in your workspace profile — a configured value, not yet validated against logged outcomes.",
+  );
+}
+
 export function itemLabel(key: string, titles: Record<string, string>): string {
   const title = titles[key];
   return title ? `${title} (${key})` : key;

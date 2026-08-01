@@ -137,10 +137,13 @@ const UTILIZATION_COLUMNS: DataTableColumn<UtilizationRow>[] = [
  * economics live in the AI-assisted work panel.
  */
 export function PeopleCapacitySection({
+  humanStaffCount = 0,
   utilization,
   projection,
   planGoal,
 }: {
+  /** Human resources the projected plan STAFFS (supervision/review), even with zero implementation assignments. */
+  humanStaffCount?: number;
   utilization: CapacityReportResponse["utilization"];
   projection: Map<string, number> | null;
   planGoal: string | null;
@@ -209,8 +212,9 @@ export function PeopleCapacitySection({
         <DataTable columns={assignedColumns} rows={assigned} rowKey={(row) => row.label} emptyMessage="No people assigned." />
       ) : (
         <p className="font-plan-sans text-body-sm text-on-surface-variant">
-          The recommended plan assigns no human implementation work (review and
-          oversight still apply — see the review sections).
+          {humanStaffCount > 0
+            ? `This plan assigns no direct implementation work to people — the ${humanStaffCount} staffed human role${humanStaffCount === 1 ? "" : "s"} supervise, review, and orchestrate AI output (priced as engineering labor in the plan's cost).`
+            : "The recommended plan assigns no human implementation work (review and oversight still apply — see the review sections)."}
         </p>
       )}
       {unassigned.length > 0 ? (
@@ -293,10 +297,28 @@ export function mentorDerivationLine(entry: MentorDerivationEntry): string {
   return `${entry.label}: ${entry.headcount} × ${formatCapacityHours(entry.mentorHoursPerWeek)} mentor h/wk × ${Math.round(entry.availabilityPct * 100)}% availability = ${formatCapacityHours(contributed)} h/wk`;
 }
 
+/**
+ * Scope disclosure for the projected board (pass-2 panel P1: workspace
+ * figures rendered under a "plan you are evaluating" banner — 704
+ * intern-suitable hours against a 316-hour analyzed backlog).
+ */
+export function ScopeNote({ scope }: { scope?: "plan" | "workspace" }) {
+  if (!scope) return null;
+  return (
+    <p className="mb-2 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+      {scope === "plan"
+        ? "Scope: this plan"
+        : "Workspace-wide (all synced work) — not this plan"}
+    </p>
+  );
+}
+
 export function InternPlanningCard({
+  scope,
   internPlanning,
   derivation = [],
 }: {
+  scope?: "plan" | "workspace";
   internPlanning: CapacityReportResponse["internPlanning"];
   derivation?: MentorDerivationEntry[];
 }) {
@@ -304,6 +326,7 @@ export function InternPlanningCard({
   const withMentorHours = derivation.filter((entry) => entry.mentorHoursPerWeek > 0);
   return (
     <Panel title="Intern planning">
+      <ScopeNote scope={scope} />
       <div className="grid gap-stack-sm md:grid-cols-2">
         <StatCard
           label="Recommended intern range"
@@ -406,15 +429,18 @@ export function reviewerDerivationLine(entry: ReviewerDerivationEntry): string {
 }
 
 export function ReviewerCapacityCard({
+  scope,
   reviewer,
   derivation = [],
 }: {
+  scope?: "plan" | "workspace";
   reviewer: CapacityReportResponse["reviewer"];
   derivation?: ReviewerDerivationEntry[];
 }) {
   const withReviewHours = derivation.filter((entry) => entry.reviewHoursPerWeek > 0);
   return (
     <Panel title="Reviewer capacity">
+      <ScopeNote scope={scope} />
       <div className="grid gap-stack-sm md:grid-cols-3">
         <StatCard
           label="Available hrs/wk"
@@ -491,8 +517,10 @@ function isRedundantCeilingNote(note: string): boolean {
  * budget, or policy makes that stretch infeasible.
  */
 export function ReviewHeadroomCard({
+  scope,
   ceiling,
 }: {
+  scope?: "plan" | "workspace";
   ceiling: CapacityReportResponse["absorptionCeiling"];
 }) {
   const ratio = ceiling.maxAiThroughputMultiplier;
@@ -518,6 +546,7 @@ export function ReviewHeadroomCard({
 
   return (
     <Panel title="AI review headroom">
+      <ScopeNote scope={scope} />
       <p
         className={`font-plan-sans text-body-md ${
           reviewerBound ? "text-gold" : "text-on-surface"
@@ -592,7 +621,7 @@ export function AiAssistedWorkPanel({
     return (
       <Panel title="AI-assisted work">
         <p className="font-plan-sans text-body-sm text-on-surface">
-          AI effort-hours are not employee hours - agents parallelize, but every
+          AI effort-hours are not employee hours — agents parallelize, but every
           hour of AI output creates human review and supervision load.
         </p>
         <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
@@ -622,6 +651,7 @@ export function AiAssistedWorkPanel({
 
   return (
     <Panel title="AI-assisted work (recommended plan)">
+      <ScopeNote scope="plan" />
       <div className="grid gap-stack-sm md:grid-cols-3">
         <StatCard
           label="Work items with an AI share"
@@ -630,7 +660,7 @@ export function AiAssistedWorkPanel({
         <StatCard
           label="Proposed AI effort (hrs, total)"
           value={formatCapacityHours(aiEffortHours)}
-          hint="Not employee hours - agents parallelize, but their output creates the review demand shown next."
+          hint="Not employee hours — agents parallelize, but their output creates the review demand shown next."
         />
         <StatCard
           label="Review demand created (hrs/wk)"
@@ -660,8 +690,8 @@ export function AiAssistedWorkPanel({
         />
       </div>
       <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-        Human supervision (directing and checking agent output) is priced into
-        the plan&rsquo;s coordination and review buckets - see the plan&rsquo;s cost
+        AI supervision (directing and checking agent output) is priced as
+        engineering labor in the plan&rsquo;s cost — see the plan&rsquo;s cost
         breakdown for the exact figures.
       </p>
     </Panel>

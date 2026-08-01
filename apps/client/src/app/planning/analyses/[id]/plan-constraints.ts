@@ -272,6 +272,9 @@ const CONTENTION_CONSTRAINT: Omit<PlanConstraint, "technical" | "key"> = {
 export function planConstraints(
   plan: PublicExecutionPlan,
   itemTitles: Record<string, string> = {},
+  /** When known, capacity links open the PROJECTED board for this analysis
+   *  (four of five entry points used to drop the parameter — panel P2). */
+  analysisId?: string,
 ): PlanConstraint[] {
   const constraints: PlanConstraint[] = [];
   const seen = new Set<string>();
@@ -326,6 +329,16 @@ export function planConstraints(
     });
   }
 
+  if (analysisId) {
+    for (const constraint of constraints) {
+      if (constraint.guidanceHref?.href === "/planning/capacity") {
+        constraint.guidanceHref = {
+          ...constraint.guidanceHref,
+          href: `/planning/capacity?analysis=${encodeURIComponent(analysisId)}`,
+        };
+      }
+    }
+  }
   return constraints;
 }
 

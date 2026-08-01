@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import type { ExternalWorkItemResponse } from "@cba/contracts";
 
 import {
+  Banner,
   Button,
   ErrorBanner,
   fieldErrorId,
@@ -27,6 +28,9 @@ import { WorkItemPicker } from "./WorkItemPicker";
 // Idle form state lives here, not in `./actions`: a module-level `"use server"`
 // file may only export async functions. Types are erased and remain importable.
 const IDLE_STATE: CreateAnalysisActionState = { status: "idle" };
+
+/** sessionStorage breadcrumb for a submission in its pre-progress window. */
+const PENDING_SUBMISSION_KEY = "cba-pending-analysis";
 
 const INPUT_MODE_TABS: { value: InputMode; label: string; hint: string }[] = [
   {
@@ -208,7 +212,46 @@ export function NewAnalysisForm({
       focusFirstInvalidField(errors);
     } else {
       setClientErrors({});
+      // A refresh during the brief inline start phase (before the progress
+      // page mounts) stranded users on an empty form while the run kept
+      // going server-side (pass-2 skeptic P2) — leave a breadcrumb.
+      try {
+        sessionStorage.setItem(
+          PENDING_SUBMISSION_KEY,
+          JSON.stringify({ goal: values.goal, at: Date.now() }),
+        );
+      } catch {
+        // Storage unavailable (private mode): the breadcrumb is best-effort.
+      }
     }
+  }
+
+  // Pending-submission breadcrumb (see handleSubmit): shown only on a
+  // fresh form so a normal return visit is not nagged.
+  const [pendingNote, setPendingNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (initialValues || initialGoal) return;
+    try {
+      const raw = sessionStorage.getItem(PENDING_SUBMISSION_KEY);
+      if (!raw) return;
+      const marker = JSON.parse(raw) as { goal?: string; at?: number };
+      if (marker.at && Date.now() - marker.at < 5 * 60 * 1000) {
+        setPendingNote(marker.goal ?? "");
+      } else {
+        sessionStorage.removeItem(PENDING_SUBMISSION_KEY);
+      }
+    } catch {
+      // Unreadable marker: ignore.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function dismissPendingNote() {
+    try {
+      sessionStorage.removeItem(PENDING_SUBMISSION_KEY);
+    } catch {
+      // best-effort
+    }
+    setPendingNote(null);
   }
 
   const activeTab = INPUT_MODE_TABS.find((tab) => tab.value === values.inputMode);
@@ -216,6 +259,22 @@ export function NewAnalysisForm({
 
   return (
     <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-stack-lg">
+      {pendingNote !== null ? (
+        <Banner>
+          A submission from a moment ago may still be running — check the{" "}
+          <a href="/planning/analyses" className="text-gold underline underline-offset-4">
+            Analyses list
+          </a>
+          .{" "}
+          <button
+            type="button"
+            onClick={dismissPendingNote}
+            className="font-plan-sans text-body-sm text-on-surface-variant underline underline-offset-4"
+          >
+            Dismiss
+          </button>
+        </Banner>
+      ) : null}
       <input type="hidden" name="values" value={JSON.stringify(values)} readOnly />
 
       {state.formError ? (

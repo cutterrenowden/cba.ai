@@ -112,12 +112,22 @@ export default async function CapacityBoardPage({
               </Banner>
             ) : null}
 
-            <ReviewHeadroomCard ceiling={capacityResult.data.absorptionCeiling} />
+            <ReviewHeadroomCard
+              ceiling={capacityResult.data.absorptionCeiling}
+              scope={analysis && recommendedPlan ? "workspace" : undefined}
+            />
 
             <PeopleCapacitySection
               utilization={capacityResult.data.utilization}
               projection={projection}
               planGoal={analysis?.goal ?? null}
+              humanStaffCount={
+                recommendedPlan
+                  ? recommendedPlan.resources
+                      .filter((resource) => resource.type !== "ai_agent")
+                      .reduce((sum, resource) => sum + resource.quantity, 0)
+                  : 0
+              }
             />
 
             <AiAssistedWorkPanel
@@ -134,10 +144,12 @@ export default async function CapacityBoardPage({
               <ReviewerCapacityCard
                 reviewer={capacityResult.data.reviewer}
                 derivation={reviewerDerivation}
+                scope={analysis && recommendedPlan ? "workspace" : undefined}
               />
               <InternPlanningCard
                 internPlanning={capacityResult.data.internPlanning}
                 derivation={mentorDerivation}
+                scope={analysis && recommendedPlan ? "workspace" : undefined}
               />
             </div>
           </div>

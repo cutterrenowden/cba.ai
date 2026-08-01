@@ -17,7 +17,18 @@ const IDLE: DeleteAnalysisActionState = { status: "idle" };
  * analyses list, so this component only ever renders the idle/confirm/error
  * states.
  */
-export function DeleteAnalysisButton({ analysisId }: { analysisId: string }) {
+export function DeleteAnalysisButton({
+  analysisId,
+  descendantCount = 0,
+}: {
+  analysisId: string;
+  /**
+   * Newer versions derived from this one (recomputes, answered-question
+   * updates). Deletion cascades to them, and a confirm that never said so
+   * silently destroyed a team's negotiated plan (pass-2 panel P0).
+   */
+  descendantCount?: number;
+}) {
   const [state, action, pending] = useActionState(deleteAnalysisAction, IDLE);
   const [confirming, setConfirming] = useState(false);
 
@@ -47,6 +58,14 @@ export function DeleteAnalysisButton({ analysisId }: { analysisId: string }) {
         <Button type="submit" variant="danger" pending={pending}>
           {confirming ? "Confirm delete analysis" : "Delete analysis"}
         </Button>
+        {confirming && descendantCount > 0 ? (
+          <p className="mt-2 font-plan-sans text-body-sm font-semibold text-rose">
+            Also deletes {descendantCount} newer version
+            {descendantCount === 1 ? "" : "s"} derived from this one
+            (recomputed what-ifs and answered-question updates). This cannot
+            be undone.
+          </p>
+        ) : null}
         {confirming ? (
           <button
             type="button"

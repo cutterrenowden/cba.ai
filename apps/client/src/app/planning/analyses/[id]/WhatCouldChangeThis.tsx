@@ -41,10 +41,12 @@ function sentence(row: SensitivityResult): string {
   if (row.flipMultiplier !== null) {
     return `${name} at ×${row.flipMultiplier.toFixed(2)} of the estimate would change which plan wins — cost could move up to ${pct(row.maxCostImpactPct)} and timeline up to ${pct(row.maxDurationImpactPct)}.`;
   }
+  // "A shift in <name> moves…" sidesteps subject-verb disagreement with
+  // plural names ("Labor rates moves" — pass-2 panel P3).
   if (row.maxDurationImpactPct > row.maxCostImpactPct) {
-    return `${name} moves the timeline by up to ${pct(row.maxDurationImpactPct)} and cost by up to ${pct(row.maxCostImpactPct)} across the tested range; the recommended plan stays the same.`;
+    return `A shift in ${name.toLowerCase()} moves the timeline by up to ${pct(row.maxDurationImpactPct)} and cost by up to ${pct(row.maxCostImpactPct)} across the tested range; the recommended plan stays the same.`;
   }
-  return `${name} moves total cost by up to ${pct(row.maxCostImpactPct)} across the tested range; the recommended plan stays the same.`;
+  return `A shift in ${name.toLowerCase()} moves total cost by up to ${pct(row.maxCostImpactPct)} across the tested range; the recommended plan stays the same.`;
 }
 
 export function WhatCouldChangeThis({ sensitivity }: { sensitivity: SensitivityResult[] }) {

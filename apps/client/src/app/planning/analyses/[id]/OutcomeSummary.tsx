@@ -122,6 +122,29 @@ export function OutcomeSummary({
   const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
   const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id)).length;
 
+  // Reduced-scope context (pass-2 panel P1): the ladder preferred an
+  // on-target scope cut over a slightly-late full-scope plan; the page must
+  // SAY that tradeoff instead of presenting the cut as self-evident.
+  const bestFullScope = (() => {
+    if (basis !== "reduced_scope") return null;
+    const fullScope = analysis.scenarioSet.candidates.filter(
+      (candidate) => candidate.scopePct >= 1 && (candidate.targetOverages?.length ?? 0) > 0,
+    );
+    if (fullScope.length === 0) return null;
+    const best = fullScope.reduce((min, candidate) => {
+      const total = (candidate.targetOverages ?? []).reduce((sum, o) => sum + o.overPct, 0);
+      const minTotal = (min.targetOverages ?? []).reduce((sum, o) => sum + o.overPct, 0);
+      return total < minTotal ? candidate : min;
+    });
+    const first = (best.targetOverages ?? [])[0];
+    const short = first
+      ? first.target === "budget"
+        ? `${formatUsd(first.overBy)} over budget`
+        : `${formatWeeks(first.overBy)} late`
+      : "over a target";
+    return { plan: best, short };
+  })();
+
   return (
     <Panel>
       <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
@@ -130,6 +153,13 @@ export function OutcomeSummary({
       <h2 className="mt-1 font-display text-headline-lg text-on-surface">
         {scenarioDisplayName(plan.id)}
       </h2>
+      {basis === "reduced_scope" && bestFullScope ? (
+        <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+          Full-scope plans miss a target (closest:{" "}
+          {scenarioDisplayName(bestFullScope.plan.id)}, {bestFullScope.short})
+          — this plan meets every target by deferring work; compare below.
+        </p>
+      ) : null}
 
       <dl className="mt-stack-md grid grid-cols-1 gap-stack-md sm:grid-cols-2 xl:grid-cols-3">
         <Stat label="Cost">
@@ -218,7 +248,7 @@ export function OutcomeSummary({
             <span className="font-semibold text-gold">
               Delivers ~{Math.round(plan.scopePct * 100)}% of the backlog — defers:{" "}
               {(plan.deferredPacketIds ?? []).map((id) => itemLabel(id, itemTitles)).join(", ") ||
-                "lowest-priority items"}
+                "the smallest deferrable items"}
             </span>
           )}
         </Stat>
@@ -252,7 +282,9 @@ export function OutcomeSummary({
             href="#planning-questions"
             className="font-plan-sans text-body-sm text-gold underline underline-offset-4"
           >
-            Answer planning questions ({unanswered} unanswered)
+            {/* No live count here: it went stale against the questions
+                panel's optimistic counter (pass-2 panel P2). */}
+            Answer planning questions
           </Link>
         ) : null}
         <Link
