@@ -297,6 +297,17 @@ export function ScenarioCandidateCard({
         </span>
       </div>
 
+      {(plan.policyReroutedPacketIds?.length ?? 0) > 0 ? (
+        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          Kept human-owned per company policy:{" "}
+          {plan.policyReroutedPacketIds!.slice(0, 4).map((id) => itemLabel(id, itemTitles)).join(", ")}
+          {plan.policyReroutedPacketIds!.length > 4
+            ? ` +${plan.policyReroutedPacketIds!.length - 4} more`
+            : ""}{" "}
+          — security-sensitive work is not assigned to AI.
+        </p>
+      ) : null}
+
       {plan.scopePct < 1 && (plan.deferredPacketIds?.length ?? 0) > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
           Deferred at this scope:{" "}

@@ -117,6 +117,7 @@ export function OutcomeSummary({
   const reviewOver =
     capacityReviewHoursPerWeek !== null && reviewLoad > capacityReviewHoursPerWeek;
   const watch = watchList(plan, analysis);
+  const reroutedCount = plan.policyReroutedPacketIds?.length ?? 0;
 
   const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
   const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id)).length;
@@ -221,12 +222,19 @@ export function OutcomeSummary({
         </Stat>
       </dl>
 
-      {watch.length > 0 ? (
+      {watch.length > 0 || reroutedCount > 0 ? (
         <div className="mt-stack-md border-t border-outline-variant/60 pt-stack-sm">
           <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
             What to watch
           </p>
           <ul className="mt-2 flex flex-col gap-1">
+            {reroutedCount > 0 ? (
+              <li className="font-plan-sans text-body-sm text-on-surface-variant">
+                Policy-restricted work: {reroutedCount}{" "}
+                {reroutedCount === 1 ? "item is" : "items are"} kept human-owned
+                (company policy does not assign security-sensitive work to AI).
+              </li>
+            ) : null}
             {watch.map((warning) => (
               <li key={warning.slice(0, 60)} className="font-plan-sans text-body-sm text-on-surface-variant">
                 {warning}

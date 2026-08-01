@@ -78,9 +78,11 @@ describe("generateScenarios", () => {
     }
   });
 
-  it("keeps policy-rejected candidates with structured reasons", () => {
-    // Security-sensitive packets make ai_heavy assignments policy-invalid.
-    const set = generateScenarios(
+  it("routes AI-ineligible work to humans instead of proposing policy-violating plans", () => {
+    // ALL packets security-sensitive: nothing is AI-eligible, so no AI
+    // plan exists at all — and, crucially, nothing is policy-REJECTED
+    // (the old behavior proposed a violating plan and then blocked it).
+    const allSensitive = generateScenarios(
       inputs({
         packets: [
           packet("SEC-1", { securitySensitivity: "high", aiSuitability: 0.9 }),
@@ -88,11 +90,40 @@ describe("generateScenarios", () => {
         ],
       }),
     );
-    const rejectedAiPlan = set.rejected.find((e) => e.plan.templateId === "ai_heavy");
-    expect(rejectedAiPlan).toBeDefined();
-    expect(rejectedAiPlan?.policy.rejections.map((r) => r.code)).toContain("AI_ON_SECURITY_SENSITIVE");
-    // And valid candidates still exist (engineer-led).
-    expect(set.candidates.some((e) => e.plan.templateId === "engineer_only")).toBe(true);
+    expect(allSensitive.candidates.some((e) => e.plan.templateId === "engineer_only")).toBe(true);
+    expect(
+      [...allSensitive.candidates, ...allSensitive.rejected].some(
+        (e) => e.plan.templateId === "ai_heavy" || e.plan.templateId === "balanced_hybrid",
+      ),
+    ).toBe(false);
+    for (const rejected of allSensitive.rejected) {
+      expect(rejected.policy.rejections.map((r) => r.code)).not.toContain("AI_ON_SECURITY_SENSITIVE");
+    }
+
+    // MIXED backlog: one restricted item must not invalidate the hybrid —
+    // it is rerouted to humans with disclosure, the clean item still goes
+    // to AI, and no AI_ON_SECURITY_SENSITIVE rejection fires.
+    const mixed = generateScenarios(
+      inputs({
+        packets: [
+          packet("SEC-1", { securitySensitivity: "high", aiSuitability: 0.9 }),
+          packet("APP-1", { securitySensitivity: "none", aiSuitability: 0.9 }),
+        ],
+      }),
+    );
+    for (const templateId of ["ai_heavy", "balanced_hybrid"]) {
+      const plan = mixed.candidates.find((e) => e.plan.templateId === templateId);
+      expect(plan, `${templateId} should be a candidate`).toBeDefined();
+      expect(plan!.policy.rejections.map((r) => r.code)).not.toContain("AI_ON_SECURITY_SENSITIVE");
+      expect(plan!.plan.policyReroutedPacketIds).toEqual(["SEC-1"]);
+      const secAssignments = plan!.plan.assignments.filter((a) => a.packetId === "SEC-1");
+      expect(secAssignments.every((a) => a.executionMode === "human")).toBe(true);
+      expect(
+        plan!.plan.assignments.some(
+          (a) => a.packetId === "APP-1" && a.executionMode === "ai_generation",
+        ),
+      ).toBe(true);
+    }
   });
 
   it("keeps over-target plans as disclosed near-feasible candidates instead of failing", () => {

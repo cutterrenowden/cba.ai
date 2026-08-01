@@ -120,6 +120,13 @@ export interface ExecutionPlanInput {
    * effort budget. Empty/absent for full-scope plans.
    */
   deferredPacketIds?: string[];
+  /**
+   * Packets the template routed to HUMAN execution because company policy
+   * forbids AI implementation at their security sensitivity. Disclosure
+   * for the UI ("kept human-owned per policy"); the assignments already
+   * reflect the routing.
+   */
+  policyReroutedPacketIds?: string[];
 }
 
 const SHARE_TOLERANCE = 1e-6;

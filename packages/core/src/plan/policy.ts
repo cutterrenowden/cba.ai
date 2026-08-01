@@ -38,6 +38,14 @@ export interface PolicyContext {
   reviewCapacityDeclared?: boolean;
   /** Max interns supported (from the capacity engine). */
   maxSupportedInterns: number;
+  /**
+   * What binds maxSupportedInterns: mentor hours, or the volume of
+   * intern-suitable work in THIS backlog. The rejection message must name
+   * the real binder — "the team can support at most 0" blamed team
+   * capacity for a small-backlog fact (rendered-contradiction finding:
+   * the capacity board simultaneously said mentors support 1).
+   */
+  internLimitReason?: "mentor_capacity" | "work_volume";
   prohibitedDataDetected: boolean;
 }
 
@@ -168,10 +176,13 @@ export function evaluatePlanPolicy(
   }
 
   if (internHeads > context.maxSupportedInterns) {
+    const volumeBound = context.internLimitReason === "work_volume";
     rejections.push({
       code: "TOO_MANY_INTERNS",
-      message: `Plan staffs ${internHeads} ${internHeads === 1 ? "intern" : "interns"} but capacity supports at most ${context.maxSupportedInterns}.`,
-      bindingConstraint: "mentor capacity",
+      message: volumeBound
+        ? `Plan staffs ${internHeads} ${internHeads === 1 ? "intern" : "interns"} but this backlog has enough intern-suitable work for at most ${context.maxSupportedInterns} (mentor capacity is not the binder).`
+        : `Plan staffs ${internHeads} ${internHeads === 1 ? "intern" : "interns"} but mentor capacity supports at most ${context.maxSupportedInterns}.`,
+      bindingConstraint: volumeBound ? "intern-suitable work volume" : "mentor capacity",
       kind: "hard",
     });
   }

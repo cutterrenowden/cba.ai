@@ -105,6 +105,11 @@ describe("listPendingReviews", () => {
       reviewStatus: "pending",
     });
     expect(entry?.recommendationId).toBeTruthy();
+    // Queue rows carry evidence standing (the honest replacement for the
+    // uncalibrated confidence decimal) derived from the stored analysis.
+    expect(entry?.evidenceStanding === "grounded" || entry?.evidenceStanding === "provisional").toBe(true);
+    expect(Array.isArray(entry?.confirmBeforeApproval)).toBe(true);
+    expect(entry!.confirmBeforeApproval!.length).toBeLessThanOrEqual(3);
   });
 
   it("is tenant-scoped: tenant B sees an empty queue", async () => {

@@ -1429,6 +1429,13 @@ function buildScenarioInputs(args: {
     reviewerHoursPerWeekAvailable: capacity.reviewer.availableHoursPerWeek,
     reviewCapacityDeclared,
     maxSupportedInterns: capacity.internPlanning.recommendedInternRange[1],
+    // Name the true binder so rejection messages never blame team capacity
+    // for a small-backlog fact (rendered contradiction: board said mentors
+    // support 1 intern while a plan card said the team supports 0).
+    internLimitReason:
+      capacity.internPlanning.supportedByWorkVolume < capacity.internPlanning.supportedByMentorCapacity
+        ? "work_volume"
+        : "mentor_capacity",
     prohibitedDataDetected: args.prohibitedDataDetected,
   };
 
@@ -1659,6 +1666,7 @@ async function runEnginesAndPersist(args: {
     parentId: args.parentId,
     overrides: args.overrides,
     constraints: effectiveConstraints(args.normalizedInputs.policy),
+    capacityContext: capacityContextFrom(args.normalizedInputs.policy),
     latestReviewDecision: null,
     questions: args.questions,
     answers: args.answers,
@@ -1722,6 +1730,20 @@ function effectiveConstraints(
     budgetUsd: policy.budgetUsd ?? null,
     deadlineWeeks: policy.deadlineWeeks ?? null,
     riskTolerance: policy.riskTolerance,
+  };
+}
+
+/** Capacity facts the engines enforced, for edit prefill + consistent UI. */
+function capacityContextFrom(
+  policy: Partial<PolicyContext> | undefined,
+): AnalysisResponse["capacityContext"] {
+  if (!policy || policy.reviewerHoursPerWeekAvailable === undefined) return null;
+  return {
+    reviewerHoursPerWeekAvailable: policy.reviewerHoursPerWeekAvailable,
+    reviewCapacityDeclared: policy.reviewCapacityDeclared ?? true,
+    mentorHoursPerWeekAvailable: policy.mentorHoursPerWeekAvailable ?? 0,
+    maxSupportedInterns: policy.maxSupportedInterns ?? 0,
+    internLimitReason: policy.internLimitReason,
   };
 }
 
@@ -1808,6 +1830,9 @@ function rowToResponse(row: {
     parentId: row.parentId,
     overrides: (row.overridesJson ?? null) as AnalysisResponse["overrides"],
     constraints: effectiveConstraints(
+      (row.normalizedInputsJson as { policy?: Partial<PolicyContext> } | null)?.policy,
+    ),
+    capacityContext: capacityContextFrom(
       (row.normalizedInputsJson as { policy?: Partial<PolicyContext> } | null)?.policy,
     ),
     latestReviewDecision: latestDecision

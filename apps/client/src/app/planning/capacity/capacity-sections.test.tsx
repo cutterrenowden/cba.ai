@@ -11,13 +11,14 @@ import { render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 
 import {
-  AbsorptionCeilingCard,
-  CapacityUtilizationTable,
   InternPlanningCard,
+  PeopleCapacitySection,
+  ReviewHeadroomCard,
   ReviewerCapacityCard,
   formatCapacityHours,
   mentorDerivationLine,
   reviewerDerivationLine,
+  reviewerDistinctionLine,
 } from "./capacity-sections";
 
 afterEach(() => {
@@ -41,6 +42,7 @@ describe("reviewerDerivationLine (BLR-05)", () => {
         headcount: 1,
         reviewHoursPerWeek: 4,
         availabilityPct: 0.8,
+        allocationPct: 0,
       }),
     ).toBe(
       "Staff engineer (review rotation): 1 × 4 dedicated review h/wk × 80% availability = 3.2 h/wk",
@@ -95,8 +97,9 @@ describe("ReviewerCapacityCard (BLR-04: metric scopes named)", () => {
             headcount: 1,
             reviewHoursPerWeek: 4,
             availabilityPct: 0.8,
+            allocationPct: 0.5,
           },
-          { label: "Coding agents", headcount: 4, reviewHoursPerWeek: 0, availabilityPct: 1 },
+          { label: "Coding agents", headcount: 4, reviewHoursPerWeek: 0, availabilityPct: 1, allocationPct: 0 },
         ]}
       />,
     );
@@ -107,38 +110,87 @@ describe("ReviewerCapacityCard (BLR-04: metric scopes named)", () => {
       screen.getByText(/1 × 4 dedicated review h\/wk × 80% availability = 3\.2 h\/wk/),
     ).toBeInTheDocument();
     expect(screen.queryByText(/Coding agents:/)).not.toBeInTheDocument();
+    // Total-working vs formal-review distinction (rescue pass 2): the "32
+    // h/wk vs 3.2 review h/wk" contradiction resolves by naming both bases.
+    expect(
+      screen.getByText(/total for planned work 16 h\/wk · of which formal review budget 3\.2 h\/wk/),
+    ).toBeInTheDocument();
   });
 });
 
-describe("CapacityUtilizationTable", () => {
-  const row = {
+describe("reviewerDistinctionLine", () => {
+  it("separates total working hours from the formal review budget", () => {
+    expect(
+      reviewerDistinctionLine({
+        label: "Senior engineers",
+        headcount: 2,
+        reviewHoursPerWeek: 0,
+        availabilityPct: 0.8,
+        allocationPct: 0.5,
+      }),
+    ).toBe(
+      "Senior engineers: total for planned work 32 h/wk · of which formal review budget 0 h/wk",
+    );
+  });
+});
+
+describe("PeopleCapacitySection (rescue pass 2)", () => {
+  const engineerRow = {
+    label: "Mid-level engineers",
+    resourceType: "engineer" as const,
+    roleLevel: "mid" as const,
+    availableHoursPerWeek: 61.2,
+    assignedHoursPerWeek: 0,
+    utilization: 0,
+    flag: "under_utilized" as const,
+  };
+  const aiRow = {
     label: "Coding agents",
     resourceType: "ai_agent" as const,
     roleLevel: "na" as const,
-    availableHoursPerWeek: 32,
+    availableHoursPerWeek: 160,
     assignedHoursPerWeek: 0,
     utilization: 0,
     flag: "under_utilized" as const,
   };
 
-  it("humanizes resource names, drops '(na)', and explains the all-zero state", () => {
-    render(<CapacityUtilizationTable utilization={[row]} />);
-    expect(screen.getAllByText("AI agent").length).toBeGreaterThan(0);
-    expect(screen.queryByText(/\(na\)/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/under utilized/)).not.toBeInTheDocument();
-    expect(screen.getAllByText("Underutilized").length).toBeGreaterThan(0);
-    expect(screen.getByText(/No plan committed yet — utilization reflects assigned work/)).toBeInTheDocument();
-    // Progressbars carry an accessible name (audit BL-30).
-    expect(
-      screen.getAllByRole("progressbar", { name: "Coding agents utilization" }).length,
-    ).toBeGreaterThan(0);
+  it("without a projection: availability overview, no 0% rows, no AI-as-labor rows", () => {
+    render(
+      <PeopleCapacitySection utilization={[engineerRow, aiRow]} projection={null} planGoal={null} />,
+    );
+    expect(screen.getAllByText("Mid-level engineers").length).toBeGreaterThan(0);
+    // AI agents never render as people capacity.
+    expect(screen.queryByText("Coding agents")).not.toBeInTheDocument();
+    expect(screen.queryByText(/0\s?%/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Underutilized/)).not.toBeInTheDocument();
+    expect(screen.getByText(/No plan is being projected/)).toBeInTheDocument();
+  });
+
+  it("with a projection: assigned people show projected hours; the rest list compactly", () => {
+    const projection = new Map([["Mid-level engineers", 30.6]]);
+    render(
+      <PeopleCapacitySection
+        utilization={[
+          engineerRow,
+          { ...engineerRow, label: "Senior engineers", roleLevel: "senior" as const, availableHoursPerWeek: 32 },
+          aiRow,
+        ]}
+        projection={projection}
+        planGoal="Portal rebuild"
+      />,
+    );
+    expect(screen.getAllByText("People on the proposed plan").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Projected on this plan (hrs/wk)").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("50%").length).toBeGreaterThan(0);
+    expect(screen.getByText(/Senior engineers — 32 hrs\/wk available/)).toBeInTheDocument();
+    expect(screen.getByText(/not yet adopted/)).toBeInTheDocument();
   });
 });
 
-describe("AbsorptionCeilingCard (BL-17: no twice-printed ceiling prose)", () => {
-  it("filters the engine note that restates the headline and ledger", () => {
+describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
+  it("leads with the plain decision statement and filters the engine restatement", () => {
     render(
-      <AbsorptionCeilingCard
+      <ReviewHeadroomCard
         ceiling={{
           reviewHoursPerWeekAvailable: 3.2,
           reviewHoursPerWeekRequiredAtFullAi: 4.15,
@@ -150,9 +202,13 @@ describe("AbsorptionCeilingCard (BL-17: no twice-printed ceiling prose)", () => 
         }}
       />,
     );
-    // The headline + ledger present the fact once, at the note's precision.
-    expect(screen.getByText("Supports 77% of proposed AI output")).toBeInTheDocument();
-    expect(screen.getByText(/3\.2 review h\/wk sustained vs 4\.15 needed\./)).toBeInTheDocument();
+    // Plain decision statement leads (rescue pass 2).
+    expect(
+      screen.getByText(
+        /Full AI execution of this backlog would need 4\.15 review h\/wk; the team sustains 3\.2\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/finished AI work waits for review/)).toBeInTheDocument();
     // The engine's restatement paragraph is not printed a second time.
     expect(screen.queryByText(/full agent execution of this backlog needs/)).not.toBeInTheDocument();
   });

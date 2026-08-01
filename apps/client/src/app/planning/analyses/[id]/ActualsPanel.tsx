@@ -40,6 +40,7 @@ export function ActualsPanel({
   planOptions,
   packetOptions,
   hasExistingOutcome,
+  reviewPending = false,
 }: {
   analysisId: string;
   /** Stored candidate plans of this analysis, by display name. */
@@ -48,6 +49,8 @@ export function ActualsPanel({
   packetOptions: Array<{ id: string; label: string }>;
   /** True when this analysis already has at least one logged outcome. */
   hasExistingOutcome: boolean;
+  /** True while the analysis still awaits review (form stays available). */
+  reviewPending?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(logOutcomeAction, initialOutcomeActionState);
   const [status, setStatus] = useState("delivered");
@@ -61,6 +64,11 @@ export function ActualsPanel({
         effort correction that a human approves before it applies to future
         analyses.
       </p>
+      {reviewPending ? (
+        <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          Usually filled after the plan is adopted and work has begun.
+        </p>
+      ) : null}
 
       {hasExistingOutcome ? (
         <WarningList
@@ -82,8 +90,16 @@ export function ActualsPanel({
         <form action={formAction} className="flex flex-col gap-stack-md">
           <input type="hidden" name="analysisId" value={analysisId} />
 
+          {/* PRIMARY fields only (rescue pass 2): what an engineering
+              leader can reasonably confirm — scope, plan followed, totals,
+              deadline. Instrumented detail lives in the optional breakdown
+              below; presentation only, payload field names unchanged. */}
           <div className="grid gap-stack-md md:grid-cols-2">
-            <FormField label="Outcome status" htmlFor="outcome-status">
+            <FormField
+              label="What scope was delivered?"
+              htmlFor="outcome-status"
+              hint="Partially delivered opens a checklist of undelivered items below."
+            >
               <Select
                 id="outcome-status"
                 name="status"
@@ -99,12 +115,12 @@ export function ActualsPanel({
             </FormField>
 
             <FormField
-              label="Executed plan"
+              label="Was the adopted plan actually followed?"
               htmlFor="outcome-executedPlanId"
-              hint="Which stored plan was actually executed. Leave on the default if it was the adopted plan."
+              hint="Keep the default if you executed the adopted plan; otherwise pick the plan you actually ran."
             >
               <Select id="outcome-executedPlanId" name="executedPlanId" defaultValue="">
-                <option value="">Adopted plan (default)</option>
+                <option value="">Yes — the adopted plan</option>
                 {planOptions.map((option) => (
                   <option key={option.value} value={option.value}>
                     {option.label}
@@ -114,7 +130,7 @@ export function ActualsPanel({
             </FormField>
 
             <FormField
-              label="Actual cost (USD)"
+              label="Total actual cost (USD)"
               htmlFor="actualCostUsd"
               hint="All-in: labor + AI/provider spend + contractors. Leave blank if unknown — an unknown cost is honest; an invented one corrupts calibration."
               error={fieldErrors?.actualCostUsd}
@@ -130,9 +146,9 @@ export function ActualsPanel({
             </FormField>
 
             <FormField
-              label="Actual delivery hours"
+              label="Total actual effort (person-hours)"
               htmlFor="actualTimeHours"
-              hint="Total person-hours across everyone who worked on it — including AI supervision and review time — not elapsed calendar time."
+              hint="Everyone's hours combined — including AI supervision and review time — not elapsed calendar time."
               error={fieldErrors?.actualTimeHours}
             >
               <Input
@@ -147,78 +163,10 @@ export function ActualsPanel({
             </FormField>
 
             <FormField
-              label="AI supervision hours (optional)"
-              htmlFor="actualSupervisionHours"
-              hint="Hours spent directing/steering AI work, excluding formal review"
-              error={fieldErrors?.actualSupervisionHours}
+              label="When was it completed?"
+              htmlFor="outcome-deadlineMet"
+              hint="Relative to the plan's deadline. (Exact completion dates arrive with automated tracking.)"
             >
-              <Input
-                id="actualSupervisionHours"
-                name="actualSupervisionHours"
-                type="number"
-                min="0"
-                step="any"
-              />
-            </FormField>
-
-            <FormField
-              label="Rework hours (optional)"
-              htmlFor="actualReworkHours"
-              error={fieldErrors?.actualReworkHours}
-            >
-              <Input
-                id="actualReworkHours"
-                name="actualReworkHours"
-                type="number"
-                min="0"
-                step="any"
-              />
-            </FormField>
-
-            <FormField
-              label="Review hours (optional)"
-              htmlFor="actualReviewHours"
-              error={fieldErrors?.actualReviewHours}
-            >
-              <Input
-                id="actualReviewHours"
-                name="actualReviewHours"
-                type="number"
-                min="0"
-                step="any"
-              />
-            </FormField>
-
-            <FormField
-              label="AI provider spend (USD, optional)"
-              htmlFor="actualAiSpendUsd"
-              error={fieldErrors?.actualAiSpendUsd}
-            >
-              <Input
-                id="actualAiSpendUsd"
-                name="actualAiSpendUsd"
-                type="number"
-                min="0"
-                step="any"
-              />
-            </FormField>
-
-            <FormField
-              label="Unplanned-work hours (optional)"
-              htmlFor="unplannedHours"
-              hint="Hours on work not in the planned scope"
-              error={fieldErrors?.unplannedHours}
-            >
-              <Input
-                id="unplannedHours"
-                name="unplannedHours"
-                type="number"
-                min="0"
-                step="any"
-              />
-            </FormField>
-
-            <FormField label="Deadline" htmlFor="outcome-deadlineMet">
               <Select id="outcome-deadlineMet" name="deadlineMet" defaultValue="">
                 {DEADLINE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -228,6 +176,88 @@ export function ActualsPanel({
               </Select>
             </FormField>
           </div>
+
+          <details className="rounded-plan-lg border border-outline-variant/60 p-stack-sm">
+            <summary className="cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+              Detailed breakdown (optional) — supervision, review, rework, unplanned work, AI spend
+            </summary>
+            <div className="mt-stack-sm grid gap-stack-md md:grid-cols-2">
+              <FormField
+                label="AI supervision hours"
+                htmlFor="actualSupervisionHours"
+                hint="Time spent directing, checking, and correcting AI-assisted work (excluding formal review)."
+                error={fieldErrors?.actualSupervisionHours}
+              >
+                <Input
+                  id="actualSupervisionHours"
+                  name="actualSupervisionHours"
+                  type="number"
+                  min="0"
+                  step="any"
+                />
+              </FormField>
+
+              <FormField
+                label="Review hours"
+                htmlFor="actualReviewHours"
+                hint="Time reviewing code, designs, tests, security, or AI-generated work."
+                error={fieldErrors?.actualReviewHours}
+              >
+                <Input
+                  id="actualReviewHours"
+                  name="actualReviewHours"
+                  type="number"
+                  min="0"
+                  step="any"
+                />
+              </FormField>
+
+              <FormField
+                label="Rework hours"
+                htmlFor="actualReworkHours"
+                hint="Time correcting or rebuilding work that had already been considered complete."
+                error={fieldErrors?.actualReworkHours}
+              >
+                <Input
+                  id="actualReworkHours"
+                  name="actualReworkHours"
+                  type="number"
+                  min="0"
+                  step="any"
+                />
+              </FormField>
+
+              <FormField
+                label="Unplanned work hours"
+                htmlFor="unplannedHours"
+                hint="Bugs, incidents, scope additions, and other work not included in the original plan (excluded from the calibration comparison)."
+                error={fieldErrors?.unplannedHours}
+              >
+                <Input
+                  id="unplannedHours"
+                  name="unplannedHours"
+                  type="number"
+                  min="0"
+                  step="any"
+                />
+              </FormField>
+
+              <FormField
+                label="AI provider spend (USD)"
+                htmlFor="actualAiSpendUsd"
+                hint="Metered/billed AI provider cost, if known."
+                error={fieldErrors?.actualAiSpendUsd}
+              >
+                <Input
+                  id="actualAiSpendUsd"
+                  name="actualAiSpendUsd"
+                  type="number"
+                  min="0"
+                  step="any"
+                />
+              </FormField>
+            </div>
+          </details>
 
           {status === "partially_delivered" && packetOptions.length > 0 ? (
             <fieldset className="flex flex-col gap-2 rounded-plan-lg border border-outline-variant p-stack-sm">
@@ -251,7 +281,11 @@ export function ActualsPanel({
             </fieldset>
           ) : null}
 
-          <FormField label="Notes (optional)" htmlFor="outcome-notes">
+          <FormField
+            label="Scope changes or exceptional events — optional"
+            htmlFor="outcome-notes"
+            hint="Vendor delays, major scope changes, incidents, staffing changes, customer-requested postponements."
+          >
             <Textarea id="outcome-notes" name="notes" rows={3} maxLength={4000} />
           </FormField>
 

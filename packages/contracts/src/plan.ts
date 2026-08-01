@@ -126,6 +126,13 @@ export const ExecutionPlanSchema = z.object({
    * payloads remain valid.
    */
   deferredPacketIds: z.array(z.string()).optional(),
+  /**
+   * Packets routed to HUMAN execution because company policy forbids AI
+   * at their sensitivity (added in 1.8.0): one restricted item reroutes
+   * instead of invalidating the plan. Disclosure only — assignments
+   * already reflect it.
+   */
+  policyReroutedPacketIds: z.array(z.string()).optional(),
   aiModelId: z.string().optional(),
   resources: z.array(PlanResourceSchema),
   packets: z.array(WorkPacketSchema),

@@ -30,6 +30,9 @@ function summarize(set: ScenarioSet) {
     dominatedBy: [...e.dominatedBy].sort(),
     rejectionCodes: e.policy.rejections.map((r) => r.code).sort(),
     tags: [...e.tags].sort(),
+    // plan-engine-v3 policy routing, pinned so which packets a template
+    // reroutes to humans cannot drift silently.
+    policyReroutedPacketIds: [...(e.plan.policyReroutedPacketIds ?? [])].sort(),
     // plan-engine-v2 feasibility-ladder facts, pinned so target-overage
     // arithmetic and classification cannot drift silently.
     withinTargets: e.policy.withinTargets,

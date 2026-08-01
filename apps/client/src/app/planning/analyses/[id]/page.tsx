@@ -27,7 +27,7 @@ import { scenarioDisplayName } from "@cba/contracts";
 import type { z } from "zod";
 
 import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
-import { formatDateTime, formatPct } from "../format";
+import { formatDateTime, formatPct, formatUsd } from "../format";
 import { recomputeVersionLabels } from "../version-labels";
 import { ActualsPanel } from "./ActualsPanel";
 import { AnalysisErrorPanel } from "./AnalysisErrorPanel";
@@ -39,14 +39,16 @@ import { ceilingWhatIfClause } from "./ceiling-what-if";
 import { ExportPanel } from "./ExportPanel";
 import { nameItemRefs } from "./item-names";
 import { NoPlanPanel, requiresBacklogEdit } from "./NoPlanPanel";
+import { OtherOptionsConsidered } from "./OtherOptionsConsidered";
 import { OutcomeSummary } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
-import { PlanAdjustmentCard } from "./PlanAdjustmentCard";
 import { PlanningQuestionsPanel } from "./PlanningQuestionsPanel";
 import { RecomputeArrival } from "./RecomputeArrival";
 import { RecomputeForm } from "./RecomputeForm";
 import { ReviewPanel } from "./ReviewPanel";
 import { ScenarioCandidateCard } from "./ScenarioCandidateCard";
+import { WhatCouldChangeThis } from "./WhatCouldChangeThis";
+import { WhatRemainsUncertain } from "./WhatRemainsUncertain";
 import {
   assumptionGlossaryTerms,
   capacityWaitNotice,
@@ -68,9 +70,9 @@ function ceilingSummary(ceiling: CapacityReportResponse["absorptionCeiling"]): s
   if (ratio === null) return null;
   const ledger = `${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained vs ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} needed.`;
   if (ratio >= 1) {
-    return `Absorption ceiling: review capacity supports the full proposed AI output (${formatCapacityHours(ratio)}x headroom) — ${ledger}`;
+    return `AI review headroom (workspace-wide, not this plan): review capacity supports the full proposed AI output (${formatCapacityHours(ratio)}x headroom) — ${ledger}`;
   }
-  return `Absorption ceiling: review capacity supports ${Math.round(ratio * 100)}% of proposed AI output — ${ledger}`;
+  return `AI review headroom (workspace-wide, not this plan): review capacity supports ${Math.round(ratio * 100)}% of proposed AI output — ${ledger}`;
 }
 
 /**
@@ -236,6 +238,7 @@ export default async function AnalysisDetailPage({
               analysisId={analysis.id}
               constraints={analysis.constraints ?? null}
               reviewCapacityDeclared={reviewCapacityDeclared}
+              capacityContext={analysis.capacityContext ?? null}
             />
           ) : null}
           {analysis.assumptions.length > 0 ? (
@@ -474,6 +477,8 @@ export default async function AnalysisDetailPage({
           />
         ) : null}
 
+        <WhatRemainsUncertain analysis={analysis} recommendedPlan={recommendedPlan} />
+
         <PlanningQuestionsPanel
           analysisId={analysis.id}
           questions={questions}
@@ -524,29 +529,16 @@ export default async function AnalysisDetailPage({
           </div>
         </div>
 
-        {scenarioSet.rejected.length > 0 ? (
-          <div>
-            <h2 className="font-display text-headline-md text-on-surface">
-              Blocked by company constraints
-            </h2>
-            <p className="mb-stack-sm mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-              These plan shapes violate a company policy or a capacity limit
-              (never just a budget or deadline target). Each card names the
-              binding constraint and what would unblock it.
-            </p>
-            <div className="flex flex-col gap-stack-md">
-              {scenarioSet.rejected.map((plan) => (
-                <PlanAdjustmentCard key={plan.id} plan={plan} itemTitles={itemTitles} />
-              ))}
-            </div>
-          </div>
-        ) : null}
+        {recommendedPlan ? <WhatCouldChangeThis sensitivity={analysis.sensitivity} /> : null}
+
+        <OtherOptionsConsidered rejected={scenarioSet.rejected} itemTitles={itemTitles} />
 
         {canRecompute ? (
           <EditInputsPanel
             analysisId={analysis.id}
             constraints={analysis.constraints ?? null}
             reviewCapacityDeclared={reviewCapacityDeclared}
+            capacityContext={analysis.capacityContext ?? null}
           />
         ) : null}
 
@@ -615,7 +607,7 @@ export default async function AnalysisDetailPage({
                         : null}
                       {ceilingWhatIf ? `${ceilingWhatIf} ` : null}
                       <Link
-                        href="/planning/capacity"
+                        href={`/planning/capacity?analysis=${encodeURIComponent(analysis.id)}`}
                         className="text-gold underline underline-offset-4"
                       >
                         Open capacity board
@@ -651,25 +643,36 @@ export default async function AnalysisDetailPage({
               </details>
             ) : null}
 
-            <AssumptionsPanel analysis={analysis} itemTitles={analysis.itemTitles ?? {}} />
+            <AssumptionsPanel
+              analysis={analysis}
+              itemTitles={analysis.itemTitles ?? {}}
+              recommendedReworkUsd={recommendedPlan?.cost.rework.expected ?? null}
+            />
 
             {analysis.sensitivity.length > 0 ? (
-              <Panel title="Sensitivity">
-                {/* Defined at first use (audit BL-20). */}
-                <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-                  Flip multiplier — how far a variable must move (×) before the
-                  recommended option changes. “No flip within tested range” means
-                  no tested multiplier changed the recommendation.
-                </p>
-                <DataTable columns={sensitivityColumns} rows={analysis.sensitivity} rowKey={(row) => row.variable} />
-              </Panel>
+              <details>
+                <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  Full sensitivity analysis (advanced)
+                </summary>
+                <div className="mt-stack-sm">
+                  {/* Defined at first use (audit BL-20). The plain-language
+                      summary lives in "What could change this
+                      recommendation?" on the primary journey. */}
+                  <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+                    Flip multiplier — how far a variable must move (×) before the
+                    recommended option changes. “No flip within tested range” means
+                    no tested multiplier changed the recommendation.
+                  </p>
+                  <DataTable columns={sensitivityColumns} rows={analysis.sensitivity} rowKey={(row) => row.variable} />
+                </div>
+              </details>
             ) : null}
 
             {analysis.clarifications.length > 0 ? (
               <details>
                 <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-                  Raw recorded gaps ({analysis.clarifications.length}) — the
-                  unfiltered audit trail behind the planning questions
+                  All recorded planning gaps ({analysis.clarifications.length}) —
+                  unfiltered audit trail
                 </summary>
                 <ul className="mt-2 flex max-h-96 flex-col gap-1 overflow-y-auto border-l border-outline-variant/60 pl-3">
                   {analysis.clarifications.map((clarification, index) => (
@@ -779,6 +782,7 @@ export default async function AnalysisDetailPage({
               planOptions={scenarioOptions}
               packetOptions={packetOptions}
               hasExistingOutcome={outcomes.length > 0}
+              reviewPending={awaitingReview}
             />
           ) : null}
         </Panel>
@@ -806,10 +810,15 @@ export default async function AnalysisDetailPage({
 function AssumptionsPanel({
   analysis,
   itemTitles = {},
+  recommendedReworkUsd = null,
 }: {
   analysis: { assumptions: { text: string; provenance: string }[] };
   /** Item key → title so per-item assumption detail is named, not coded. */
   itemTitles?: Record<string, string>;
+  /** Expected rework cost of the recommended plan, to quantify the rework
+   *  assumption in place (a bare "12%" told the reader nothing about
+   *  dollars — rescue pass 2). */
+  recommendedReworkUsd?: number | null;
 }) {
   const glossaryTerms = assumptionGlossaryTerms(
     analysis.assumptions.map((assumption) => assumption.text),
@@ -843,6 +852,11 @@ function AssumptionsPanel({
                 <span className="font-plan-sans text-body-sm text-on-surface">
                   {nameItemRefs(group.text, itemTitles)}
                   {group.count > 1 ? ` (applies to ${group.count} items)` : ""}
+                  {group.text.startsWith("Rework probability") &&
+                  recommendedReworkUsd !== null &&
+                  recommendedReworkUsd > 0
+                    ? ` — expected rework on the recommended plan: ${formatUsd(recommendedReworkUsd)} (already included in its total).`
+                    : ""}
                 </span>
                 <ProvenanceChip source={group.provenance} />
               </div>

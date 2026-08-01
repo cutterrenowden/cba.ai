@@ -41,49 +41,67 @@ describe("ActualsPanel", () => {
     document.body.innerHTML = "";
   });
 
-  it("renders every outcome field with its helper text", () => {
+  it("renders primary fields up front and instrumented detail behind the breakdown", () => {
     renderPanel();
 
-    expect(screen.getByLabelText("Outcome status")).toBeInTheDocument();
-    expect(screen.getByLabelText("Executed plan")).toBeInTheDocument();
-    expect(screen.getByLabelText("Actual cost (USD)")).toBeInTheDocument();
-    expect(screen.getByLabelText("Actual delivery hours")).toBeInTheDocument();
-    expect(screen.getByLabelText("AI supervision hours (optional)")).toBeInTheDocument();
-    expect(screen.getByLabelText("Rework hours (optional)")).toBeInTheDocument();
-    expect(screen.getByLabelText("Review hours (optional)")).toBeInTheDocument();
-    expect(screen.getByLabelText("AI provider spend (USD, optional)")).toBeInTheDocument();
-    expect(screen.getByLabelText("Unplanned-work hours (optional)")).toBeInTheDocument();
-    expect(screen.getByLabelText("Deadline")).toBeInTheDocument();
-    expect(screen.getByLabelText("Notes (optional)")).toBeInTheDocument();
+    // PRIMARY: what an engineering leader can reasonably confirm.
+    expect(screen.getByLabelText("What scope was delivered?")).toBeInTheDocument();
+    expect(screen.getByLabelText("Was the adopted plan actually followed?")).toBeInTheDocument();
+    expect(screen.getByLabelText("Total actual cost (USD)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Total actual effort (person-hours)")).toBeInTheDocument();
+    expect(screen.getByLabelText("When was it completed?")).toBeInTheDocument();
+
+    // DETAIL fields live inside the optional breakdown with plain-language
+    // definitions (payload field names unchanged).
+    expect(
+      screen.getByText(/Detailed breakdown \(optional\)/),
+    ).toBeInTheDocument();
+    expect(screen.getByLabelText("AI supervision hours")).toBeInTheDocument();
+    expect(screen.getByLabelText("Rework hours")).toBeInTheDocument();
+    expect(screen.getByLabelText("Review hours")).toBeInTheDocument();
+    expect(screen.getByLabelText("AI provider spend (USD)")).toBeInTheDocument();
+    expect(screen.getByLabelText("Unplanned work hours")).toBeInTheDocument();
+    expect(
+      screen.getByText("Time spent directing, checking, and correcting AI-assisted work (excluding formal review)."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Time correcting or rebuilding work that had already been considered complete."),
+    ).toBeInTheDocument();
 
     expect(
-      screen.getByText(
-        "All-in: labor + AI/provider spend + contractors. Leave blank if unknown — an unknown cost is honest; an invented one corrupts calibration.",
-      ),
+      screen.getByLabelText("Scope changes or exceptional events — optional"),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
-        "Total person-hours across everyone who worked on it — including AI supervision and review time — not elapsed calendar time.",
+        "Vendor delays, major scope changes, incidents, staffing changes, customer-requested postponements.",
       ),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText("Hours spent directing/steering AI work, excluding formal review"),
-    ).toBeInTheDocument();
-    expect(screen.getByText("Hours on work not in the planned scope")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /log outcome/i })).toBeInTheDocument();
   });
 
-  it("requires delivery hours but leaves cost optional (unknown is honest)", () => {
+  it("requires total effort but leaves cost optional (unknown is honest)", () => {
     renderPanel();
 
-    expect(screen.getByLabelText("Actual delivery hours")).toBeRequired();
-    expect(screen.getByLabelText("Actual cost (USD)")).not.toBeRequired();
+    expect(screen.getByLabelText("Total actual effort (person-hours)")).toBeRequired();
+    expect(screen.getByLabelText("Total actual cost (USD)")).not.toBeRequired();
+  });
+
+  it("shows the adoption-timing note only while review is pending", () => {
+    const { unmount } = renderPanel({ reviewPending: true });
+    expect(
+      screen.getByText("Usually filled after the plan is adopted and work has begun."),
+    ).toBeInTheDocument();
+    unmount();
+    renderPanel({ reviewPending: false });
+    expect(
+      screen.queryByText("Usually filled after the plan is adopted and work has begun."),
+    ).not.toBeInTheDocument();
   });
 
   it("offers the status vocabulary and the plan options with an adopted-plan default", () => {
     renderPanel();
 
-    const status = screen.getByLabelText("Outcome status") as HTMLSelectElement;
+    const status = screen.getByLabelText("What scope was delivered?") as HTMLSelectElement;
     expect([...status.options].map((o) => o.value)).toEqual([
       "delivered",
       "partially_delivered",
@@ -91,7 +109,7 @@ describe("ActualsPanel", () => {
     ]);
     expect(status.value).toBe("delivered");
 
-    const plan = screen.getByLabelText("Executed plan") as HTMLSelectElement;
+    const plan = screen.getByLabelText("Was the adopted plan actually followed?") as HTMLSelectElement;
     expect([...plan.options].map((o) => o.value)).toEqual([
       "",
       "balanced_hybrid@1",
@@ -99,7 +117,7 @@ describe("ActualsPanel", () => {
     ]);
     expect(plan.value).toBe("");
 
-    const deadline = screen.getByLabelText("Deadline") as HTMLSelectElement;
+    const deadline = screen.getByLabelText("When was it completed?") as HTMLSelectElement;
     expect([...deadline.options].map((o) => o.label)).toEqual(["Unknown", "Met", "Missed"]);
   });
 
@@ -109,7 +127,7 @@ describe("ActualsPanel", () => {
 
     expect(screen.queryByText("Undelivered items")).not.toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText("Outcome status"), "partially_delivered");
+    await user.selectOptions(screen.getByLabelText("What scope was delivered?"), "partially_delivered");
 
     expect(screen.getByText("Undelivered items")).toBeInTheDocument();
     expect(screen.getByLabelText("p1 · backend")).toHaveAttribute(

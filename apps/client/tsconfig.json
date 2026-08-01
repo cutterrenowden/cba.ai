@@ -40,6 +40,11 @@
     ".next-eval/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".next-eval",
+    ".next-verify",
+    ".next-e2e-fixture",
+    ".next-e2e-error",
+    ".next-build"
   ]
 }

@@ -1,4 +1,4 @@
-import type { CapacityReportResponse } from "@cba/contracts";
+import type { CapacityReportResponse, PublicExecutionPlan } from "@cba/contracts";
 import {
   DataTable,
   EmptyState,
@@ -72,6 +72,26 @@ function FlagLabel({ flag }: { flag: UtilizationRow["flag"] }) {
   );
 }
 
+/**
+ * Projected weekly hours per profile LABEL for a candidate plan: share x
+ * expected packet effort spread over the plan's expected duration. A
+ * PROJECTION for evaluation (labeled as such everywhere) - not committed
+ * utilization.
+ */
+export function projectPlanHours(plan: PublicExecutionPlan): Map<string, number> {
+  const labelByRef = new Map(plan.resources.map((r) => [r.ref, r.label]));
+  const effortById = new Map(plan.packets.map((p) => [p.id, p.effortHours.expected]));
+  const weeks = Math.max(plan.durationWeeks.expected, 0.1);
+  const hours = new Map<string, number>();
+  for (const assignment of plan.assignments) {
+    const label = labelByRef.get(assignment.resourceRef);
+    const effort = effortById.get(assignment.packetId);
+    if (!label || effort === undefined) continue;
+    hours.set(label, (hours.get(label) ?? 0) + (effort * assignment.share) / weeks);
+  }
+  return hours;
+}
+
 const UTILIZATION_COLUMNS: DataTableColumn<UtilizationRow>[] = [
   { header: "Label", cell: (row) => row.label },
   {
@@ -107,27 +127,110 @@ const UTILIZATION_COLUMNS: DataTableColumn<UtilizationRow>[] = [
   { header: "Flag", cell: (row) => <FlagLabel flag={row.flag} /> },
 ];
 
-export function CapacityUtilizationTable({
+/**
+ * People-first capacity section (rescue pass 2). With a projection: "People
+ * on the proposed plan" (projected hours + projected utilization) and a
+ * compact "Available, not assigned" list with NO alarming 0% badges.
+ * Without one: an availability overview only — the old table rendered
+ * every row as "0% Underutilized" with a "no plan committed" apology,
+ * which read as a broken dashboard. AI agents never appear here; their
+ * economics live in the AI-assisted work panel.
+ */
+export function PeopleCapacitySection({
   utilization,
+  projection,
+  planGoal,
 }: {
   utilization: CapacityReportResponse["utilization"];
+  projection: Map<string, number> | null;
+  planGoal: string | null;
 }) {
-  const nothingAssigned =
-    utilization.length > 0 && utilization.every((row) => row.assignedHoursPerWeek === 0);
-  return (
-    <Panel title="Utilization by role">
-      <DataTable
-        columns={UTILIZATION_COLUMNS}
-        rows={utilization}
-        rowKey={(row) => row.label}
-        emptyMessage="No resource profiles configured yet."
-      />
-      {nothingAssigned ? (
+  const humans = utilization.filter((row) => row.resourceType !== "ai_agent");
+  if (humans.length === 0) {
+    return (
+      <Panel title="People">
+        <EmptyState title="No resource profiles configured yet" description="Add team profiles in company context to see capacity." />
+      </Panel>
+    );
+  }
+
+  if (!projection) {
+    const columns: DataTableColumn<UtilizationRow>[] = [
+      { header: "Team", cell: (row) => row.label },
+      { header: "Role", cell: (row) => resourceLabel(row.resourceType, row.roleLevel) },
+      {
+        header: "Available for planned work (hrs/wk)",
+        cell: (row) => formatCapacityHours(row.availableHoursPerWeek),
+      },
+    ];
+    return (
+      <Panel title="Team availability">
+        <DataTable columns={columns} rows={humans} rowKey={(row) => row.label} emptyMessage="No resource profiles configured yet." />
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          No plan committed yet — utilization reflects assigned work, so every
-          row reads 0% until a plan is committed.
+          No plan is being projected — open the capacity view from a specific
+          analysis to see what its recommended plan would use.
         </p>
+      </Panel>
+    );
+  }
+
+  const assigned = humans.filter((row) => (projection.get(row.label) ?? 0) > 0);
+  const unassigned = humans.filter((row) => (projection.get(row.label) ?? 0) === 0);
+  const assignedColumns: DataTableColumn<UtilizationRow>[] = [
+    { header: "Team", cell: (row) => row.label },
+    { header: "Role", cell: (row) => resourceLabel(row.resourceType, row.roleLevel) },
+    {
+      header: "Available (hrs/wk)",
+      cell: (row) => formatCapacityHours(row.availableHoursPerWeek),
+    },
+    {
+      header: "Projected on this plan (hrs/wk)",
+      cell: (row) => formatCapacityHours(projection.get(row.label) ?? 0),
+    },
+    {
+      header: "Projected utilization",
+      cell: (row) => {
+        const ratio =
+          row.availableHoursPerWeek > 0
+            ? (projection.get(row.label) ?? 0) / row.availableHoursPerWeek
+            : 0;
+        const attention = ratio > 1;
+        return (
+          <span className={attention ? "text-gold" : undefined}>
+            {Math.round(ratio * 100)}%{attention ? " — over available hours" : ""}
+          </span>
+        );
+      },
+    },
+  ];
+  return (
+    <Panel title={`People on the proposed plan${planGoal ? "" : ""}`}>
+      {assigned.length > 0 ? (
+        <DataTable columns={assignedColumns} rows={assigned} rowKey={(row) => row.label} emptyMessage="No people assigned." />
+      ) : (
+        <p className="font-plan-sans text-body-sm text-on-surface-variant">
+          The recommended plan assigns no human implementation work (review and
+          oversight still apply — see the review sections).
+        </p>
+      )}
+      {unassigned.length > 0 ? (
+        <div className="mt-stack-sm border-t border-outline-variant/60 pt-stack-sm">
+          <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+            Available, not assigned by this plan
+          </p>
+          <ul className="mt-1 flex flex-col gap-0.5 font-plan-sans text-body-sm text-on-surface-variant">
+            {unassigned.map((row) => (
+              <li key={row.label}>
+                {row.label} — {formatCapacityHours(row.availableHoursPerWeek)} hrs/wk available
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
+      <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+        Projections spread each assignment&rsquo;s expected effort over the plan&rsquo;s
+        expected duration; the plan is not yet adopted.
+      </p>
     </Panel>
   );
 }
@@ -147,14 +250,23 @@ export function BottleneckList({
       </Panel>
     );
   }
+  const KIND_LABEL: Record<string, string> = {
+    mentor_capacity: "Mentoring",
+    reviewer_capacity: "Review capacity",
+    resource_over_allocation: "Over-allocation",
+  };
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  for (const b of bottlenecks) {
+    const line = `${KIND_LABEL[b.kind] ?? b.kind.replaceAll("_", " ")}: ${b.message}`;
+    if (!seen.has(line)) {
+      seen.add(line);
+      lines.push(line);
+    }
+  }
   return (
     <Panel title="Bottlenecks">
-      <WarningList
-        warnings={bottlenecks.map(
-          (b) =>
-            `${b.kind.replaceAll("_", " ")}: ${b.message} — binding constraint: ${b.bindingConstraint}`,
-        )}
-      />
+      <WarningList warnings={lines} />
     </Panel>
   );
 }
@@ -210,7 +322,17 @@ export function InternPlanningCard({
           value={internPlanning.supportedByWorkVolume}
         />
       </div>
-      <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+      <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface">
+        {/* The two limits are DIFFERENT questions (rescue pass 2: one page
+            said "supports at most 1 intern", another "at most 0" — mentor
+            hours vs this backlog's intern-suitable volume). State both. */}
+        Mentor capacity supports at most {internPlanning.supportedByMentorCapacity}{" "}
+        {internPlanning.supportedByMentorCapacity === 1 ? "intern" : "interns"}; this
+        backlog&rsquo;s intern-suitable work supports at most{" "}
+        {internPlanning.supportedByWorkVolume}. The effective limit is the smaller
+        of the two.
+      </p>
+      <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
         {/* Total effort hours across the backlog — NOT a weekly rate. The
             engine sums packet effort with no per-week division (register
             BLR-06); the old "hrs/wk" unit label here was wrong. */}
@@ -252,7 +374,28 @@ export type ReviewerDerivationEntry = {
   headcount: number;
   reviewHoursPerWeek: number;
   availabilityPct: number;
+  /** Share of time already committed elsewhere (engine subtracts it). */
+  allocationPct: number;
 };
+
+/** Engine default working week (packages/core capacity.ts baseWeekHours). */
+const BASE_WEEK_HOURS = 40;
+
+/**
+ * The explicit total-vs-review distinction (rescue pass 2): "Senior
+ * engineers 32 h/wk" (total working hours available for planned work) and
+ * "3.2 review h/wk" (the declared formal-review budget) are DIFFERENT
+ * quantities that rendered side by side with no explanation.
+ */
+export function reviewerDistinctionLine(entry: ReviewerDerivationEntry): string {
+  const totalWorking =
+    Math.round(
+      BASE_WEEK_HOURS * entry.headcount * entry.availabilityPct * (1 - entry.allocationPct) * 100,
+    ) / 100;
+  const reviewBudget =
+    Math.round(entry.reviewHoursPerWeek * entry.headcount * entry.availabilityPct * 100) / 100;
+  return `${entry.label}: total for planned work ${formatCapacityHours(totalWorking)} h/wk · of which formal review budget ${formatCapacityHours(reviewBudget)} h/wk`;
+}
 
 export function reviewerDerivationLine(entry: ReviewerDerivationEntry): string {
   const contributed =
@@ -300,6 +443,17 @@ export function ReviewerCapacityCard({
               <li key={entry.label}>{reviewerDerivationLine(entry)}</li>
             ))}
           </ul>
+          <p className="mt-2 text-on-surface">Total working hours vs review budget:</p>
+          <ul className="mt-1 space-y-1">
+            {withReviewHours.map((entry) => (
+              <li key={`${entry.label}-distinction`}>{reviewerDistinctionLine(entry)}</li>
+            ))}
+          </ul>
+          <p className="mt-1">
+            A person&rsquo;s total weekly hours and their formal-review budget are
+            different quantities — reviews come out of the declared review
+            rotation, not out of every available hour.
+          </p>
         </div>
       ) : null}
     </Panel>
@@ -336,7 +490,7 @@ function isRedundantCeilingNote(note: string): boolean {
  * their timelines stretch, and rejection only happens when a deadline,
  * budget, or policy makes that stretch infeasible.
  */
-export function AbsorptionCeilingCard({
+export function ReviewHeadroomCard({
   ceiling,
 }: {
   ceiling: CapacityReportResponse["absorptionCeiling"];
@@ -350,28 +504,30 @@ export function AbsorptionCeilingCard({
     ) / 100,
   );
 
-  const supportLabel =
-    ratio === null
-      ? "No AI-suitable work in the backlog"
-      : ratio >= 1
-        ? `Supports the full proposed AI output (${formatCapacityHours(ratio)}x headroom)`
-        : `Supports ${Math.round(ratio * 100)}% of proposed AI output`;
-
   const visibleNotes = ceiling.notes.filter((note) => !isRedundantCeilingNote(note));
 
+  // Plain decision statement first (rescue pass 2): the raw "absorption
+  // ceiling" framing buried the actionable fact. The canonical definition
+  // sentence stays (word-identical to marketing) as supporting copy.
+  const decisionStatement =
+    ratio === null
+      ? "This backlog has no AI-suitable work, so review capacity does not limit AI output here."
+      : ratio >= 1
+        ? `Your review capacity covers full AI execution of this backlog: it would need ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} review h/wk and the team sustains ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)}.`
+        : `Full AI execution of this backlog would need ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} review h/wk; the team sustains ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)}. Beyond that, finished AI work waits for review and the schedule stretches.`;
+
   return (
-    <Panel title="AI absorption ceiling">
+    <Panel title="AI review headroom">
       <p
-        className={`font-display text-headline-md ${
+        className={`font-plan-sans text-body-md ${
           reviewerBound ? "text-gold" : "text-on-surface"
         }`}
       >
-        {supportLabel}
+        {decisionStatement}
       </p>
       {ratio !== null ? (
-        <p className="mt-1 font-plan-sans text-body-sm text-on-surface">
-          {formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk
-          sustained vs {formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} needed.
+        <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+          Review capacity supports {ratio >= 1 ? "the full" : `${Math.round(ratio * 100)}% of`} proposed AI output.
         </p>
       ) : null}
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
@@ -409,6 +565,105 @@ export function AbsorptionCeilingCard({
           ))}
         </ul>
       ) : null}
+    </Panel>
+  );
+}
+
+/** Back-compat alias for the pre-redesign export name. */
+export const AbsorptionCeilingCard = ReviewHeadroomCard;
+
+/**
+ * AI-assisted work economics, SEPARATE from the people tables (rescue
+ * pass 2): "Coding agents - 160 total available hrs/wk" rendered AI
+ * capacity as if it were employee labor. What actually constrains
+ * AI-assisted delivery: eligible work, the review demand it creates,
+ * human supervision, rework, provider cost, and policy restrictions.
+ */
+export function AiAssistedWorkPanel({
+  ceiling,
+  plan,
+  itemTitles = {},
+}: {
+  ceiling: CapacityReportResponse["absorptionCeiling"];
+  plan: PublicExecutionPlan | null;
+  itemTitles?: Record<string, string>;
+}) {
+  if (!plan) {
+    return (
+      <Panel title="AI-assisted work">
+        <p className="font-plan-sans text-body-sm text-on-surface">
+          AI effort-hours are not employee hours - agents parallelize, but every
+          hour of AI output creates human review and supervision load.
+        </p>
+        <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+          Full AI execution of this backlog would need{" "}
+          {formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} review h/wk against{" "}
+          {formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} sustained. Open the
+          capacity view from an analysis to see the recommended plan&rsquo;s actual
+          AI share, review demand, and provider cost.
+        </p>
+      </Panel>
+    );
+  }
+
+  const aiPacketIds = new Set(
+    plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
+  );
+  const effortById = new Map(plan.packets.map((p) => [p.id, p.effortHours.expected]));
+  const aiEffortHours = plan.assignments
+    .filter((a) => a.executionMode === "ai_generation")
+    .reduce((sum, a) => sum + (effortById.get(a.packetId) ?? 0) * a.share, 0);
+  const weeks = Math.max(plan.durationWeeks.expected, 0.1);
+  const reviewDemandPerWeek =
+    [...aiPacketIds]
+      .flatMap((id) => plan.reviewChains[id] ?? [])
+      .reduce((sum, step) => sum + step.hours.expected, 0) / weeks;
+  const rerouted = plan.policyReroutedPacketIds ?? [];
+
+  return (
+    <Panel title="AI-assisted work (recommended plan)">
+      <div className="grid gap-stack-sm md:grid-cols-3">
+        <StatCard
+          label="Work items with an AI share"
+          value={`${aiPacketIds.size} of ${plan.packets.length}`}
+        />
+        <StatCard
+          label="Proposed AI effort (hrs, total)"
+          value={formatCapacityHours(aiEffortHours)}
+          hint="Not employee hours - agents parallelize, but their output creates the review demand shown next."
+        />
+        <StatCard
+          label="Review demand created (hrs/wk)"
+          value={formatCapacityHours(reviewDemandPerWeek)}
+          hint={`Against ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained.`}
+        />
+        <StatCard
+          label="AI provider cost (expected)"
+          value={`$${Math.round(plan.cost.ai.expected).toLocaleString("en-US")}`}
+        />
+        <StatCard
+          label="Expected rework (priced in)"
+          value={`$${Math.round(plan.cost.rework.expected).toLocaleString("en-US")}`}
+          hint="Rework is performed by humans and is already included in the plan total."
+        />
+        <StatCard
+          label="Human-owned per policy"
+          value={rerouted.length}
+          hint={
+            rerouted.length > 0
+              ? `Security-sensitive work kept with engineers: ${rerouted
+                  .slice(0, 3)
+                  .map((id) => itemTitles[id] ?? id)
+                  .join(", ")}${rerouted.length > 3 ? ", ..." : ""}`
+              : "No items required policy rerouting."
+          }
+        />
+      </div>
+      <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+        Human supervision (directing and checking agent output) is priced into
+        the plan&rsquo;s coordination and review buckets - see the plan&rsquo;s cost
+        breakdown for the exact figures.
+      </p>
     </Panel>
   );
 }

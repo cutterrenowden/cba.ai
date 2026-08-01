@@ -28,6 +28,7 @@
         "REVIEWER_CAPACITY_EXCEEDED"
       ],
       "tags": [],
+      "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": []
     },
@@ -51,6 +52,7 @@
         "REVIEWER_CAPACITY_EXCEEDED"
       ],
       "tags": [],
+      "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": []
     }

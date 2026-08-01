@@ -206,7 +206,7 @@ export function devCases(): DevCase[] {
     },
     {
       name: "security_heavy",
-      covers: "mostly security-sensitive work with AI disallowed on it — AI_ON_SECURITY_SENSITIVE",
+      covers: "mostly security-sensitive work with AI disallowed on it — sensitive packets are policy-rerouted to humans (plan-engine-v3); the eligible remainder still goes to AI",
       inputs: {
         packets: [
           packet("s1", 100, { aiSuitability: 0.8, securitySensitivity: "high", category: "auth" }),

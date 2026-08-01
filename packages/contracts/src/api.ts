@@ -218,6 +218,22 @@ export const AnalysisResponseSchema = z.object({
    * Absent on legacy rows.
    */
   itemTitles: z.record(z.string()).optional(),
+  /**
+   * The capacity facts THIS analysis was evaluated against (added in
+   * 1.8.0), from the stored policy — so edit surfaces can prefill actual
+   * values and capacity numbers render consistently with the plans.
+   * Absent on legacy rows.
+   */
+  capacityContext: z
+    .object({
+      reviewerHoursPerWeekAvailable: z.number(),
+      reviewCapacityDeclared: z.boolean(),
+      mentorHoursPerWeekAvailable: z.number(),
+      maxSupportedInterns: z.number().int(),
+      internLimitReason: z.enum(["mentor_capacity", "work_volume"]).optional(),
+    })
+    .nullable()
+    .optional(),
 });
 export type AnalysisResponse = z.infer<typeof AnalysisResponseSchema>;
 

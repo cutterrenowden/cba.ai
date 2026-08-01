@@ -257,7 +257,11 @@ export function computeCalibration(
   if (history.reworkRate !== undefined && history.reworkRate >= 0 && history.reworkRate <= 1) {
     reworkProbabilityDefault = history.reworkRate;
     assumptions.push({
-      text: `Rework probability ${Math.round(history.reworkRate * 100)}% taken from company history.`,
+      // history.reworkRate is a WORKSPACE-PROFILE setting an admin typed in,
+      // not a measured outcome statistic — "taken from company history" read
+      // as validated evidence (rendered-audit finding). Name the real source
+      // and what the number does.
+      text: `Rework probability ${Math.round(history.reworkRate * 100)}% from your workspace profile (history.reworkRate) — a configured setting, not yet validated against logged outcomes. Expected rework is priced at this probability times a 30% fix-effort fraction.`,
       provenance: "historical_measurement",
     });
   } else {

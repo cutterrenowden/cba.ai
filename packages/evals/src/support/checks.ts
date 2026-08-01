@@ -284,6 +284,77 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
   const failures: CheckFailure[] = [];
   const id = e.plan.id;
 
+  // --- Policy-aware AI routing (plan-engine-v3): templates route
+  //     AI-ineligible packets to humans up front. Recomputed from the
+  //     inputs' policy, independently of the template code:
+  //     1. no ai_generation assignment may target an ineligible packet;
+  //     2. every policyReroutedPacketIds entry exists in the plan, has
+  //        only human assignments, is genuinely ineligible, and has the
+  //        aiSuitability that would otherwise have routed it to AI
+  //        (>= 0.5 ai_heavy, >= 0.2 balanced_hybrid);
+  //     3. AI_ON_SECURITY_SENSITIVE may fire only as a safety net, i.e.
+  //        when an ai_generation assignment actually targets an
+  //        ineligible packet (checked via rule 1's own recomputation, so
+  //        a template regression is caught twice, not excused once). ---
+  const sensitivityOrder = ["none", "low", "medium", "high"] as const;
+  const aiThresholdIndex = inputs.policy.riskTolerance === "high" ? 3 : 2;
+  const aiIneligible = (packetId: string): boolean => {
+    const packet = e.plan.packets.find((p) => p.id === packetId);
+    if (!packet) return false;
+    return (
+      !inputs.policy.allowAiOnSecuritySensitive &&
+      sensitivityOrder.indexOf(packet.securitySensitivity) >= aiThresholdIndex
+    );
+  };
+  for (const assignment of e.plan.assignments) {
+    if (assignment.executionMode === "ai_generation" && aiIneligible(assignment.packetId)) {
+      failures.push({
+        check: "policy_routing",
+        detail: `${id} assigns AI-ineligible packet ${assignment.packetId} to ai_generation`,
+      });
+    }
+  }
+  const hasIneligibleAiAssignment = e.plan.assignments.some(
+    (a) => a.executionMode === "ai_generation" && aiIneligible(a.packetId),
+  );
+  if (
+    e.policy.rejections.some((r) => r.code === "AI_ON_SECURITY_SENSITIVE") &&
+    !hasIneligibleAiAssignment
+  ) {
+    failures.push({
+      check: "policy_routing",
+      detail: `${id} carries AI_ON_SECURITY_SENSITIVE but no ai_generation assignment targets an ineligible packet`,
+    });
+  }
+  const reroutedSuitabilityFloor =
+    e.plan.templateId === "ai_heavy" ? 0.5 : e.plan.templateId === "balanced_hybrid" ? 0.2 : 0;
+  for (const reroutedId of e.plan.policyReroutedPacketIds ?? []) {
+    const packet = e.plan.packets.find((p) => p.id === reroutedId);
+    if (!packet) {
+      failures.push({ check: "policy_routing", detail: `${id} reroutes unknown packet ${reroutedId}` });
+      continue;
+    }
+    if (!aiIneligible(reroutedId)) {
+      failures.push({
+        check: "policy_routing",
+        detail: `${id} claims ${reroutedId} was policy-rerouted but it is AI-eligible`,
+      });
+    }
+    if (packet.aiSuitability < reroutedSuitabilityFloor) {
+      failures.push({
+        check: "policy_routing",
+        detail: `${id} reroutes ${reroutedId} whose suitability ${packet.aiSuitability} would not have gone to AI anyway`,
+      });
+    }
+    const assignments = e.plan.assignments.filter((a) => a.packetId === reroutedId);
+    if (assignments.length === 0 || assignments.some((a) => a.executionMode !== "human")) {
+      failures.push({
+        check: "policy_routing",
+        detail: `${id} rerouted packet ${reroutedId} is not fully human-assigned`,
+      });
+    }
+  }
+
   // --- Triplet ordering on every reported number. ---
   const buckets = ["labor", "ai", "mentor", "reviewer", "qa", "securityReview", "coordination", "rework", "total"] as const;
   for (const bucket of buckets) {

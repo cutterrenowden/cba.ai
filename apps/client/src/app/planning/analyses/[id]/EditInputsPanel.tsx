@@ -7,12 +7,13 @@ import { Button, FormField, Input, Panel, Select } from "@/components/planning/u
 import { editInputsRecomputeAction } from "./questions-actions";
 
 /**
- * Plain-language edit surface (rescue: replaces the raw multiplier grid as
- * the PRIMARY way to correct budget, deadline, scope, review capacity, and
- * rates after an analysis). Every field explains what it does; blank means
- * unchanged; submitting recomputes deterministically into a new version.
- * The expert multiplier form (RecomputeForm) remains available elsewhere
- * on the page for advanced what-ifs.
+ * Plain-language edit surface: the PRIMARY way to correct budget, deadline,
+ * scope, review capacity, and rates after an analysis. Fields are
+ * PREFILLED with the values this analysis actually used (rescue pass 2 —
+ * "Unchanged" placeholders made customers guess what the current values
+ * were), each names its source, and submitting recomputes only the fields
+ * that actually changed. The expert multiplier form (RecomputeForm)
+ * remains available under Advanced what-ifs.
  */
 
 interface Props {
@@ -23,35 +24,71 @@ interface Props {
     riskTolerance?: "low" | "medium" | "high";
   } | null;
   reviewCapacityDeclared: boolean;
+  /** Capacity facts this analysis was evaluated against (from the page). */
+  capacityContext?: {
+    reviewerHoursPerWeekAvailable: number;
+    reviewCapacityDeclared: boolean;
+    mentorHoursPerWeekAvailable: number;
+    maxSupportedInterns: number;
+    internLimitReason?: "mentor_capacity" | "work_volume";
+  } | null;
 }
 
-const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+/** Small muted provenance line under a field (rescue pass 2). */
+function SourceLine({ children }: { children: React.ReactNode }) {
+  return (
+    <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
+      Source: {children}
+    </p>
+  );
+}
 
-export function EditInputsPanel({ analysisId, constraints, reviewCapacityDeclared }: Props) {
-  const [budget, setBudget] = useState("");
-  const [deadline, setDeadline] = useState("");
+export function EditInputsPanel({
+  analysisId,
+  constraints,
+  reviewCapacityDeclared,
+  capacityContext,
+}: Props) {
+  // The values this analysis actually used — the diff baseline.
+  const initialBudget = constraints?.budgetUsd != null ? String(constraints.budgetUsd) : "";
+  const initialDeadline = constraints?.deadlineWeeks != null ? String(constraints.deadlineWeeks) : "";
+  const capacityDeclared = capacityContext?.reviewCapacityDeclared ?? reviewCapacityDeclared;
+  const initialReviewCapacity =
+    capacityDeclared && capacityContext
+      ? String(capacityContext.reviewerHoursPerWeekAvailable)
+      : "";
+  const initialRisk = constraints?.riskTolerance ?? "medium";
+
+  const [budget, setBudget] = useState(initialBudget);
+  const [deadline, setDeadline] = useState(initialDeadline);
   const [scope, setScope] = useState("");
-  const [reviewCapacity, setReviewCapacity] = useState("");
+  const [reviewCapacity, setReviewCapacity] = useState(initialReviewCapacity);
   const [rates, setRates] = useState("");
-  const [risk, setRisk] = useState("");
+  const [risk, setRisk] = useState<string>(initialRisk);
   const [aiTooling, setAiTooling] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
 
+  /**
+   * Only fields the user actually CHANGED become overrides — prefilled
+   * values resubmitted untouched must not spam the version lineage.
+   */
   function buildInput() {
     const input: Parameters<typeof editInputsRecomputeAction>[1] = {};
-    if (budget.trim() !== "" && Number.isFinite(Number(budget))) {
-      input.budgetUsd = Number(budget);
-    }
-    if (deadline.trim() !== "" && Number.isFinite(Number(deadline))) {
-      input.deadlineWeeks = Number(deadline);
-    }
+    const numberChanged = (value: string, initial: string) => {
+      if (value.trim() === "" || !Number.isFinite(Number(value))) return false;
+      return initial === "" || Number(value) !== Number(initial);
+    };
+    if (numberChanged(budget, initialBudget)) input.budgetUsd = Number(budget);
+    if (numberChanged(deadline, initialDeadline)) input.deadlineWeeks = Number(deadline);
     if (scope !== "") input.scopePct = Number(scope);
-    if (reviewCapacity.trim() !== "" && Number.isFinite(Number(reviewCapacity))) {
+    if (numberChanged(reviewCapacity, initialReviewCapacity)) {
       input.reviewCapacityHoursPerWeek = Number(reviewCapacity);
     }
     if (rates !== "") input.laborRateMultiplier = Number(rates);
-    if (risk === "low" || risk === "medium" || risk === "high") input.riskTolerance = risk;
+    if ((risk === "low" || risk === "medium" || risk === "high") && risk !== initialRisk) {
+      input.riskTolerance = risk;
+    }
     if (aiTooling === "false") input.aiToolingAvailable = false;
     return input;
   }
@@ -74,19 +111,14 @@ export function EditInputsPanel({ analysisId, constraints, reviewCapacityDeclare
     <div id="edit-inputs" className="scroll-mt-4">
       <Panel title="Edit inputs">
         <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Correct or explore the inputs behind this analysis. Leave a field
-          blank to keep its current value.
+          These fields show the values this analysis actually used. Change any
+          of them and recompute — the result is a new linked version.
         </p>
         <form onSubmit={handleSubmit} className="flex flex-col gap-stack-sm">
           <div className="grid grid-cols-1 gap-stack-sm md:grid-cols-2 xl:grid-cols-3">
             <FormField
               label="Budget (USD)"
               htmlFor="edit-budget"
-              hint={
-                constraints?.budgetUsd != null
-                  ? `Current: ${usd.format(constraints.budgetUsd)}. Empty keeps it.`
-                  : "No budget target set. Empty keeps it that way."
-              }
               className="mb-0"
             >
               <Input
@@ -94,20 +126,18 @@ export function EditInputsPanel({ analysisId, constraints, reviewCapacityDeclare
                 type="number"
                 min={0}
                 step="1"
-                placeholder="Unchanged"
+                placeholder={initialBudget === "" ? "No budget target — add one" : undefined}
                 value={budget}
                 onChange={(event) => setBudget(event.target.value)}
               />
+              <SourceLine>
+                {initialBudget === "" ? "no budget target was submitted" : "your submission"}
+              </SourceLine>
             </FormField>
 
             <FormField
               label="Deadline (weeks)"
               htmlFor="edit-deadline"
-              hint={
-                constraints?.deadlineWeeks != null
-                  ? `Current: ${constraints.deadlineWeeks} weeks. Empty keeps it.`
-                  : "No deadline target set. Empty keeps it that way."
-              }
               className="mb-0"
             >
               <Input
@@ -115,10 +145,13 @@ export function EditInputsPanel({ analysisId, constraints, reviewCapacityDeclare
                 type="number"
                 min={0}
                 step="0.1"
-                placeholder="Unchanged"
+                placeholder={initialDeadline === "" ? "No deadline target — add one" : undefined}
                 value={deadline}
                 onChange={(event) => setDeadline(event.target.value)}
               />
+              <SourceLine>
+                {initialDeadline === "" ? "no deadline target was submitted" : "your submission"}
+              </SourceLine>
             </FormField>
 
             <FormField
@@ -128,7 +161,7 @@ export function EditInputsPanel({ analysisId, constraints, reviewCapacityDeclare
               className="mb-0"
             >
               <Select id="edit-scope" value={scope} onChange={(event) => setScope(event.target.value)}>
-                <option value="">Keep full scope</option>
+                <option value="">Full scope (current)</option>
                 <option value="0.9">90% of scope</option>
                 <option value="0.8">80% of scope</option>
                 <option value="0.7">70% of scope</option>
@@ -138,32 +171,32 @@ export function EditInputsPanel({ analysisId, constraints, reviewCapacityDeclare
             <FormField
               label="Review capacity (hours/week)"
               htmlFor="edit-review-capacity"
-              hint={
-                reviewCapacityDeclared
-                  ? "Hours per week your team can spend reviewing finished work."
-                  : "Not configured yet — declaring it enables the reviewer-capacity check."
-              }
               className="mb-0"
             >
               <Input
                 id="edit-review-capacity"
                 type="number"
                 min={0}
-                step="1"
-                placeholder="Unchanged"
+                step="0.1"
+                placeholder={initialReviewCapacity === "" ? "Not configured — add hours/week" : undefined}
                 value={reviewCapacity}
                 onChange={(event) => setReviewCapacity(event.target.value)}
               />
+              <SourceLine>
+                {capacityDeclared
+                  ? "company profile (declared review hours × availability)"
+                  : "not configured — plans currently skip the reviewer-capacity check"}
+              </SourceLine>
             </FormField>
 
             <FormField
               label="Labor rates"
               htmlFor="edit-rates"
-              hint="If your real rates differ from the profile rates."
+              hint="If your real rates differ from the team-profile rates."
               className="mb-0"
             >
               <Select id="edit-rates" value={rates} onChange={(event) => setRates(event.target.value)}>
-                <option value="">Keep current rates</option>
+                <option value="">Keep current rates (from team profiles)</option>
                 <option value="0.8">−20%</option>
                 <option value="0.9">−10%</option>
                 <option value="1.1">+10%</option>
@@ -178,11 +211,18 @@ export function EditInputsPanel({ analysisId, constraints, reviewCapacityDeclare
               className="mb-0"
             >
               <Select id="edit-risk" value={risk} onChange={(event) => setRisk(event.target.value)}>
-                <option value="">Unchanged</option>
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
+                {(["low", "medium", "high"] as const).map((level) => (
+                  <option key={level} value={level}>
+                    {level.charAt(0).toUpperCase() + level.slice(1)}
+                    {level === initialRisk ? " (current)" : ""}
+                  </option>
+                ))}
               </Select>
+              <SourceLine>
+                {constraints?.riskTolerance !== undefined
+                  ? "your submission (or workspace default)"
+                  : "workspace default"}
+              </SourceLine>
             </FormField>
 
             <FormField
@@ -196,7 +236,7 @@ export function EditInputsPanel({ analysisId, constraints, reviewCapacityDeclare
                 value={aiTooling}
                 onChange={(event) => setAiTooling(event.target.value)}
               >
-                <option value="">Available</option>
+                <option value="">Available (current)</option>
                 <option value="false">Not available</option>
               </Select>
             </FormField>

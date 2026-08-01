@@ -1,13 +1,14 @@
 {
-  "recommendedPlanId": "engineer_only@1",
+  "recommendedPlanId": "balanced_hybrid@1",
   "feasibility": "feasible",
   "recommendationBasis": "within_targets",
   "named": {
-    "cheapest": "engineer_only@0.7",
-    "fastest": "engineer_only@0.7",
+    "cheapest": "ai_heavy@0.7",
+    "fastest": "balanced_hybrid@0.7",
     "lowest_risk": "engineer_only@1",
-    "balanced": "engineer_only@1",
-    "best_within_constraints": "engineer_only@1",
+    "balanced": "balanced_hybrid@1",
+    "best_within_constraints": "balanced_hybrid@1",
+    "ai_heavy": "ai_heavy@1",
     "engineer_heavy": "engineer_only@1"
   },
   "warnings": [],
@@ -30,10 +31,66 @@
       "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "balanced",
-        "best_within_constraints",
         "engineer_heavy",
         "lowest_risk"
+      ],
+      "policyReroutedPacketIds": [],
+      "withinTargets": true,
+      "targetOverages": []
+    },
+    {
+      "id": "ai_heavy@1",
+      "costTotal": {
+        "optimistic": 24565.49,
+        "expected": 41057.05,
+        "pessimistic": 68680.29
+      },
+      "durationWeeks": {
+        "optimistic": 10.88,
+        "expected": 15.23,
+        "pessimistic": 21.33
+      },
+      "risk": 0.109,
+      "confidence": 0.707,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": [
+        "ai_heavy"
+      ],
+      "policyReroutedPacketIds": [
+        "s1",
+        "s2",
+        "s3"
+      ],
+      "withinTargets": true,
+      "targetOverages": []
+    },
+    {
+      "id": "balanced_hybrid@1",
+      "costTotal": {
+        "optimistic": 26182.89,
+        "expected": 43871.19,
+        "pessimistic": 73544.04
+      },
+      "durationWeeks": {
+        "optimistic": 5.44,
+        "expected": 7.62,
+        "pessimistic": 10.66
+      },
+      "risk": 0.084,
+      "confidence": 0.706,
+      "paretoOptimal": true,
+      "dominatedBy": [],
+      "rejectionCodes": [],
+      "tags": [
+        "balanced",
+        "best_within_constraints"
+      ],
+      "policyReroutedPacketIds": [
+        "s1",
+        "s2",
+        "s3"
       ],
       "withinTargets": true,
       "targetOverages": []
@@ -55,112 +112,65 @@
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
-      "tags": [
-        "cheapest",
-        "fastest"
-      ],
-      "withinTargets": true,
-      "targetOverages": []
-    }
-  ],
-  "rejected": [
-    {
-      "id": "ai_heavy@1",
-      "costTotal": {
-        "optimistic": 8162.51,
-        "expected": 12410.73,
-        "pessimistic": 19027.44
-      },
-      "durationWeeks": {
-        "optimistic": 5.95,
-        "expected": 8.33,
-        "pessimistic": 11.67
-      },
-      "risk": 0.66,
-      "confidence": 0.74,
-      "paretoOptimal": false,
-      "dominatedBy": [],
-      "rejectionCodes": [
-        "AI_ON_SECURITY_SENSITIVE",
-        "AI_ON_SECURITY_SENSITIVE",
-        "AI_ON_SECURITY_SENSITIVE"
-      ],
       "tags": [],
-      "withinTargets": true,
-      "targetOverages": []
-    },
-    {
-      "id": "balanced_hybrid@1",
-      "costTotal": {
-        "optimistic": 14637.08,
-        "expected": 23711.17,
-        "pessimistic": 38605.7
-      },
-      "durationWeeks": {
-        "optimistic": 3.47,
-        "expected": 4.86,
-        "pessimistic": 6.81
-      },
-      "risk": 0.472,
-      "confidence": 0.717,
-      "paretoOptimal": false,
-      "dominatedBy": [],
-      "rejectionCodes": [
-        "AI_ON_SECURITY_SENSITIVE",
-        "AI_ON_SECURITY_SENSITIVE",
-        "AI_ON_SECURITY_SENSITIVE"
-      ],
-      "tags": [],
+      "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": []
     },
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 5956.41,
-        "expected": 9056.48,
-        "pessimistic": 13884.88
+        "optimistic": 17068.04,
+        "expected": 28462.05,
+        "pessimistic": 47520.69
       },
       "durationWeeks": {
-        "optimistic": 4.55,
-        "expected": 6.37,
-        "pessimistic": 8.92
+        "optimistic": 8.09,
+        "expected": 11.33,
+        "pessimistic": 15.86
       },
-      "risk": 0.66,
-      "confidence": 0.74,
-      "paretoOptimal": false,
+      "risk": 0.127,
+      "confidence": 0.707,
+      "paretoOptimal": true,
       "dominatedBy": [],
-      "rejectionCodes": [
-        "AI_ON_SECURITY_SENSITIVE",
-        "AI_ON_SECURITY_SENSITIVE"
+      "rejectionCodes": [],
+      "tags": [
+        "cheapest"
       ],
-      "tags": [],
+      "policyReroutedPacketIds": [
+        "s2",
+        "s3"
+      ],
       "withinTargets": true,
       "targetOverages": []
     },
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 11368.81,
-        "expected": 18503.27,
-        "pessimistic": 30252.04
+        "optimistic": 18677.8,
+        "expected": 31265.41,
+        "pessimistic": 52369.42
       },
       "durationWeeks": {
-        "optimistic": 2.76,
-        "expected": 3.86,
-        "pessimistic": 5.41
+        "optimistic": 4.05,
+        "expected": 5.66,
+        "pessimistic": 7.93
       },
-      "risk": 0.444,
-      "confidence": 0.715,
-      "paretoOptimal": false,
+      "risk": 0.093,
+      "confidence": 0.706,
+      "paretoOptimal": true,
       "dominatedBy": [],
-      "rejectionCodes": [
-        "AI_ON_SECURITY_SENSITIVE",
-        "AI_ON_SECURITY_SENSITIVE"
+      "rejectionCodes": [],
+      "tags": [
+        "fastest"
       ],
-      "tags": [],
+      "policyReroutedPacketIds": [
+        "s2",
+        "s3"
+      ],
       "withinTargets": true,
       "targetOverages": []
     }
-  ]
+  ],
+  "rejected": []
 }

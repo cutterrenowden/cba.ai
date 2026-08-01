@@ -297,6 +297,15 @@ function reviewStep(
 
 interface DraftContext {
   pool: ProfilePool;
+  /**
+   * True when company policy forbids AI implementation for this packet at
+   * the org's risk tolerance. Templates route such packets to HUMANS
+   * instead of proposing a policy-violating plan: one restricted item
+   * used to hard-block every hybrid plan wholesale (rescue: "Role-based
+   * access control cannot be assigned to AI" invalidated the entire
+   * Balanced hybrid instead of rerouting one item).
+   */
+  aiIneligible: (packet: WorkPacket) => boolean;
   /** The packets this draft plans (kept set under reduced scope). */
   packets: WorkPacket[];
   /**
@@ -412,11 +421,13 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       if (!ai || !reviewer || !executor) return null;
       const assignments: Assignment[] = [];
       const reviewChains: Record<string, ReviewStep[]> = {};
+      const rerouted: string[] = [];
       for (const packet of ctx.packets) {
-        if (packet.aiSuitability >= 0.5) {
+        if (packet.aiSuitability >= 0.5 && !ctx.aiIneligible(packet)) {
           assignments.push({ packetId: packet.id, resourceRef: ref(ai), share: 1, executionMode: "ai_generation" });
           reviewChains[packet.id] = [reviewStep(reviewer, packet, ctx.minAiReviewHours)];
         } else {
+          if (packet.aiSuitability >= 0.5 && ctx.aiIneligible(packet)) rerouted.push(packet.id);
           assignments.push({ packetId: packet.id, resourceRef: ref(executor), share: 1, executionMode: "human" });
           reviewChains[packet.id] = [reviewStep(reviewer, packet, T.zero())];
         }
@@ -440,6 +451,7 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
         mentorships: [],
         aiModelId: ai.aiModel?.id,
         scopePct: scope,
+        policyReroutedPacketIds: rerouted,
       };
     },
   },
@@ -452,10 +464,15 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
       const assignments: Assignment[] = [];
       const reviewChains: Record<string, ReviewStep[]> = {};
       let hasSplit = false;
+      const rerouted: string[] = [];
       for (const packet of ctx.packets) {
         // Split execution: the AI-suitable share goes to agents, the rest to
-        // engineers. Suitability below 0.2 is not worth the review overhead.
-        const aiShare = packet.aiSuitability >= 0.2 ? Math.round(packet.aiSuitability * 10) / 10 : 0;
+        // engineers. Suitability below 0.2 is not worth the review overhead,
+        // and policy-restricted work stays fully human-owned (rerouted, not
+        // plan-invalidating).
+        const ineligible = ctx.aiIneligible(packet);
+        if (ineligible && packet.aiSuitability >= 0.2) rerouted.push(packet.id);
+        const aiShare = !ineligible && packet.aiSuitability >= 0.2 ? Math.round(packet.aiSuitability * 10) / 10 : 0;
         if (aiShare > 0 && aiShare < 1) hasSplit = true;
         if (aiShare > 0) {
           assignments.push({ packetId: packet.id, resourceRef: ref(ai), share: aiShare, executionMode: "ai_generation" });
@@ -485,6 +502,7 @@ const templates: Array<{ id: string; build: TemplateBuilder }> = [
         mentorships: [],
         aiModelId: ai.aiModel?.id,
         scopePct: scope,
+        policyReroutedPacketIds: rerouted,
       };
     },
   },
@@ -602,8 +620,18 @@ function buildCandidateDrafts(inputs: ScenarioInputs): {
   /** First structural-validation message when drafts failed for cause. */
   firstValidationError: string | null;
 } {
+  // Mirror of the policy gate's AI-security rule (policy.ts): templates
+  // route ineligible packets to humans up front; the gate stays as the
+  // safety net for compositions that cannot comply.
+  const aiThresholdIndex = inputs.policy.riskTolerance === "high" ? 3 : 2; // high | medium
+  const sensitivityIndex = (level: WorkPacket["securitySensitivity"]) =>
+    ["none", "low", "medium", "high"].indexOf(level);
+  const aiIneligible = (packet: WorkPacket) =>
+    !inputs.policy.allowAiOnSecuritySensitive &&
+    sensitivityIndex(packet.securitySensitivity) >= aiThresholdIndex;
   const ctx: DraftContext = {
     pool: poolFrom(inputs.profiles),
+    aiIneligible,
     packets: inputs.packets,
     staffingPackets: inputs.packets,
     minAiReviewHours: (inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG).minAiReviewHours,

@@ -1,14 +1,22 @@
 import { can } from "@cba/api";
+import type { PublicExecutionPlan } from "@cba/contracts";
 import { AppShell } from "@/components/app-shell";
-import { ErrorBanner, PermissionDenied, PlanningPageHeader } from "@/components/planning/ui";
+import {
+  Banner,
+  ErrorBanner,
+  PermissionDenied,
+  PlanningPageHeader,
+} from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 import {
-  AbsorptionCeilingCard,
+  AiAssistedWorkPanel,
   BottleneckList,
-  CapacityUtilizationTable,
   InternPlanningCard,
+  PeopleCapacitySection,
+  ReviewHeadroomCard,
   ReviewerCapacityCard,
+  projectPlanHours,
   type MentorDerivationEntry,
   type ReviewerDerivationEntry,
 } from "./capacity-sections";
@@ -16,7 +24,11 @@ import {
 // Route title (audit BL-32): suffixed by the root layout template.
 export const metadata = { title: "Capacity board" };
 
-export default async function CapacityBoardPage() {
+export default async function CapacityBoardPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ analysis?: string }>;
+}) {
   const user = await requireUser();
 
   if (!can(user, "viewRecommendations")) {
@@ -30,10 +42,25 @@ export default async function CapacityBoardPage() {
     );
   }
 
-  const [capacityResult, contextResult] = await Promise.all([
+  const analysisId = (await searchParams)?.analysis;
+
+  const [capacityResult, contextResult, analysisResult] = await Promise.all([
     dataSource.getCapacity(),
     dataSource.getContext(),
+    analysisId ? dataSource.getAnalysis(analysisId) : Promise.resolve(null),
   ]);
+
+  // The board is projection-first (rescue pass 2): arriving from an
+  // analysis, it shows what the RECOMMENDED plan would do to this team —
+  // labeled as a projection, never as committed work. Without an analysis
+  // it stays an availability overview (no rows of alarming 0%).
+  const analysis = analysisResult?.ok ? analysisResult.data : null;
+  const recommendedPlan: PublicExecutionPlan | null = analysis
+    ? (analysis.scenarioSet.candidates.find(
+        (plan) => plan.id === analysis.scenarioSet.recommendedPlanId,
+      ) ?? null)
+    : null;
+  const projection = recommendedPlan ? projectPlanHours(recommendedPlan) : null;
 
   // Visible derivations for the review rotation and mentor pool (audit
   // BL-17 / 04-cto-v2-N3): the same profile inputs the engine multiplies
@@ -45,6 +72,7 @@ export default async function CapacityBoardPage() {
         headcount: profile.headcount,
         reviewHoursPerWeek: profile.reviewHoursPerWeek ?? 0,
         availabilityPct: profile.availabilityPct,
+        allocationPct: profile.allocationPct,
       }))
     : [];
   const mentorDerivation: MentorDerivationEntry[] = contextResult.ok
@@ -58,13 +86,10 @@ export default async function CapacityBoardPage() {
 
   return (
     <AppShell user={user}>
-      {/* Hybrid human+AI vocabulary leads (audit 06-vc-category-02 copy
-          half): the board's headline job is the absorption ceiling; intern
-          headroom is one panel among the capacity facts, not the framing. */}
       <PlanningPageHeader
         eyebrow="Planning"
         title="Capacity board"
-        description="How much proposed AI output your review capacity can absorb — with utilization, bottlenecks, and reviewer load by role level, plus mentor and intern headroom."
+        description="Who does the work, who reviews it, and where the team runs out of room — for the plan you are evaluating."
       />
 
       {!capacityResult.ok ? (
@@ -74,12 +99,38 @@ export default async function CapacityBoardPage() {
       ) : (
         <>
           <div className="mt-stack-md flex flex-col gap-stack-md">
-            <AbsorptionCeilingCard ceiling={capacityResult.data.absorptionCeiling} />
-            <CapacityUtilizationTable utilization={capacityResult.data.utilization} />
+            {analysis && recommendedPlan ? (
+              <Banner>
+                Projected from the recommendation of &ldquo;{analysis.goal}&rdquo; — this plan
+                is not yet adopted; figures below labeled &ldquo;projected&rdquo; show what it
+                would use.
+              </Banner>
+            ) : analysisId ? (
+              <Banner>
+                The linked analysis could not be loaded (or has no recommendation), so the
+                board shows team availability only.
+              </Banner>
+            ) : null}
+
+            <ReviewHeadroomCard ceiling={capacityResult.data.absorptionCeiling} />
+
+            <PeopleCapacitySection
+              utilization={capacityResult.data.utilization}
+              projection={projection}
+              planGoal={analysis?.goal ?? null}
+            />
+
+            <AiAssistedWorkPanel
+              ceiling={capacityResult.data.absorptionCeiling}
+              plan={recommendedPlan}
+              itemTitles={analysis?.itemTitles ?? {}}
+            />
+
             <BottleneckList bottlenecks={capacityResult.data.bottlenecks} />
+
             <div className="grid gap-stack-md md:grid-cols-2">
               {/* Reviewer capacity first (06-vc-category-02): it drives the
-                  ceiling above; intern planning is supporting detail. */}
+                  headroom above; intern planning is supporting detail. */}
               <ReviewerCapacityCard
                 reviewer={capacityResult.data.reviewer}
                 derivation={reviewerDerivation}
