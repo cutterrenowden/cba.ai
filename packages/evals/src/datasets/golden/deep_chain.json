@@ -37,7 +37,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 6
     },
     {
       "id": "ai_heavy@1",
@@ -66,7 +67,8 @@
         "totalTokensExpected": 1443749888,
         "validationStatus": "passed",
         "attributedTotalExpected": 2819.89
-      }
+      },
+      "phaseCount": 6
     },
     {
       "id": "balanced_hybrid@1",
@@ -96,7 +98,8 @@
         "totalTokensExpected": 159237120,
         "validationStatus": "passed",
         "attributedTotalExpected": 311.02
-      }
+      },
+      "phaseCount": 6
     },
     {
       "id": "engineer_only@0.7",
@@ -119,7 +122,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 6
     },
     {
       "id": "ai_heavy@0.7",
@@ -148,7 +152,8 @@
         "totalTokensExpected": 1019117568,
         "validationStatus": "passed",
         "attributedTotalExpected": 1990.51
-      }
+      },
+      "phaseCount": 6
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -177,7 +182,8 @@
         "totalTokensExpected": 116773888,
         "validationStatus": "passed",
         "attributedTotalExpected": 228.08
-      }
+      },
+      "phaseCount": 6
     }
   ],
   "rejected": []

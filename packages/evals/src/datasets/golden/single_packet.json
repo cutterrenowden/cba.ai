@@ -37,7 +37,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 1
     },
     {
       "id": "ai_heavy@1",
@@ -70,7 +71,8 @@
         "totalTokensExpected": 127389696,
         "validationStatus": "passed",
         "attributedTotalExpected": 248.81
-      }
+      },
+      "phaseCount": 1
     },
     {
       "id": "balanced_hybrid@1",
@@ -97,7 +99,8 @@
         "totalTokensExpected": 53079040,
         "validationStatus": "passed",
         "attributedTotalExpected": 103.67
-      }
+      },
+      "phaseCount": 1
     }
   ],
   "rejected": []

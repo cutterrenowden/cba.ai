@@ -326,6 +326,29 @@ describe("AI usage integration (plan-engine-v4)", () => {
     ).toBe(true);
   });
 
+  it("every candidate carries execution phases whose costs sum to cost.total per band", () => {
+    const set = generateScenarios(inputs());
+    for (const e of [...set.candidates, ...set.rejected]) {
+      expect(e.phases.length).toBeGreaterThanOrEqual(1);
+      expect(e.phases.length).toBeLessThanOrEqual(6);
+      // Phase packet ids partition the plan's packets exactly.
+      const covered = e.phases.flatMap((p) => p.packetIds).sort();
+      expect(covered).toEqual(e.plan.packets.map((p) => p.id).sort());
+      // Phase costs reconcile to the plan total (cent-exact allocation;
+      // float summation noise only).
+      for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+        const phaseSum = e.phases.reduce((sum, p) => sum + p.cost[band], 0);
+        expect(Math.abs(phaseSum - e.cost.total[band]), `${e.plan.id} ${band}`).toBeLessThanOrEqual(0.011);
+      }
+      // Windows sit inside the schedule.
+      const maxFinish = Math.max(0, ...e.timeline.schedule.map((s) => s.finishWeek));
+      for (const phase of e.phases) {
+        expect(phase.startWeek).toBeGreaterThanOrEqual(0);
+        expect(phase.finishWeek).toBeLessThanOrEqual(maxFinish + 1e-9);
+      }
+    }
+  });
+
   it("per-packet costs + coordination + mentor reconcile to each plan's total", () => {
     const set = generateScenarios(inputs());
     for (const e of [...set.candidates, ...set.rejected]) {

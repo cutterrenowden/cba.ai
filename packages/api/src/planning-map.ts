@@ -2,10 +2,11 @@
  * Maps internal engine results (@cba/core) to the public contracts shapes
  * (@cba/contracts). Internal types never cross the API boundary directly.
  */
-import type { AiUsageEstimate, EvaluatedPlan, ScenarioSet } from "@cba/core";
+import type { AiUsageEstimate, EvaluatedPlan, PlanPhase, ScenarioSet } from "@cba/core";
 import type {
   PublicAiUsageEstimate,
   PublicExecutionPlan,
+  PublicPlanPhase,
   PublicScenarioSet,
 } from "@cba/contracts";
 
@@ -45,6 +46,25 @@ function toPublicAiUsage(estimate: AiUsageEstimate): PublicAiUsageEstimate {
   };
 }
 
+/** Public projection of a derived execution phase (1:1 with the engine's). */
+function toPublicPhase(phase: PlanPhase): PublicPlanPhase {
+  return {
+    index: phase.index,
+    name: phase.name,
+    startWeek: phase.startWeek,
+    finishWeek: phase.finishWeek,
+    packetIds: phase.packetIds,
+    dependsOnPhaseIndexes: phase.dependsOnPhaseIndexes,
+    humanRoles: phase.humanRoles,
+    aiAssisted: phase.aiAssisted,
+    aiNote: phase.aiNote,
+    reviewNote: phase.reviewNote,
+    cost: phase.cost,
+    parallelWithPrevious: phase.parallelWithPrevious,
+    risks: phase.risks,
+  };
+}
+
 export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
   const { plan } = evaluated;
   return {
@@ -80,6 +100,7 @@ export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
     cost: evaluated.cost,
     durationWeeks: evaluated.timeline.durationWeeks,
     schedule: evaluated.timeline.schedule,
+    phases: evaluated.phases.map(toPublicPhase),
     criticalPath: evaluated.timeline.criticalPath,
     risk: evaluated.risk,
     confidence: evaluated.confidence,

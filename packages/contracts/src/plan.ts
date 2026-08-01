@@ -167,6 +167,36 @@ export const ScheduleEntrySchema = z.object({
 });
 
 /**
+ * A derived execution phase (added within 1.9.0): a schedule-ordered band
+ * of packets with a deterministic name, phase dependencies, the human
+ * roles involved, AI/review notes, risks, and a cost that — summed over a
+ * plan's phases — re-adds to cost.total exactly at cent precision per
+ * band. Pure presentation over the schedule and per-packet costs; deriving
+ * phases changes no engine number.
+ */
+export const PlanPhaseSchema = z.object({
+  index: z.number().int().min(0),
+  name: z.string(),
+  /** Raw weeks (expected pass); clients format working durations. */
+  startWeek: z.number(),
+  finishWeek: z.number(),
+  /** Schedule-ordered packet ids in this phase. */
+  packetIds: z.array(z.string()),
+  /** Earlier phases containing any dependency of this phase's packets. */
+  dependsOnPhaseIndexes: z.array(z.number().int().min(0)),
+  /** Labels of human resources executing or reviewing in this phase. */
+  humanRoles: z.array(z.string()),
+  aiAssisted: z.boolean(),
+  aiNote: z.string().optional(),
+  reviewNote: z.string().optional(),
+  /** Packet costs + allocated share of plan overheads. */
+  cost: TripletSchema,
+  parallelWithPrevious: z.boolean(),
+  risks: z.array(z.string()),
+});
+export type PublicPlanPhase = z.infer<typeof PlanPhaseSchema>;
+
+/**
  * A quantified target overage (added in 1.8.0): how far a plan exceeds a
  * customer TARGET (budget or deadline). Targets are preferences that may be
  * exceeded with disclosure — unlike hard constraints (safety, policy,
@@ -241,6 +271,12 @@ export const ExecutionPlanSchema = z.object({
   cost: PlanCostBreakdownSchema,
   durationWeeks: TripletSchema,
   schedule: z.array(ScheduleEntrySchema),
+  /**
+   * Derived execution phases (added within 1.9.0): 1–6 schedule-ordered
+   * bands whose costs sum to cost.total exactly. Optional so stored
+   * pre-phase payloads remain valid; additive presentation only.
+   */
+  phases: z.array(PlanPhaseSchema).optional(),
   criticalPath: z.array(z.string()),
   risk: z.number().min(0).max(1),
   confidence: z.number().min(0).max(1),

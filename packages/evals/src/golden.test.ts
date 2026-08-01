@@ -50,6 +50,9 @@ function summarize(set: ScenarioSet) {
             Math.round(e.aiUsage.cost.attributedTotal.expected * 100) / 100,
         }
       : null,
+    // Execution-phase derivation (additive presentation over the same
+    // numbers): pin the band count so phase banding cannot drift silently.
+    phaseCount: e.phases.length,
   });
   return {
     recommendedPlanId: set.recommendedPlanId,

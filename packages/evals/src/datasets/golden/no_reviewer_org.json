@@ -31,7 +31,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 5
     },
     {
       "id": "engineer_only@0.7",
@@ -56,7 +57,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 3
     }
   ]
 }

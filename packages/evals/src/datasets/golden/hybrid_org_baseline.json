@@ -38,7 +38,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 3
     },
     {
       "id": "ai_heavy@1",
@@ -67,7 +68,8 @@
         "totalTokensExpected": 2250551296,
         "validationStatus": "passed",
         "attributedTotalExpected": 4395.71
-      }
+      },
+      "phaseCount": 2
     },
     {
       "id": "balanced_hybrid@1",
@@ -97,7 +99,8 @@
         "totalTokensExpected": 307858432,
         "validationStatus": "passed",
         "attributedTotalExpected": 601.3
-      }
+      },
+      "phaseCount": 3
     },
     {
       "id": "intern_friendly@1",
@@ -125,7 +128,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 3
     },
     {
       "id": "contractor_boost@1",
@@ -150,7 +154,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 2
     },
     {
       "id": "engineer_only@0.7",
@@ -173,7 +178,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 2
     },
     {
       "id": "ai_heavy@0.7",
@@ -202,7 +208,8 @@
         "totalTokensExpected": 1698529280,
         "validationStatus": "passed",
         "attributedTotalExpected": 3317.51
-      }
+      },
+      "phaseCount": 1
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -231,7 +238,8 @@
         "totalTokensExpected": 244163584,
         "validationStatus": "passed",
         "attributedTotalExpected": 476.89
-      }
+      },
+      "phaseCount": 2
     },
     {
       "id": "intern_friendly@0.7",
@@ -257,7 +265,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 2
     },
     {
       "id": "contractor_boost@0.7",
@@ -282,7 +291,8 @@
       "policyReroutedPacketIds": [],
       "withinTargets": true,
       "targetOverages": [],
-      "aiUsage": null
+      "aiUsage": null,
+      "phaseCount": 2
     }
   ],
   "rejected": []

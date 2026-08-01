@@ -520,6 +520,66 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
     }
   }
 
+  // --- Execution phases (plan-engine-v4 presentation): the phase packet
+  //     lists must partition plan.packets EXACTLY, phase windows must sit
+  //     on the schedule they claim to band, and the phase costs must
+  //     re-add to cost.total at cent precision (largest-remainder
+  //     allocation guarantees exactness; only float summation noise is
+  //     tolerated). All re-derived from raw outputs. ---
+  if (e.plan.packets.length > 0 && e.phases.length === 0) {
+    failures.push({ check: "phase_reconciliation", detail: `${id} has packets but no phases` });
+  }
+  if (e.phases.length > 6) {
+    failures.push({ check: "phase_reconciliation", detail: `${id} has ${e.phases.length} phases (> 6)` });
+  }
+  {
+    const phasePacketIds = e.phases.flatMap((p) => p.packetIds);
+    const uniquePhasePacketIds = new Set(phasePacketIds);
+    if (uniquePhasePacketIds.size !== phasePacketIds.length) {
+      failures.push({ check: "phase_reconciliation", detail: `${id} phases repeat a packet` });
+    }
+    const partition = [...phasePacketIds].sort();
+    const planIds = e.plan.packets.map((p) => p.id).sort();
+    if (JSON.stringify(partition) !== JSON.stringify(planIds)) {
+      failures.push({ check: "phase_reconciliation", detail: `${id} phase packets != plan packets` });
+    }
+    const scheduleById = new Map(e.timeline.schedule.map((s) => [s.packetId, s]));
+    e.phases.forEach((phase, index) => {
+      if (phase.index !== index) {
+        failures.push({ check: "phase_reconciliation", detail: `${id} phase ${index} carries index ${phase.index}` });
+      }
+      if (phase.dependsOnPhaseIndexes.some((d) => d < 0 || d >= e.phases.length || d === index)) {
+        failures.push({ check: "phase_reconciliation", detail: `${id} phase ${index} has an out-of-range dependency` });
+      }
+      const entries = phase.packetIds
+        .map((pid) => scheduleById.get(pid))
+        .filter((s): s is NonNullable<typeof s> => s !== undefined);
+      if (entries.length !== phase.packetIds.length) {
+        failures.push({ check: "phase_reconciliation", detail: `${id} phase ${index} bands packets missing from the schedule` });
+        return;
+      }
+      const minStart = Math.min(...entries.map((s) => s.startWeek));
+      const maxFinish = Math.max(...entries.map((s) => s.finishWeek));
+      if (Math.abs(phase.startWeek - minStart) > ROUND_EPS || Math.abs(phase.finishWeek - maxFinish) > ROUND_EPS) {
+        failures.push({
+          check: "phase_reconciliation",
+          detail: `${id} phase ${index} window [${phase.startWeek}, ${phase.finishWeek}] != schedule [${minStart}, ${maxFinish}]`,
+        });
+      }
+    });
+    if (e.phases.length > 0) {
+      for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+        const phaseSum = e.phases.reduce((sum, p) => sum + p.cost[band], 0);
+        if (Math.abs(phaseSum - e.cost.total[band]) > ROUND_EPS) {
+          failures.push({
+            check: "phase_reconciliation",
+            detail: `${id} ${band}: phase costs sum ${phaseSum} != total ${e.cost.total[band]}`,
+          });
+        }
+      }
+    }
+  }
+
   // --- Risk and confidence in range. ---
   if (e.risk < 0 || e.risk > 1) failures.push({ check: "risk_range", detail: `${id} risk ${e.risk}` });
   if (e.confidence < 0 || e.confidence > 1) failures.push({ check: "confidence_range", detail: `${id} confidence ${e.confidence}` });

@@ -22,6 +22,7 @@ import {
   type PlanCostConfig,
 } from "./cost";
 import { computeTimeline, DEFAULT_TIMELINE_CONFIG, type TimelineResult } from "./timeline";
+import { derivePlanPhases, type PlanPhase } from "./phases";
 import { evaluatePlanPolicy, type PolicyContext, type PolicyEvaluation } from "./policy";
 import { isInternSuitable } from "./capacity";
 import { T } from "./triplet";
@@ -56,6 +57,13 @@ export interface EvaluatedPlan {
    */
   aiUsage?: AiUsageEstimate;
   timeline: TimelineResult;
+  /**
+   * Deterministic execution phases (phases.ts): schedule-ordered bands of
+   * packets with names, dependencies, roles, risks, and costs that re-add
+   * to cost.total exactly. Presentation data derived FROM the numbers —
+   * never an input to them.
+   */
+  phases: PlanPhase[];
   /** Deterministic composite 0-1 (documented in riskScore()). */
   risk: number;
   /** 0-1, from estimate spread (documented in confidenceScore()). */
@@ -749,11 +757,20 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
     inputs.policy,
   );
 
+  const phases = derivePlanPhases({
+    plan,
+    schedule: timeline.schedule,
+    packetCosts: cost.packetCosts,
+    overheads: { coordination: cost.coordination, mentor: cost.mentor },
+    total: cost.total,
+  });
+
   return {
     plan,
     cost,
     aiUsage,
     timeline,
+    phases,
     risk: riskScore(plan),
     confidence: confidenceScore(cost.total, timeline.durationWeeks),
     policy,

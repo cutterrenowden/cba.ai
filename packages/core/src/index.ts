@@ -8,6 +8,7 @@ export * from "./plan/ai-usage";
 export * from "./plan/cost";
 export * from "./plan/capacity";
 export * from "./plan/timeline";
+export * from "./plan/phases";
 export * from "./plan/policy";
 export * from "./plan/scenario";
 export * from "./plan/sensitivity";
