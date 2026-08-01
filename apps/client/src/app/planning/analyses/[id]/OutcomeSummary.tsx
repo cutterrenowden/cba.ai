@@ -34,7 +34,7 @@ function overageScale(overage: TargetOverage): string {
     const multiple = Math.round((overage.actualValue / overage.limitValue) * 10) / 10;
     return `total ≈${multiple}× the target`;
   }
-  return `${Math.round(overage.overPct * 100)}%`;
+  return `${Math.round(overage.overPct * 100)}% beyond`;
 }
 
 /** Share-weighted expected effort split by execution mode. */
@@ -140,8 +140,9 @@ export function OutcomeSummary({
           {budget !== null ? (
             budgetOverage ? (
               <span className="block font-plan-sans text-body-sm font-semibold text-gold">
-                {formatUsd(budgetOverage.overBy)} over the {formatUsd(budgetOverage.limitValue)}{" "}
-                budget target ({overageScale(budgetOverage)})
+                {formatUsd(budgetOverage.overBy)} over budget — total{" "}
+                {formatUsd(budgetOverage.actualValue)} vs the{" "}
+                {formatUsd(budgetOverage.limitValue)} target ({overageScale(budgetOverage)})
               </span>
             ) : (
               <span className="block font-plan-sans text-body-sm text-on-surface-variant">
@@ -166,8 +167,9 @@ export function OutcomeSummary({
           {deadline !== null ? (
             deadlineOverage ? (
               <span className="block font-plan-sans text-body-sm font-semibold text-gold">
-                {formatWeeks(deadlineOverage.overBy)} past the {deadlineOverage.limitValue}-week
-                deadline target ({overageScale(deadlineOverage)})
+                {formatWeeks(deadlineOverage.overBy)} late — total{" "}
+                {formatWeeks(deadlineOverage.actualValue)} vs the {deadlineOverage.limitValue}-week
+                deadline ({overageScale(deadlineOverage)})
               </span>
             ) : (
               <span className="block font-plan-sans text-body-sm text-on-surface-variant">

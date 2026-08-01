@@ -37,6 +37,15 @@ export interface QuestionSignals {
   reviewCapacityUndeclared: boolean;
   /** Dependencies on things OUTSIDE the backlog (external deliverables). */
   externalDependencies?: Array<{ key: string; title: string; dependsOn: string }>;
+  /** Per-item evidence for sensitivity raises (populated by profiling). */
+  sensitivityFindings?: Array<{
+    key: string;
+    title: string;
+    declared: string;
+    assessed: string;
+    evidence: string[];
+    rationale: string;
+  }>;
 }
 
 /**
@@ -57,7 +66,30 @@ const LOW_VALUE_GAP_PATTERNS: RegExp[] = [
   /\bnaming\b.*\b(convention|scheme)\b/i,
   /\bempty[- ]state\b/i,
   /\berror[- ]message\b.*\b(wording|copy|text|prefer)/i,
+  // Execution-level refinements a delivery team settles while building —
+  // they do not move cost/duration/staffing at planning granularity
+  // (question audit: a 29-entry tail of these buried the material asks).
+  /\b(delivery|notification)\s+(mechanism|channel)s?\b.*\(/i,
+  /\b(breakpoints?|screen sizes?|resolutions?|target (mobile )?devices)\b/i,
+  /\bnavigation (structure|hierarchy|pattern)\b/i,
+  /\bnumber of (onboarding |menu )?(steps|items|levels)\b/i,
+  /\bdefinition (and calculation method|of ['"]\w+['"])/i,
+  /\binteractivity features\b/i,
 ];
+
+/**
+ * Share of `a`'s word stems (first len-2 chars, min 4) present in `b`.
+ * Cheap fuzzy match for dedupe: "delivering" ~ "delivery", "enriched" ~
+ * "enrichment". Direction matters — callers pass the CANDIDATE first.
+ */
+export function stemOverlap(a: string, b: string): number {
+  const aStems = [...new Set(a.split(/[^a-z0-9]+/).filter((t) => t.length > 2))].map((t) =>
+    t.slice(0, Math.max(4, t.length - 2)),
+  );
+  if (aStems.length === 0) return 0;
+  const hits = aStems.filter((stem) => b.includes(stem)).length;
+  return hits / aStems.length;
+}
 
 export function isLowValueGap(gap: string): boolean {
   return LOW_VALUE_GAP_PATTERNS.some((p) => p.test(gap));
@@ -277,9 +309,18 @@ export function buildPlanningQuestions(signals: QuestionSignals): PlanningQuesti
   const externalRefs = [...externalByRef.keys()];
   for (const hint of signals.dependencyHints) {
     // A hint that names an external deliverable already covered by an
-    // external-dependency timing question is a duplicate ask.
+    // external-dependency timing question is a duplicate ask — matched by
+    // containment OR word-stem overlap ("churn model team delivering
+    // their API" vs "churn model team API" shares its content stems).
     const hintNorm = hint.dependsOn.toLowerCase();
-    if (externalRefs.some((ref) => hintNorm.includes(ref) || ref.includes(hintNorm))) continue;
+    if (
+      externalRefs.some(
+        (ref) =>
+          hintNorm.includes(ref) || ref.includes(hintNorm) || stemOverlap(hintNorm, ref) >= 0.6,
+      )
+    ) {
+      continue;
+    }
     const slug = `dep-${hint.key}--${hint.dependsOn.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 40)}`;
     if (seenDeps.has(slug)) continue;
     seenDeps.add(slug);
@@ -296,6 +337,18 @@ export function buildPlanningQuestions(signals: QuestionSignals): PlanningQuesti
       answerType: "confirm_dependency",
       dependency: { itemKey: hint.key, dependsOnKey: hint.dependsOn },
     });
+  }
+
+  // Cross-source dedupe: the normalizer's project-level question wins over
+  // a per-item profiler gap asking the same thing ("Which WCAG level?"
+  // appeared from both sources in the audit run).
+  const normalizerTexts = signals.normalizerClarifications.filter((t) => !isLowValueGap(t));
+  const overlapsNormalizer = (text: string) =>
+    normalizerTexts.some((n) => stemOverlap(text.toLowerCase(), n.toLowerCase()) >= 0.6);
+  for (let i = questions.length - 1; i >= 0; i -= 1) {
+    if (questions[i].kind === "item_gap" && overlapsNormalizer(questions[i].question)) {
+      questions.splice(i, 1);
+    }
   }
 
   signals.normalizerClarifications.forEach((text, index) => {

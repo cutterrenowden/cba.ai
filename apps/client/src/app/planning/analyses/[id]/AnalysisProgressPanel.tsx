@@ -158,6 +158,12 @@ export function AnalysisProgressPanel({
                   {state === "done" ? <span className="sr-only"> — done</span> : null}
                   {state === "active" ? <span className="sr-only"> — in progress</span> : null}
                 </p>
+                {step.key === "structure" && state === "active" ? (
+                  <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
+                    Reading and structuring the backlog is usually the longest
+                    step.
+                  </p>
+                ) : null}
                 {showItemCounter ? (
                   <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
                     Understanding each work item ({live?.profiledCount} of {live?.totalItems})

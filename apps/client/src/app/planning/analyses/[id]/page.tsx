@@ -227,6 +227,7 @@ export default async function AnalysisDetailPage({
               questions={questions}
               answers={answers}
               canAnswer={canRecompute}
+              overrides={analysis.overrides ?? null}
             />
           ) : null}
           {/* Constraint levers only help when a CONSTRAINT blocks planning;
@@ -485,6 +486,7 @@ export default async function AnalysisDetailPage({
           answers={answers}
           canAnswer={canRecompute}
           superseded={hasRecomputeChildren}
+          overrides={analysis.overrides ?? null}
         />
 
         <div id="scenario-routes" className="scroll-mt-4">
@@ -678,6 +680,33 @@ export default async function AnalysisDetailPage({
                   {analysis.clarifications.map((clarification, index) => (
                     <li key={index} className="font-plan-sans text-body-sm text-on-surface-variant">
                       {clarification.question}
+                    </li>
+                  ))}
+                </ul>
+              </details>
+            ) : null}
+
+            {(analysis.sensitivityFindings?.length ?? 0) > 0 ? (
+              <details>
+                <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+                  Why items were classified security-sensitive (
+                  {analysis.sensitivityFindings!.length})
+                </summary>
+                <ul className="mt-2 flex flex-col gap-stack-sm border-l border-outline-variant/60 pl-3">
+                  {analysis.sensitivityFindings!.map((finding) => (
+                    <li key={finding.key} className="font-plan-sans text-body-sm">
+                      <p className="text-on-surface">
+                        {finding.title} ({finding.key}): declared {finding.declared} {"→"}{" "}
+                        assessed {finding.assessed}
+                      </p>
+                      {finding.evidence.length > 0 ? (
+                        <ul className="mt-1 flex flex-col gap-0.5 pl-3 text-on-surface-variant">
+                          {finding.evidence.map((quote, index) => (
+                            <li key={index}>&ldquo;{quote}&rdquo;</li>
+                          ))}
+                        </ul>
+                      ) : null}
+                      <p className="mt-1 text-on-surface-variant">{finding.rationale}</p>
                     </li>
                   ))}
                 </ul>

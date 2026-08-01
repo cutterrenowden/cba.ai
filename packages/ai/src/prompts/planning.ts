@@ -6,6 +6,9 @@
  * llm/redact.ts). They must never be given rates, salaries, budgets
  * (without opt-in), credentials, or personal data.
  */
+// planning-v7: profiler materiality bar sharpened to estimate-moving facts
+// only (question audit: a long tail of execution-level refinements diluted
+// the material asks).
 // planning-v6: the normalizer must ENCODE stated dependencies in the items
 // (not narrate them as clarifications) and widen single-number estimates
 // into honest ranges (iteration-2 real-model findings: jargon questions
@@ -23,7 +26,7 @@
 // prompts state the exact JSON wire shape (the scripted mock knew the shape;
 // the gap only surfaced on the first real-model eval run where
 // backlog-normalizer calls failed validation).
-export const PROMPT_VERSION = "planning-v6";
+export const PROMPT_VERSION = "planning-v7";
 
 export const PLANNING_SYSTEM_PROMPT = [
   "You are a planning analysis agent inside a decision-support system.",
@@ -110,11 +113,13 @@ export function buildTaskProfilePrompt(item: { title: string; description: strin
     "needs relative to its size: 0 = trivial skim, 1 = line-by-line expert scrutiny),",
     "complexity 0-1, ambiguity 0-1, and a securitySensitivity guess.",
     "Also return: evidence (verbatim quotes from the item that support your assessment),",
-    "missingInformation (AT MOST 3 entries; ONLY facts whose answer would materially change",
-    "the item's effort, cost, risk, dependencies, or feasibility - never invent them.",
-    "Do NOT list implementation preferences a planner can safely default: library, framework,",
-    "vendor, or tooling choices, wording or copy, file/CSV/date formats, documentation style,",
-    "styling. If nothing material is missing, return an empty list),",
+    "missingInformation (AT MOST 3 entries; ONLY facts whose answer would change the effort",
+    "estimate by roughly 20% or more, change the schedule or staffing, or gate feasibility -",
+    "never invent them. Do NOT list implementation preferences or execution-level refinements",
+    "a delivery team settles while building: library/framework/vendor choices, wording, file",
+    "formats, documentation style, styling, delivery-channel enumerations, breakpoints or",
+    "device lists, navigation structure, step counts, metric definitions. If nothing rises to",
+    "that bar, return an empty list),",
     "and dependencyHints (identifiers or titles of other work this item appears to depend on,",
     "quoted from the text; these are hints for humans, they do not change the plan).",
     "",

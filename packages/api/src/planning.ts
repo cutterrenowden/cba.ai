@@ -132,6 +132,15 @@ interface NormalizedInputs {
   pricingFetchedAt?: string | null;
   /** Work-item key → title, for every surface that shows an item id. */
   itemTitles?: Record<string, string>;
+  /** Per-item evidence for security-sensitivity raises (audit chain). */
+  sensitivityFindings?: Array<{
+    key: string;
+    title: string;
+    declared: string;
+    assessed: string;
+    evidence: string[];
+    rationale: string;
+  }>;
 }
 
 // ---------------------------------------------------------------------------
@@ -779,6 +788,7 @@ async function runCreatePipeline(
     aiPricing: scenarioInputs.aiPricing,
     pricingFetchedAt: pricing.available ? pricing.fetchedAt : null,
     itemTitles: Object.fromEntries(items.map((item) => [item.externalKey, item.title])),
+    sensitivityFindings: signals.sensitivityFindings ?? [],
   };
 
   await target.reportProgress({ stage: "building_scenarios" });
@@ -1180,6 +1190,14 @@ async function profileItems(
   await Promise.all(Array.from({ length: Math.min(concurrency, items.length) }, worker));
 
   const sensitivityRaised: string[] = [];
+  const sensitivityFindings: Array<{
+    key: string;
+    title: string;
+    declared: string;
+    assessed: string;
+    evidence: string[];
+    rationale: string;
+  }> = [];
   for (let index = 0; index < items.length; index += 1) {
     const item = items[index];
     const profile = results[index];
@@ -1199,6 +1217,18 @@ async function profileItems(
     for (const warning of profile.meta.warnings) {
       if (warning.startsWith("Security sensitivity raised")) {
         sensitivityRaised.push(item.externalKey);
+        // Evidence chain: WHY was this item raised? The profiler's verbatim
+        // quotes + rationale are the auditable basis for the policy gates
+        // that follow (classifier-verification requirement: every blocked
+        // or rerouted classification must show its supporting evidence).
+        sensitivityFindings.push({
+          key: item.externalKey,
+          title: item.title,
+          declared: warning.match(/declared "(\w+)"/)?.[1] ?? "unknown",
+          assessed: profile.result.securitySensitivity,
+          evidence: profile.result.evidence.slice(0, 3),
+          rationale: profile.result.aiSuitabilityRationale,
+        });
       } else {
         warnings.push(warning);
       }
@@ -1232,6 +1262,7 @@ async function profileItems(
       });
     }
   }
+  if (extras?.signals) extras.signals.sensitivityFindings = sensitivityFindings;
   if (sensitivityRaised.length > 0) {
     warnings.push(
       `Security sensitivity was raised on ${sensitivityRaised.length} ${sensitivityRaised.length === 1 ? "item" : "items"} based on their content (${sensitivityRaised.slice(0, 6).join(", ")}${sensitivityRaised.length > 6 ? ", …" : ""}): they get stricter review and AI-assignment gates.`,
@@ -1674,6 +1705,7 @@ async function runEnginesAndPersist(args: {
     error: null,
     rawInput: args.rawInput ?? undefined,
     itemTitles: args.normalizedInputs.itemTitles,
+    sensitivityFindings: args.normalizedInputs.sensitivityFindings,
   };
 }
 
@@ -1855,6 +1887,9 @@ function rowToResponse(row: {
     itemTitles:
       (row.normalizedInputsJson as { itemTitles?: Record<string, string> } | null)?.itemTitles ??
       undefined,
+    sensitivityFindings:
+      (row.normalizedInputsJson as { sensitivityFindings?: AnalysisResponse["sensitivityFindings"] } | null)
+        ?.sensitivityFindings ?? undefined,
     progress: stale ? null : (lifecycleJson<NonNullable<AnalysisResponse["progress"]>>(row.progressJson) as AnalysisResponse["progress"]),
     error: stale
       ? {

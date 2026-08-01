@@ -451,7 +451,7 @@ export function NewAnalysisForm({
           {isPending
             ? "Starting the analysis…"
             : values.inputMode === "structured"
-              ? "Structured items compute in seconds."
+              ? "Structured items compute without AI — usually well under a minute."
               : "ARCHITECT reads each work item with AI — typically a few minutes. You'll see live progress on the next page."}
         </p>
       </div>

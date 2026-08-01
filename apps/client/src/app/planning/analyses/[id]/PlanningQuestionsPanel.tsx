@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { PlanningQuestion, QuestionAnswer } from "@cba/contracts";
+import type { PlanningQuestion, QuestionAnswer, RecomputeOverrides } from "@cba/contracts";
 
 import { Button, FormField, Input, Panel, RadioGroup, Textarea } from "@/components/planning/ui";
 import { CheckCircleIcon } from "@/components/planning/ui/icons";
@@ -22,6 +22,67 @@ import { saveAnswersAction, updateAnalysisFromAnswersAction } from "./questions-
 const PRIMARY_QUESTION_COUNT = 5;
 const VISIBLE_ITEM_ROWS = 8;
 
+/** Question kinds whose ANSWERED values feed the engines on recompute. */
+const NUMBER_KINDS: ReadonlyArray<PlanningQuestion["kind"]> = [
+  "estimates",
+  "review_capacity",
+  "dependency",
+];
+
+type AnswerStatus = "applied" | "pending" | "assumption" | "recorded";
+
+/**
+ * Honest per-answer application state (audit requirement: the UI must
+ * never imply an answer changed the plan when it was merely recorded).
+ * "applied" = this VERSION's overrides carry the answer's effect;
+ * "pending" = computational but not in this version (saved after it was
+ * computed, or the original v1) - the next Update applies it;
+ * "assumption" = use-default / unknown / dependency answered "No";
+ * "recorded" = free text, reviewer context only.
+ */
+function answerStatus(
+  question: PlanningQuestion,
+  answer: QuestionAnswer,
+  overrides: RecomputeOverrides | null,
+): AnswerStatus {
+  if (answer.response === "use_default" || answer.response === "unknown") return "assumption";
+  if (question.answerType === "text") return "recorded";
+  if (question.kind === "estimates" && answer.itemValues) {
+    const applied =
+      overrides?.itemEffortHours !== undefined &&
+      Object.keys(answer.itemValues).some((key) => overrides.itemEffortHours![key] !== undefined);
+    return applied ? "applied" : "pending";
+  }
+  if (question.kind === "review_capacity" && typeof answer.value === "number") {
+    return overrides?.reviewCapacityHoursPerWeek !== undefined ? "applied" : "pending";
+  }
+  if (question.kind === "dependency" && question.dependency) {
+    if (answer.confirmed !== true) return "assumption";
+    const applied = (overrides?.addDependencies ?? []).some(
+      (dep) =>
+        dep.itemKey === question.dependency!.itemKey &&
+        dep.dependsOnKey === question.dependency!.dependsOnKey,
+    );
+    return applied ? "applied" : "pending";
+  }
+  return "recorded";
+}
+
+const STATUS_LABEL: Record<AnswerStatus, string> = {
+  applied: "Applied to this analysis",
+  pending: "Not yet applied \u2014 use \u201cUpdate analysis\u201d below",
+  assumption: "Using the stated assumption",
+  recorded: "Recorded for context only",
+};
+
+function StatusChip({ status }: { status: AnswerStatus }) {
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-plan-xl border border-outline-variant px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+      {STATUS_LABEL[status]}
+    </span>
+  );
+}
+
 interface Props {
   analysisId: string;
   questions: PlanningQuestion[];
@@ -29,6 +90,8 @@ interface Props {
   canAnswer: boolean;
   /** True when newer recomputed versions of this analysis exist. */
   superseded?: boolean;
+  /** THIS version's overrides - the basis for applied-vs-pending chips. */
+  overrides?: RecomputeOverrides | null;
 }
 
 export function PlanningQuestionsPanel({
@@ -37,6 +100,7 @@ export function PlanningQuestionsPanel({
   answers,
   canAnswer,
   superseded = false,
+  overrides = null,
 }: Props) {
   const answersById = useMemo(
     () => new Map(answers.map((answer) => [answer.questionId, answer])),
@@ -69,15 +133,28 @@ export function PlanningQuestionsPanel({
   const handleSavePending = (delta: number) =>
     setPendingSaves((count) => Math.max(0, count + delta));
 
-  const primary = questions.slice(0, PRIMARY_QUESTION_COUNT);
-  const rest = questions.slice(PRIMARY_QUESTION_COUNT);
+  // Numbers-vs-context split (question audit: most answers can never
+  // change the plan; burying that fact misled). Priority order is
+  // preserved within each group; the number group renders fully.
+  const numberQuestions = questions.filter((q) => NUMBER_KINDS.includes(q.kind));
+  const contextQuestions = questions.filter((q) => !NUMBER_KINDS.includes(q.kind));
+  const contextVisibleCount = Math.max(0, PRIMARY_QUESTION_COUNT - numberQuestions.length);
+  const contextPrimary = contextQuestions.slice(0, contextVisibleCount);
+  const rest = contextQuestions.slice(contextVisibleCount);
+  const hasRecordedTextAnswer = questions.some(
+    (q) =>
+      q.answerType === "text" &&
+      answersById.has(q.id) &&
+      answersById.get(q.id)!.response === "answered",
+  );
 
   return (
     <div id="planning-questions" className="scroll-mt-4">
       <Panel title="Planning questions">
         <p className="mb-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Answers sharpen the plan — nothing blocks on them. Each question shows
-          what&rsquo;s assumed meanwhile.
+          Number questions feed the engines on the next update; context
+          questions inform reviewers and the audit trail. Each question shows
+          what&rsquo;s assumed meanwhile — nothing blocks on an answer.
         </p>
         {/* One polite announcer for save feedback (panel finding: saves were
             silent while the refresh round-tripped). */}
@@ -96,24 +173,58 @@ export function PlanningQuestionsPanel({
           </p>
         ) : (
           <>
-            <ul className="flex flex-col gap-stack-sm">
-              {primary.map((question) => (
-                <QuestionCard
-                  key={question.id}
-                  analysisId={analysisId}
-                  question={question}
-                  saved={answersById.get(question.id)}
-                  canAnswer={canAnswer}
-                  onSaved={handleSaved}
-                  onSavePending={handleSavePending}
-                />
-              ))}
-            </ul>
+            {numberQuestions.length > 0 ? (
+              <>
+                <h3 className="mb-2 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                  Questions that update the numbers
+                </h3>
+                <ul className="flex flex-col gap-stack-sm">
+                  {numberQuestions.map((question) => (
+                    <QuestionCard
+                      key={question.id}
+                      analysisId={analysisId}
+                      question={question}
+                      saved={answersById.get(question.id)}
+                      canAnswer={canAnswer}
+                      overrides={overrides}
+                      onSaved={handleSaved}
+                      onSavePending={handleSavePending}
+                    />
+                  ))}
+                </ul>
+              </>
+            ) : null}
+            {contextPrimary.length > 0 ? (
+              <>
+                <h3 className="mb-2 mt-stack-sm font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                  Context questions (recorded for reviewers)
+                </h3>
+                <ul className="flex flex-col gap-stack-sm">
+                  {contextPrimary.map((question) => (
+                    <QuestionCard
+                      key={question.id}
+                      analysisId={analysisId}
+                      question={question}
+                      saved={answersById.get(question.id)}
+                      canAnswer={canAnswer}
+                      overrides={overrides}
+                      onSaved={handleSaved}
+                      onSavePending={handleSavePending}
+                    />
+                  ))}
+                </ul>
+              </>
+            ) : null}
             {rest.length > 0 ? (
               <details className="mt-stack-sm">
                 <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface">
                   More questions ({rest.length})
                 </summary>
+                {contextPrimary.length === 0 ? (
+                  <h3 className="mb-2 mt-stack-sm font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                    Context questions (recorded for reviewers)
+                  </h3>
+                ) : null}
                 <ul className="mt-stack-sm flex flex-col gap-stack-sm">
                   {rest.map((question) => (
                     <QuestionCard
@@ -122,12 +233,20 @@ export function PlanningQuestionsPanel({
                       question={question}
                       saved={answersById.get(question.id)}
                       canAnswer={canAnswer}
+                      overrides={overrides}
                       onSaved={handleSaved}
                       onSavePending={handleSavePending}
                     />
                   ))}
                 </ul>
               </details>
+            ) : null}
+            {hasRecordedTextAnswer ? (
+              <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+                Free-text answers never change the numbers. To change the plan,
+                edit the related input directly (Edit inputs below, or company
+                context).
+              </p>
             ) : null}
 
             <div className="mt-stack-md flex flex-col gap-2 border-t border-outline-variant/60 pt-stack-sm">
@@ -170,8 +289,9 @@ export function PlanningQuestionsPanel({
               ) : null}
               {canAnswer ? (
                 <p className="font-plan-sans text-body-sm text-on-surface-variant">
-                  Re-runs the deterministic engines with your answers — takes
-                  seconds and never re-reads the backlog with AI. Creates a new
+                  Re-runs the deterministic engines with your answers — never
+                  re-reads the backlog with AI; typically well under a minute
+                  here. Creates a new
                   version; this one is kept.
                 </p>
               ) : null}
@@ -213,6 +333,7 @@ function QuestionCard({
   question,
   saved,
   canAnswer,
+  overrides,
   onSaved,
   onSavePending,
 }: {
@@ -220,6 +341,7 @@ function QuestionCard({
   question: PlanningQuestion;
   saved: QuestionAnswer | undefined;
   canAnswer: boolean;
+  overrides: RecomputeOverrides | null;
   onSaved?: (questionId: string) => void;
   /** +1 when a save starts, -1 when it settles (success or error). */
   onSavePending?: (delta: number) => void;
@@ -318,6 +440,7 @@ function QuestionCard({
             {answerSummary(question, effectiveSaved)}
             {localSaved && !saved ? " — Saved ✓" : ""}
           </span>
+          <StatusChip status={answerStatus(question, effectiveSaved, overrides)} />
           {canAnswer ? (
             <Button variant="secondary" className="px-3 py-1" onClick={() => setEditing(true)}>
               Edit
@@ -473,8 +596,9 @@ function QuestionCard({
           </div>
         </div>
       ) : effectiveSaved ? (
-        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Answered: {answerSummary(question, effectiveSaved)}
+        <p className="mt-stack-sm flex flex-wrap items-center gap-2 font-plan-sans text-body-sm text-on-surface-variant">
+          <span>Answered: {answerSummary(question, effectiveSaved)}</span>
+          <StatusChip status={answerStatus(question, effectiveSaved, overrides)} />
         </p>
       ) : null}
     </li>

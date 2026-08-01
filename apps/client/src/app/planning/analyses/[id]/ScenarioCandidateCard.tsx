@@ -43,11 +43,14 @@ function overageSentence(overage: NonNullable<PublicExecutionPlan["targetOverage
   const scale =
     overage.overPct > 5
       ? `total ≈${Math.round((overage.actualValue / overage.limitValue) * 10) / 10}× the target`
-      : `${Math.round(overage.overPct * 100)}%`;
+      : `${Math.round(overage.overPct * 100)}% beyond`;
+  // "14.34w past the 10-week deadline" was misread as total-vs-deadline
+  // (timing-honesty audit): the delta, the total, and the target are each
+  // named explicitly so no reading collapses them.
   if (overage.target === "budget") {
-    return `${formatUsd(overage.overBy)} over the ${formatUsd(overage.limitValue)} budget target (${scale})`;
+    return `${formatUsd(overage.overBy)} over budget — total ${formatUsd(overage.actualValue)} vs the ${formatUsd(overage.limitValue)} target (${scale})`;
   }
-  return `${formatWeeks(overage.overBy)} past the ${formatWeeks(overage.limitValue)} deadline target (${scale})`;
+  return `${formatWeeks(overage.overBy)} late — total ${formatWeeks(overage.actualValue)} vs the ${formatWeeks(overage.limitValue)} deadline (${scale})`;
 }
 
 /** Badge labels for named picks (cheapest/fastest/…) matching this plan. */

@@ -224,6 +224,23 @@ export const AnalysisResponseSchema = z.object({
    * values and capacity numbers render consistently with the plans.
    * Absent on legacy rows.
    */
+  /**
+   * Evidence chain for security-sensitivity raises (added in 1.8.0): the
+   * profiler's verbatim quotes + rationale per raised item, so a "kept
+   * human-owned per policy" decision is auditable from the page.
+   */
+  sensitivityFindings: z
+    .array(
+      z.object({
+        key: z.string(),
+        title: z.string(),
+        declared: z.string(),
+        assessed: z.string(),
+        evidence: z.array(z.string()),
+        rationale: z.string(),
+      }),
+    )
+    .optional(),
   capacityContext: z
     .object({
       reviewerHoursPerWeekAvailable: z.number(),

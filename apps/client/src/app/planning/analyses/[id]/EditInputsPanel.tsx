@@ -255,7 +255,7 @@ export function EditInputsPanel({
             <p aria-live="polite" className="font-plan-sans text-body-sm text-on-surface-variant">
               {isPending
                 ? "Recomputing — creating a new analysis version…"
-                : "Takes seconds. Creates a new version linked to this one — nothing is lost."}
+                : "Recomputes deterministically (no AI re-read) — typically well under a minute here. Creates a new version linked to this one; nothing is lost."}
             </p>
           </div>
         </form>

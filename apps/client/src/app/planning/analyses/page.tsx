@@ -82,7 +82,7 @@ export default async function AnalysesListPage({
         ) : result.data.length === 0 ? (
           <EmptyState
             title="Run your first analysis"
-            description="Paste a backlog (no Jira required), set an optional budget and deadline, and get ranked staffing plans with cost and timeline ranges. Structured items compute in seconds; AI-read backlogs take a few minutes with live progress."
+            description="Paste a backlog (no Jira required), set an optional budget and deadline, and get ranked staffing plans with cost and timeline ranges. Structured items compute without AI; AI-read backlogs typically take a few minutes, with live progress throughout."
             actionHref={canCreate ? "/planning/analyses/new" : undefined}
             actionLabel={canCreate ? "Start first analysis" : undefined}
           />

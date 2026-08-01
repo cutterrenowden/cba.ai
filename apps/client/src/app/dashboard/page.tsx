@@ -231,7 +231,7 @@ export default async function DashboardPage({
     },
     {
       label: "Generate scenarios",
-      hint: "Six ranked staffing plans, in seconds.",
+      hint: "Ranked staffing plans with live progress while they compute.",
       href: hasAnalyses && featured ? `/planning/analyses/${featured.id}` : "/planning/analyses/new",
       done: hasAnalyses,
     },
