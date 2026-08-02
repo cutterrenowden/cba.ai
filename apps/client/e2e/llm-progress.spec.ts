@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createPastedAnalysis } from "./helpers";
+import { createPastedAnalysis, HERO_RECOMMENDED } from "./helpers";
 
 /**
  * Pasted-backlog path against the fixture-scripted mock LLM (server 3105):
@@ -27,7 +27,7 @@ test("pasted backlog shows staged progress, then the result with questions", asy
   await expect(page.getByText(/Elapsed \d/)).toBeVisible();
 
   // The fixture pipeline resolves in seconds; the page self-refreshes.
-  await expect(page.getByText("Recommended plan", { exact: true })).toBeVisible({
+  await expect(page.getByText(HERO_RECOMMENDED)).toBeVisible({
     timeout: 60_000,
   });
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
@@ -57,12 +57,12 @@ test("navigating away and back keeps the run alive", async ({ page }) => {
   await expect(
     page
       .getByText("Analyzing your backlog")
-      .or(page.getByText("Recommended plan", { exact: true }))
+      .or(page.getByText(HERO_RECOMMENDED))
       .first(),
   ).toBeVisible({ timeout: 15_000 });
 
   // And it always completes.
-  await expect(page.getByText("Recommended plan", { exact: true })).toBeVisible({
+  await expect(page.getByText(HERO_RECOMMENDED)).toBeVisible({
     timeout: 60_000,
   });
 });

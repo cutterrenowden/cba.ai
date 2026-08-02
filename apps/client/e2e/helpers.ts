@@ -4,6 +4,27 @@ export interface StructuredItem {
   title: string;
   hours?: number;
   labels?: string;
+  /** Comma-separated titles of other items this one depends on. */
+  depends?: string;
+}
+
+/**
+ * The hero eyebrow is ONE text node: "Recommended plan — <plan name>" (or
+ * "Recommended plan — reduced scope — <plan name>"), so the old
+ * `getByText("Recommended plan", { exact: true })` can never match. Anchor
+ * on the prefix instead.
+ */
+export const HERO_RECOMMENDED = /^Recommended plan — /;
+
+/**
+ * Review/Export/Outcomes/Delete live inside the collapsed
+ * `<details id="manage-analysis">` group ("Manage this analysis — …");
+ * anything in there must be revealed the way a user would first.
+ */
+export async function openManageGroup(page: Page): Promise<void> {
+  const summary = page.locator("#manage-analysis > summary");
+  await summary.scrollIntoViewIfNeeded();
+  await summary.click();
 }
 
 /**
@@ -30,6 +51,9 @@ export async function createStructuredAnalysis(
     }
     if (item.labels) {
       await page.locator(`#item-labels-${index}`).fill(item.labels);
+    }
+    if (item.depends) {
+      await page.locator(`#item-depends-${index}`).fill(item.depends);
     }
   }
 

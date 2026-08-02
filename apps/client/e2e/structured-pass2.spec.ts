@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { createStructuredAnalysis } from "./helpers";
+import { createStructuredAnalysis, openManageGroup } from "./helpers";
 
 /**
  * Pass-2 rescue coverage (structured, deterministic path): recommendation
@@ -22,6 +22,14 @@ const SAMPLE_ITEMS = [
   // effort uncertainty entry, and provisional evidence.
   { title: "Docs and onboarding guides", labels: "docs" },
 ];
+
+/** "6 weeks and 2 working days" → 32; "3 weeks" → 15; "4 working days" → 4. */
+function proseToWorkingDays(prose: string): number {
+  if (/less than 1 working day/.test(prose)) return 0;
+  const weeks = prose.match(/(\d+) weeks?/);
+  const days = prose.match(/(\d+) working days?/);
+  return (weeks ? parseInt(weeks[1], 10) * 5 : 0) + (days ? parseInt(days[1], 10) : 0);
+}
 
 /** y-order assertion: `first` must render above `second`. */
 async function expectAbove(page: Page, first: ReturnType<Page["locator"]>, second: ReturnType<Page["locator"]>) {
@@ -92,8 +100,8 @@ test("sensitivity: plain-language section visible, raw table only behind advance
     await expect(element).not.toBeVisible();
   }
 
-  // The raw table lives behind Details and evidence > Full sensitivity.
-  await page.getByText("Details and evidence", { exact: true }).click();
+  // The raw table lives behind Assumptions and calculations > Full sensitivity.
+  await page.getByText("Assumptions and calculations", { exact: true }).click();
   const advanced = page.getByText("Full sensitivity analysis (advanced)");
   await expect(advanced).toBeVisible();
   await advanced.click();
@@ -115,6 +123,8 @@ test("capacity board: projected plan view and bare view", async ({ page }) => {
 
 test("outcome form: primary fields before optional breakdown", async ({ page }) => {
   await page.goto(sharedUrl);
+  // The Outcomes panel now sits inside the collapsed Manage group.
+  await openManageGroup(page);
   const outcomes = page.locator("div").filter({ hasText: /^Outcomes/ }).last();
   await expect(page.getByText("Total actual cost (USD)")).toBeVisible();
   const breakdown = page.getByText(/Detailed breakdown \(optional\)/);
@@ -146,16 +156,30 @@ test("overage wording: deltas, totals, and percentages agree", async ({ page }) 
   });
   const body = await page.locator("main, body").first().innerText();
 
+  // Durations on customer surfaces are working-day prose (format.ts: days
+  // = round(weeks × 5), then "N weeks and M working days"). Parse the
+  // prose back into days and RE-DERIVE the arithmetic — the assertion must
+  // stay an arithmetic check, not a string match.
+  const PROSE = String.raw`(?:\d+ weeks?(?: and \d+ working days?)?|\d+ working days?|less than 1 working day)`;
   const deadlineMatch = body.match(
-    /([\d.]+)w late — total ([\d.]+)w vs the ([\d.]+)(?:w|-week) deadline \((\d+)% beyond\)/,
+    new RegExp(
+      `about (${PROSE}) late — total (${PROSE}) vs the (\\d+)-week deadline \\((\\d+)% beyond\\)`,
+    ),
   );
   expect(deadlineMatch, `deadline wording present in:\n${body.slice(0, 2000)}`).not.toBeNull();
-  const [, lateS, totalS, targetS, pctS] = deadlineMatch!;
-  const late = parseFloat(lateS);
-  const total = parseFloat(totalS);
-  const target = parseFloat(targetS);
-  expect(Math.abs(late - (total - target))).toBeLessThanOrEqual(0.02);
-  expect(Math.abs(Math.round((late / target) * 100) - parseInt(pctS, 10))).toBeLessThanOrEqual(1);
+  const [, lateProse, totalProse, targetWeeksS, pctS] = deadlineMatch!;
+  const lateDays = proseToWorkingDays(lateProse);
+  const totalDays = proseToWorkingDays(totalProse);
+  const targetDays = parseInt(targetWeeksS, 10) * 5;
+  // Late and total each round to whole days independently, so the identity
+  // late = total − target holds within one day of rounding slack.
+  expect(Math.abs(lateDays - (totalDays - targetDays))).toBeLessThanOrEqual(1);
+  // "% beyond" is computed from raw decimal weeks; re-derived from rounded
+  // days it can drift by up to 100 × 0.5/targetDays, plus its own ±0.5
+  // display rounding.
+  const pctFromDays = (lateDays / targetDays) * 100;
+  const pctTolerance = (100 * 0.5) / targetDays + 1;
+  expect(Math.abs(pctFromDays - parseInt(pctS, 10))).toBeLessThanOrEqual(pctTolerance);
 
   const budgetMatch = body.match(
     /\$([\d,]+) over budget — total \$([\d,]+) vs the \$([\d,]+) target/,

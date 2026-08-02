@@ -102,6 +102,28 @@ describe("OutcomeSummary recommended-approach hero", () => {
     ).toBeInTheDocument();
   });
 
+  it("names human-owned work even when no policy reroute took it from AI", () => {
+    // An AI plan that leaves an item to engineers on suitability grounds must
+    // still say WHICH item — the customer cannot otherwise tell what the
+    // engineers are for.
+    const base = plan();
+    const aiIds = new Set(
+      base.assignments
+        .filter((a) => a.executionMode === "ai_generation")
+        .map((a) => a.packetId),
+    );
+    const humanOnly = base.assignments.find((a) => !aiIds.has(a.packetId));
+    expect(humanOnly, "fixture has an entirely human-owned item").toBeDefined();
+    renderHero({ policyReroutedPacketIds: [] });
+    expect(
+      screen.getByText(
+        new RegExp(
+          `“${ITEM_TITLES[humanOnly!.packetId as keyof typeof ITEM_TITLES]}”[^]*poor fit for AI generation`,
+        ),
+      ),
+    ).toBeInTheDocument();
+  });
+
   it("derives an engineer-led approach and an all-human AI line", () => {
     render(
       <OutcomeSummary

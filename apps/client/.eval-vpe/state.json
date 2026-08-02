@@ -1,0 +1,15 @@
+{
+  "cookies": [
+    {
+      "name": "cba_session",
+      "value": "eyJpZCI6ImNtczlpbTVuMTAwMDFzZmM0MHU3ZDJiZm8iLCJlbWFpbCI6ImUyZS1tYW5hZ2VyQGFjbWUudGVzdCIsIm5hbWUiOiJFMkUgTWFuYWdlciIsInJvbGUiOiJtYW5hZ2VyIiwiY29tcGFueUlkIjoiY21zOWJ5azA3MDAwMHNmYWt0aHF2N3ducCIsImV4cCI6MTc4NjIzNzc0OTMxNCwic3YiOjB9.pz8Ykkqpw8wutFWVnFtb0DUBm6B_O_EfSFus-pCUSZM",
+      "domain": "localhost",
+      "path": "/",
+      "expires": 1786237749.312184,
+      "httpOnly": true,
+      "secure": false,
+      "sameSite": "Lax"
+    }
+  ],
+  "origins": []
+}

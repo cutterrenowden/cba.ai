@@ -52,7 +52,7 @@ test("hybrid routing: one AI-ineligible item reroutes instead of blocking the pl
 
   // Sensitivity-classification evidence chain is available in advanced
   // details when items were raised.
-  await page.getByText("Details and evidence", { exact: true }).click();
+  await page.getByText("Assumptions and calculations", { exact: true }).click();
   const evidence = page.getByText(/Why items were classified security-sensitive/);
   if ((await evidence.count()) > 0) {
     await evidence.click();
@@ -88,10 +88,12 @@ test("context answers are recorded-only, with the edit-path explanation", async 
 
   // Anchor on the fixture's known context question and act within ITS
   // card (nearest ancestor containing a textarea) — generic filter chains
-  // proved unresolvable against the nested card structure.
-  const heading = questions.getByRole("heading", { name: /target launch window/i });
-  await expect(heading).toBeVisible();
-  const card = heading.locator("xpath=ancestor::*[.//textarea][1]");
+  // proved unresolvable against the nested card structure. Question titles
+  // are styled <p> elements now (heading count is budgeted page-wide), so
+  // anchor on the text itself, not a heading role.
+  const questionTitle = questions.getByText(/target launch window/i).first();
+  await expect(questionTitle).toBeVisible();
+  const card = questionTitle.locator("xpath=ancestor::*[.//textarea][1]");
   await card.locator("textarea").first().fill("Target launch is Q3 2026.");
   await card.getByRole("button", { name: "Save answer" }).first().click();
 

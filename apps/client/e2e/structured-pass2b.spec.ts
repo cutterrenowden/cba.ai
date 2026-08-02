@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createStructuredAnalysis } from "./helpers";
+import { createStructuredAnalysis, openManageGroup } from "./helpers";
 
 /**
  * Pass-2b panel-finding regressions:
@@ -37,8 +37,9 @@ test("structured security label routes human-owned and the projected board says 
   await expect(compare.getByText(/AI implementation with human review/).first()).toBeVisible();
 
   // Evidence chain exists for the label-based classification (inside the
-  // collapsed Details-and-evidence group — expand it the way a user would).
-  await page.getByText("Details and evidence", { exact: true }).click();
+  // collapsed Assumptions-and-calculations group — expand it the way a
+  // user would).
+  await page.getByText("Assumptions and calculations", { exact: true }).click();
   await expect(
     page.getByText(/Why items were classified security-sensitive/).first(),
   ).toBeVisible();
@@ -79,9 +80,11 @@ test("deleting a version with descendants discloses the cascade", async ({ page 
   await editPanel.getByRole("button", { name: /recompute with these changes/i }).click();
   await page.waitForURL(/recomputed=1/, { timeout: 60_000 });
 
-  // Back on v1: the delete confirm must disclose the descendant.
+  // Back on v1: the delete confirm must disclose the descendant. The
+  // delete panel lives inside the collapsed Manage group now.
   await page.goto(v1Url);
   await expect(page.getByText(/A newer version of this analysis exists/)).toBeVisible();
+  await openManageGroup(page);
   const deleteButton = page.getByRole("button", { name: "Delete analysis" });
   await deleteButton.scrollIntoViewIfNeeded();
   await deleteButton.click();

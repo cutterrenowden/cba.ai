@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createStructuredAnalysis } from "./helpers";
+import { createStructuredAnalysis, HERO_RECOMMENDED } from "./helpers";
 
 /**
  * Deterministic (no-LLM) browser flows: recommendation-first result page,
@@ -18,8 +18,8 @@ test("viable project shows the recommendation first", async ({ page }) => {
   const goal = `E2E viable ${Date.now()}`;
   await createStructuredAnalysis(page, { goal, items: ITEMS, budget: 250_000, deadline: 26 });
 
-  await expect(page.getByText("Recommended plan", { exact: true })).toBeVisible();
-  // The hero stat strip answers cost + timeline against the targets.
+  await expect(page.getByText(HERO_RECOMMENDED)).toBeVisible();
+  // The hero sentences answer cost + timeline against the targets.
   await expect(page.getByText(/within the \$250,000 budget/)).toBeVisible();
   await expect(page.getByText(/within the 26-week deadline/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Compare plans" })).toBeVisible();
@@ -74,7 +74,7 @@ test("questions: answer estimates and update the analysis", async ({ page }) => 
     .click();
   await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
   await expect(page.getByText(/Recomputed version/).first()).toBeVisible();
-  await expect(page.getByText("Recommended plan", { exact: true })).toBeVisible();
+  await expect(page.getByText(HERO_RECOMMENDED)).toBeVisible();
 });
 
 test("edit inputs recomputes into a linked version", async ({ page }) => {

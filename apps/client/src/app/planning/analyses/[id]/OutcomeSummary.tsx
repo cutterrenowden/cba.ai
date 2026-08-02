@@ -91,6 +91,27 @@ function aiItemCount(plan: PublicExecutionPlan): number {
   ).size;
 }
 
+/** Items with no AI assignment at all — work that stays entirely human. */
+function humanOnlyItemIds(plan: PublicExecutionPlan): string[] {
+  const aiIds = new Set(
+    plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
+  );
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const assignment of plan.assignments) {
+    if (aiIds.has(assignment.packetId) || seen.has(assignment.packetId)) continue;
+    seen.add(assignment.packetId);
+    ids.push(assignment.packetId);
+  }
+  return ids;
+}
+
+/** Up to three quoted item titles, then a count. */
+function nameList(ids: string[], title: (key: string) => string): string {
+  const named = ids.slice(0, 3).map((id) => `“${title(id)}”`).join(", ");
+  return ids.length > 3 ? `${named} and ${ids.length - 3} more` : named;
+}
+
 const REVIEWER_BOUND = /reviewer-bound|review capacity|resource wait|resource contention/i;
 
 /**
@@ -202,6 +223,11 @@ export function OutcomeSummary({
   const rerouted = plan.policyReroutedPacketIds ?? [];
   const phases = plan.phases ?? [];
   const aiItems = aiItemCount(plan);
+  // What stays human-owned. Policy reroutes carry their reason; the rest is
+  // work the profiler rated a poor fit for AI. A plan that keeps an item
+  // human must SAY which item, whichever of the two reasons applies — an
+  // all-human plan says so once in the AI's-role line instead.
+  const humanOwnedOther = humanOnlyItemIds(plan).filter((id) => !rerouted.includes(id));
 
   const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
   const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id));
@@ -284,11 +310,22 @@ export function OutcomeSummary({
             ? `implementation and tests for ${aiItems} ${aiItems === 1 ? "item" : "items"} — every AI-written change is reviewed by a person.`
             : "none — implementation in this plan is all-human."}
         </Sentence>
-        {rerouted.length > 0 ? (
+        {aiItems > 0 && (rerouted.length > 0 || humanOwnedOther.length > 0) ? (
           <Sentence label="Stays human">
-            {rerouted.slice(0, 3).map((id) => `“${title(id)}”`).join(", ")}
-            {rerouted.length > 3 ? ` and ${rerouted.length - 3} more` : ""} — company policy
-            keeps security-sensitive work human-owned.
+            {rerouted.length > 0 ? (
+              <>
+                {nameList(rerouted, title)} — company policy keeps security-sensitive work
+                human-owned.
+                {humanOwnedOther.length > 0
+                  ? ` Engineers also own ${nameList(humanOwnedOther, title)} — a poor fit for AI generation.`
+                  : ""}
+              </>
+            ) : (
+              <>
+                {nameList(humanOwnedOther, title)} — engineers own work that is a poor fit for
+                AI generation.
+              </>
+            )}
           </Sentence>
         ) : null}
         <Sentence label="Completion">

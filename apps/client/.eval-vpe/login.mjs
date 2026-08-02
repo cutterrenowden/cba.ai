@@ -1,0 +1,14 @@
+import { chromium } from "@playwright/test";
+const BASE = "http://localhost:3111";
+const SS = "C:/Users/fenlei/Downloads/cba/cba.ai/apps/client/.eval-vpe/state.json";
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ baseURL: BASE });
+const page = await ctx.newPage();
+await page.goto(BASE + "/login", { timeout: 120000 });
+await page.getByLabel(/email/i).fill("e2e-manager@acme.test");
+await page.getByLabel(/password/i).fill("e2e-password-123!");
+await page.getByRole("button", { name: /sign in|log in/i }).click();
+await page.waitForURL(/dashboard/, { timeout: 120000 });
+await ctx.storageState({ path: SS });
+console.log("saved state");
+await browser.close();
