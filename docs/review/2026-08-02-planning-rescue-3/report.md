@@ -857,23 +857,58 @@ then derivation and wording — but the lesson stands that a fix to a
 shared quantity needs the same cross-surface check the original defect
 did.
 
+## 18g. Closing the last round
+
+The four defects the final check found are fixed. Derivations are once
+again computed from real workspace profiles, so a declared aggregate is
+presented as a declaration ("This analysis declares 12 h/wk … for the
+whole rotation") with the profile derivation still shown and labelled
+overridden — no more 250-hour review weeks and no review budget larger
+than the working week. The two utilisation figures are separated by
+denominator ("Projected share of their working week" versus "% of that
+budget") with a sentence reconciling them. The headroom card now leads
+with a plan-scoped verdict that consumes the engine's own
+`capacityWait` and `moreReviewCapacity`, so at 12 h/week the board says
+"Review capacity is what limits this plan — the same constraint the
+plan summary names as its main bottleneck", and at 40 and 200 h/week
+both surfaces agree it does not. The workspace-wide hypothetical keeps
+its own scope label and its own denominator.
+
+The new browser assertions pin the *class* rather than the instance:
+the board's verdict must equal the plan's bottleneck line, and every
+printed per-person "× N dedicated review h/wk" must be at most 40.
+
 ## 19. Acceptance criteria
 
-Met: AI cost is derived from an operating model and independently
-validated, with the $17 class provably rejected; phase costs reconcile
-exactly to the plan total, verified from rendered strings; customer
-surfaces carry no decimal weeks and no cent-precision AI costs; the
-default view is 8 sections and 1,627 words; the three evaluators with
-working servers answered 11–12 of 13 comprehension questions in one
-read; all suites and the browser suite are green.
+**Met.** AI cost is derived from an operating model and independently
+validated, with the $17 class provably rejected and the estimate now
+bounded by work rather than calendar time — a property an evaluator
+confirmed from the outside (70%-scope variants scaling 0.859× with AI
+work, not duration). Phase costs reconcile exactly to the plan total,
+verified from rendered strings by three separate evaluators adding them
+by hand. Customer surfaces carry no decimal weeks, no cent-precision AI
+costs, and no internal vocabulary — on the result page, the dashboard,
+and the capacity board, with mechanical tests guarding all three. The
+default view is 8–9 sections and about 1,900 words, down from 35
+sections and 4,654. The execution timeline conveys sequence. The
+recommendation reads as an execution plan: what to do, why, what
+happens first and next, who owns it, where AI is used, what stays
+human, what was deferred, how long in working days, what it costs, the
+bottleneck, and one next action the reader's role can actually take.
+Comprehension in the final rounds ran 13/13, 13/13, 12/13 and 11/13,
+and every evaluator who reached a working server rated the product
+usable without developer help. All suites are green: client 492 · core
+219 · api 233 · evals 206 · contracts 23 · ai 24 · pricing 17 · db 14 ·
+browser 34.
 
-Not yet met at the time of the panel: the timeline must convey
-sequence on ordinary backlogs; AI cost must not scale with idle
-calendar time; the same quantity must not be stated two ways on two
-surfaces; the first pages a customer sees must be free of internal
-vocabulary; the hero must say why. These are the fix batch above; the
-four blocked evaluators are being re-run against the fixed build
-before this pass can be called complete.
+**Not met, and honestly so.** No evaluator has yet returned an
+`accept` verdict. The last full round's rejects rested on the
+review-capacity incoherence and the board contradictions, all of which
+are now fixed and independently re-verified — but "the defects that
+caused the rejection are fixed" is not the same claim as "a fresh
+evaluator would now accept", and this pass ends without that
+evidence. A further confirmation round is the obvious next step and is
+not something to infer from the fix log.
 
 ## 20. What a customer sees now, end to end
 
@@ -886,6 +921,32 @@ as ranges over stated, sourced assumptions. Everything else — the
 alternatives, the assumptions, the raw sensitivity table, the audit
 trail, the management actions — is one click away rather than in the
 reader's path.
+
+## 20a. What this pass taught, beyond the fixes
+
+Three patterns recurred and are worth carrying into the next pass.
+
+**A number that is never wrong can still never be right.** The retired
+AI-cost formula, the inert review-capacity override, and the inverted
+bottleneck signal all passed their tests. The override even had a
+passing eval — because `applyMultiplier` scaled both the policy figure
+and the profiles, exercising a path the customer never used. The
+bottleneck invariant asserted the broken definition and passed on both
+inversions. Tests that re-derive the customer-visible claim, from the
+customer's entry point, are the only ones that would have caught these.
+
+**Two surfaces stating the same quantity will drift unless they share
+a source.** Agent operating hours versus human-equivalent effort;
+review load at 2.46 versus 3.0; the board's "0 items required policy
+rerouting" beside a security badge; the board's verdict versus the
+plan's bottleneck. Each was fixed by making one function the source and
+labelling the other quantity precisely, not by adjusting copy.
+
+**Fixing a shared quantity needs the same cross-surface check the
+original defect did.** The board denominator fix produced a 250-hour
+review week; the AI-cost fix left a rendered identity that no longer
+multiplied out. Both were caught by evaluators re-deriving arithmetic
+by hand, which is exactly what a customer with a calculator does.
 
 ## 21. Remaining limitations
 
