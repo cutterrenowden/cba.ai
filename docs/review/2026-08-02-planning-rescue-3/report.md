@@ -753,6 +753,110 @@ projected plan (AI-share counts that ignore deferred items, staffed
 engineers listed as unassigned, workspace agent counts instead of the
 plan's).
 
+## 18e. What the inverted bottleneck actually was
+
+Neither hypothesis was right, and the truth is more interesting than
+either. `reviewerBound` was a **wait ratio** — review wait against
+total wait — and wait bookkeeping cannot see either failing case.
+
+*The false positive was a lane-ordering artifact.* The greedy
+scheduler commits reviews to a reviewer in topological packet order and
+its `reviewFreeAt` pointer only moves forward, so it is not
+work-conserving. On the fixture backlog the security item (human, 32h
+at 16 h/week) finished executing at week 2.0, pushing the reviewer's
+pointer to 2.016 — even though that reviewer sat idle from week 0.27.
+Every packet sequenced behind it then booked the *entire gap* as
+waiting for a reviewer: 2.97 review-wait weeks inside a 2.6-week plan.
+The wait was manufactured by an **engineer's** execution time, and it
+survives at any review capacity, which is exactly why 200 h/week still
+read as reviewer-bound.
+
+*The false negative is that review can consume the critical path
+without ever queueing.* On a dependency chain each review begins the
+instant its item finishes, so `reviewStart == finish` and nothing is
+recorded as waiting. At 1 h/week a four-hour review simply *takes four
+weeks*, on the critical path. Wait totals near zero, so a plan that
+review scarcity had stretched 2.5× to 22× reported "not reviewer-
+bound".
+
+The fix is to compute the phrase's actual meaning: re-run the expected
+pass at 4× review capacity and call the plan reviewer-bound when that
+saves **≥15% and ≥0.5 weeks**. The separation is clean and monotone —
+0.1 h/week saves 74%, 1 → 70%, 3.2 → 53%, 8 → 37%, 20 → 21%, 40 → 12%,
+200 → 2.8% — and it costs one extra scheduling pass per plan, far less
+than the sensitivity engine's five full pipeline runs. Recorded waits
+now charge only against a resource's real occupancy, which changes no
+duration and makes every wait figure a surface quotes defensible. The
+phase badge reads the per-item form of the same verdict ("Limited by
+review capacity — more review time would finish this sooner"), the
+execution-contention case keeps its own honest name, and the hero
+distinguishes queueing ("AI output waits for human review") from
+review-on-the-critical-path ("reviewing the AI output, not building it,
+sets this schedule").
+
+Verified in the browser on one backlog at four declared capacities:
+
+| declared | bottleneck before | after | phase badges | board |
+|---|---|---|---|---|
+| 1 h/wk | "The 'Foundation' phase" | **review capacity** (24w) | none → 3 | 97% |
+| 3.2 | review capacity | review capacity (8w) | 3 | 90% |
+| 40 | "review capacity" | **"The 'Foundation' phase"** (2w3d) | 2 → none | 211% over → **23%** |
+| 200 | "review capacity" | **"The 'Foundation' phase"** (2w1d) | 2 → none | 232% over → **5%** |
+
+**The evals invariant had been asserting the broken definition** and
+passed on both inversions; it was rewritten. The golden diff moved
+`reviewerBound` false→true on 23 plans and true→false on none — the
+corpus had been under-detecting all along — with no cost, duration,
+risk, phase count, recommendation, overage, or warning changing
+anywhere. Engine → plan-engine-v7, and two counterfactual figures are
+now pinned so future drift shows up as a number rather than a flipped
+flag.
+
+## 18f. Final check, and what a fix cost elsewhere
+
+A skeptical evaluator re-tested only the two claims that had failed,
+plus a regression sweep. **Both are confirmed fixed.** The bottleneck
+attribution now tracks what actually moves the plan across six
+declared capacities on one backlog: 0.2 h/week gives 122 weeks and
+names review capacity with a lever citing "4 items sit finished and
+waiting for a reviewer"; 3.2 gives 10 weeks 2 days and still names it
+at 97% utilisation; 40 gives 2 weeks and names the critical-path phase
+instead, with no review badge and no lever; 200 likewise. The decisive
+negative test — 200 h/week with a one-week deadline, so the plan is
+over target but review is at 8% utilisation — offers only "extend the
+deadline by about 3 working days" and never mentions review capacity.
+The board's denominator fix is confirmed at every capacity, with its
+percentages matching the plan page's review-load tile, and all three
+sub-checks (deferred-scope disclosure, staffed people never listed as
+unassigned, plan agent staffing) confirmed.
+
+**But the board fix broke two things elsewhere, and the same evaluator
+caught them.** Pushing the declared aggregate into the per-person
+derivation made that derivation physically impossible: at 200 h/week
+the page reads "1 × 250 dedicated review h/wk × 80% availability = 200
+h/wk", and "total for planned work 32 h/wk · of which formal review
+budget 200 h/wk" — a subset larger than its set — while printing two
+different utilisations for the same reviewer (49% and 8%). The cause is
+back-deriving inputs the customer never gave, instead of stating a
+declared figure as declared. Separately, the headroom card had its
+denominator switched to the version's declared capacity while its
+numerator stayed the workspace-wide full-AI hypothetical, so for one
+12 h/week version the plan page says review capacity is the bottleneck
+while its own board says "Your reviewers can keep up with all of that
+AI output" and drops review capacity from the bottleneck list — two
+surfaces reaching opposite conclusions about the headline constraint.
+Both are in the final fix round, along with a leaked raw enum
+("Binding constraint: ai suitable work volume") and a singular/plural
+error.
+
+This is the honest shape of the pass: three rounds of evaluator-driven
+fixes, and the third round's fix introduced defects the fourth had to
+clean up. Each round's findings were smaller and more localized than
+the last — engine modeling errors, then cross-surface contradictions,
+then derivation and wording — but the lesson stands that a fix to a
+shared quantity needs the same cross-surface check the original defect
+did.
+
 ## 19. Acceptance criteria
 
 Met: AI cost is derived from an operating model and independently

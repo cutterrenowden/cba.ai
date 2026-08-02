@@ -17,6 +17,7 @@ import {
 
 import {
   AiAssistedWorkPanel,
+  BottleneckList,
   InternPlanningCard,
   PeopleCapacitySection,
   ReviewHeadroomCard,
@@ -26,10 +27,12 @@ import {
   formatCapacityHours,
   formatPlanReviewHours,
   mentorDerivationLine,
+  planReviewBottleneckLine,
   planReviewHoursPerWeek,
   projectPlanHours,
   reviewerDerivationLine,
   reviewerDistinctionLine,
+  reviewerTotalWorkingLine,
   type ProjectedLoad,
 } from "./capacity-sections";
 
@@ -234,6 +237,13 @@ describe("bindingConstraintLabel (plain words for the engine enum)", () => {
     );
   });
 
+  it("names the ceiling's OTHER enum value, which leaked as a raw token", () => {
+    // "Binding constraint: ai suitable work volume" (evaluator panel P3).
+    expect(bindingConstraintLabel("ai_suitable_work_volume")).toBe(
+      "how much of the work is a fit for AI, not review capacity",
+    );
+  });
+
   it("degrades to a de-snake-cased token for unknown future values", () => {
     expect(bindingConstraintLabel("some_new_limit")).toBe("some new limit");
   });
@@ -350,6 +360,64 @@ describe("ReviewerCapacityCard (BLR-04: metric scopes named)", () => {
       screen.getByText("Workspace-wide (all synced work) — not this plan"),
     ).toBeInTheDocument();
   });
+
+  // -------------------------------------------------------------------
+  // Pass-7 P1. A version's declared AGGREGATE was pushed back through the
+  // engine's split and printed as if it were a profile input, which
+  // rendered review weeks that cannot exist: "1 × 250 dedicated review
+  // h/wk × 80% availability = 200 h/wk", and "total for planned work 32
+  // h/wk · of which formal review budget 200 h/wk" (evaluator panel).
+  // -------------------------------------------------------------------
+  it("P1: presents a declared aggregate as a declaration, never as a derivation", () => {
+    render(
+      <ReviewerCapacityCard
+        reviewer={{ availableHoursPerWeek: 200, requiredHoursPerWeek: 0, maxAiPacketsPerWeek: 66 }}
+        derivation={derivation}
+        scope="workspace"
+        planProjected
+        declaredOverride={{ hoursPerWeek: 200, profileHoursPerWeek: 3.2 }}
+      />,
+    );
+    const body = document.body.textContent ?? "";
+    // No back-derived per-profile input, and no per-person 200 h/wk budget.
+    expect(body).not.toMatch(/250 dedicated review h\/wk/);
+    expect(body).not.toMatch(/of which formal review budget 200 h\/wk/);
+    // The override is stated plainly...
+    expect(
+      screen.getByText(
+        /This analysis declares 200 h\/wk of review capacity for the whole rotation/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/no per-person review budget follows from it/),
+    ).toBeInTheDocument();
+    // ...and the profile derivation still SHOWS ITS WORKING, labeled as the
+    // figure this analysis overrode.
+    expect(
+      screen.getByText(
+        /What the workspace profiles derive on their own — 3\.2 h\/wk, overridden here:/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 × 4 dedicated review h\/wk × 80% availability = 3\.2 h\/wk/),
+    ).toBeInTheDocument();
+    // The real per-person quantity survives; only the fabricated one is gone.
+    expect(
+      screen.getByText("Staff engineer (review rotation): total for planned work 16 h/wk"),
+    ).toBeInTheDocument();
+    expectNoInternalVocabulary();
+  });
+
+  it("keeps the un-overridden derivation exactly as it was", () => {
+    render(<ReviewerCapacityCard reviewer={reviewer} derivation={derivation} />);
+    expect(screen.getByText("How the available hours are derived:")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Staff engineer (review rotation): 1 × 4 dedicated review h/wk × 80% availability = 3.2 h/wk",
+      ),
+    ).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/overridden here/);
+  });
 });
 
 describe("reviewerDistinctionLine", () => {
@@ -365,6 +433,18 @@ describe("reviewerDistinctionLine", () => {
     ).toBe(
       "Senior engineers: total for planned work 32 h/wk · of which formal review budget 0 h/wk",
     );
+  });
+
+  it("reviewerTotalWorkingLine keeps the real quantity when no per-person budget exists", () => {
+    expect(
+      reviewerTotalWorkingLine({
+        label: "Senior engineers",
+        headcount: 2,
+        reviewHoursPerWeek: 0,
+        availabilityPct: 0.8,
+        allocationPct: 0.5,
+      }),
+    ).toBe("Senior engineers: total for planned work 32 h/wk");
   });
 });
 
@@ -595,7 +675,7 @@ describe("PeopleCapacitySection (rescue pass 2)", () => {
     // number explains why this person is the plan's bottleneck.
     expect(
       screen.getByText(
-        "Staff engineer (review rotation): 3 review h/wk of their 3.2 h/wk dedicated review budget — 94%",
+        "Staff engineer (review rotation): 3 review h/wk of their 3.2 h/wk dedicated review budget — 94% of that budget",
       ),
     ).toBeInTheDocument();
     expect(screen.getAllByText("9%").length).toBeGreaterThan(0);
@@ -603,6 +683,97 @@ describe("PeopleCapacitySection (rescue pass 2)", () => {
       screen.getByText(/Reviews come out of the declared review rotation/),
     ).toBeInTheDocument();
     expectNoInternalVocabulary();
+  });
+
+  // ---------------------------------------------------------------------
+  // Pass-7 P1. The SAME reviewer carried two percentages — the table's
+  // projected utilization and their share of the review budget — with
+  // nothing on the page saying they were different quantities, so "49%" and
+  // "8%" read as one number reported twice (evaluator panel).
+  // ---------------------------------------------------------------------
+  it("P1: names the denominator of each percentage so the two cannot be read as one", () => {
+    render(
+      <PeopleCapacitySection
+        utilization={[reviewerRow]}
+        projection={
+          new Map([
+            [
+              "Staff engineer (review rotation)",
+              { buildHoursPerWeek: 0, reviewHoursPerWeek: 2.9966 },
+            ],
+          ])
+        }
+        planGoal="Payments platform"
+        reviewBudget={new Map([["Staff engineer (review rotation)", 3.2]])}
+      />,
+    );
+    // The table column says which whole its percentage is a share of...
+    expect(
+      screen.getAllByText("Projected share of their working week").length,
+    ).toBeGreaterThan(0);
+    expect(screen.queryByText("Projected utilization")).not.toBeInTheDocument();
+    // ...the review line says which whole ITS percentage is a share of...
+    expect(screen.getByText(/94% of that budget/)).toBeInTheDocument();
+    // ...and one sentence states that both are true of the same person.
+    expect(
+      screen.getByText(/Both are true of the same person, which is why the review figure runs far higher\./),
+    ).toBeInTheDocument();
+  });
+
+  // ---------------------------------------------------------------------
+  // Pass-7 P1. A version's DECLARED aggregate is not a per-person budget.
+  // Dividing it back out printed "10.3 review h/wk of their 200 h/wk
+  // dedicated review budget" for a person whose whole working week is 32
+  // h/wk (evaluator panel).
+  // ---------------------------------------------------------------------
+  it("P1: states a declared aggregate against the whole rotation, never per person", () => {
+    render(
+      <PeopleCapacitySection
+        utilization={[reviewerRow]}
+        projection={
+          new Map([
+            [
+              "Staff engineer (review rotation)",
+              { buildHoursPerWeek: 0, reviewHoursPerWeek: 10.3 },
+            ],
+          ])
+        }
+        planGoal="Payments platform"
+        declaredReviewBudget={200}
+      />,
+    );
+    const body = document.body.textContent ?? "";
+    // No fabricated per-person budget anywhere.
+    expect(body).not.toMatch(/their 200 h\/wk dedicated review budget/);
+    expect(
+      screen.getByText("Staff engineer (review rotation): 10.3 review h/wk on this plan"),
+    ).toBeInTheDocument();
+    // The comparison is made where the declared figure actually lives.
+    expect(
+      screen.getByText(
+        /Together that is 10\.3 review h\/wk of the 200 h\/wk this analysis declares for the whole review rotation — 5% of that budget/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/does not say how it splits between people, so it is not stated per person/),
+    ).toBeInTheDocument();
+    expectNoInternalVocabulary();
+  });
+
+  it("flags a plan whose review load exceeds the DECLARED rotation total", () => {
+    render(
+      <PeopleCapacitySection
+        utilization={[reviewerRow]}
+        projection={
+          new Map([
+            ["Staff engineer (review rotation)", { buildHoursPerWeek: 0, reviewHoursPerWeek: 14 }],
+          ])
+        }
+        planGoal="Payments platform"
+        declaredReviewBudget={12}
+      />,
+    );
+    expect(screen.getByText(/— over the declared review budget/)).toBeInTheDocument();
   });
 
   it("flags a reviewer whose projected review load exceeds their review budget", () => {
@@ -677,7 +848,9 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
     expect(screen.getByText("4.15")).toBeInTheDocument();
     expect(screen.getByText("+0.95 hrs/wk")).toBeInTheDocument();
     expect(
-      screen.getByText(/Your reviewers can keep up with about 77% of that AI output\./),
+      screen.getByText(
+        /Your reviewers can keep up with about 77% of that workspace-wide AI output\./,
+      ),
     ).toBeInTheDocument();
     // What to do about it — the third leg of heading → meaning → action.
     expect(
@@ -685,7 +858,9 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
         /add dedicated review hours to the rotation or send less of the work to AI/,
       ),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Binding constraint: review capacity/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/Binding constraint on that workspace-wide figure: review capacity/),
+    ).toBeInTheDocument();
     expectNoInternalVocabulary();
   });
 
@@ -719,10 +894,173 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
       screen.getByText(/would need 4\.15 review h\/wk and the team sustains 8\./),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Your reviewers can keep up with all of that AI output."),
+      screen.getByText("Your reviewers can keep up with all of that workspace-wide AI output."),
     ).toBeInTheDocument();
     expect(screen.getByText("None")).toBeInTheDocument();
     expectNoInternalVocabulary();
+  });
+
+  // -------------------------------------------------------------------
+  // Pass-7 P1: the board and the plan page disagreed about whether review
+  // capacity binds. The card's DENOMINATOR followed the version's declared
+  // capacity while its NUMERATOR stayed the workspace-wide full-AI
+  // hypothetical, so it compared 4.15 h/wk of hypothetical demand against
+  // 12 h/wk declared, said "your reviewers can keep up with all of that AI
+  // output" and "Binding constraint: ai suitable work volume" — on a page
+  // whose plan summary named staff review as the main bottleneck.
+  // -------------------------------------------------------------------
+  const spareCeiling = {
+    reviewHoursPerWeekAvailable: 12,
+    reviewHoursPerWeekRequiredAtFullAi: 4.15,
+    maxAiThroughputMultiplier: 2.89,
+    bindingConstraint: "ai_suitable_work_volume" as const,
+    notes: [],
+  };
+
+  it("P1: a reviewer-bound plan is reported as reviewer-bound, whatever the workspace figure says", () => {
+    render(
+      <ReviewHeadroomCard
+        ceiling={spareCeiling}
+        scope="workspace"
+        planProjected
+        planVerdict={{
+          reviewerBound: true,
+          demandPerWeek: 7.6,
+          capacityPerWeek: 12,
+          capacityDeclared: true,
+          savedWeeks: 0.9,
+          savedShare: 0.284,
+          queuedItems: 2,
+        }}
+      />,
+    );
+    // The plan's verdict leads, in the plan's own scope...
+    expect(screen.getByText("Scope: this plan")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        "Review capacity is what limits this plan — the same constraint the plan summary names as its main bottleneck.",
+      ),
+    ).toBeInTheDocument();
+    // ...on the plan's own numerator and denominator...
+    expect(
+      screen.getByText(
+        /Reviewing everything in it averages 7\.6 review h\/wk against the 12 h\/wk this analysis declares\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/2 items finish and then wait for a reviewer/)).toBeInTheDocument();
+    expect(screen.getByText(/would take about 1 week off this plan/)).toBeInTheDocument();
+    // ...and the workspace-wide hypothetical stays, labeled as its own thing.
+    expect(
+      screen.getByText("Workspace-wide (all synced work) — not this plan"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Your reviewers can keep up with all of that workspace-wide AI output."),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Workspace-wide demand over capacity")).toBeInTheDocument();
+    expectNoInternalVocabulary();
+  });
+
+  it("P1: a plan review capacity does NOT bind says so, and says what a bigger rotation would not buy", () => {
+    render(
+      <ReviewHeadroomCard
+        ceiling={spareCeiling}
+        scope="workspace"
+        planProjected
+        planVerdict={{
+          reviewerBound: false,
+          demandPerWeek: 10.3,
+          capacityPerWeek: 200,
+          capacityDeclared: true,
+          savedWeeks: 0.07,
+          savedShare: 0.028,
+          queuedItems: 0,
+        }}
+      />,
+    );
+    expect(screen.getByText("Review capacity does not limit this plan.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/More review capacity would not make it finish materially sooner\./),
+    ).toBeInTheDocument();
+    // A saving that rounds away to less than a working day is "None", never
+    // "about less than 1 working day".
+    expect(screen.getByText("Time more review capacity would save")).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/about less than 1 working day/);
+    expectNoInternalVocabulary();
+  });
+
+  it("P3: the ceiling's other enum value reads as a sentence, not a token", () => {
+    render(<ReviewHeadroomCard ceiling={spareCeiling} scope="workspace" planProjected />);
+    expect(document.body.textContent).not.toMatch(/ai suitable work volume/i);
+    expect(
+      screen.getByText(
+        /Binding constraint on that workspace-wide figure: how much of the work is a fit for AI, not review capacity/,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("stays a pure workspace card when no plan is being projected", () => {
+    render(<ReviewHeadroomCard ceiling={ceiling} scope="workspace" planProjected={false} />);
+    expect(screen.queryByText("Scope: this plan")).not.toBeInTheDocument();
+    expect(screen.queryByText(/limits this plan/)).not.toBeInTheDocument();
+  });
+});
+
+describe("planReviewBottleneckLine (pass-7 P1: one verdict, both surfaces)", () => {
+  const verdict = {
+    reviewerBound: true,
+    demandPerWeek: 7.6,
+    capacityPerWeek: 12,
+    capacityDeclared: true,
+    savedWeeks: 0.9,
+    savedShare: 0.284,
+    queuedItems: 2,
+  };
+
+  it("lists review capacity for a reviewer-bound plan, with what it costs", () => {
+    expect(planReviewBottleneckLine(verdict)).toBe(
+      "Review capacity (this plan): reviewing this plan's work is what sets its schedule — more review time would finish it about 1 week sooner.",
+    );
+  });
+
+  it("says nothing when review capacity does not bind the plan", () => {
+    expect(planReviewBottleneckLine({ ...verdict, reviewerBound: false })).toBeNull();
+  });
+
+  it("omits an immaterial saving rather than printing a fraction of a day", () => {
+    expect(planReviewBottleneckLine({ ...verdict, savedWeeks: 0.07 })).toBe(
+      "Review capacity (this plan): reviewing this plan's work is what sets its schedule.",
+    );
+  });
+});
+
+describe("BottleneckList (pass-7 P1: the plan's constraint is listed too)", () => {
+  it("leads with the plan's own bottleneck, then the workspace report's", () => {
+    render(
+      <BottleneckList
+        bottlenecks={[
+          {
+            kind: "mentor_capacity" as const,
+            message: "Mentor capacity supports at most 1 intern.",
+            bindingConstraint: "mentor hours per week",
+          },
+        ]}
+        planLines={["Review capacity (this plan): reviewing this plan's work is what sets its schedule."]}
+      />,
+    );
+    expect(
+      screen.getByText(
+        "Review capacity (this plan): reviewing this plan's work is what sets its schedule.",
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Mentoring: Mentor capacity supports at most 1 intern."),
+    ).toBeInTheDocument();
+    expect(screen.queryByText("No bottlenecks")).not.toBeInTheDocument();
+  });
+
+  it("still shows the empty state when nothing binds at all", () => {
+    render(<BottleneckList bottlenecks={[]} />);
+    expect(screen.getByText("No bottlenecks")).toBeInTheDocument();
   });
 });
 
@@ -786,6 +1124,33 @@ describe("AiAssistedWorkPanel (P1 vocabulary + P2 unit contradiction)", () => {
       screen.getByText(/That includes security-labeled work \(Auth hardening\)/),
     ).toBeInTheDocument();
     expectNoInternalVocabulary();
+  });
+
+  it("P3: one deferred item agrees in number with both its noun and its verbs", () => {
+    // "1 of 6 submitted item is deferred out of it and appear nowhere on
+    // this board" — the noun followed the wrong number and the second verb
+    // followed neither (evaluator panel).
+    const base = plan();
+    const reduced = plan({
+      packets: [
+        { ...base.packets[0], id: "w1" },
+        { ...base.packets[0], id: "w2" },
+      ],
+      assignments: [
+        { ...base.assignments[0], packetId: "w1", share: 1, executionMode: "ai_generation" },
+      ],
+      deferredPacketIds: ["w3"],
+      reviewChains: {},
+      policyReroutedPacketIds: [],
+    });
+    render(
+      <AiAssistedWorkPanel ceiling={ceiling} plan={reduced} itemTitles={{ w3: "Customer docs" }} />,
+    );
+    expect(
+      screen.getByText(
+        /1 of 3 submitted items is deferred out of it and appears nowhere on this board: Customer docs\./,
+      ),
+    ).toBeInTheDocument();
   });
 
   it("a full-scope plan makes no deferred claim at all", () => {

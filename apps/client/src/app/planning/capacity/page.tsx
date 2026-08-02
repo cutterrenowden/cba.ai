@@ -1,6 +1,5 @@
 import { can } from "@cba/api";
 import type { PublicExecutionPlan } from "@cba/contracts";
-import { withDeclaredReviewHours } from "@cba/core";
 import { AppShell } from "@/components/app-shell";
 import {
   Banner,
@@ -18,9 +17,12 @@ import {
   PeopleCapacitySection,
   ReviewHeadroomCard,
   ReviewerCapacityCard,
+  planReviewBottleneckLine,
+  planReviewHoursPerWeek,
   projectPlanHours,
   type AiResourceEntry,
   type MentorDerivationEntry,
+  type PlanReviewVerdict,
   type ReviewerDerivationEntry,
 } from "./capacity-sections";
 
@@ -87,16 +89,14 @@ export default async function CapacityBoardPage({
   // (hoursPerWeek × headcount × availability, packages/core capacity.ts).
   // Best-effort — when context is unavailable the cards simply omit them.
   //
-  // Projecting a version, these are the version's profiles: the engine's own
-  // proportional split of the declared aggregate (`withDeclaredReviewHours`),
-  // so the derivation lines re-add to the number the schedule spent rather
-  // than to the workspace's.
+  // ALWAYS the workspace's real profiles. Pushing the version's declared
+  // AGGREGATE through the engine's proportional split and printing the result
+  // as a derivation invented inputs the customer never gave: at 200 declared
+  // h/wk it rendered "1 × 250 dedicated review h/wk × 80% availability = 200
+  // h/wk", a 250-hour review week (evaluator panel P1). A declared aggregate
+  // is stated as a declaration instead — see `declaredOverride` below.
   const contextProfiles = contextResult.ok ? contextResult.data.team.resourceProfiles : [];
-  const scopedProfiles =
-    projectedReviewHours !== undefined
-      ? withDeclaredReviewHours(contextProfiles, projectedReviewHours)
-      : contextProfiles;
-  const reviewerDerivation: ReviewerDerivationEntry[] = scopedProfiles.map((profile) => ({
+  const reviewerDerivation: ReviewerDerivationEntry[] = contextProfiles.map((profile) => ({
     label: profile.label,
     headcount: profile.headcount,
     reviewHoursPerWeek: profile.reviewHoursPerWeek ?? 0,
@@ -176,14 +176,53 @@ export default async function CapacityBoardPage({
     0,
   );
   const round2 = (value: number) => Math.round(value * 100) / 100;
+
+  // The version's declared figure OVERRIDES the profile-derived one only when
+  // the two actually differ. A version that declares exactly what the
+  // profiles derive has overridden nothing, and the profile derivation is
+  // then the honest account of where the hours come from — which is the case
+  // evaluators praised ("1 × 4 dedicated review h/wk × 80% availability = 3.2
+  // h/wk"), so it must survive.
+  const overrideInForce =
+    projectedReviewHours !== undefined &&
+    Math.abs(projectedReviewHours - workspaceReviewHours) > 0.01;
+  const declaredOverride = overrideInForce
+    ? {
+        hoursPerWeek: round2(projectedReviewHours as number),
+        profileHoursPerWeek: round2(workspaceReviewHours),
+      }
+    : undefined;
   const capacityBasis =
     projectedReviewHours !== undefined
       ? `Measured against this analysis's declared review capacity, ${round2(projectedReviewHours)} h/wk${
-          Math.abs(projectedReviewHours - workspaceReviewHours) > 0.01
-            ? ` — the workspace profiles declare ${round2(workspaceReviewHours)} h/wk`
-            : ""
+          overrideInForce ? ` — the workspace profiles declare ${round2(workspaceReviewHours)} h/wk` : ""
         }.`
       : undefined;
+
+  // ONE verdict about whether review capacity binds, read from the engine's
+  // typed signal on the plan itself — the same field the analysis page's
+  // "Main bottleneck" line and phase badges read. The board previously
+  // reached its own conclusion from a workspace-wide numerator over a
+  // plan-scoped denominator and contradicted the plan page (evaluator panel
+  // P1).
+  const planVerdict: PlanReviewVerdict | undefined = recommendedPlan
+    ? {
+        reviewerBound: recommendedPlan.capacityWait?.reviewerBound === true,
+        demandPerWeek: planReviewHoursPerWeek(recommendedPlan),
+        capacityPerWeek: round2(projectedReviewHours ?? workspaceReviewHours),
+        capacityDeclared: projectedReviewHours !== undefined,
+        ...(recommendedPlan.capacityWait?.moreReviewCapacity
+          ? {
+              savedWeeks: recommendedPlan.capacityWait.moreReviewCapacity.savedWeeks,
+              savedShare: recommendedPlan.capacityWait.moreReviewCapacity.savedShare,
+            }
+          : {}),
+        queuedItems: recommendedPlan.capacityWait?.reviewWaitingPacketCount ?? 0,
+      }
+    : undefined;
+  const planBottleneckLines = planVerdict
+    ? ([planReviewBottleneckLine(planVerdict)].filter(Boolean) as string[])
+    : [];
 
   // Heads the plan staffs, and the workspace headcount behind each label.
   const staffedByPlan = recommendedPlan
@@ -240,6 +279,7 @@ export default async function CapacityBoardPage({
               scope="workspace"
               planProjected={planProjected}
               capacityBasis={capacityBasis}
+              {...(planVerdict ? { planVerdict } : {})}
             />
 
             <PeopleCapacitySection
@@ -248,6 +288,9 @@ export default async function CapacityBoardPage({
               planGoal={analysis?.goal ?? null}
               aiResources={aiResources}
               reviewBudget={reviewBudget}
+              {...(declaredOverride
+                ? { declaredReviewBudget: declaredOverride.hoursPerWeek }
+                : {})}
               staffedByPlan={staffedByPlan}
               headcountByLabel={headcountByLabel}
               humanStaffCount={
@@ -266,7 +309,10 @@ export default async function CapacityBoardPage({
               securityItemIds={securityItemIds}
             />
 
-            <BottleneckList bottlenecks={capacityResult.data.bottlenecks} />
+            <BottleneckList
+              bottlenecks={capacityResult.data.bottlenecks}
+              planLines={planBottleneckLines}
+            />
 
             <div className="grid gap-stack-md md:grid-cols-2">
               {/* Reviewer capacity first (06-vc-category-02): it drives the
@@ -277,6 +323,7 @@ export default async function CapacityBoardPage({
                 scope="workspace"
                 capacityBasis={capacityBasis}
                 planProjected={planProjected}
+                {...(declaredOverride ? { declaredOverride } : {})}
               />
               <InternPlanningCard
                 internPlanning={capacityResult.data.internPlanning}

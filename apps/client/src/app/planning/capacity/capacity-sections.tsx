@@ -8,6 +8,7 @@ import {
   WarningList,
   type DataTableColumn,
 } from "@/components/planning/ui";
+import { formatWorkingDelta, workingDaysFromWeeks } from "../analyses/format";
 
 /**
  * One precision rule for every capacity figure on this board (audit BL-17 /
@@ -283,6 +284,7 @@ export function PeopleCapacitySection({
   planGoal,
   aiResources = [],
   reviewBudget,
+  declaredReviewBudget,
   staffedByPlan,
   headcountByLabel,
 }: {
@@ -297,8 +299,26 @@ export function PeopleCapacitySection({
    * reviewer card derives). Reviews come out of this budget, not out of
    * every available hour, so a reviewer's projected review load is stated
    * against it as well as against their total hours.
+   *
+   * Used only when the PROFILES are the review capacity in force. When the
+   * version declares an aggregate instead, `declaredReviewBudget` carries it
+   * and no per-person budget is invented — see below.
    */
   reviewBudget?: Map<string, number>;
+  /**
+   * The review capacity THIS analysis declares, h/wk, when it overrides the
+   * profile-derived figure. It is a ROTATION-WIDE aggregate: the customer
+   * gave one number for the whole review rotation and never said how it
+   * splits across people.
+   *
+   * Dividing it back out per person produced a review budget larger than the
+   * person's entire working week ("10.3 review h/wk of their 200 h/wk
+   * dedicated review budget" beside "total for planned work 32 h/wk" —
+   * evaluator panel P1). So the comparison is made where the declared figure
+   * actually lives: the plan's whole review load against the whole declared
+   * rotation.
+   */
+  declaredReviewBudget?: number;
   /**
    * Heads THIS plan staffs, per profile label (`plan.resources`).
    *
@@ -407,7 +427,11 @@ export function PeopleCapacitySection({
       cell: (row) => formatPlanReviewHours(projection.get(row.label)?.reviewHoursPerWeek ?? 0),
     },
     {
-      header: "Projected utilization",
+      // Named for the QUANTITY, not just "utilization": the same person also
+      // carries a review-budget percentage in the lines below, and the two
+      // read as contradictory ("49%" beside "8%") until each says which
+      // denominator it is a share of (evaluator panel P1).
+      header: "Projected share of their working week",
       cell: (row) => {
         const available = availableToPlan(row);
         const ratio =
@@ -425,18 +449,37 @@ export function PeopleCapacitySection({
   // on their total hours: 3 review h/wk is 9% of a 32 h/wk week and 94% of
   // a 3.2 h/wk review rotation. Printing only the first made the person the
   // plan names as its bottleneck look idle.
-  const reviewLoadLines = assigned
-    .map((row) => {
-      const hours = projection.get(row.label)?.reviewHoursPerWeek ?? 0;
-      const budget = reviewBudget?.get(row.label) ?? 0;
-      if (hours <= 0 || budget <= 0) return null;
-      return {
-        label: row.label,
-        text: `${row.label}: ${formatPlanReviewHours(hours)} review h/wk of their ${formatCapacityHours(budget)} h/wk dedicated review budget — ${Math.round((hours / budget) * 100)}%`,
-        over: hours > budget,
-      };
-    })
-    .filter((line): line is { label: string; text: string; over: boolean } => line !== null);
+  //
+  // When the version declares an aggregate instead, there is no per-person
+  // budget to state — so the plan's whole review load is stated against the
+  // whole declared rotation, which is the thing the customer actually
+  // declared.
+  const declaredBudget =
+    declaredReviewBudget !== undefined && declaredReviewBudget > 0 ? declaredReviewBudget : null;
+  const reviewers = assigned
+    .map((row) => ({
+      label: row.label,
+      hours: projection.get(row.label)?.reviewHoursPerWeek ?? 0,
+    }))
+    .filter((entry) => entry.hours > 0);
+  const planReviewTotal = reviewers.reduce((sum, entry) => sum + entry.hours, 0);
+  const reviewLoadLines: { label: string; text: string; over: boolean }[] = declaredBudget
+    ? reviewers.map((entry) => ({
+        label: entry.label,
+        text: `${entry.label}: ${formatPlanReviewHours(entry.hours)} review h/wk on this plan`,
+        over: false,
+      }))
+    : reviewers
+        .map((entry) => {
+          const budget = reviewBudget?.get(entry.label) ?? 0;
+          if (budget <= 0) return null;
+          return {
+            label: entry.label,
+            text: `${entry.label}: ${formatPlanReviewHours(entry.hours)} review h/wk of their ${formatCapacityHours(budget)} h/wk dedicated review budget — ${Math.round((entry.hours / budget) * 100)}% of that budget`,
+            over: entry.hours > budget,
+          };
+        })
+        .filter((line): line is { label: string; text: string; over: boolean } => line !== null);
   // Staffed, but with no hours the projection can attribute to them: their
   // work on this plan is supervision and acceptance of agent output, which
   // the plan prices as engineering labor without booking it as an
@@ -476,10 +519,31 @@ export function PeopleCapacitySection({
               </li>
             ))}
           </ul>
+          {declaredBudget ? (
+            <p
+              className={`mt-1 ${planReviewTotal > declaredBudget ? "text-gold" : "text-on-surface"}`}
+            >
+              Together that is {formatPlanReviewHours(planReviewTotal)} review h/wk of the{" "}
+              {formatCapacityHours(declaredBudget)} h/wk this analysis declares for the whole
+              review rotation — {Math.round((planReviewTotal / declaredBudget) * 100)}% of that
+              budget
+              {planReviewTotal > declaredBudget ? " — over the declared review budget" : ""}. The
+              declared figure covers the rotation as a whole; this analysis does not say how it
+              splits between people, so it is not stated per person.
+            </p>
+          ) : null}
           <p className="mt-1">
+            {/* The two percentages on this page are DIFFERENT quantities and
+                were readable as one (evaluator panel P1: "projected
+                utilization 49%" beside "of their review budget — 8%" for the
+                same reviewer). Each names its denominator, and this sentence
+                says both are true at once. */}
             Reviews come out of the declared review rotation, not out of every
-            available hour, which is why a reviewer&rsquo;s share of total hours
-            reads much lower than their share of the review budget.
+            available hour. The table&rsquo;s &ldquo;projected share of their working
+            week&rdquo; measures all of this plan&rsquo;s work against a person&rsquo;s
+            whole week; the percentages here measure review hours against the review
+            budget alone. Both are true of the same person, which is why the review
+            figure runs far higher.
           </p>
         </div>
       ) : null}
@@ -508,10 +572,38 @@ export function PeopleCapacitySection({
 
 export function BottleneckList({
   bottlenecks,
+  planLines = [],
 }: {
   bottlenecks: CapacityReportResponse["bottlenecks"];
+  /**
+   * Constraints binding on the PLAN being projected, which the workspace
+   * capacity report cannot know about. The list used to omit review capacity
+   * on a plan whose own summary named it as the main bottleneck (evaluator
+   * panel P1), because the report's bottlenecks are computed over the synced
+   * backlog rather than over this plan's schedule.
+   */
+  planLines?: string[];
 }) {
-  if (bottlenecks.length === 0) {
+  const KIND_LABEL: Record<string, string> = {
+    mentor_capacity: "Mentoring",
+    reviewer_capacity: "Review capacity",
+    resource_over_allocation: "Over-allocation",
+  };
+  const seen = new Set<string>();
+  const lines: string[] = [];
+  for (const line of planLines) {
+    if (seen.has(line)) continue;
+    seen.add(line);
+    lines.push(line);
+  }
+  for (const b of bottlenecks) {
+    const line = `${KIND_LABEL[b.kind] ?? b.kind.replaceAll("_", " ")}: ${b.message}`;
+    if (!seen.has(line)) {
+      seen.add(line);
+      lines.push(line);
+    }
+  }
+  if (lines.length === 0) {
     return (
       <Panel title="Bottlenecks">
         <EmptyState
@@ -520,20 +612,6 @@ export function BottleneckList({
         />
       </Panel>
     );
-  }
-  const KIND_LABEL: Record<string, string> = {
-    mentor_capacity: "Mentoring",
-    reviewer_capacity: "Review capacity",
-    resource_over_allocation: "Over-allocation",
-  };
-  const seen = new Set<string>();
-  const lines: string[] = [];
-  for (const b of bottlenecks) {
-    const line = `${KIND_LABEL[b.kind] ?? b.kind.replaceAll("_", " ")}: ${b.message}`;
-    if (!seen.has(line)) {
-      seen.add(line);
-      lines.push(line);
-    }
   }
   return (
     <Panel title="Bottlenecks">
@@ -712,13 +790,27 @@ const BASE_WEEK_HOURS = 40;
  * quantities that rendered side by side with no explanation.
  */
 export function reviewerDistinctionLine(entry: ReviewerDerivationEntry): string {
+  const reviewBudget =
+    Math.round(entry.reviewHoursPerWeek * entry.headcount * entry.availabilityPct * 100) / 100;
+  return `${reviewerTotalWorkingLine(entry)} · of which formal review budget ${formatCapacityHours(reviewBudget)} h/wk`;
+}
+
+/**
+ * The total-working-hours half on its own, for the case where the version
+ * declares an aggregate review capacity.
+ *
+ * A declared aggregate is not a per-person budget, and printing it as one
+ * produced a subset larger than its set: "total for planned work 32 h/wk · of
+ * which formal review budget 200 h/wk" (evaluator panel P1). The real
+ * quantity — this profile's total working hours — still prints; the declared
+ * figure is stated once, rotation-wide, beside it.
+ */
+export function reviewerTotalWorkingLine(entry: ReviewerDerivationEntry): string {
   const totalWorking =
     Math.round(
       BASE_WEEK_HOURS * entry.headcount * entry.availabilityPct * (1 - entry.allocationPct) * 100,
     ) / 100;
-  const reviewBudget =
-    Math.round(entry.reviewHoursPerWeek * entry.headcount * entry.availabilityPct * 100) / 100;
-  return `${entry.label}: total for planned work ${formatCapacityHours(totalWorking)} h/wk · of which formal review budget ${formatCapacityHours(reviewBudget)} h/wk`;
+  return `${entry.label}: total for planned work ${formatCapacityHours(totalWorking)} h/wk`;
 }
 
 export function reviewerDerivationLine(entry: ReviewerDerivationEntry): string {
@@ -729,19 +821,41 @@ export function reviewerDerivationLine(entry: ReviewerDerivationEntry): string {
   return `${entry.label}: ${entry.headcount} × ${formatCapacityHours(entry.reviewHoursPerWeek)} dedicated review h/wk × ${Math.round(entry.availabilityPct * 100)}% availability = ${formatCapacityHours(contributed)} h/wk`;
 }
 
+/**
+ * The review capacity a version DECLARES, when it overrides the figure the
+ * workspace profiles derive.
+ *
+ * The board used to reverse-engineer a per-profile input from it (declared ÷
+ * availability), which printed inputs the customer never gave and could not
+ * exist: "1 × 250 dedicated review h/wk × 80% availability = 200 h/wk"
+ * (evaluator panel P1). A declared aggregate is a declaration, not a
+ * derivation — so it is presented as one, and the profile derivation is shown
+ * as what it is: the figure this analysis overrode.
+ */
+export type DeclaredReviewOverride = {
+  /** The version's declared rotation-wide review capacity, h/wk. */
+  hoursPerWeek: number;
+  /** What the workspace profiles themselves add up to, h/wk. */
+  profileHoursPerWeek: number;
+};
+
 export function ReviewerCapacityCard({
   scope,
   planProjected = true,
   capacityBasis,
   reviewer,
   derivation = [],
+  declaredOverride,
 }: {
   scope?: "plan" | "workspace";
   planProjected?: boolean;
   /** Names the declared review capacity these figures are measured against. */
   capacityBasis?: string;
   reviewer: CapacityReportResponse["reviewer"];
+  /** The WORKSPACE profiles, always — never back-derived from a declaration. */
   derivation?: ReviewerDerivationEntry[];
+  /** Present only when the version's declared figure differs from the profiles'. */
+  declaredOverride?: DeclaredReviewOverride;
 }) {
   const withReviewHours = derivation.filter((entry) => entry.reviewHoursPerWeek > 0);
   return (
@@ -772,23 +886,59 @@ export function ReviewerCapacityCard({
       </div>
       {withReviewHours.length > 0 ? (
         <div className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          <p className="text-on-surface">How the available hours are derived:</p>
-          <ul className="mt-1 space-y-1">
-            {withReviewHours.map((entry) => (
-              <li key={entry.label}>{reviewerDerivationLine(entry)}</li>
-            ))}
-          </ul>
-          <p className="mt-2 text-on-surface">Total working hours vs review budget:</p>
-          <ul className="mt-1 space-y-1">
-            {withReviewHours.map((entry) => (
-              <li key={`${entry.label}-distinction`}>{reviewerDistinctionLine(entry)}</li>
-            ))}
-          </ul>
-          <p className="mt-1">
-            A person&rsquo;s total weekly hours and their formal-review budget are
-            different quantities — reviews come out of the declared review
-            rotation, not out of every available hour.
-          </p>
+          {declaredOverride ? (
+            <>
+              <p className="text-on-surface">Where the available hours come from:</p>
+              <p className="mt-1">
+                This analysis declares {formatCapacityHours(declaredOverride.hoursPerWeek)} h/wk of
+                review capacity for the whole rotation, and that declared figure is what its plan
+                was scheduled against. It replaces the figure the workspace profiles derive — it is
+                not split across them, so no per-person review budget follows from it.
+              </p>
+              <p className="mt-2 text-on-surface">
+                What the workspace profiles derive on their own —{" "}
+                {formatCapacityHours(declaredOverride.profileHoursPerWeek)} h/wk, overridden here:
+              </p>
+              <ul className="mt-1 space-y-1">
+                {withReviewHours.map((entry) => (
+                  <li key={entry.label}>{reviewerDerivationLine(entry)}</li>
+                ))}
+              </ul>
+              <p className="mt-2 text-on-surface">Total working hours vs review budget:</p>
+              <ul className="mt-1 space-y-1">
+                {withReviewHours.map((entry) => (
+                  <li key={`${entry.label}-distinction`}>{reviewerTotalWorkingLine(entry)}</li>
+                ))}
+              </ul>
+              <p className="mt-1">
+                A person&rsquo;s total weekly hours and the formal review budget are different
+                quantities — reviews come out of the declared review rotation, not out of every
+                available hour. The declared{" "}
+                {formatCapacityHours(declaredOverride.hoursPerWeek)} h/wk is a rotation-wide total
+                and is not one of the per-person figures above.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="text-on-surface">How the available hours are derived:</p>
+              <ul className="mt-1 space-y-1">
+                {withReviewHours.map((entry) => (
+                  <li key={entry.label}>{reviewerDerivationLine(entry)}</li>
+                ))}
+              </ul>
+              <p className="mt-2 text-on-surface">Total working hours vs review budget:</p>
+              <ul className="mt-1 space-y-1">
+                {withReviewHours.map((entry) => (
+                  <li key={`${entry.label}-distinction`}>{reviewerDistinctionLine(entry)}</li>
+                ))}
+              </ul>
+              <p className="mt-1">
+                A person&rsquo;s total weekly hours and their formal-review budget are
+                different quantities — reviews come out of the declared review
+                rotation, not out of every available hour.
+              </p>
+            </>
+          )}
         </div>
       ) : null}
     </Panel>
@@ -828,6 +978,10 @@ const BINDING_CONSTRAINT_LABEL: Record<string, string> = {
   mentor_capacity: "mentor capacity",
   resource_over_allocation: "people already committed elsewhere",
   work_volume: "the amount of work itself",
+  // The other half of the ceiling's own enum, and the one it actually
+  // reports whenever review capacity is not short. It reached the page as
+  // the raw token "ai suitable work volume" (evaluator panel P3).
+  ai_suitable_work_volume: "how much of the work is a fit for AI, not review capacity",
   none: "nothing — no limit is binding",
 };
 
@@ -850,17 +1004,144 @@ export function bindingConstraintLabel(constraint: string): string {
  * nothing for a first-time visitor. Every sentence now names the scope,
  * and the scope label renders in both states.
  */
+/**
+ * The engine's verdict on whether review capacity throttles THIS plan, plus
+ * the two figures that verdict is about. Read from the plan's own
+ * `capacityWait` — the same field the analysis page's "Main bottleneck" line
+ * and its "limited by review capacity" phase badges read.
+ *
+ * The board and the plan page contradicted each other on exactly this
+ * question (evaluator panel P1): the headroom card's DENOMINATOR had been
+ * switched to the version's declared capacity while its NUMERATOR stayed the
+ * workspace-wide full-AI hypothetical, so it compared 4.15 h/wk of
+ * hypothetical demand against 12 h/wk of declared capacity, announced "your
+ * reviewers can keep up with all of that AI output", and sat on a page whose
+ * plan summary named staff review as the main bottleneck. One verdict, one
+ * source: this one.
+ */
+export type PlanReviewVerdict = {
+  /** `capacityWait.reviewerBound` — more review capacity materially helps. */
+  reviewerBound: boolean;
+  /** This plan's own review load, h/wk (the plan summary's figure). */
+  demandPerWeek: number;
+  /** The review capacity in force for this plan, h/wk. */
+  capacityPerWeek: number;
+  /**
+   * True when that figure is the version's own DECLARATION; false when it is
+   * what the workspace profiles derive (no declaration was made).
+   */
+  capacityDeclared: boolean;
+  /** Weeks a materially larger rotation would take off this plan. */
+  savedWeeks?: number;
+  /** That saving as a share of the plan's expected duration. */
+  savedShare?: number;
+  /** Items that finish and then wait for a reviewer to pick them up. */
+  queuedItems?: number;
+};
+
+/** Whole working days, or null when the saving rounds away to nothing. */
+function materialSaving(savedWeeks: number | undefined): string | null {
+  if (!savedWeeks || savedWeeks <= 0) return null;
+  return workingDaysFromWeeks(savedWeeks) >= 1 ? formatWorkingDelta(savedWeeks) : null;
+}
+
+/**
+ * The plan-scoped bottleneck line for the board's bottleneck list, worded
+ * from the same verdict the headroom card states. Null when review capacity
+ * does not bind this plan.
+ */
+export function planReviewBottleneckLine(verdict: PlanReviewVerdict): string | null {
+  if (!verdict.reviewerBound) return null;
+  const saving = materialSaving(verdict.savedWeeks);
+  return `Review capacity (this plan): reviewing this plan's work is what sets its schedule${
+    saving ? ` — more review time would finish it ${saving} sooner` : ""
+  }.`;
+}
+
+/** The plan-scoped verdict block, above the workspace-wide hypothetical. */
+function PlanReviewVerdictBlock({ verdict }: { verdict: PlanReviewVerdict }) {
+  const {
+    reviewerBound,
+    demandPerWeek,
+    capacityPerWeek,
+    capacityDeclared,
+    savedShare = 0,
+    queuedItems = 0,
+  } = verdict;
+  const saving = materialSaving(verdict.savedWeeks);
+  const ledger = `Reviewing everything in it averages ${formatPlanReviewHours(demandPerWeek)} review h/wk against the ${formatCapacityHours(capacityPerWeek)} h/wk ${
+    capacityDeclared ? "this analysis declares" : "the workspace review rotation sustains"
+  }.`;
+  // A weekly average under the declared budget can still bind: review work
+  // lands where the schedule puts it, not spread evenly. Saying only the
+  // average is what let the card reach the opposite conclusion from the plan.
+  const why =
+    queuedItems > 0
+      ? `That weekly average is not what decides it: ${queuedItems === 1 ? "one item finishes and then waits" : `${queuedItems} items finish and then wait`} for a reviewer.`
+      : "That weekly average is not what decides it: review sits on this plan's critical path, so the schedule waits on it however the hours average out.";
+  return (
+    <div className="mb-stack-md border-b border-outline-variant/60 pb-stack-md">
+      <p className="mb-2 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+        Scope: this plan
+      </p>
+      <p
+        className={`font-plan-sans text-body-md ${reviewerBound ? "text-gold" : "text-on-surface"}`}
+      >
+        {reviewerBound
+          ? "Review capacity is what limits this plan — the same constraint the plan summary names as its main bottleneck."
+          : "Review capacity does not limit this plan."}
+      </p>
+      <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+        {ledger}{" "}
+        {reviewerBound
+          ? `${why}${saving ? ` Enough review capacity would take ${saving} off this plan.` : ""}`
+          : "More review capacity would not make it finish materially sooner."}
+      </p>
+      <div className="mt-stack-sm grid gap-stack-sm md:grid-cols-3">
+        <StatCard
+          label="Review hrs/wk this plan needs"
+          value={formatPlanReviewHours(demandPerWeek)}
+          hint="Every work item in the plan, spread over its expected duration — the same figure the plan summary reports as its review load."
+        />
+        <StatCard
+          label={
+            capacityDeclared
+              ? "Review hrs/wk this analysis declares"
+              : "Review hrs/wk the rotation sustains"
+          }
+          value={formatCapacityHours(capacityPerWeek)}
+          hint="The review capacity this version was evaluated at, for the whole rotation."
+        />
+        <StatCard
+          label="Time more review capacity would save"
+          value={saving ?? "None"}
+          hint={
+            !saving
+              ? "A larger review rotation would not shorten this plan."
+              : `What the schedule would gain from a materially larger review rotation${
+                  savedShare > 0 ? ` — ${Math.round(savedShare * 100)}% of this plan's expected duration` : ""
+                }${reviewerBound ? "." : ", too little to be what limits this plan."}`
+          }
+        />
+      </div>
+    </div>
+  );
+}
+
 export function ReviewHeadroomCard({
   scope,
   planProjected = true,
   capacityBasis,
   ceiling,
+  planVerdict,
 }: {
   scope?: "plan" | "workspace";
   planProjected?: boolean;
   /** Names the declared review capacity these figures are measured against. */
   capacityBasis?: string;
   ceiling: CapacityReportResponse["absorptionCeiling"];
+  /** The plan's own review verdict, when a plan is being projected. */
+  planVerdict?: PlanReviewVerdict;
 }) {
   const ratio = ceiling.maxAiThroughputMultiplier;
   const reviewerBound = ceiling.bindingConstraint === "reviewer_capacity";
@@ -886,6 +1167,7 @@ export function ReviewHeadroomCard({
 
   return (
     <Panel title="AI review headroom">
+      {planVerdict ? <PlanReviewVerdictBlock verdict={planVerdict} /> : null}
       <ScopeNote scope={scope} planProjected={planProjected} capacityBasis={capacityBasis} />
       <p
         className={`font-plan-sans text-body-md ${
@@ -896,9 +1178,12 @@ export function ReviewHeadroomCard({
       </p>
       {ratio !== null ? (
         <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+          {/* "that AI output" is the WORKSPACE-WIDE hypothetical named in the
+              sentence above, never this plan's output — the two answers can
+              legitimately differ, and the words have to keep them apart. */}
           {ratio >= 1
-            ? "Your reviewers can keep up with all of that AI output."
-            : `Your reviewers can keep up with about ${Math.round(ratio * 100)}% of that AI output.`}
+            ? "Your reviewers can keep up with all of that workspace-wide AI output."
+            : `Your reviewers can keep up with about ${Math.round(ratio * 100)}% of that workspace-wide AI output.`}
         </p>
       ) : null}
       {ratio !== null && ratio < 1 ? (
@@ -916,7 +1201,10 @@ export function ReviewHeadroomCard({
           value={formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)}
         />
         <StatCard
-          label="Demand over capacity"
+          // Scoped in the label: "Demand over capacity — None" was read as
+          // the board's verdict on the plan, on a page whose plan was
+          // review-bound (evaluator panel P1).
+          label="Workspace-wide demand over capacity"
           value={shortfall > 0 ? `+${formatCapacityHours(shortfall)} hrs/wk` : "None"}
         />
       </div>
@@ -925,7 +1213,8 @@ export function ReviewHeadroomCard({
           reviewerBound ? "text-gold" : "text-on-surface-variant"
         }`}
       >
-        Binding constraint: {bindingConstraintLabel(ceiling.bindingConstraint)}
+        Binding constraint on that workspace-wide figure:{" "}
+        {bindingConstraintLabel(ceiling.bindingConstraint)}
       </p>
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
         {/* Matches the engine's own note (packages/core capacity.ts) sentence
@@ -1036,11 +1325,17 @@ export function AiAssistedWorkPanel({
       <ScopeNote scope="plan" />
       {deferredIds.length > 0 ? (
         <p className="mb-stack-sm font-plan-sans text-body-sm font-semibold text-gold">
+          {/* Three agreements, three different numbers: the noun follows the
+              BACKLOG size it counts ("1 of 6 submitted items"), the verbs
+              follow the DEFERRED count ("is … and appears"). The old line
+              read "1 of 6 submitted item is deferred … and appear nowhere". */}
           Counts below cover the {plan.packets.length} work{" "}
           {plan.packets.length === 1 ? "item" : "items"} this plan delivers.{" "}
           {deferredIds.length} of {backlogSize} submitted{" "}
-          {deferredIds.length === 1 ? "item is" : "items are"} deferred out of it and appear
-          nowhere on this board: {namedList(deferredIds, 4)}.
+          {backlogSize === 1 ? "item" : "items"}{" "}
+          {deferredIds.length === 1 ? "is" : "are"} deferred out of it and{" "}
+          {deferredIds.length === 1 ? "appears" : "appear"} nowhere on this board:{" "}
+          {namedList(deferredIds, 4)}.
           {deferredSecurityIds.length > 0
             ? ` That includes security-labeled work (${namedList(deferredSecurityIds, 3)}) — deferring it means shipping without it, not handling it elsewhere.`
             : ""}

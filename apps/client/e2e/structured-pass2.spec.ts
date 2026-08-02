@@ -163,6 +163,38 @@ test("capacity board agrees with the plan it explains", async ({ page }) => {
   );
   expect(boardMatch, "board states the plan's review demand").not.toBeNull();
   expect(boardMatch![1]).toBe(heroMatch![1]);
+
+  // ...and ONE verdict about whether review capacity binds. The board's
+  // headroom card compared a workspace-wide numerator against the version's
+  // declared denominator and concluded "your reviewers can keep up with all
+  // of that AI output" / "Binding constraint: ai suitable work volume" on a
+  // plan whose own summary named staff review as the main bottleneck
+  // (evaluator panel P1). Both surfaces now read `capacityWait.reviewerBound`.
+  const heroReviewerBound = /Main bottleneck:\s*Staff-engineer review capacity/i.test(heroText);
+  const boardSaysBound = /Review capacity is what limits this plan/.test(boardText);
+  const boardSaysNotBound = /Review capacity does not limit this plan/.test(boardText);
+  expect(boardSaysBound || boardSaysNotBound, "board states a plan-scoped review verdict").toBe(
+    true,
+  );
+  expect(boardSaysBound, `board verdict must match the plan's bottleneck line`).toBe(
+    heroReviewerBound,
+  );
+  // A reviewer-bound plan is also listed under the board's own bottlenecks.
+  expect(/Review capacity \(this plan\):/.test(boardText)).toBe(heroReviewerBound);
+  // The workspace-wide figure keeps its own scope label and its own verdict.
+  expect(boardText).toMatch(/Binding constraint on that workspace-wide figure:/);
+  expect(boardText).not.toMatch(/ai suitable work volume/i);
+
+  // No back-derived per-person review budget: a declared aggregate is a
+  // declaration, not a profile input. "1 × 250 dedicated review h/wk × 80%
+  // availability = 200 h/wk" was a review week that cannot exist.
+  const derivations = boardText.match(/× ([\d.]+) dedicated review h\/wk/g) ?? [];
+  for (const line of derivations) {
+    const hours = Number(line.match(/([\d.]+)/)![1]);
+    expect(hours, `a per-person review budget of ${hours} h/wk cannot exist`).toBeLessThanOrEqual(
+      40,
+    );
+  }
 });
 
 test("outcome form: primary fields before optional breakdown", async ({ page }) => {
