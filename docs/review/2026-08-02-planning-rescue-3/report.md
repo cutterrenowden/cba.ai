@@ -421,11 +421,17 @@ rather than accommodated by the app: one resolved to the bold label span
 instead of the sentence; the other banned cents outright and caught the
 per-million rates, and now exempts by unit rather than by value.
 
-**Suites (all green):** Playwright 32 · client 363 (46 files) · core 181
-· api 231 · evals 205 · ai 24 · contracts 23 · pricing 17 · db 14;
-client `tsc --noEmit` clean. On the shared pass-3 analysis the rendered
-phase amounts $8,134 + $2,112 + $1,267 re-add to exactly the rendered
-footer total and hero total of $11,513.
+**Suites after the panel fixes (all green):** Playwright 32 · client 421
+(49 files) · core 194 · api 231 · evals 206 · ai 24 · contracts 23 ·
+pricing 17 · db 14; client `tsc --noEmit` clean. On the shared pass-3
+analysis the rendered phase amounts $8,134 + $2,112 + $1,267 re-add to
+exactly the rendered footer total and hero total of $11,513.
+
+The shared hero anchor in the E2E helpers moved from the
+basis-dependent eyebrow to the stable "Recommended approach:" heading
+(the eyebrow differs across within-targets, reduced-scope and
+over-target recommendations), with the eyebrow asserted explicitly in
+the pass-3 spec so that coverage was not silently dropped.
 
 ## 18. Evaluation panel and 30-second comprehension test
 
@@ -575,10 +581,23 @@ Engine: `packages/core/src/plan/ai-usage.ts` (+ matrix tests),
 Contracts: `plan.ts` (AiUsageEstimate, PlanPhase), `ai-usage-actuals.ts`,
 `outcomes.ts`, provider-export fixtures. API: `planning.ts`,
 `planning-map.ts`, `calibration.ts`, `ai-usage-actuals.ts`, plus a
-nullable JSONB migration. Client: `OutcomeSummary.tsx` (hero),
-`PhaseTimeline.tsx`, `AiOperatingPlan.tsx`, `page.tsx`, `format.ts`,
-`ScenarioCandidateCard.tsx`, `WhatRemainsUncertain.tsx`,
+nullable JSONB migration. Client — result page: `OutcomeSummary.tsx`
+(hero), `PhaseTimeline.tsx`, `AiOperatingPlan.tsx`, `page.tsx`,
+`format.ts`, `ScenarioCandidateCard.tsx`, `WhatRemainsUncertain.tsx`,
 `WhatCouldChangeThis.tsx`, `OtherOptionsConsidered.tsx`,
-`item-names.ts`, `scripts/measure-result-page.mjs`. Evals: invariants
-and regenerated goldens. Docs: `architecture.md` (authoritative spec),
-this report, `outcome-tracking-extension.md`.
+`item-names.ts`, and the post-panel additions `error-state.ts`,
+`security-items.ts`, `error.tsx` boundaries at three route levels.
+Client — other surfaces: `dashboard/page.tsx`,
+`dashboard/review-capacity-card.tsx`, `planning/capacity/*`,
+`planning/loading.tsx`, `planning/page.tsx`, plus
+`scripts/measure-result-page.mjs`. Evals: invariants and regenerated
+goldens, refreshed benchmark baseline. Docs: `architecture.md`
+(authoritative spec), this report, `outcome-tracking-extension.md`.
+
+Commits: `98fd3b9` readable time · `1163a1e` three-layer engine ·
+`6c9d19c` phases · `b5a2952` scenario matrix · `12fa251` outcome
+actuals · `d65aa3f` result page · `4b9353c` E2E + hero human-owned fix
+· `9cdb00b`, `303778b`, `d1f93f1` scratch hygiene · `bf25a7c` AI-cost
+calendar fix + timeline sequencing · `42b46bf` baseline refresh ·
+`0f7c74a` dashboard/capacity plain language · `f1ddd41` result-page
+panel fixes.
