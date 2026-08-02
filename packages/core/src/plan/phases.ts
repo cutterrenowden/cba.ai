@@ -69,6 +69,19 @@ export interface DerivePlanPhasesInput {
   /** Plan-level overhead buckets to allocate across phases. */
   overheads: { coordination: Triplet; mentor: Triplet; subscription?: Triplet };
   /**
+   * Work items that finish materially sooner with materially more review
+   * capacity (`timeline.capacityWait.reviewConstrainedPacketIds`) — the ONLY
+   * basis for the per-phase review-capacity badge.
+   *
+   * The badge used to fire on `waitedForResources`, which flags a packet
+   * whose START waited for an EXECUTION resource: on the fixture plan the
+   * item that triggered it had queued for a free coding agent, and the phase
+   * announced a review-capacity risk on a plan with 200 declared review
+   * h/week (evaluator panel, both reviewers). Reading the same counterfactual
+   * the plan-level sentence reads keeps the two from ever disagreeing.
+   */
+  reviewConstrainedPacketIds?: readonly string[];
+  /**
    * The plan's rounded cost total, when the caller has one. Per-packet
    * costs and buckets round to cents independently, so
    * sum(packetCosts) + overheads can sit a few cents off cost.total; when
@@ -377,6 +390,7 @@ function assemblePhases(
 ): PlanPhase[] {
   const { plan, packetCosts, overheads } = input;
   const packetById = new Map(plan.packets.map((p) => [p.id, p]));
+  const reviewConstrained = new Set(input.reviewConstrainedPacketIds ?? []);
   const resourceByRef = new Map(plan.resources.map((r) => [r.ref, r]));
   const assignmentsByPacket = new Map<string, ExecutionPlanInput["assignments"]>();
   for (const assignment of plan.assignments) {
@@ -471,8 +485,13 @@ function assemblePhases(
     if (packets.some((p) => p.securitySensitivity === "medium" || p.securitySensitivity === "high")) {
       risks.push("Security-sensitive work — human-owned, staff review required");
     }
-    if (band.entries.some((e) => e.waitedForResources)) {
-      risks.push("May queue for review capacity");
+    if (packetIds.some((id) => reviewConstrained.has(id))) {
+      risks.push("Limited by review capacity — more review time would finish this sooner");
+    } else if (band.entries.some((e) => e.waitedForResources)) {
+      // Still worth disclosing, but named for what it is: these items queue
+      // for a free person or agent to START, which is a different fact from
+      // review capacity and used to be printed as if it were the same one.
+      risks.push("May wait for a free person or agent before starting");
     }
     const criticalCount = band.entries.filter((e) => e.onCriticalPath).length;
     if (criticalCount > band.entries.length / 2) {

@@ -36,7 +36,13 @@ export function isCapacityWaitWarning(warning: string): boolean {
 export function capacityWaitNotice(plan: PublicExecutionPlan): string | undefined {
   const wait = plan.capacityWait;
   if (wait) {
-    if (wait.reviewerBound) return "Includes capacity wait time.";
+    // Driven by the WAITS, not by `reviewerBound`. The two are different
+    // facts since reviewer-bound became a counterfactual: a plan on a
+    // dependency chain can be entirely limited by review capacity and still
+    // contain no wait at all (review sits on the critical path instead of
+    // queueing), and "includes capacity wait time" would then be describing
+    // time the schedule does not contain.
+    if (wait.reviewWaitingPacketCount > 0) return "Includes capacity wait time.";
     if (wait.waitingPacketCount > 0) {
       return "Includes capacity wait time from competing resource demand.";
     }

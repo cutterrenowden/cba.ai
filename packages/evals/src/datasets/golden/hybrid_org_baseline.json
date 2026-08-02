@@ -46,7 +46,9 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0.07
+      "reviewWaitWeeks": 0.07,
+      "moreReviewCapacitySavedShare": 0.068,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "ai_heavy@1",
@@ -82,7 +84,9 @@
         false
       ],
       "reviewerBound": true,
-      "reviewWaitWeeks": 27.06
+      "reviewWaitWeeks": 27.06,
+      "moreReviewCapacitySavedShare": 0.491,
+      "reviewConstrainedPacketCount": 8
     },
     {
       "id": "balanced_hybrid@1",
@@ -120,7 +124,9 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0.59
+      "reviewWaitWeeks": 0.59,
+      "moreReviewCapacitySavedShare": 0.115,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "intern_friendly@1",
@@ -155,8 +161,10 @@
         false,
         false
       ],
-      "reviewerBound": false,
-      "reviewWaitWeeks": 12.47
+      "reviewerBound": true,
+      "reviewWaitWeeks": 12.47,
+      "moreReviewCapacitySavedShare": 0.237,
+      "reviewConstrainedPacketCount": 8
     },
     {
       "id": "contractor_boost@1",
@@ -188,7 +196,9 @@
         false
       ],
       "reviewerBound": true,
-      "reviewWaitWeeks": 21.09
+      "reviewWaitWeeks": 21.09,
+      "moreReviewCapacitySavedShare": 0.184,
+      "reviewConstrainedPacketCount": 8
     },
     {
       "id": "engineer_only@0.7",
@@ -218,7 +228,9 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0.07
+      "reviewWaitWeeks": 0.07,
+      "moreReviewCapacitySavedShare": 0.059,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "ai_heavy@0.7",
@@ -255,7 +267,9 @@
         true
       ],
       "reviewerBound": true,
-      "reviewWaitWeeks": 19.32
+      "reviewWaitWeeks": 19.32,
+      "moreReviewCapacitySavedShare": 0.501,
+      "reviewConstrainedPacketCount": 6
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -291,7 +305,9 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0.59
+      "reviewWaitWeeks": 0.59,
+      "moreReviewCapacitySavedShare": 0.12,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "intern_friendly@0.7",
@@ -323,8 +339,10 @@
         false,
         false
       ],
-      "reviewerBound": false,
-      "reviewWaitWeeks": 4.6
+      "reviewerBound": true,
+      "reviewWaitWeeks": 4.56,
+      "moreReviewCapacitySavedShare": 0.213,
+      "reviewConstrainedPacketCount": 6
     },
     {
       "id": "contractor_boost@0.7",
@@ -356,7 +374,9 @@
         false
       ],
       "reviewerBound": true,
-      "reviewWaitWeeks": 16.8
+      "reviewWaitWeeks": 16.8,
+      "moreReviewCapacitySavedShare": 0.203,
+      "reviewConstrainedPacketCount": 6
     }
   ],
   "rejected": []

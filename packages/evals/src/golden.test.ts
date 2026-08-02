@@ -62,9 +62,14 @@ function summarize(set: ScenarioSet) {
     // The typed reviewer-bound signal: the ONE fact that decides whether the
     // page names a review bottleneck and offers "add review capacity". It
     // was previously inferred by matching warning prose, which claimed the
-    // bottleneck on plans whose schedule never queued at review.
+    // bottleneck on plans whose schedule never queued at review; then by a
+    // wait ratio, which inverted at both extremes of declared capacity. It is
+    // now the verdict of the counterfactual pinned beside it, so a drift in
+    // either shows up as a reviewable number rather than as a flipped flag.
     reviewerBound: e.timeline.capacityWait.reviewerBound,
     reviewWaitWeeks: e.timeline.capacityWait.reviewWaitWeeks,
+    moreReviewCapacitySavedShare: e.timeline.capacityWait.moreReviewCapacity.savedShare,
+    reviewConstrainedPacketCount: e.timeline.capacityWait.reviewConstrainedPacketIds.length,
   });
   return {
     recommendedPlanId: set.recommendedPlanId,

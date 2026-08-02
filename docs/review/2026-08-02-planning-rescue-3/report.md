@@ -662,6 +662,97 @@ consistency and phase-parallel honesty, and the existing
 `policy_reviewer_capacity` invariant was re-derived to the new rule
 rather than left encoding the old one.
 
+## 18c. The remaining panel findings
+
+**The capacity board contradicted the plan it exists to explain.**
+`projectPlanHours()` iterated `plan.assignments` only, and reviewers
+never appear there — they live in `plan.reviewChains`. So a staff
+engineer carrying 35.6 review hours across six items projected to zero
+and was filed under "available, not assigned by this plan", on a plan
+that paid $4,984 for their time and named their capacity the
+constraint. The projection now folds review-chain hours in on the same
+denominator, and the table separates building from reviewing. It also
+shows the figure that actually explains the constraint: 3 review hours
+a week is 9% of a working week but **94% of a 3.2 h/week review
+rotation**.
+
+**The board no longer denies routing the plan asserts.** It reported
+"HUMAN-OWNED PER POLICY: 0 — No items required policy rerouting" beside
+a timeline badge reading "SECURITY-SENSITIVE WORK — HUMAN-OWNED". Both
+statements were literally true under the engine's deliberate semantics
+(a reroute is recorded only where AI would otherwise have executed the
+item; this item had AI-suitability 0.3, so it was human-owned by poor
+fit), but together they read as a flat contradiction. The board now
+reports both quantities — "work items people build: 1 of 6" and "of
+those, taken from AI by policy: 0 of 1" — and explains the difference
+in plain words, naming the item and noting that security-sensitive work
+stays with engineers and needs staff review either way.
+
+**Review load now reads the same on both surfaces.** The board summed
+review chains for AI-executed items only (2.46 h/wk) while the hero
+summed all chains (3.0 h/wk), at different precisions. Both now use one
+shared function at one precision, with the AI-only figure retained and
+labeled as the slice it is.
+
+**A part was larger than the whole.** On a two-item plan the AI section
+printed cost lines summing to $1,956 under the claim that all lines sit
+inside the plan total — which was $1,911. The supervision figure was
+two display-rounded numbers multiplied: the engine writes "~8h at avg
+$111/h" for a true 7.5 hours, and 8 × 111 exceeded the plan's entire
+$832.50 labor bucket. It is now derived from the plan's own AI effort
+hours, clamped to the labor bucket, and the copy states a relationship
+that is checked against the total ("part of the plan's $1,911 expected
+total — about 99% of it. The remaining $10 sits in the plan's other
+cost lines"). If the lines ever exceed the total, the copy names each
+figure instead of claiming inclusion.
+
+**Version notes disclose inherited settings.** A recompute starts from
+its parent's stored inputs, so an ancestor's override stayed in force
+invisibly — v6 ran on a 6 h/week review capacity inherited from v4
+while its note listed only that version's answers. The note now
+separates "changed in this version" from "inherited from an earlier
+version and still in force (from v4)".
+
+## 18d. Confirmation round
+
+Two fresh evaluators (VP of Engineering, planning-engine reviewer) were
+given the seven claimed fixes and asked to break them. Both answered
+**13 of 13** comprehension questions from a single read of the default
+view, and both rated the product usable without developer help. Their
+verdicts agree line by line: five fixes confirmed, two not.
+
+**Confirmed.** The override reaches the scheduler in both directions
+(3.2 → 12 h/week moved a plan from 8 weeks 3 days / $17,624 to 3 weeks
+2 days / $17,453; 3.2 → 40 turned a 70%-scope 12-week plan into a
+full-scope 5-week 2-day plan; 3.2 → 1 stretched rather than rejected).
+Plans stretch to fit any positive capacity — 1 h/week gives 32 weeks,
+0.1 h/week gives 284 weeks, and only exactly zero refuses, with a named
+cause and a one-edit recovery. Parallel-phase labels produced no false
+positives across eight versions and always matched the hero's "Then:"
+sentence. The AI cost lines reconcile in every version checked
+($7,100 of a $20,973 total; $7,020 of $17,624), and both evaluators
+re-derived the identities by hand — phase costs summing exactly, cost
+buckets summing exactly, token tables summing to the stated total,
+"128.4 × 2 = 256.8 agent hours", "2 × 8 × 43 = 688". Inherited
+overrides are disclosed verbatim.
+
+**Not confirmed, and being fixed.** The bottleneck attribution runs
+opposite to reality at both extremes: at 200 h/week declared with 9.4
+used (4.7% utilisation) the hero still names staff review capacity as
+the main bottleneck, while at 1 h/week — the single input that
+stretched the same plan from 8 weeks to 19 weeks — it names a phase and
+never mentions review capacity at all. A true positive exists in the
+middle (3.1 of 3.2 h/week correctly names review capacity, with a lever
+that counts the waiting items), so the signal works in the ordinary
+case and fails at the edges. Separately, the capacity board still
+measures against the company profile rather than the version's declared
+capacity, so a customer who raises their own capacity to 12 h/week is
+told they are at "232% — over the declared review budget", and the
+board still describes the workspace where it should describe the
+projected plan (AI-share counts that ignore deferred items, staffed
+engineers listed as unassigned, workspace agent counts instead of the
+plan's).
+
 ## 19. Acceptance criteria
 
 Met: AI cost is derived from an operating model and independently

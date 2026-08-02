@@ -273,8 +273,19 @@ export async function importContext(input: ContextImport): Promise<ApiResult<Com
 // Capacity, usage, pricing
 // ---------------------------------------------------------------------------
 
-export async function getCapacity(): Promise<ApiResult<CapacityReportResponse>> {
-  return request("/api/v1/capacity", { method: "GET" }, CapacityReportResponseSchema);
+/**
+ * `reviewHoursPerWeek` reports the board against the declared review capacity
+ * of the analysis being projected, rather than the workspace profiles' own —
+ * see the route and `getCapacityReport`.
+ */
+export async function getCapacity(
+  options: { reviewHoursPerWeek?: number } = {},
+): Promise<ApiResult<CapacityReportResponse>> {
+  const query =
+    options.reviewHoursPerWeek !== undefined && Number.isFinite(options.reviewHoursPerWeek)
+      ? `?reviewHoursPerWeek=${encodeURIComponent(String(options.reviewHoursPerWeek))}`
+      : "";
+  return request(`/api/v1/capacity${query}`, { method: "GET" }, CapacityReportResponseSchema);
 }
 
 export async function getUsage(): Promise<ApiResult<UsageSummaryResponse>> {

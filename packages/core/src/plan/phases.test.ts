@@ -153,15 +153,50 @@ describe("derivePlanPhases — banding", () => {
 
   it("derives risks from sensitivity, resource waits, and critical-path majority", () => {
     const phases = derivePlanPhases(chainInput());
-    // Phase 0: A is security-sensitive; D waited for resources; only 1 of 2
-    // entries is on the critical path (not a majority).
+    // Phase 0: A is security-sensitive; D waited for an EXECUTION resource;
+    // only 1 of 2 entries is on the critical path (not a majority).
+    //
+    // `waitedForResources` flags a packet whose START queued for a person or
+    // agent. It was printed as "May queue for review capacity", which is a
+    // different fact entirely — the badge said review capacity on phases of
+    // plans with 200 declared review h/week (evaluator panel). It now says
+    // what it measures, and the review-capacity badge is driven by the
+    // counterfactual below.
     expect(phases[0].risks).toEqual([
       "Security-sensitive work — human-owned, staff review required",
-      "May queue for review capacity",
+      "May wait for a free person or agent before starting",
     ]);
     // Phases 1 and 2 are fully on the critical path.
     expect(phases[1].risks).toEqual(["On the critical path — delays here move the end date"]);
     expect(phases[2].risks).toEqual(["On the critical path — delays here move the end date"]);
+  });
+
+  it("badges review capacity only on phases holding review-constrained items", () => {
+    const base = chainInput();
+    // The engine's per-item counterfactual verdict (timeline.ts): these are
+    // the items that finish materially sooner with materially more review
+    // capacity. Phase 0 holds A and D; phase 1 holds B.
+    const phases = derivePlanPhases({ ...base, reviewConstrainedPacketIds: ["D"] });
+    expect(phases[0].risks).toContain(
+      "Limited by review capacity — more review time would finish this sooner",
+    );
+    // ...and it REPLACES the execution-contention line rather than sitting
+    // beside it: one queue, one explanation.
+    expect(phases[0].risks).not.toContain("May wait for a free person or agent before starting");
+    for (const phase of phases.slice(1)) {
+      expect(phase.risks).not.toContain(
+        "Limited by review capacity — more review time would finish this sooner",
+      );
+    }
+  });
+
+  it("never badges review capacity when the engine reports no review-constrained items", () => {
+    const phases = derivePlanPhases({ ...chainInput(), reviewConstrainedPacketIds: [] });
+    for (const phase of phases) {
+      expect(phase.risks).not.toContain(
+        "Limited by review capacity — more review time would finish this sooner",
+      );
+    }
   });
 
   it("never flags parallelWithPrevious on a phase that is dependency-downstream of the previous one", () => {

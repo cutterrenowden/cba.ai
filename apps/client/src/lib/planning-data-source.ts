@@ -51,7 +51,7 @@ export interface PlanningDataSource {
   exportAnalysis(id: string, input: ExportReportRequest): Promise<ApiResult<ReportExportResponse>>;
   getContext(): Promise<ApiResult<CompanyContext>>;
   importContext(input: ContextImport): Promise<ApiResult<CompanyContext>>;
-  getCapacity(): Promise<ApiResult<CapacityReportResponse>>;
+  getCapacity(options?: { reviewHoursPerWeek?: number }): Promise<ApiResult<CapacityReportResponse>>;
   getUsage(): Promise<ApiResult<UsageSummaryResponse>>;
   getPricingModels(): Promise<ApiResult<PricingModelsResponse>>;
   getIntegrations(): Promise<ApiResult<IntegrationsResponse>>;
@@ -79,7 +79,7 @@ export const httpDataSource: PlanningDataSource = {
   exportAnalysis: (id, input) => planningApi.exportAnalysis(id, input),
   getContext: () => planningApi.getContext(),
   importContext: (input) => planningApi.importContext(input),
-  getCapacity: () => planningApi.getCapacity(),
+  getCapacity: (options) => planningApi.getCapacity(options),
   getUsage: () => planningApi.getUsage(),
   getPricingModels: () => planningApi.getPricingModels(),
   getIntegrations: () => planningApi.getIntegrations(),

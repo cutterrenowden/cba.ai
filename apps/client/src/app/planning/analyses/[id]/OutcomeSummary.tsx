@@ -217,20 +217,23 @@ function whyThisPlan(analysis: AnalysisResponse, plan: PublicExecutionPlan): str
 /**
  * True when review capacity — not effort — throttles THIS plan's schedule.
  *
- * Reads the engine's typed signal and nothing else. The previous detection
- * matched /reviewer-bound|review capacity|resource wait|resource contention/
- * against plan and analysis warnings, which fires on any sentence merely
- * MENTIONING review capacity — including ones stating that capacity is
- * ample — and additionally on `reviewLoad > declaredCapacity`, which is a
- * comparison, not a queue. The page therefore announced a review-capacity
- * bottleneck on plans whose schedule never queued at review, and offered
- * "add review capacity" as the fix; raising it changed nothing (evaluator
- * panel: all four reviewers). `capacityWait` is absent on payloads stored
- * before the signal existed — absence means "not known to queue", never
- * "assume it does".
+ * Reads the engine's typed signal and nothing else. The signal itself is a
+ * counterfactual (packages/core timeline.ts): materially more review
+ * capacity materially shortens this plan. Two earlier definitions were wrong
+ * in the rendered app — warning-prose matching fired on sentences merely
+ * MENTIONING review capacity, and the wait-ratio that replaced it inverted at
+ * both extremes (a reviewer bottleneck announced at 200 declared h/week, and
+ * denied on a plan that review scarcity had stretched 22x). `capacityWait` is
+ * absent on payloads stored before the signal existed — absence means "not
+ * known to be review-limited", never "assume it is".
  */
 function isReviewerBound(plan: PublicExecutionPlan): boolean {
   return plan.capacityWait?.reviewerBound === true;
+}
+
+/** Items that queued at review, as opposed to review simply taking long. */
+function reviewQueued(plan: PublicExecutionPlan): number {
+  return plan.capacityWait?.reviewWaitingPacketCount ?? 0;
 }
 
 /**
@@ -249,9 +252,19 @@ function bottleneckFor(
     // work this plan actually contains (evaluator panel P1: an all-human
     // plan whose bottleneck sentence blamed AI output contradicted the
     // AI's-role line two sentences above).
+    //
+    // Review capacity binds in two different ways and the sentence has to
+    // name the right one: work QUEUES for a busy reviewer, or — on a
+    // dependency chain, where nothing ever queues — review itself sits on
+    // the critical path and simply takes a long time at the declared rate.
+    if (reviewQueued(plan) > 0) {
+      return hasAiWork
+        ? "Staff-engineer review capacity — AI output waits for human review."
+        : "Staff-engineer review capacity — finished engineering work waits for staff review.";
+    }
     return hasAiWork
-      ? "Staff-engineer review capacity — AI output waits for human review."
-      : "Staff-engineer review capacity — finished engineering work waits for staff review.";
+      ? "Staff-engineer review capacity — reviewing the AI output, not building it, sets this schedule."
+      : "Staff-engineer review capacity — staff review, not the build work, sets this schedule.";
   }
   const phases = plan.phases ?? [];
   if (phases.length > 0) {
@@ -313,12 +326,20 @@ function overTargetAction(
   if (context.reviewerBound) {
     const waitWeeks = plan.capacityWait?.reviewWaitWeeks ?? 0;
     const waited = plan.capacityWait?.reviewWaitingPacketCount ?? 0;
+    const saved = plan.capacityWait?.moreReviewCapacity?.savedWeeks ?? 0;
     // formatWorkingDelta already says "about"; the plural verb follows the
     // item count so a one-item plan does not read "1 items sit".
+    //
+    // Where the schedule queues, the queue IS the evidence and names the
+    // items. Where it does not — review on a dependency chain never
+    // queues — the counterfactual the signal is decided on is the evidence,
+    // so the lever is never offered with nothing behind it.
     const evidence =
       waitWeeks > 0 && waited > 0
         ? ` — ${waited === 1 ? "one item sits" : `${waited} items sit`} finished and waiting for a reviewer, ${formatWorkingDelta(waitWeeks)} of waiting between them`
-        : "";
+        : saved > 0
+          ? ` — review time sits on the critical path here: enough of it would take ${formatWorkingDelta(saved)} off this plan`
+          : "";
     levers.push(
       context.reviewCapacityPerWeek !== null
         ? `add review capacity beyond the ${hours(context.reviewCapacityPerWeek)} h/week declared${evidence}`

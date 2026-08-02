@@ -168,13 +168,21 @@ export const ScheduleEntrySchema = z.object({
 
 /**
  * Typed capacity-wait facts for a plan's expected-pass schedule (added
- * within 1.9.0). `reviewerBound` is the ONLY sanctioned signal for "this
- * schedule queues for review capacity": surfaces that inferred it by
- * pattern-matching warning prose claimed a reviewer bottleneck on plans
- * whose schedule had no review queueing, and then offered "add review
- * capacity" as a fix that changed nothing. Optional so pre-existing stored
- * payloads remain valid; readers MUST treat absence as "not reviewer-bound",
- * never as "assume it is".
+ * within 1.9.0). `reviewerBound` is the ONLY sanctioned signal for "review
+ * capacity limits this plan": surfaces that inferred it by pattern-matching
+ * warning prose claimed a reviewer bottleneck on plans whose schedule had no
+ * review queueing, and then offered "add review capacity" as a fix that
+ * changed nothing. Optional so pre-existing stored payloads remain valid;
+ * readers MUST treat absence as "not reviewer-bound", never as "assume it
+ * is".
+ *
+ * Within 1.9.0, `reviewerBound` stopped being a wait RATIO and became a
+ * counterfactual (see `moreReviewCapacity`): the ratio was wrong at both
+ * extremes — it called a plan with 200 declared review h/week reviewer-bound
+ * on queueing artifacts, and missed a plan stretched 22x by review scarcity
+ * because a dependency chain puts review on the critical path without ever
+ * queueing. `moreReviewCapacity` / `reviewConstrainedPacketIds` are optional
+ * for the same backward-compatibility reason.
  */
 export const CapacityWaitSchema = z.object({
   /** Total resource-wait weeks across items (expected pass). */
@@ -183,7 +191,24 @@ export const CapacityWaitSchema = z.object({
   reviewWaitWeeks: z.number(),
   waitingPacketCount: z.number().int().min(0),
   reviewWaitingPacketCount: z.number().int().min(0),
-  /** True when review queueing dominates this plan's waits. */
+  /**
+   * What materially more review capacity would actually buy — the evidence
+   * `reviewerBound` is decided on, reported so surfaces can quote it.
+   */
+  moreReviewCapacity: z
+    .object({
+      multiplier: z.number(),
+      durationWeeks: z.number(),
+      savedWeeks: z.number(),
+      savedShare: z.number(),
+    })
+    .optional(),
+  /** Work items that finish materially sooner under that counterfactual. */
+  reviewConstrainedPacketIds: z.array(z.string()).optional(),
+  /**
+   * True when materially more review capacity would materially shorten this
+   * plan.
+   */
   reviewerBound: z.boolean(),
 });
 export type PublicCapacityWait = z.infer<typeof CapacityWaitSchema>;

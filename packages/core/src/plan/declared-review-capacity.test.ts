@@ -16,7 +16,12 @@ import { describe, expect, it } from "vitest";
 
 import { computeCapacityReport, declaredReviewHoursPerWeek } from "./capacity";
 import type { PolicyContext } from "./policy";
-import { generateScenarios, withDeclaredReviewCapacity, type ScenarioInputs } from "./scenario";
+import {
+  generateScenarios,
+  withDeclaredReviewCapacity,
+  withDeclaredReviewHours,
+  type ScenarioInputs,
+} from "./scenario";
 import type { WorkPacket } from "./types";
 
 const seniors: ResourceProfile = {
@@ -111,6 +116,24 @@ describe("withDeclaredReviewCapacity", () => {
     expect(aggregateReviewHours(declared.profiles)).toBeCloseTo(12, 9);
     // AI agents never carry a human review budget.
     expect(declared.profiles.find((p) => p.type === "ai_agent")?.reviewHoursPerWeek).toBeUndefined();
+  });
+
+  it("exposes the profile split on its own, so surfaces can measure against the same budgets", () => {
+    // The capacity board projects a specific version but derived every
+    // reviewer figure from the workspace's current profiles: a version that
+    // declared 12 review h/week was reported as "7.4 review h/wk of their 3.2
+    // h/wk dedicated review budget — 232% — over the declared review budget"
+    // (evaluator panel, both reviewers). One rule, used by the schedule and
+    // by the board.
+    const scoped = withDeclaredReviewHours([seniors, aiAgents], 12);
+    expect(aggregateReviewHours(scoped)).toBeCloseTo(12, 9);
+    const report = computeCapacityReport({ profiles: scoped, plans: [], horizonWeeks: 12 });
+    expect(report.reviewer.availableHoursPerWeek).toBeCloseTo(12, 2);
+    // ...and it is the same split `withDeclaredReviewCapacity` applies.
+    const viaInputs = withDeclaredReviewCapacity(inputs({ profiles: [seniors, aiAgents] }), 12);
+    expect(viaInputs.profiles.map((p) => p.reviewHoursPerWeek)).toEqual(
+      scoped.map((p) => p.reviewHoursPerWeek),
+    );
   });
 
   it("declaring zero leaves the policy figure at zero without inventing a reviewer", () => {

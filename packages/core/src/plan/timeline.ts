@@ -30,6 +30,41 @@ export const DEFAULT_TIMELINE_CONFIG: TimelineConfig = {
 /** Float-noise floor: a "wait" below this is rounding, not queueing. */
 const WAIT_TOLERANCE_WEEKS = 1e-9;
 
+/**
+ * ...and a REPORTING floor: two hours of queueing inside a multi-week plan
+ * is not a wait anyone schedules around, and surfacing it put "includes
+ * capacity wait time" on cards whose schedule effectively has none.
+ */
+const MATERIAL_WAIT_WEEKS = 0.05;
+
+/**
+ * The counterfactual probe behind `reviewerBound`: re-run the expected pass
+ * with every reviewer's weekly review capacity multiplied by this, and see
+ * whether the plan actually finishes sooner.
+ *
+ * 4x is "materially more review capacity" — a change no customer could
+ * mistake for noise, and small enough that a plan it fails to move is not
+ * review-limited by any reading.
+ */
+export const REVIEW_RELIEF_MULTIPLIER = 4;
+
+/**
+ * ...and this much of the plan has to come off before "review capacity is
+ * the bottleneck" is a statement worth acting on. A 4x reviewer that saves
+ * 6% of the schedule has not found the constraint.
+ */
+const MATERIAL_SHORTENING_SHARE = 0.15;
+
+/**
+ * ...and it has to be worth saying out loud in absolute terms too. On a
+ * three-day plan the tail review step is always a big SHARE of the schedule;
+ * "add review capacity" is not a headline for half a day.
+ */
+const MATERIAL_SHORTENING_WEEKS = 0.5;
+
+/** Per item: the same materiality test, applied to that item's finish. */
+const MATERIAL_PACKET_SHORTENING_SHARE = 0.1;
+
 export interface PacketSchedule {
   packetId: string;
   startWeek: number;
@@ -42,14 +77,34 @@ export interface PacketSchedule {
 
 /**
  * Structured capacity-wait facts for the expected pass — the TYPED signal
- * for "this schedule queues for review capacity".
+ * for "review capacity is what limits this plan".
  *
- * Surfaces must read this, never match warning prose. The previous
- * client-side detection matched /review capacity/ against the warning list,
- * which fires on any sentence MENTIONING review capacity — including ones
- * saying capacity is ample — so the page claimed a reviewer bottleneck on
- * plans whose schedule had no review queueing at all (evaluator panel: all
- * four reviewers).
+ * Surfaces must read this, never match warning prose, and never re-derive
+ * it from wait bookkeeping.
+ *
+ * WHY `reviewerBound` IS A COUNTERFACTUAL AND NOT A WAIT RATIO. Two
+ * independent evaluators found the wait-ratio version (`reviewWait >=
+ * totalWait / 2`) inverted at both extremes, and both failures are
+ * artifacts of what "wait" can and cannot see:
+ *
+ *  - FALSE POSITIVE at ample capacity. Reviews are committed to a reviewer
+ *    in topological packet order, so a reviewer's next-free pointer jumps to
+ *    the finish time of whichever packet was handed to it earliest — even if
+ *    that packet's own EXECUTION ran late for reasons having nothing to do
+ *    with review. Every packet sequenced behind it then books a "review
+ *    wait" spanning hours the reviewer spent completely idle. At 200 h/week
+ *    declared review capacity the fixture plan booked 2.97 review-wait weeks
+ *    inside a 2.6-week schedule — a wait longer than the plan.
+ *  - FALSE NEGATIVE at scarce capacity. On a dependency chain each review
+ *    starts the moment its item finishes, so nothing ever queues: review
+ *    time lands directly ON the critical path. At 1 h/week the same plan
+ *    stretched 2.5x-22x with a review wait near zero.
+ *
+ * The question a customer is actually asking — "would more review capacity
+ * finish this sooner?" — is answered by asking it: re-run the schedule with
+ * materially more review capacity and measure. That catches capacity that
+ * binds by QUEUEING and capacity that binds by CONSUMING THE CRITICAL PATH,
+ * and it cannot be fooled by lane-ordering artifacts.
  */
 export interface CapacityWaitSummary {
   /** Total resource-wait weeks across packets (expected pass). */
@@ -61,10 +116,28 @@ export interface CapacityWaitSummary {
   /** Packets that specifically waited for a reviewer. */
   reviewWaitingPacketCount: number;
   /**
-   * True when review queueing dominates this plan's waits: the schedule is
-   * throttled by review capacity rather than by effort. False whenever the
-   * schedule never queues at review — so "add review capacity" can only be
-   * offered as a lever where raising it would actually move the schedule.
+   * The counterfactual itself, reported so surfaces can quote it: what
+   * `multiplier`x the plan's review capacity would actually buy.
+   */
+  moreReviewCapacity: {
+    multiplier: number;
+    /** Expected duration at that review capacity. */
+    durationWeeks: number;
+    /** Weeks it takes off the plan (never negative). */
+    savedWeeks: number;
+    /** Those weeks as a share of the plan (0-1). */
+    savedShare: number;
+  };
+  /**
+   * Work items that finish materially sooner under the counterfactual —
+   * the per-phase form of the same fact, so a phase badge and the plan-level
+   * sentence cannot disagree.
+   */
+  reviewConstrainedPacketIds: string[];
+  /**
+   * True when materially more review capacity would materially shorten this
+   * plan. False otherwise — so "add review capacity" is only ever offered
+   * where raising it moves the date.
    */
   reviewerBound: boolean;
 }
@@ -103,8 +176,30 @@ export function computeTimeline(
   const expected = results[1];
   const { schedule, criticalPath } = annotateSlack(plan, expected);
 
+  // The counterfactual pass: identical plan, identical effort, identical
+  // dependencies — only review capacity is raised. One extra pass over a
+  // small DAG, which is why this is measured per plan rather than inferred.
+  // A plan with no review step anywhere cannot move, so it is not run.
+  const hasReviewWork = Object.values(plan.reviewChains).some((chain) => chain.length > 0);
+  const relieved = hasReviewWork
+    ? runPass(plan, "expected", config, REVIEW_RELIEF_MULTIPLIER)
+    : expected;
+  const savedWeeks = Math.max(0, expected.duration - relieved.duration);
+  const savedShare = expected.duration > 0 ? savedWeeks / expected.duration : 0;
+  const reviewerBound =
+    savedShare >= MATERIAL_SHORTENING_SHARE && savedWeeks >= MATERIAL_SHORTENING_WEEKS;
+  const reviewConstrainedPacketIds = reviewerBound
+    ? plan.packets
+        .map((packet) => packet.id)
+        .filter((id) => {
+          const base = expected.packets.get(id)?.finishWeek ?? 0;
+          const sooner = relieved.packets.get(id)?.finishWeek ?? 0;
+          return base > 0 && (base - sooner) / base >= MATERIAL_PACKET_SHORTENING_SHARE;
+        })
+    : [];
+
   const warnings: string[] = [];
-  const materialWaits = expected.waits.filter((w) => w.waitWeeks > WAIT_TOLERANCE_WEEKS);
+  const materialWaits = expected.waits.filter((w) => w.waitWeeks >= MATERIAL_WAIT_WEEKS);
   const totalWait = materialWaits.reduce((sum, w) => sum + w.waitWeeks, 0);
   const reviewWaits = materialWaits.filter((w) => w.kind === "review");
   const reviewerWait = reviewWaits.reduce((sum, w) => sum + w.waitWeeks, 0);
@@ -113,12 +208,17 @@ export function computeTimeline(
     reviewWaitWeeks: round2(reviewerWait),
     waitingPacketCount: new Set(materialWaits.map((w) => w.packetId)).size,
     reviewWaitingPacketCount: new Set(reviewWaits.map((w) => w.packetId)).size,
-    // Reviewer-bound means review queueing DOMINATES the waits — never
-    // merely "some review happened" and never "a warning mentioned review".
-    reviewerBound: reviewerWait > 0 && reviewerWait >= totalWait / 2,
+    moreReviewCapacity: {
+      multiplier: REVIEW_RELIEF_MULTIPLIER,
+      durationWeeks: round2(relieved.duration),
+      savedWeeks: round2(savedWeeks),
+      savedShare: Math.round(savedShare * 1000) / 1000,
+    },
+    reviewConstrainedPacketIds,
+    reviewerBound,
   };
   if (capacityWait.reviewerBound) {
-    warnings.push("Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible — the schedule stretches to fit review capacity.");
+    warnings.push("Timeline is reviewer-bound, not effort-bound: raising review capacity would materially shorten this schedule. The plan stays feasible — the schedule stretches to fit review capacity.");
   } else if (totalWait > 0) {
     warnings.push("Timeline includes resource waits: some packets are delayed by resource contention, not dependencies.");
   }
@@ -145,7 +245,32 @@ interface PassResult {
   waits: Array<{ packetId: string; waitWeeks: number; kind: "execution" | "review" }>;
 }
 
-function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): PassResult {
+/**
+ * Weeks of [from, to) during which this resource was already occupied.
+ *
+ * A resource's next-free pointer moves in topological packet order, not in
+ * finish-time order, so the raw gap between "work is ready" and "the pointer
+ * lets it start" routinely spans hours the resource spent idle. Charging
+ * that whole gap to capacity produced wait totals larger than the plans
+ * containing them. Only the overlap with real occupancy is a wait for
+ * capacity; the rest is an artifact of the ordering.
+ */
+function busyOverlap(intervals: Array<{ start: number; end: number }> | undefined, from: number, to: number): number {
+  if (!intervals || to <= from) return 0;
+  let overlap = 0;
+  for (const interval of intervals) {
+    overlap += Math.max(0, Math.min(to, interval.end) - Math.max(from, interval.start));
+  }
+  return Math.min(overlap, to - from);
+}
+
+function runPass(
+  plan: ExecutionPlanInput,
+  pass: Pass,
+  config: TimelineConfig,
+  /** Counterfactual knob: review capacity x this, everything else held. */
+  reviewCapacityMultiplier = 1,
+): PassResult {
   const resourceByRef = new Map(plan.resources.map((r) => [r.ref, r]));
 
   // Weekly execution capacity per resource ref.
@@ -168,7 +293,7 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
     const review = p.reviewHoursPerWeek !== undefined && p.reviewHoursPerWeek > 0
       ? resource.quantity * p.reviewHoursPerWeek * p.availabilityPct
       : capacity;
-    weeklyReviewCapacity.set(resource.ref, Math.max(review, 1e-9));
+    weeklyReviewCapacity.set(resource.ref, Math.max(review * reviewCapacityMultiplier, 1e-9));
   }
 
   const resourceFreeAt = new Map<string, number>(plan.resources.map((r) => [r.ref, 0]));
@@ -181,6 +306,15 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
   // a dedicated budget review within execution capacity and keep sharing
   // the execution lane.
   const reviewFreeAt = new Map<string, number>(plan.resources.map((r) => [r.ref, 0]));
+  // When each resource was genuinely occupied, so a "wait" can be charged to
+  // the capacity that caused it rather than to the ordering of the queue.
+  const busyByRef = new Map<string, Array<{ start: number; end: number }>>();
+  const markBusy = (ref: string, start: number, end: number) => {
+    if (end <= start) return;
+    const intervals = busyByRef.get(ref) ?? [];
+    intervals.push({ start, end });
+    busyByRef.set(ref, intervals);
+  };
   const packets = new Map<string, PassPacket>();
   const waits: PassResult["waits"] = [];
 
@@ -195,8 +329,12 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
     const resourceReady = Math.max(0, ...executionRefs.map((ref) => resourceFreeAt.get(ref) ?? 0));
 
     const start = Math.max(depFinish, resourceReady);
-    if (start > depFinish) {
-      waits.push({ packetId: packet.id, waitWeeks: start - depFinish, kind: "execution" });
+    const executionWait = Math.max(
+      0,
+      ...executionRefs.map((ref) => busyOverlap(busyByRef.get(ref), depFinish, start)),
+    );
+    if (executionWait > WAIT_TOLERANCE_WEEKS) {
+      waits.push({ packetId: packet.id, waitWeeks: executionWait, kind: "execution" });
     }
 
     // Assigned resources work their shares in parallel; the packet's
@@ -211,7 +349,10 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
       executionWeeks = Math.max(executionWeeks, work / rate);
     }
     let finish = start + executionWeeks;
-    for (const ref of executionRefs) resourceFreeAt.set(ref, finish);
+    for (const ref of executionRefs) {
+      resourceFreeAt.set(ref, finish);
+      markBusy(ref, start, finish);
+    }
 
     // Review chain runs serially after execution, consuming reviewer capacity.
     for (const step of plan.reviewChains[packet.id] ?? []) {
@@ -223,11 +364,14 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
       const lane = dedicatedBudget ? reviewFreeAt : resourceFreeAt;
       const reviewerReady = lane.get(step.resourceRef) ?? 0;
       const reviewStart = Math.max(finish, reviewerReady);
-      if (reviewStart > finish) {
-        waits.push({ packetId: packet.id, waitWeeks: reviewStart - finish, kind: "review" });
+      const reviewWait = busyOverlap(busyByRef.get(step.resourceRef), finish, reviewStart);
+      if (reviewWait > WAIT_TOLERANCE_WEEKS) {
+        waits.push({ packetId: packet.id, waitWeeks: reviewWait, kind: "review" });
       }
       const rate = weeklyReviewCapacity.get(step.resourceRef) ?? 1e-9;
-      finish = reviewStart + step.hours[pass] / rate;
+      const reviewFinish = reviewStart + step.hours[pass] / rate;
+      markBusy(step.resourceRef, reviewStart, reviewFinish);
+      finish = reviewFinish;
       lane.set(step.resourceRef, finish);
     }
 
@@ -235,7 +379,7 @@ function runPass(plan: ExecutionPlanInput, pass: Pass, config: TimelineConfig): 
       packetId: packet.id,
       startWeek: start,
       finishWeek: finish,
-      waitedForResources: start > depFinish,
+      waitedForResources: executionWait > WAIT_TOLERANCE_WEEKS,
     });
   }
 

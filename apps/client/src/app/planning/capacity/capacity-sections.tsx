@@ -203,6 +203,14 @@ export type AiResourceEntry = {
   label: string;
   /** Number of agents the workspace declares; omitted when unknown. */
   agentCount?: number;
+  /**
+   * Agents THIS plan staffs, when a plan is being projected. The roster used
+   * the workspace figure unconditionally and printed "Coding agents — 4
+   * agents" beside a plan whose own staffing line read "Coding agents × 2"
+   * (evaluator panel). The board is describing the plan here, so the plan's
+   * number leads and the workspace's stays visible behind it.
+   */
+  staffedByPlan?: number;
   /** True when the profile carries no hourly rate (the ai_agent default). */
   pricedPerToken: boolean;
 };
@@ -214,10 +222,15 @@ export type AiResourceEntry = {
  * rendered agent capacity as employee labor.
  */
 export function aiResourceLine(entry: AiResourceEntry): string {
+  const plural = (n: number) => (n === 1 ? "agent" : "agents");
   const count =
-    entry.agentCount === undefined
-      ? "agents"
-      : `${entry.agentCount} ${entry.agentCount === 1 ? "agent" : "agents"}`;
+    entry.staffedByPlan !== undefined
+      ? entry.agentCount !== undefined
+        ? `${entry.staffedByPlan} of ${entry.agentCount} ${plural(entry.agentCount)} staffed by this plan`
+        : `${entry.staffedByPlan} ${plural(entry.staffedByPlan)} staffed by this plan`
+      : entry.agentCount === undefined
+        ? "agents"
+        : `${entry.agentCount} ${plural(entry.agentCount)}`;
   const pricing = entry.pricedPerToken
     ? "priced per token, not paid by the hour"
     : "priced outside the hourly rate card";
@@ -270,6 +283,8 @@ export function PeopleCapacitySection({
   planGoal,
   aiResources = [],
   reviewBudget,
+  staffedByPlan,
+  headcountByLabel,
 }: {
   /** Human resources the projected plan STAFFS (supervision/review), even with zero implementation assignments. */
   humanStaffCount?: number;
@@ -284,6 +299,21 @@ export function PeopleCapacitySection({
    * against it as well as against their total hours.
    */
   reviewBudget?: Map<string, number>;
+  /**
+   * Heads THIS plan staffs, per profile label (`plan.resources`).
+   *
+   * Two separate defects came from the board ignoring it. A plan that lists
+   * "Mid-level engineers × 1" and charges their labor was filed under
+   * "available, not assigned by this plan" whenever their work reached them
+   * as supervision rather than as an implementation assignment — the board
+   * denying staffing the plan asserts. And every "available" figure was the
+   * WORKSPACE's (3 heads, 61.2 h/wk) on a plan that staffs one of them, so
+   * the projected-utilization percentage was computed against people the
+   * plan never asked for (evaluator panel, both reviewers).
+   */
+  staffedByPlan?: Map<string, number>;
+  /** Workspace headcount per label, to size one head's hours. */
+  headcountByLabel?: Map<string, number>;
 }) {
   const humans = utilization.filter((row) => row.resourceType !== "ai_agent");
   if (humans.length === 0) {
@@ -319,14 +349,48 @@ export function PeopleCapacitySection({
     );
   }
 
-  const assigned = humans.filter((row) => projectedTotalHours(projection.get(row.label)) > 0);
-  const unassigned = humans.filter((row) => projectedTotalHours(projection.get(row.label)) === 0);
+  // Staffed by the plan OR carrying projected hours: either one is the plan
+  // asking for this person. Only people the plan never names are "available,
+  // not assigned".
+  const isOnPlan = (row: UtilizationRow) =>
+    projectedTotalHours(projection.get(row.label)) > 0 || (staffedByPlan?.get(row.label) ?? 0) > 0;
+  const assigned = humans.filter(isOnPlan);
+  const unassigned = humans.filter((row) => !isOnPlan(row));
+  /** Hours the plan can actually draw on: one head's hours × heads staffed. */
+  const availableToPlan = (row: UtilizationRow): number => {
+    const staffed = staffedByPlan?.get(row.label);
+    const headcount = headcountByLabel?.get(row.label);
+    if (staffed === undefined || headcount === undefined || headcount <= 0) {
+      return row.availableHoursPerWeek;
+    }
+    return (row.availableHoursPerWeek / headcount) * Math.min(staffed, headcount);
+  };
+  const showsStaffing = staffedByPlan !== undefined && headcountByLabel !== undefined;
   const assignedColumns: DataTableColumn<UtilizationRow>[] = [
     { header: "Team", cell: (row) => row.label },
     { header: "Role", cell: (row) => resourceLabel(row.resourceType, row.roleLevel) },
+    ...(showsStaffing
+      ? [
+          {
+            header: "Staffed by this plan",
+            cell: (row: UtilizationRow) => {
+              const staffed = staffedByPlan?.get(row.label) ?? 0;
+              const headcount = headcountByLabel?.get(row.label);
+              if (staffed <= 0) return "none — reviews and oversight only";
+              // The noun agrees with the number it follows: "1 of 3 people",
+              // "1 person".
+              return headcount !== undefined
+                ? `${staffed} of ${headcount} ${headcount === 1 ? "person" : "people"}`
+                : `${staffed} ${staffed === 1 ? "person" : "people"}`;
+            },
+          },
+        ]
+      : []),
     {
-      header: "Available (hrs/wk)",
-      cell: (row) => formatCapacityHours(row.availableHoursPerWeek),
+      // The hours the PLAN has, not the hours the workspace has: a plan
+      // staffing 1 of 3 mid-level engineers cannot draw on all three.
+      header: showsStaffing ? "Available to this plan (hrs/wk)" : "Available (hrs/wk)",
+      cell: (row) => formatCapacityHours(availableToPlan(row)),
     },
     {
       // Building and reviewing are shown apart because they draw on
@@ -345,10 +409,9 @@ export function PeopleCapacitySection({
     {
       header: "Projected utilization",
       cell: (row) => {
+        const available = availableToPlan(row);
         const ratio =
-          row.availableHoursPerWeek > 0
-            ? projectedTotalHours(projection.get(row.label)) / row.availableHoursPerWeek
-            : 0;
+          available > 0 ? projectedTotalHours(projection.get(row.label)) / available : 0;
         const attention = ratio > 1;
         return (
           <span className={attention ? "text-gold" : undefined}>
@@ -374,6 +437,15 @@ export function PeopleCapacitySection({
       };
     })
     .filter((line): line is { label: string; text: string; over: boolean } => line !== null);
+  // Staffed, but with no hours the projection can attribute to them: their
+  // work on this plan is supervision and acceptance of agent output, which
+  // the plan prices as engineering labor without booking it as an
+  // assignment. Saying so is what stops the row reading as "idle".
+  const staffedWithoutHours = assigned.filter(
+    (row) =>
+      projectedTotalHours(projection.get(row.label)) === 0 &&
+      (staffedByPlan?.get(row.label) ?? 0) > 0,
+  );
   return (
     <Panel title={`People on the proposed plan${planGoal ? "" : ""}`}>
       {assigned.length > 0 ? (
@@ -385,6 +457,14 @@ export function PeopleCapacitySection({
             : "The recommended plan assigns no human implementation work (review and oversight still apply — see the review sections)."}
         </p>
       )}
+      {staffedWithoutHours.length > 0 ? (
+        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          {staffedWithoutHours.map((row) => row.label).join(", ")}{" "}
+          {staffedWithoutHours.length === 1 ? "is" : "are"} staffed by this plan with no
+          implementation work booked: their time goes on directing, checking, and accepting
+          the AI output, which the plan prices as engineering labor in its cost.
+        </p>
+      ) : null}
       {reviewLoadLines.length > 0 ? (
         <div className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
           <p className="text-on-surface">Review hours against the review rotation:</p>
@@ -499,20 +579,36 @@ export function mentorDerivationLine(entry: MentorDerivationEntry): string {
 export function ScopeNote({
   scope,
   planProjected = true,
+  capacityBasis,
 }: {
   scope?: "plan" | "workspace";
   /** False on the bare board: no plan is on screen to contrast against. */
   planProjected?: boolean;
+  /**
+   * Which declared review capacity these figures are measured against, when
+   * it is NOT the workspace's own. The work on these cards stays
+   * workspace-wide; only the capacity it is measured against follows the
+   * version being projected, and a card that silently swapped one for the
+   * other would be as misleading as the mismatch it fixes.
+   */
+  capacityBasis?: string;
 }) {
   if (!scope) return null;
   return (
-    <p className="mb-2 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
-      {scope === "plan"
-        ? "Scope: this plan"
-        : planProjected
-          ? "Workspace-wide (all synced work) — not this plan"
-          : "Workspace-wide (all synced work)"}
-    </p>
+    <>
+      <p className="mb-2 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+        {scope === "plan"
+          ? "Scope: this plan"
+          : planProjected
+            ? "Workspace-wide (all synced work) — not this plan"
+            : "Workspace-wide (all synced work)"}
+      </p>
+      {capacityBasis ? (
+        <p className="mb-2 font-plan-sans text-body-sm text-on-surface-variant">
+          {capacityBasis}
+        </p>
+      ) : null}
+    </>
   );
 }
 
@@ -636,18 +732,21 @@ export function reviewerDerivationLine(entry: ReviewerDerivationEntry): string {
 export function ReviewerCapacityCard({
   scope,
   planProjected = true,
+  capacityBasis,
   reviewer,
   derivation = [],
 }: {
   scope?: "plan" | "workspace";
   planProjected?: boolean;
+  /** Names the declared review capacity these figures are measured against. */
+  capacityBasis?: string;
   reviewer: CapacityReportResponse["reviewer"];
   derivation?: ReviewerDerivationEntry[];
 }) {
   const withReviewHours = derivation.filter((entry) => entry.reviewHoursPerWeek > 0);
   return (
     <Panel title="Reviewer capacity">
-      <ScopeNote scope={scope} planProjected={planProjected} />
+      <ScopeNote scope={scope} planProjected={planProjected} capacityBasis={capacityBasis} />
       <div className="grid gap-stack-sm md:grid-cols-3">
         <StatCard
           label="Available hrs/wk"
@@ -754,10 +853,13 @@ export function bindingConstraintLabel(constraint: string): string {
 export function ReviewHeadroomCard({
   scope,
   planProjected = true,
+  capacityBasis,
   ceiling,
 }: {
   scope?: "plan" | "workspace";
   planProjected?: boolean;
+  /** Names the declared review capacity these figures are measured against. */
+  capacityBasis?: string;
   ceiling: CapacityReportResponse["absorptionCeiling"];
 }) {
   const ratio = ceiling.maxAiThroughputMultiplier;
@@ -784,7 +886,7 @@ export function ReviewHeadroomCard({
 
   return (
     <Panel title="AI review headroom">
-      <ScopeNote scope={scope} planProjected={planProjected} />
+      <ScopeNote scope={scope} planProjected={planProjected} capacityBasis={capacityBasis} />
       <p
         className={`font-plan-sans text-body-md ${
           reviewerBound ? "text-gold" : "text-on-surface"
@@ -861,10 +963,13 @@ export function AiAssistedWorkPanel({
   ceiling,
   plan,
   itemTitles = {},
+  securityItemIds,
 }: {
   ceiling: CapacityReportResponse["absorptionCeiling"];
   plan: PublicExecutionPlan | null;
   itemTitles?: Record<string, string>;
+  /** Security-labeled work item ids, from the analysis's own evidence. */
+  securityItemIds?: ReadonlySet<string>;
 }) {
   if (!plan) {
     return (
@@ -914,13 +1019,42 @@ export function AiAssistedWorkPanel({
   const namedList = (ids: string[], max = 3) =>
     `${ids.slice(0, max).map(nameOf).join(", ")}${ids.length > max ? ", …" : ""}`;
 
+  // Deferred work is NOT in plan.packets, so every "N of M" on this panel
+  // counts only what the plan delivers. On a 70%-scope plan the board read
+  // "Work items with an AI share — 4 of 4" and never mentioned that 2 of the
+  // 6 submitted items, one of them the security item, had been deferred out
+  // (evaluator panel). The denominators stay honest — they are the plan's —
+  // and the panel now says what they exclude.
+  const deferredIds = plan.deferredPacketIds ?? [];
+  const backlogSize = plan.packets.length + deferredIds.length;
+  const deferredSecurityIds = securityItemIds
+    ? deferredIds.filter((id) => securityItemIds.has(id))
+    : [];
+
   return (
     <Panel title="AI-assisted work (recommended plan)">
       <ScopeNote scope="plan" />
+      {deferredIds.length > 0 ? (
+        <p className="mb-stack-sm font-plan-sans text-body-sm font-semibold text-gold">
+          Counts below cover the {plan.packets.length} work{" "}
+          {plan.packets.length === 1 ? "item" : "items"} this plan delivers.{" "}
+          {deferredIds.length} of {backlogSize} submitted{" "}
+          {deferredIds.length === 1 ? "item is" : "items are"} deferred out of it and appear
+          nowhere on this board: {namedList(deferredIds, 4)}.
+          {deferredSecurityIds.length > 0
+            ? ` That includes security-labeled work (${namedList(deferredSecurityIds, 3)}) — deferring it means shipping without it, not handling it elsewhere.`
+            : ""}
+        </p>
+      ) : null}
       <div className="grid gap-stack-sm md:grid-cols-3">
         <StatCard
           label="Work items with an AI share"
           value={`${aiWorkItemIds.size} of ${plan.packets.length}`}
+          hint={
+            deferredIds.length > 0
+              ? `Of the ${plan.packets.length} items this plan delivers. ${deferredIds.length} further submitted ${deferredIds.length === 1 ? "item is" : "items are"} deferred out of the plan.`
+              : "Every submitted work item is in this plan."
+          }
         />
         <StatCard
           label="Work items people build"

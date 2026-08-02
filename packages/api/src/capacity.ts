@@ -4,7 +4,7 @@
  * requiresHumanReview. Fully deterministic - no LLM involvement.
  */
 import { ResourceProfileSchema, WorkItemInputSchema, type CapacityReportResponse } from "@cba/contracts";
-import { computeCapacityReport } from "@cba/core";
+import { computeCapacityReport, withDeclaredReviewHours } from "@cba/core";
 import { prisma } from "@cba/db";
 
 import { toWorkPacket, type Clarification } from "./packets";
@@ -12,7 +12,27 @@ import { assertCan, type SessionUser } from "./rbac";
 
 const DEFAULT_HORIZON_WEEKS = 12;
 
-export async function getCapacityReport(user: SessionUser): Promise<CapacityReportResponse> {
+export interface CapacityReportOptions {
+  /**
+   * Report against THIS declared review capacity instead of the workspace
+   * profiles' own aggregate — the figure a specific analysis version was
+   * evaluated at (`analysis.capacityContext.reviewerHoursPerWeekAvailable`).
+   *
+   * The board is projection-first: opened from an analysis it describes what
+   * that plan would do to this team, and measuring the plan's review load
+   * against a review budget the version had already overridden told customers
+   * they were 232% over a budget they themselves raised (evaluator panel,
+   * both reviewers). The split across profiles is the engine's own
+   * (`withDeclaredReviewHours`), so the board's per-person budgets are the
+   * ones the schedule actually spent.
+   */
+  reviewHoursPerWeekAvailable?: number;
+}
+
+export async function getCapacityReport(
+  user: SessionUser,
+  options: CapacityReportOptions = {},
+): Promise<CapacityReportResponse> {
   assertCan(user, "viewRecommendations");
 
   const rows = await prisma.resourceProfile.findMany({
@@ -20,7 +40,7 @@ export async function getCapacityReport(user: SessionUser): Promise<CapacityRepo
     orderBy: { label: "asc" },
   });
 
-  const profiles = rows.map((row) =>
+  const declaredProfiles = rows.map((row) =>
     ResourceProfileSchema.parse({
       id: row.id,
       label: row.label,
@@ -44,6 +64,12 @@ export async function getCapacityReport(user: SessionUser): Promise<CapacityRepo
       aiModel: (row.aiModelJson as never) ?? undefined,
     }),
   );
+
+  const override = options.reviewHoursPerWeekAvailable;
+  const profiles =
+    override !== undefined && Number.isFinite(override) && override >= 0
+      ? withDeclaredReviewHours(declaredProfiles, override)
+      : declaredProfiles;
 
   // The synced backlog grounds the absorption ceiling and intern-suitable
   // volume. Items are already normalized (WorkItemInput) at sync time;

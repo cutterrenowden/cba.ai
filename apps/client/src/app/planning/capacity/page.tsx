@@ -1,5 +1,6 @@
 import { can } from "@cba/api";
 import type { PublicExecutionPlan } from "@cba/contracts";
+import { withDeclaredReviewHours } from "@cba/core";
 import { AppShell } from "@/components/app-shell";
 import {
   Banner,
@@ -9,6 +10,7 @@ import {
 } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
+import { securityLabeledIds } from "../analyses/[id]/security-items";
 import {
   AiAssistedWorkPanel,
   BottleneckList,
@@ -45,8 +47,7 @@ export default async function CapacityBoardPage({
 
   const analysisId = (await searchParams)?.analysis;
 
-  const [capacityResult, contextResult, analysisResult] = await Promise.all([
-    dataSource.getCapacity(),
+  const [contextResult, analysisResult] = await Promise.all([
     dataSource.getContext(),
     analysisId ? dataSource.getAnalysis(analysisId) : Promise.resolve(null),
   ]);
@@ -61,29 +62,53 @@ export default async function CapacityBoardPage({
         (plan) => plan.id === analysis.scenarioSet.recommendedPlanId,
       ) ?? null)
     : null;
+
+  // Review capacity the BOARD measures against: the figure THIS analysis was
+  // evaluated at — the same source the plan summary quotes — whenever a plan
+  // is on screen. Measuring a version's plan against the workspace's current
+  // profiles told customers they were "232% — over the declared review
+  // budget" on a version that had itself raised that budget to 12 h/week
+  // (evaluator panel, both reviewers). Without an analysis there is nothing
+  // to project and the workspace's own figures are the honest ones.
+  const analysisCapacity = analysis?.capacityContext ?? null;
+  const projectedReviewHours =
+    recommendedPlan && analysisCapacity?.reviewCapacityDeclared
+      ? analysisCapacity.reviewerHoursPerWeekAvailable
+      : undefined;
+  const capacityResult = await dataSource.getCapacity(
+    projectedReviewHours !== undefined
+      ? { reviewHoursPerWeek: projectedReviewHours }
+      : {},
+  );
   const projection = recommendedPlan ? projectPlanHours(recommendedPlan) : null;
 
   // Visible derivations for the review rotation and mentor pool (audit
   // BL-17 / 04-cto-v2-N3): the same profile inputs the engine multiplies
   // (hoursPerWeek × headcount × availability, packages/core capacity.ts).
   // Best-effort — when context is unavailable the cards simply omit them.
-  const reviewerDerivation: ReviewerDerivationEntry[] = contextResult.ok
-    ? contextResult.data.team.resourceProfiles.map((profile) => ({
-        label: profile.label,
-        headcount: profile.headcount,
-        reviewHoursPerWeek: profile.reviewHoursPerWeek ?? 0,
-        availabilityPct: profile.availabilityPct,
-        allocationPct: profile.allocationPct,
-      }))
-    : [];
-  const mentorDerivation: MentorDerivationEntry[] = contextResult.ok
-    ? contextResult.data.team.resourceProfiles.map((profile) => ({
-        label: profile.label,
-        headcount: profile.headcount,
-        mentorHoursPerWeek: profile.mentorHoursPerWeek ?? 0,
-        availabilityPct: profile.availabilityPct,
-      }))
-    : [];
+  //
+  // Projecting a version, these are the version's profiles: the engine's own
+  // proportional split of the declared aggregate (`withDeclaredReviewHours`),
+  // so the derivation lines re-add to the number the schedule spent rather
+  // than to the workspace's.
+  const contextProfiles = contextResult.ok ? contextResult.data.team.resourceProfiles : [];
+  const scopedProfiles =
+    projectedReviewHours !== undefined
+      ? withDeclaredReviewHours(contextProfiles, projectedReviewHours)
+      : contextProfiles;
+  const reviewerDerivation: ReviewerDerivationEntry[] = scopedProfiles.map((profile) => ({
+    label: profile.label,
+    headcount: profile.headcount,
+    reviewHoursPerWeek: profile.reviewHoursPerWeek ?? 0,
+    availabilityPct: profile.availabilityPct,
+    allocationPct: profile.allocationPct,
+  }));
+  const mentorDerivation: MentorDerivationEntry[] = contextProfiles.map((profile) => ({
+    label: profile.label,
+    headcount: profile.headcount,
+    mentorHoursPerWeek: profile.mentorHoursPerWeek ?? 0,
+    availabilityPct: profile.availabilityPct,
+  }));
 
   // Dedicated review h/wk per profile — the SAME product the reviewer card
   // derives and prints. The people table states a reviewer's projected
@@ -105,18 +130,35 @@ export default async function CapacityBoardPage({
   // company context, which carries the agent COUNT and the absence of an
   // hourly rate; the capacity report's ai_agent rows are the fallback so
   // the disclosure never silently disappears when context is unavailable.
+  // ...and when a plan is on screen, the count that LEADS is the plan's own
+  // staffing, not the workspace's roster ("Coding agents — 4 agents" beside a
+  // plan staffing 2).
+  const agentsStaffedByPlan = new Map(
+    (recommendedPlan?.resources ?? [])
+      .filter((resource) => resource.type === "ai_agent")
+      .map((resource) => [resource.label, resource.quantity]),
+  );
   const aiResources: AiResourceEntry[] = contextResult.ok
     ? contextResult.data.team.resourceProfiles
         .filter((profile) => profile.type === "ai_agent")
         .map((profile) => ({
           label: profile.label,
           agentCount: profile.headcount,
+          ...(recommendedPlan
+            ? { staffedByPlan: agentsStaffedByPlan.get(profile.label) ?? 0 }
+            : {}),
           pricedPerToken: !profile.hourlyCostUsd,
         }))
     : capacityResult.ok
       ? capacityResult.data.utilization
           .filter((row) => row.resourceType === "ai_agent")
-          .map((row) => ({ label: row.label, pricedPerToken: true }))
+          .map((row) => ({
+            label: row.label,
+            ...(recommendedPlan
+              ? { staffedByPlan: agentsStaffedByPlan.get(row.label) ?? 0 }
+              : {}),
+            pricedPerToken: true,
+          }))
       : [];
 
   // The three workspace-scoped cards carry their scope label in BOTH
@@ -124,6 +166,42 @@ export default async function CapacityBoardPage({
   // suffix is conditional: with no plan on screen there is nothing to
   // contrast against.
   const planProjected = Boolean(analysis && recommendedPlan);
+
+  // Named once, used on every card whose figures follow the version rather
+  // than the workspace, so "workspace-wide" and "this version's declared
+  // review capacity" are never conflated on the same card.
+  const workspaceReviewHours = contextProfiles.reduce(
+    (sum, profile) =>
+      sum + (profile.reviewHoursPerWeek ?? 0) * profile.headcount * profile.availabilityPct,
+    0,
+  );
+  const round2 = (value: number) => Math.round(value * 100) / 100;
+  const capacityBasis =
+    projectedReviewHours !== undefined
+      ? `Measured against this analysis's declared review capacity, ${round2(projectedReviewHours)} h/wk${
+          Math.abs(projectedReviewHours - workspaceReviewHours) > 0.01
+            ? ` — the workspace profiles declare ${round2(workspaceReviewHours)} h/wk`
+            : ""
+        }.`
+      : undefined;
+
+  // Heads the plan staffs, and the workspace headcount behind each label.
+  const staffedByPlan = recommendedPlan
+    ? new Map(
+        recommendedPlan.resources
+          .filter((resource) => resource.type !== "ai_agent")
+          .map((resource) => [resource.label, resource.quantity]),
+      )
+    : undefined;
+  const headcountByLabel =
+    recommendedPlan && contextProfiles.length > 0
+      ? new Map(contextProfiles.map((profile) => [profile.label, profile.headcount]))
+      : undefined;
+
+  // Security-labeled work, from the SAME helper the analysis page's hero
+  // uses — so "that includes security-labeled work" means the same thing on
+  // both surfaces.
+  const securityItemIds = analysis ? securityLabeledIds(analysis) : undefined;
 
   return (
     <AppShell user={user}>
@@ -161,6 +239,7 @@ export default async function CapacityBoardPage({
               ceiling={capacityResult.data.absorptionCeiling}
               scope="workspace"
               planProjected={planProjected}
+              capacityBasis={capacityBasis}
             />
 
             <PeopleCapacitySection
@@ -169,6 +248,8 @@ export default async function CapacityBoardPage({
               planGoal={analysis?.goal ?? null}
               aiResources={aiResources}
               reviewBudget={reviewBudget}
+              staffedByPlan={staffedByPlan}
+              headcountByLabel={headcountByLabel}
               humanStaffCount={
                 recommendedPlan
                   ? recommendedPlan.resources
@@ -182,6 +263,7 @@ export default async function CapacityBoardPage({
               ceiling={capacityResult.data.absorptionCeiling}
               plan={recommendedPlan}
               itemTitles={analysis?.itemTitles ?? {}}
+              securityItemIds={securityItemIds}
             />
 
             <BottleneckList bottlenecks={capacityResult.data.bottlenecks} />
@@ -193,6 +275,7 @@ export default async function CapacityBoardPage({
                 reviewer={capacityResult.data.reviewer}
                 derivation={reviewerDerivation}
                 scope="workspace"
+                capacityBasis={capacityBasis}
                 planProjected={planProjected}
               />
               <InternPlanningCard

@@ -58,6 +58,28 @@ describe("capacityWaitNotice (ux-c2-05 compact markers)", () => {
     expect(capacityWaitNotice(plan as never)).toBeUndefined();
   });
 
+  it("stays silent on a review-limited plan whose schedule contains no wait", () => {
+    // Since `reviewerBound` became a counterfactual, a plan can be entirely
+    // limited by review capacity and still queue nowhere: on a dependency
+    // chain review sits ON the critical path. "Includes capacity wait time"
+    // would then be describing time the schedule does not contain, so the
+    // marker follows the WAITS and the bottleneck sentence follows the
+    // counterfactual.
+    const plan = {
+      ...basePlan,
+      capacityWait: {
+        totalWaitWeeks: 0,
+        reviewWaitWeeks: 0,
+        waitingPacketCount: 0,
+        reviewWaitingPacketCount: 0,
+        moreReviewCapacity: { multiplier: 4, durationWeeks: 7.3, savedWeeks: 16.6, savedShare: 0.69 },
+        reviewConstrainedPacketIds: ["W1", "W2"],
+        reviewerBound: true,
+      },
+    };
+    expect(capacityWaitNotice(plan as never)).toBeUndefined();
+  });
+
   it("falls back to warnings and schedule flags on payloads without the typed facts", () => {
     expect(
       capacityWaitNotice({

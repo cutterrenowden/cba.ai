@@ -44,7 +44,9 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.06,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "ai_heavy@1",
@@ -84,7 +86,9 @@
         true
       ],
       "reviewerBound": true,
-      "reviewWaitWeeks": 13.61
+      "reviewWaitWeeks": 13.61,
+      "moreReviewCapacitySavedShare": 0.154,
+      "reviewConstrainedPacketCount": 4
     },
     {
       "id": "balanced_hybrid@1",
@@ -125,7 +129,9 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0.35
+      "reviewWaitWeeks": 0.35,
+      "moreReviewCapacitySavedShare": 0.108,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "engineer_only@0.7",
@@ -154,7 +160,9 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.079,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "ai_heavy@0.7",
@@ -193,7 +201,9 @@
         true
       ],
       "reviewerBound": true,
-      "reviewWaitWeeks": 9.7
+      "reviewWaitWeeks": 9.7,
+      "moreReviewCapacitySavedShare": 0.207,
+      "reviewConstrainedPacketCount": 3
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -231,7 +241,9 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0.35
+      "reviewWaitWeeks": 0.35,
+      "moreReviewCapacitySavedShare": 0.145,
+      "reviewConstrainedPacketCount": 0
     }
   ],
   "rejected": []

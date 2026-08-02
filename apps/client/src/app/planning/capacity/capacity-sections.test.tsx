@@ -254,6 +254,21 @@ describe("aiResourceLine (P2: agents in the roster, never as headcount)", () => 
       "Coding agents — agents, priced per token, not paid by the hour",
     );
   });
+
+  it("leads with what THIS plan staffs, keeping the workspace roster behind it", () => {
+    // The board printed "Coding agents — 4 agents" beside a plan whose own
+    // staffing line read "Coding agents × 2" (evaluator panel).
+    expect(
+      aiResourceLine({
+        label: "Coding agents",
+        agentCount: 4,
+        staffedByPlan: 2,
+        pricedPerToken: true,
+      }),
+    ).toBe(
+      "Coding agents — 2 of 4 agents staffed by this plan, priced per token, not paid by the hour",
+    );
+  });
 });
 
 describe("ReviewerCapacityCard (BLR-04: metric scopes named)", () => {
@@ -307,6 +322,30 @@ describe("ReviewerCapacityCard (BLR-04: metric scopes named)", () => {
     );
     expect(screen.getByText("Workspace-wide (all synced work)")).toBeInTheDocument();
     rerender(<ReviewerCapacityCard reviewer={reviewer} scope="workspace" planProjected />);
+    expect(
+      screen.getByText("Workspace-wide (all synced work) — not this plan"),
+    ).toBeInTheDocument();
+  });
+
+  it("names the declared review capacity its figures are measured against", () => {
+    // The board measured a version's plan against the WORKSPACE profiles and
+    // reported "232% — over the declared review budget" on a version that had
+    // itself raised that budget (evaluator panel). Following the version is
+    // the fix; saying so on the card is what keeps it readable.
+    render(
+      <ReviewerCapacityCard
+        reviewer={reviewer}
+        scope="workspace"
+        planProjected
+        capacityBasis="Measured against this analysis's declared review capacity, 12 h/wk — the workspace profiles declare 3.2 h/wk."
+      />,
+    );
+    expect(
+      screen.getByText(
+        /Measured against this analysis's declared review capacity, 12 h\/wk — the workspace profiles declare 3\.2 h\/wk\./,
+      ),
+    ).toBeInTheDocument();
+    // The scope label still says what the WORK on this card covers.
     expect(
       screen.getByText("Workspace-wide (all synced work) — not this plan"),
     ).toBeInTheDocument();
@@ -441,6 +480,53 @@ describe("PeopleCapacitySection (rescue pass 2)", () => {
     expect(screen.getAllByText("50%").length).toBeGreaterThan(0);
     expect(screen.getByText(/Senior engineers — 32 hrs\/wk available/)).toBeInTheDocument();
     expect(screen.getByText(/not yet adopted/)).toBeInTheDocument();
+  });
+
+  // ---------------------------------------------------------------------
+  // Rescue pass 6 (evaluator panel, both reviewers): the board projected a
+  // specific plan while describing the WORKSPACE. A plan listing "Mid-level
+  // engineers × 1" and charging $2,964 of their labor was filed under
+  // "available, not assigned by this plan" at the workspace's 61.2 h/wk.
+  // ---------------------------------------------------------------------
+  it("never files a person the plan STAFFS under 'available, not assigned'", () => {
+    render(
+      <PeopleCapacitySection
+        utilization={[engineerRow, aiRow]}
+        // Staffed for supervision: no implementation assignment reaches them,
+        // so the projection has nothing to attribute.
+        projection={new Map()}
+        planGoal="Portal rebuild"
+        staffedByPlan={new Map([["Mid-level engineers", 1]])}
+        headcountByLabel={new Map([["Mid-level engineers", 3]])}
+      />,
+    );
+    expect(
+      screen.queryByText(/Mid-level engineers — 61\.2 hrs\/wk available/),
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByText("Staffed by this plan").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("1 of 3 people").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/staffed by this plan with no implementation work booked/),
+    ).toBeInTheDocument();
+    expectNoInternalVocabulary();
+  });
+
+  it("sizes availability and utilization by the heads the plan staffs, not the workspace's", () => {
+    render(
+      <PeopleCapacitySection
+        utilization={[engineerRow]}
+        // 20.4 h/wk is one of three mid-level engineers; 10.2 of that is 50%.
+        projection={load([["Mid-level engineers", 10.2]])}
+        planGoal="Portal rebuild"
+        staffedByPlan={new Map([["Mid-level engineers", 1]])}
+        headcountByLabel={new Map([["Mid-level engineers", 3]])}
+      />,
+    );
+    expect(screen.getAllByText("Available to this plan (hrs/wk)").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("20.4").length).toBeGreaterThan(0);
+    expect(screen.queryByText("61.2")).not.toBeInTheDocument();
+    // Against the workspace's 61.2 the same load would have read 17%.
+    expect(screen.getAllByText("50%").length).toBeGreaterThan(0);
   });
 
   // ---------------------------------------------------------------------
@@ -659,6 +745,52 @@ describe("AiAssistedWorkPanel (P1 vocabulary + P2 unit contradiction)", () => {
     expect(screen.getByText(/agents work in parallel/i)).toBeInTheDocument();
     expect(screen.queryByText(/this backlog/i)).not.toBeInTheDocument();
     expectNoInternalVocabulary();
+  });
+
+  it("a reduced-scope plan says what its counts exclude, including deferred security work", () => {
+    // "Work items with an AI share — 4 of 4" on a 70%-scope plan, with no
+    // mention that 2 of 6 submitted items (one of them the security item)
+    // had been deferred out of the plan entirely (evaluator panel).
+    const base = plan();
+    const reduced = plan({
+      scopePct: 0.7,
+      packets: [
+        { ...base.packets[0], id: "w1" },
+        { ...base.packets[0], id: "w2" },
+      ],
+      assignments: [
+        { ...base.assignments[0], packetId: "w1", share: 1, executionMode: "ai_generation" },
+        { ...base.assignments[0], packetId: "w2", share: 1, executionMode: "ai_generation" },
+      ],
+      deferredPacketIds: ["w3", "w4"],
+      reviewChains: {},
+      policyReroutedPacketIds: [],
+    });
+
+    render(
+      <AiAssistedWorkPanel
+        ceiling={ceiling}
+        plan={reduced}
+        itemTitles={{ w3: "Auth hardening", w4: "Customer docs" }}
+        securityItemIds={new Set(["w3"])}
+      />,
+    );
+    // The denominator stays the plan's — and it now says what it excludes.
+    expect(screen.getByText("2 of 2")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Counts below cover the 2 work items this plan delivers\. 2 of 4 submitted items are deferred out of it and appear nowhere on this board: Auth hardening, Customer docs\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/That includes security-labeled work \(Auth hardening\)/),
+    ).toBeInTheDocument();
+    expectNoInternalVocabulary();
+  });
+
+  it("a full-scope plan makes no deferred claim at all", () => {
+    render(<AiAssistedWorkPanel ceiling={ceiling} plan={plan({ deferredPacketIds: [] })} />);
+    expect(screen.queryByText(/deferred out of it/)).not.toBeInTheDocument();
   });
 
   it("projected plan: labels AI hours as human-equivalent SIZE and separates agent run time", () => {

@@ -765,29 +765,88 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
     });
   }
 
-  // The typed reviewer-bound signal must match the schedule it summarizes:
-  // a plan may only be called reviewer-bound when review waits dominate the
-  // waits the schedule actually contains. Surfaces read this flag to decide
+  // The typed reviewer-bound signal must match the counterfactual it is
+  // DEFINED by: a plan is reviewer-bound exactly when materially more review
+  // capacity materially shortens it. Surfaces read this flag to decide
   // whether to name a review bottleneck and offer "add review capacity", so
-  // an unearned true is a lever that does nothing.
+  // an unearned true is a lever that does nothing — and an unearned false
+  // hides the only lever that works.
+  //
+  // The previous invariant asserted the OLD definition (review waits dominate
+  // the schedule's waits) and so passed on both of the reported inversions:
+  // wait bookkeeping cannot see review that sits on the critical path without
+  // queueing, and it over-counts queueing that is an artifact of the order
+  // reviews are committed in.
   const wait = e.timeline.capacityWait;
+  const relief = wait.moreReviewCapacity;
   if (wait.reviewWaitWeeks > wait.totalWaitWeeks + ROUND_EPS) {
     failures.push({
       check: "capacity_wait_consistency",
       detail: `${id} reviewWait ${wait.reviewWaitWeeks} > totalWait ${wait.totalWaitWeeks}`,
     });
   }
-  if (wait.reviewerBound && wait.reviewWaitWeeks <= 0) {
+  // No item can wait longer than the plan it sits inside. The shipped false
+  // positive booked 2.97 review-wait weeks across 2 items of a 2.6-week
+  // schedule — an average wait longer than the whole plan.
+  const waitingItems = Math.max(1, wait.reviewWaitingPacketCount);
+  if (wait.reviewWaitWeeks / waitingItems > e.timeline.durationWeeks.expected + ROUND_EPS) {
     failures.push({
       check: "capacity_wait_consistency",
-      detail: `${id} claims reviewer-bound with no review wait in the schedule`,
+      detail: `${id} averages ${(wait.reviewWaitWeeks / waitingItems).toFixed(2)} review-wait weeks per waiting item inside a ${e.timeline.durationWeeks.expected}-week plan`,
     });
   }
-  if (wait.reviewerBound && wait.reviewWaitWeeks + ROUND_EPS < wait.totalWaitWeeks / 2) {
+  if (relief) {
+    // More review capacity is never a longer plan.
+    if (relief.durationWeeks > e.timeline.durationWeeks.expected + ROUND_EPS) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} finishes later (${relief.durationWeeks}) with ${relief.multiplier}x review capacity than without (${e.timeline.durationWeeks.expected})`,
+      });
+    }
+    if (wait.reviewerBound && relief.savedShare <= 0) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} claims reviewer-bound while ${relief.multiplier}x review capacity saves nothing`,
+      });
+    }
+    // Reviewer-bound must be the counterfactual's verdict, not a second
+    // opinion about it: nothing may be called reviewer-bound while relief is
+    // immaterial, and nothing may be called free of it while relief is large.
+    // The reported figures are rounded (share to 3 dp, weeks to 2), so a plan
+    // sitting exactly on a threshold cannot be judged from them; only clear
+    // disagreement is a failure.
+    const clearlyMaterial = relief.savedShare > 0.1505 && relief.savedWeeks > 0.505;
+    const clearlyImmaterial = relief.savedShare < 0.1495 || relief.savedWeeks < 0.495;
+    if (!wait.reviewerBound && clearlyMaterial) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} denies being reviewer-bound while ${relief.multiplier}x review capacity takes ${Math.round(relief.savedShare * 100)}% (${relief.savedWeeks}w) off it`,
+      });
+    }
+    if (wait.reviewerBound && clearlyImmaterial) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} claims reviewer-bound while ${relief.multiplier}x review capacity takes only ${Math.round(relief.savedShare * 100)}% (${relief.savedWeeks}w) off it`,
+      });
+    }
+  }
+  // Per-item and plan-level attribution are one fact: a plan that is not
+  // reviewer-bound cannot hold items whose phase badge says it is.
+  const constrained = wait.reviewConstrainedPacketIds ?? [];
+  if (!wait.reviewerBound && constrained.length > 0) {
     failures.push({
       check: "capacity_wait_consistency",
-      detail: `${id} claims reviewer-bound while review is ${wait.reviewWaitWeeks} of ${wait.totalWaitWeeks} wait-weeks`,
+      detail: `${id} is not reviewer-bound but marks ${constrained.length} items review-constrained`,
     });
+  }
+  const constrainableIds = new Set(e.plan.packets.map((p) => p.id));
+  for (const packetId of constrained) {
+    if (!constrainableIds.has(packetId)) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} marks unknown item ${packetId} review-constrained`,
+      });
+    }
   }
   if (wait.totalWaitWeeks <= 0 && wait.waitingPacketCount > 0) {
     failures.push({

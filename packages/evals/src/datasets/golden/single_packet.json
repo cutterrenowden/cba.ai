@@ -42,8 +42,10 @@
       "phaseParallelWithPrevious": [
         false
       ],
-      "reviewerBound": false,
-      "reviewWaitWeeks": 0
+      "reviewerBound": true,
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.261,
+      "reviewConstrainedPacketCount": 1
     },
     {
       "id": "ai_heavy@1",
@@ -81,8 +83,10 @@
       "phaseParallelWithPrevious": [
         false
       ],
-      "reviewerBound": false,
-      "reviewWaitWeeks": 0
+      "reviewerBound": true,
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.577,
+      "reviewConstrainedPacketCount": 1
     },
     {
       "id": "balanced_hybrid@1",
@@ -114,8 +118,10 @@
       "phaseParallelWithPrevious": [
         false
       ],
-      "reviewerBound": false,
-      "reviewWaitWeeks": 0
+      "reviewerBound": true,
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.429,
+      "reviewConstrainedPacketCount": 1
     }
   ],
   "rejected": []

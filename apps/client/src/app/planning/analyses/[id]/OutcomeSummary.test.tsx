@@ -33,8 +33,10 @@ const REVIEW_QUEUE = {
   reviewWaitWeeks: 2.8,
   waitingPacketCount: 3,
   reviewWaitingPacketCount: 2,
+  moreReviewCapacity: { multiplier: 4, durationWeeks: 4, savedWeeks: 4.5, savedShare: 0.53 },
+  reviewConstrainedPacketIds: ["PORT-101", "PORT-102"],
   reviewerBound: true,
-} as const;
+};
 
 /** Waits exist, but they are execution contention — nothing queues at review. */
 const NO_QUEUE = {
@@ -42,8 +44,28 @@ const NO_QUEUE = {
   reviewWaitWeeks: 0,
   waitingPacketCount: 2,
   reviewWaitingPacketCount: 0,
+  moreReviewCapacity: { multiplier: 4, durationWeeks: 8.3, savedWeeks: 0.2, savedShare: 0.02 },
+  reviewConstrainedPacketIds: [],
   reviewerBound: false,
-} as const;
+};
+
+/**
+ * Review capacity binding WITHOUT queueing: on a dependency chain each review
+ * starts the instant its item finishes, so the schedule never queues while
+ * review time sits on the critical path. The wait-ratio signal read this as
+ * "not reviewer-bound" on plans review scarcity had stretched many times over
+ * (evaluator panel: 1 h/week turned an 8-week plan into 19 weeks 1 day, and
+ * the hero blamed the "Foundation" phase).
+ */
+const REVIEW_ON_CRITICAL_PATH = {
+  totalWaitWeeks: 0,
+  reviewWaitWeeks: 0,
+  waitingPacketCount: 0,
+  reviewWaitingPacketCount: 0,
+  moreReviewCapacity: { multiplier: 4, durationWeeks: 7.3, savedWeeks: 16.6, savedShare: 0.69 },
+  reviewConstrainedPacketIds: ["PORT-101", "PORT-102", "PORT-103"],
+  reviewerBound: true,
+};
 
 function phases(): PublicPlanPhase[] {
   return [
@@ -257,6 +279,21 @@ describe("OutcomeSummary recommended-approach hero", () => {
     expect(screen.queryByText(/add review capacity/)).not.toBeInTheDocument();
   });
 
+  it("names review capacity when it binds by consuming the critical path, not by queueing", () => {
+    // Nothing queues here, so every wait figure is zero — and review capacity
+    // is still what sets the date. The sentence must say which of the two is
+    // happening rather than describing a queue the schedule does not contain.
+    renderHero({ phases: phases(), capacityWait: REVIEW_ON_CRITICAL_PATH });
+    expect(
+      screen.getByText(
+        /Staff-engineer review capacity — reviewing the AI output, not building it, sets this schedule\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/AI output waits for human review/)).not.toBeInTheDocument();
+    // ...and it never blames a phase for a constraint that is not the phase's.
+    expect(screen.queryByText(/carries the critical path/)).not.toBeInTheDocument();
+  });
+
   it("claims no review bottleneck on a payload with no capacity-wait facts", () => {
     // Absence of the typed signal means "not known to queue", never "assume
     // it does" — stored payloads predate the field.
@@ -409,7 +446,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
     expect(screen.queryByText(/review demand is ~/)).not.toBeInTheDocument();
   });
 
-  it("does not offer review capacity as a lever when the schedule does not queue for it", () => {
+  it("does not offer review capacity as a lever when raising it would not move the date", () => {
     renderHero(
       {
         scopePct: 0.7,
@@ -422,6 +459,28 @@ describe("OutcomeSummary recommended-approach hero", () => {
     );
     expect(screen.getByText(/extend the deadline by/)).toBeInTheDocument();
     expect(screen.queryByText(/add review capacity/)).not.toBeInTheDocument();
+  });
+
+  it("justifies the lever with what more capacity buys when nothing queues", () => {
+    // The queue is the evidence where one exists. Where review sits on the
+    // critical path instead, the lever must still carry evidence rather than
+    // being offered bare — and it must not describe waiting that the schedule
+    // does not contain.
+    renderHero(
+      {
+        scopePct: 0.7,
+        deferredPacketIds: ["PORT-103"],
+        withinTargets: false,
+        targetOverages: [DEADLINE_OVERAGE],
+        capacityWait: REVIEW_ON_CRITICAL_PATH,
+      },
+      { capacityReviewHoursPerWeek: 1 },
+    );
+    expect(screen.getByText(/add review capacity beyond the 1 h\/week declared/)).toBeInTheDocument();
+    expect(
+      screen.getByText(/review time sits on the critical path here: enough of it would take/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/sit finished and waiting for a reviewer/)).not.toBeInTheDocument();
   });
 
   describe("estimate provenance", () => {

@@ -140,43 +140,57 @@ export function withDeclaredReviewCapacity(
     reviewerHoursPerWeekAvailable: target,
     reviewCapacityDeclared: true,
   };
+  return { ...inputs, policy, profiles: withDeclaredReviewHours(inputs.profiles, target) };
+}
 
-  const carriers = inputs.profiles.filter((p) => declaredReviewHoursPerWeek(p) > 0);
+/**
+ * The profile half of `withDeclaredReviewCapacity`, exported because the
+ * SURFACES need the same split.
+ *
+ * The capacity board projects a specific analysis but derived every reviewer
+ * figure from the workspace's current profiles, so a version that declared 12
+ * review h/week was measured against the workspace's 3.2 and reported "7.4
+ * review h/wk of their 3.2 h/wk dedicated review budget — 232% — over the
+ * declared review budget": the customer was told they were massively over a
+ * budget they had themselves raised (evaluator panel, both reviewers).
+ * Reusing the engine's own distribution rule is what keeps the board's
+ * per-person budgets equal to the ones the schedule actually spent.
+ *
+ * Pure: never mutates the input.
+ */
+export function withDeclaredReviewHours(
+  profiles: ResourceProfile[],
+  hoursPerWeek: number,
+): ResourceProfile[] {
+  const target = Math.max(0, hoursPerWeek);
+  const carriers = profiles.filter((p) => declaredReviewHoursPerWeek(p) > 0);
   if (carriers.length > 0) {
     const current = carriers.reduce((sum, p) => sum + declaredReviewHoursPerWeek(p), 0);
     const factor = current > 0 ? target / current : 0;
-    return {
-      ...inputs,
-      policy,
-      profiles: inputs.profiles.map((p) =>
-        declaredReviewHoursPerWeek(p) > 0
-          ? { ...p, reviewHoursPerWeek: (p.reviewHoursPerWeek ?? 0) * factor }
-          : p,
-      ),
-    };
+    return profiles.map((p) =>
+      declaredReviewHoursPerWeek(p) > 0
+        ? { ...p, reviewHoursPerWeek: (p.reviewHoursPerWeek ?? 0) * factor }
+        : p,
+    );
   }
 
   // Nobody carries a review budget yet. A declared aggregate still has to
   // land on someone for the schedule to spend it: pick the profiles the
   // templates themselves would elect as reviewers.
-  if (target <= 0) return { ...inputs, policy };
-  const electedLabels = electReviewers(inputs.profiles);
-  if (electedLabels.size === 0) return { ...inputs, policy };
+  if (target <= 0) return profiles;
+  const electedLabels = electReviewers(profiles);
+  if (electedLabels.size === 0) return profiles;
   const weightOf = (p: ResourceProfile) => Math.max(0, p.headcount * p.availabilityPct);
-  const totalWeight = inputs.profiles
+  const totalWeight = profiles
     .filter((p) => electedLabels.has(p.label))
     .reduce((sum, p) => sum + weightOf(p), 0);
-  if (totalWeight <= 0) return { ...inputs, policy };
+  if (totalWeight <= 0) return profiles;
   // Each elected profile carries target/totalWeight hours; summed over
   // headcount x availability that re-adds to exactly `target`.
   const perHead = target / totalWeight;
-  return {
-    ...inputs,
-    policy,
-    profiles: inputs.profiles.map((p) =>
-      electedLabels.has(p.label) ? { ...p, reviewHoursPerWeek: perHead } : p,
-    ),
-  };
+  return profiles.map((p) =>
+    electedLabels.has(p.label) ? { ...p, reviewHoursPerWeek: perHead } : p,
+  );
 }
 
 /**
@@ -855,6 +869,7 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
     packetCosts: cost.packetCosts,
     overheads: { coordination: cost.coordination, mentor: cost.mentor },
     total: cost.total,
+    reviewConstrainedPacketIds: timeline.capacityWait.reviewConstrainedPacketIds,
   });
 
   // The schedule normally ABSORBS review capacity (reviews run at the
