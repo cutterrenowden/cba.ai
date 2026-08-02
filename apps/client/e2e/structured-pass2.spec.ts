@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { createStructuredAnalysis, openManageGroup } from "./helpers";
+import { createStructuredAnalysis, HERO_RECOMMENDED, openManageGroup } from "./helpers";
 
 /**
  * Pass-2 rescue coverage (structured, deterministic path): recommendation
@@ -56,7 +56,7 @@ test("hierarchy: recommendation first, set-aside options compact and collapsed",
   sharedId = sharedUrl.match(/analyses\/(c[a-z0-9]+)/)![1];
 
   // Recommendation hero leads the page.
-  const hero = page.getByText(/Recommended plan/i).first();
+  const hero = page.getByText(HERO_RECOMMENDED).first();
   await expect(hero).toBeVisible();
 
   // Old wall-of-cards heading is gone.
@@ -151,7 +151,7 @@ test("overage wording: deltas, totals, and percentages agree", async ({ page }) 
   });
 
   // Wait past the loading skeleton before reading the page text.
-  await expect(page.getByText(/Closest plan|Recommended plan/).first()).toBeVisible({
+  await expect(page.getByText(HERO_RECOMMENDED).first()).toBeVisible({
     timeout: 30_000,
   });
   const body = await page.locator("main, body").first().innerText();
@@ -231,7 +231,7 @@ test("answer chips: not-yet-applied becomes applied after update", async ({ page
     deadline: 10,
   });
 
-  await expect(page.getByText(/Recommended plan|Closest plan/).first()).toBeVisible({
+  await expect(page.getByText(HERO_RECOMMENDED).first()).toBeVisible({
     timeout: 30_000,
   });
   const questions = page.locator("#planning-questions");

@@ -65,13 +65,17 @@ const ITEM_TITLES = {
   "PORT-103": "Usage dashboard",
 };
 
-function renderHero(planOverrides: Partial<PublicExecutionPlan> = {}) {
+function renderHero(
+  planOverrides: Partial<PublicExecutionPlan> = {},
+  heroProps: Partial<React.ComponentProps<typeof OutcomeSummary>> = {},
+) {
   return render(
     <OutcomeSummary
       analysis={analysis()}
       plan={{ ...plan(), ...planOverrides }}
       capacityReviewHoursPerWeek={null}
       itemTitles={ITEM_TITLES}
+      {...heroProps}
     />,
   );
 }
@@ -169,10 +173,49 @@ describe("OutcomeSummary recommended-approach hero", () => {
     ).toBeInTheDocument();
   });
 
-  it("points the next action at the review queue when a decision is pending", () => {
-    renderHero();
+  it("wording for an all-human plan never blames AI output for the review wait", () => {
+    // The reviewer-bound condition is real on all-human plans too — the
+    // sentence must describe the work this plan actually contains, or it
+    // contradicts the "AI's role: none" line two sentences above.
+    render(
+      <OutcomeSummary
+        analysis={analysis()}
+        plan={{
+          ...plan("engineer_only@1"),
+          warnings: [
+            "Timeline is reviewer-bound, not effort-bound: review capacity delays items more than execution does.",
+          ],
+        }}
+        capacityReviewHoursPerWeek={null}
+        itemTitles={ITEM_TITLES}
+      />,
+    );
+    expect(screen.getByText(/none — implementation in this plan is all-human/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Staff-engineer review capacity — finished engineering work waits for staff review\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/AI output waits for human review/)).not.toBeInTheDocument();
+  });
+
+  it("points a reviewer at the review queue when a decision is pending", () => {
+    renderHero({}, { canApprove: true });
     expect(
       screen.getByText(/Approve or reject this plan in the review queue\./),
+    ).toBeInTheDocument();
+  });
+
+  it("never tells a viewer who cannot approve to approve or reject", () => {
+    // Same permission the review panel gates itself on: a manager reading
+    // "Approve or reject this plan" while the panel below says only a
+    // reviewer or admin can, was the page contradicting itself.
+    renderHero({}, { canApprove: false });
+    expect(screen.queryByText(/Approve or reject this plan/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Send this to a reviewer or admin for approval — your role cannot approve or reject an analysis\./,
+      ),
     ).toBeInTheDocument();
   });
 
@@ -213,24 +256,356 @@ describe("OutcomeSummary recommended-approach hero", () => {
     ).toBeInTheDocument();
   });
 
-  it("offers the cheapest lever with numbers when a target is exceeded", () => {
+  const DEADLINE_OVERAGE = {
+    target: "deadline" as const,
+    limitValue: 6,
+    actualValue: 6.87,
+    overBy: 0.87,
+    overPct: 0.145,
+    unit: "weeks" as const,
+  };
+
+  it("offers the lever with numbers when a full-scope plan exceeds a target", () => {
     renderHero({
+      scopePct: 1,
+      deferredPacketIds: [],
       withinTargets: false,
-      targetOverages: [
-        {
-          target: "deadline",
-          limitValue: 6,
-          actualValue: 6.87,
-          overBy: 0.87,
-          overPct: 0.145,
-          unit: "weeks",
-        },
-      ],
+      targetOverages: [DEADLINE_OVERAGE],
     });
     expect(
       screen.getByText(
-        /Extend the deadline by about 4 working days \(to 6 weeks and 4 working days\), or reduce scope, to bring this plan within targets\./,
+        /extend the deadline by about 4 working days \(to 6 weeks and 4 working days\)/,
       ),
     ).toBeInTheDocument();
+    // Scope is still a real lever on a full-scope plan.
+    expect(screen.getByText(/reduce scope/)).toBeInTheDocument();
+  });
+
+  it("does not offer 'reduce scope' on a plan whose scope is already reduced", () => {
+    // The engine already cut this plan to 70%; offering the lever it just
+    // spent was the only next action a customer was given.
+    renderHero({
+      scopePct: 0.7,
+      deferredPacketIds: ["PORT-103"],
+      withinTargets: false,
+      targetOverages: [DEADLINE_OVERAGE],
+    });
+    expect(screen.queryByText(/, or reduce scope,/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /extend the deadline by about 4 working days \(to 6 weeks and 4 working days\)/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /already delivers ~70% of the backlog \(1 item deferred\), so that lever is spent/,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/accept the overage/)).toBeInTheDocument();
+  });
+
+  it("names review capacity as a remaining lever, with numbers, on a queueing plan", () => {
+    renderHero(
+      {
+        scopePct: 0.7,
+        deferredPacketIds: ["PORT-103"],
+        withinTargets: false,
+        targetOverages: [DEADLINE_OVERAGE],
+        warnings: [
+          "Timeline is reviewer-bound, not effort-bound: review capacity delays items more than execution does.",
+        ],
+      },
+      { capacityReviewHoursPerWeek: 3.2 },
+    );
+    expect(screen.getByText(/add review capacity \(this plan's review demand is ~/)).toBeInTheDocument();
+    expect(screen.getByText(/against 3\.2 h\/week declared/)).toBeInTheDocument();
+  });
+
+  describe("estimate provenance", () => {
+    /** Evidence with `defaulted` items, as the engine reports it. */
+    function withDefaultedEstimates(defaulted: number, declared: number) {
+      const base = analysis();
+      return {
+        ...base,
+        evidence: {
+          standing: "provisional" as const,
+          basis: "Estimates for items: defaulted.",
+          effortSources: { declared, storyPoints: 0, defaulted, unknown: 0 },
+          profileSources: { llmInferred: 0, declared: 0, defaulted },
+          calibration: { calibrated: false, loggedOutcomes: 1 },
+          reviewCapacityDeclared: true,
+          robustness: "flips" as const,
+          flipSummary: null,
+          confirmBeforeApproval: [],
+        },
+      };
+    }
+
+    it("marks cost and timeline as default-derived when items had no estimate", () => {
+      render(
+        <OutcomeSummary
+          analysis={withDefaultedEstimates(4, 0)}
+          plan={plan()}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />,
+      );
+      expect(
+        screen.getByText(
+          /4 of 4 work items arrived with no effort estimate and were sized at a default/,
+        ),
+      ).toBeInTheDocument();
+      // The stat strip carries the marker too — the ranges are the figures
+      // a reader lifts into a spreadsheet.
+      expect(
+        screen.getAllByText("Provisional — rests on default item sizes"),
+      ).toHaveLength(2);
+      // A provenance label, never a numeric confidence score.
+      expect(screen.queryByText(/confidence/i)).not.toBeInTheDocument();
+    });
+
+    it("stays silent when every item carried a submitted estimate", () => {
+      render(
+        <OutcomeSummary
+          analysis={withDefaultedEstimates(0, 4)}
+          plan={plan()}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />,
+      );
+      expect(screen.queryByText(/sized at a default/)).not.toBeInTheDocument();
+      expect(
+        screen.queryByText("Provisional — rests on default item sizes"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("why this plan", () => {
+    it("names the badge the recommended plan holds among the plans compared", () => {
+      renderHero();
+      expect(screen.getByText(/It is the fastest of the 8 plans compared\./)).toBeInTheDocument();
+    });
+
+    it("says it was the only plan meeting every target when that is what happened", () => {
+      const base = analysis();
+      const recommended = plan();
+      render(
+        <OutcomeSummary
+          analysis={{
+            ...base,
+            scenarioSet: {
+              ...base.scenarioSet,
+              named: {},
+              candidates: base.scenarioSet.candidates.map((candidate) => ({
+                ...candidate,
+                withinTargets: candidate.id === recommended.id,
+              })),
+            },
+          }}
+          plan={{ ...recommended, withinTargets: true }}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />,
+      );
+      expect(
+        screen.getByText(/It is the only one of the 8 plans compared that meets every target\./),
+      ).toBeInTheDocument();
+    });
+
+    it("states the like-for-like trade when the plan wins no single measure", () => {
+      render(
+        <OutcomeSummary
+          analysis={analysis()}
+          plan={plan("engineer_only@0.7")}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />,
+      );
+      const why = screen.getByText(/Chosen on balance rather than on any single measure/);
+      expect(why).toHaveTextContent(/costs \$8,296 less/);
+      expect(why).toHaveTextContent(/finishes about 1 week and 2 working days sooner/);
+      expect(why).toHaveTextContent(/risk \(low here\)/);
+    });
+
+    it("credits leading its like-for-like peers when it holds no global badge", () => {
+      // Badges compare EVERY plan including reduced-scope ones, so a
+      // full-scope pick often holds none while still leading the plans
+      // that deliver the same work. The hero must still answer "why".
+      const base = analysis();
+      const recommended = plan("balanced_hybrid@1");
+      render(
+        <OutcomeSummary
+          analysis={{ ...base, scenarioSet: { ...base.scenarioSet, named: {} } }}
+          plan={{
+            ...recommended,
+            cost: { ...recommended.cost, total: { optimistic: 1, expected: 1, pessimistic: 1 } },
+            durationWeeks: { optimistic: 1, expected: 1, pessimistic: 1 },
+          }}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />,
+      );
+      expect(
+        screen.getByText(
+          /No other plan that delivers this scope costs less or finishes sooner — it leads the 4 like-for-like plans on both\./,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("says so when no other plan delivers the same scope", () => {
+      const base = analysis();
+      const recommended = plan();
+      render(
+        <OutcomeSummary
+          analysis={{
+            ...base,
+            scenarioSet: {
+              ...base.scenarioSet,
+              named: {},
+              candidates: [recommended, plan("engineer_only@1")],
+            },
+          }}
+          plan={recommended}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />,
+      );
+      expect(
+        screen.getByText(/It is the only plan that delivers this much of the backlog/),
+      ).toBeInTheDocument();
+    });
+
+    it("always answers 'why this plan' for every candidate in the fixture", () => {
+      // The hero's rationale line is asserted by the e2e suite; it must
+      // never silently disappear for a legitimate recommendation.
+      for (const candidate of analysis().scenarioSet.candidates) {
+        document.body.innerHTML = "";
+        render(
+          <OutcomeSummary
+            analysis={analysis()}
+            plan={candidate}
+            capacityReviewHoursPerWeek={null}
+            itemTitles={ITEM_TITLES}
+          />,
+        );
+        expect(
+          screen.queryByText(/^Why this plan:/),
+          `no rationale rendered for ${candidate.id}`,
+        ).toBeInTheDocument();
+      }
+    });
+
+    it("admits a close call instead of inventing a reason", () => {
+      const base = analysis();
+      const recommended = plan();
+      const twin = {
+        ...plan("engineer_only@0.7"),
+        cost: recommended.cost,
+        durationWeeks: recommended.durationWeeks,
+        scopePct: recommended.scopePct,
+      };
+      render(
+        <OutcomeSummary
+          analysis={{
+            ...base,
+            scenarioSet: { ...base.scenarioSet, named: {}, candidates: [recommended, twin] },
+          }}
+          plan={recommended}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />,
+      );
+      expect(
+        screen.getByText(
+          /land within a few percent of each other on cost and time, so this is a close call rather than a clear winner/,
+        ),
+      ).toBeInTheDocument();
+    });
+  });
+
+  describe("deferred work disclosure", () => {
+    it("names deferred items in prose, not only in the scope stat", () => {
+      renderHero({ scopePct: 0.7, deferredPacketIds: ["PORT-103"] });
+      const sentence = screen.getByText(/deferred out of this plan/);
+      expect(sentence).toHaveTextContent(/“Usage dashboard”/);
+      expect(sentence).toHaveTextContent(/not in any cost or timeline figure above/);
+    });
+
+    it("says so when the deferred work is security-labeled", () => {
+      // Silence here reads as "handled": the item is not human-owned, it is
+      // simply not being delivered.
+      const base = analysis();
+      render(
+        <OutcomeSummary
+          analysis={{
+            ...base,
+            sensitivityFindings: [
+              {
+                key: "PORT-102",
+                title: "Billing portal",
+                declared: "low",
+                assessed: "high",
+                evidence: [],
+                rationale: "Handles payment credentials.",
+              },
+            ],
+          }}
+          plan={{ ...plan(), scopePct: 0.7, deferredPacketIds: ["PORT-102"] }}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />,
+      );
+      expect(
+        screen.getByText(
+          /includes security-labeled work \(“Billing portal”\): deferring it means shipping without it, not handling it elsewhere/,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("stays silent on a full-scope plan", () => {
+      renderHero({ scopePct: 1, deferredPacketIds: [] });
+      expect(screen.queryByText(/deferred out of this plan/)).not.toBeInTheDocument();
+    });
+  });
+
+  it("answers 'what stays human' on a plan where nothing does", () => {
+    const base = plan();
+    render(
+      <OutcomeSummary
+        analysis={analysis()}
+        plan={{
+          ...base,
+          policyReroutedPacketIds: [],
+          assignments: base.assignments.map((assignment) => ({
+            ...assignment,
+            executionMode: "ai_generation" as const,
+          })),
+        }}
+        capacityReviewHoursPerWeek={null}
+        itemTitles={ITEM_TITLES}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /no in-scope item is human-built — every one has an AI share, and people direct, review, and sign off on the output\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  describe("review capacity strip", () => {
+    it("quotes the figure it is given and marks a version override", () => {
+      renderHero(
+        {},
+        { capacityReviewHoursPerWeek: 2.8, capacityReviewIsVersionOverride: true },
+      );
+      expect(screen.getByText(/of 2\.8 h\/week available \(this version's override\)/)).toBeInTheDocument();
+      expect(screen.queryByText(/of 3\.2 h\/week/)).not.toBeInTheDocument();
+    });
+
+    it("omits the override note when no override applied", () => {
+      renderHero({}, { capacityReviewHoursPerWeek: 3.2 });
+      expect(screen.getByText(/of 3\.2 h\/week available/)).toBeInTheDocument();
+      expect(screen.queryByText(/this version's override/)).not.toBeInTheDocument();
+    });
   });
 });

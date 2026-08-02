@@ -9,6 +9,8 @@ import {
   formatWorkingDelta,
   formatWorkingDuration,
 } from "../format";
+import { capacityWaitNotice } from "./scenario-notices";
+import { securityLabeledIds } from "./security-items";
 
 /**
  * Recommended-action hero (pass 3): the first screen answers, in plain
@@ -112,7 +114,118 @@ function nameList(ids: string[], title: (key: string) => string): string {
   return ids.length > 3 ? `${named} and ${ids.length - 3} more` : named;
 }
 
+/** "a, b, and c" */
+function joinList(parts: string[]): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+}
+
+function riskWord(risk: number): string {
+  if (risk >= 0.5) return "high";
+  if (risk >= 0.25) return "moderate";
+  return "low";
+}
+
+/**
+ * Why THIS plan, in one sentence, from facts already on the payload — the
+ * badge picks the cards show, whether it was the only plan meeting every
+ * target, or an explicit like-for-like trade against its same-scope
+ * rivals. Never invents a justification: when the plans are within a few
+ * percent of each other it says the call was close.
+ */
+function whyThisPlan(analysis: AnalysisResponse, plan: PublicExecutionPlan): string | null {
+  const candidates = analysis.scenarioSet.candidates;
+  if (candidates.length === 0) return null;
+  if (candidates.length === 1) {
+    return "It is the only plan that survived your company's constraints — there was nothing else to compare it with.";
+  }
+
+  const named = analysis.scenarioSet.named ?? {};
+  const superlatives: string[] = [];
+  if (named["cheapest"] === plan.id) superlatives.push("cheapest");
+  if (named["fastest"] === plan.id) superlatives.push("fastest");
+  if (named["lowest_risk"] === plan.id) superlatives.push("lowest-risk");
+
+  const onTarget = candidates.filter((candidate) => candidate.withinTargets !== false);
+  if (onTarget.length === 1 && onTarget[0].id === plan.id) {
+    return `It is the only one of the ${candidates.length} plans compared that meets every target${
+      superlatives.length > 0 ? `, and the ${joinList(superlatives)} of them` : ""
+    }.`;
+  }
+  if (superlatives.length > 0) {
+    return `It is the ${joinList(superlatives)} of the ${candidates.length} plans compared.`;
+  }
+
+  // Like-for-like only: a plan that delivers less scope is not "cheaper"
+  // in any sense the customer means, so rivals are same-scope plans.
+  // (The badges above compare EVERY plan, including reduced-scope ones, so
+  // a full-scope pick routinely holds no badge while still being the best
+  // of the plans that deliver the same work.)
+  const rivals = candidates.filter(
+    (candidate) => candidate.id !== plan.id && candidate.scopePct === plan.scopePct,
+  );
+  if (rivals.length === 0) {
+    return `It is the only plan that delivers this much of the backlog — the others deliver a different amount, so they are not like-for-like. Compare the cards below.`;
+  }
+
+  const group = [plan, ...rivals];
+  const spread = (values: number[]) => {
+    const max = Math.max(...values);
+    return max > 0 ? (max - Math.min(...values)) / max : 0;
+  };
+  if (
+    spread(group.map((candidate) => candidate.cost.total.expected)) < 0.05 &&
+    spread(group.map((candidate) => candidate.durationWeeks.expected)) < 0.05
+  ) {
+    return `The ${group.length} plans at this scope land within a few percent of each other on cost and time, so this is a close call rather than a clear winner — compare the cards below.`;
+  }
+
+  const cheapestRival = rivals.reduce((best, candidate) =>
+    candidate.cost.total.expected < best.cost.total.expected ? candidate : best,
+  );
+  const fastestRival = rivals.reduce((best, candidate) =>
+    candidate.durationWeeks.expected < best.durationWeeks.expected ? candidate : best,
+  );
+  const trades: string[] = [];
+  if (cheapestRival.cost.total.expected < plan.cost.total.expected) {
+    trades.push(
+      `${scenarioDisplayName(cheapestRival.id)} costs ${formatUsd(
+        plan.cost.total.expected - cheapestRival.cost.total.expected,
+      )} less`,
+    );
+  }
+  if (fastestRival.durationWeeks.expected < plan.durationWeeks.expected) {
+    trades.push(
+      `${scenarioDisplayName(fastestRival.id)} finishes ${formatWorkingDelta(
+        plan.durationWeeks.expected - fastestRival.durationWeeks.expected,
+      )} sooner`,
+    );
+  }
+  if (trades.length === 0) {
+    // Nothing at this scope is cheaper OR sooner. Stated as "none beats
+    // it" rather than "it is the cheapest" so a tie cannot make it false.
+    return `No other plan that delivers this scope costs less or finishes sooner — it leads the ${group.length} like-for-like plans on both.`;
+  }
+  return `Chosen on balance rather than on any single measure: ${joinList(
+    trades,
+  )}, but this plan ranked higher once cost, time, and risk (${riskWord(
+    plan.risk,
+  )} here) were weighed together — compare the cards below.`;
+}
+
 const REVIEWER_BOUND = /reviewer-bound|review capacity|resource wait|resource contention/i;
+
+/** True when review capacity — not effort — throttles this plan. */
+function isReviewerBound(
+  plan: PublicExecutionPlan,
+  analysis: AnalysisResponse,
+  reviewOver: boolean,
+): boolean {
+  return (
+    reviewOver || [...plan.warnings, ...analysis.warnings].some((w) => REVIEWER_BOUND.test(w))
+  );
+}
 
 /**
  * Main bottleneck, in priority order: a reviewer-bound plan is throttled by
@@ -123,9 +236,17 @@ function bottleneckFor(
   plan: PublicExecutionPlan,
   analysis: AnalysisResponse,
   reviewOver: boolean,
+  hasAiWork: boolean,
 ): string | null {
-  if (reviewOver || [...plan.warnings, ...analysis.warnings].some((w) => REVIEWER_BOUND.test(w))) {
-    return "Staff-engineer review capacity — AI output waits for human review.";
+  if (isReviewerBound(plan, analysis, reviewOver)) {
+    // A plan with no AI work has no "AI output" to wait on — the
+    // reviewer-bound condition is real either way, so it is worded for the
+    // work this plan actually contains (evaluator panel P1: an all-human
+    // plan whose bottleneck sentence blamed AI output contradicted the
+    // AI's-role line two sentences above).
+    return hasAiWork
+      ? "Staff-engineer review capacity — AI output waits for human review."
+      : "Staff-engineer review capacity — finished engineering work waits for staff review.";
   }
   const phases = plan.phases ?? [];
   if (phases.length > 0) {
@@ -147,26 +268,81 @@ function bottleneckFor(
   return null;
 }
 
+/** One decimal, for review hours per week. */
+function hours(value: number): string {
+  return String(Math.round(value * 10) / 10);
+}
+
+/**
+ * The levers that are actually still available on an over-target plan.
+ * "Reduce scope" is offered only when scope has NOT already been spent —
+ * telling a customer to cut scope on a plan the engine already cut to 70%
+ * offered a lever that does not exist (evaluator panel P1). Review capacity
+ * is offered only when the schedule genuinely queues for it.
+ */
+function overTargetAction(
+  plan: PublicExecutionPlan,
+  overages: TargetOverage[],
+  context: {
+    reviewLoadPerWeek: number;
+    reviewCapacityPerWeek: number | null;
+    reviewerBound: boolean;
+  },
+): string {
+  const ordered = [...overages].sort((a, b) => a.overPct - b.overPct);
+  const levers = ordered.map((overage) =>
+    overage.target === "deadline"
+      ? `extend the deadline by ${formatWorkingDelta(overage.overBy)} (to ${formatWorkingDuration(overage.actualValue)})`
+      : `raise the budget by ${formatUsd(overage.overBy)} (to ${formatUsd(overage.actualValue)})`,
+  );
+
+  const scopeSpent = plan.scopePct < 1;
+  if (!scopeSpent) levers.push("reduce scope");
+
+  if (context.reviewerBound) {
+    levers.push(
+      context.reviewCapacityPerWeek !== null
+        ? `add review capacity (this plan's review demand is ~${hours(context.reviewLoadPerWeek)} h/week against ${hours(context.reviewCapacityPerWeek)} h/week declared, and its schedule queues for it)`
+        : "declare review capacity so the schedule stops queueing for it",
+    );
+  }
+
+  const deferred = (plan.deferredPacketIds ?? []).length;
+  const scopeNote = scopeSpent
+    ? ` Reducing scope is not on this list: this plan already delivers ~${Math.round(plan.scopePct * 100)}% of the backlog${
+        deferred > 0 ? ` (${deferred} ${deferred === 1 ? "item" : "items"} deferred)` : ""
+      }, so that lever is spent.`
+    : "";
+
+  const list =
+    levers.length === 1
+      ? levers[0]
+      : `${levers.slice(0, -1).join(", ")}, or ${levers[levers.length - 1]}`;
+  return `To bring this plan within targets: ${list}. Otherwise the honest option is to accept the overage and proceed with this plan as it stands.${scopeNote}`;
+}
+
 /**
  * The single next action, in priority order: unresolved AI-usage validation,
- * then the cheapest lever for an over-target plan, then unanswered number
- * questions, then the review decision.
+ * then the remaining levers for an over-target plan, then unanswered number
+ * questions, then the review decision — stated for the role of the person
+ * reading it.
  */
-function nextActionFor(
-  plan: PublicExecutionPlan,
-  analysis: AnalysisResponse,
-  unansweredNumberQuestions: number,
-): string {
+function nextActionFor(context: {
+  plan: PublicExecutionPlan;
+  analysis: AnalysisResponse;
+  unansweredNumberQuestions: number;
+  canApprove: boolean;
+  reviewLoadPerWeek: number;
+  reviewCapacityPerWeek: number | null;
+  reviewerBound: boolean;
+}): string {
+  const { plan, analysis, unansweredNumberQuestions } = context;
   if (plan.aiUsage?.validation.status === "unresolved") {
     return "Confirm the AI usage inputs (agent count, working days, token rates) in company context so the AI estimate can be validated.";
   }
   const overages = plan.targetOverages ?? [];
   if (overages.length > 0) {
-    const cheapest = overages.reduce((min, o) => (o.overPct < min.overPct ? o : min));
-    if (cheapest.target === "deadline") {
-      return `Extend the deadline by ${formatWorkingDelta(cheapest.overBy)} (to ${formatWorkingDuration(cheapest.actualValue)}), or reduce scope, to bring this plan within targets.`;
-    }
-    return `Raise the budget by ${formatUsd(cheapest.overBy)} (to ${formatUsd(cheapest.actualValue)}), or reduce scope, to bring this plan within targets.`;
+    return overTargetAction(plan, overages, context);
   }
   if (unansweredNumberQuestions > 0) {
     return `Answer the ${unansweredNumberQuestions === 1 ? "estimate question" : `${unansweredNumberQuestions} estimate questions`} below — the answers update cost and timeline directly.`;
@@ -175,7 +351,13 @@ function nextActionFor(
     analysis.requiresHumanReview &&
     (analysis.reviewStatus === "pending" || analysis.reviewStatus === "info_requested");
   if (awaitingReview) {
-    return "Approve or reject this plan in the review queue.";
+    // Same permission the review panel gates itself on: telling a manager
+    // to "approve or reject" while the panel below says only a reviewer or
+    // admin can do that was the page contradicting itself (evaluator panel
+    // P1). A viewer who cannot decide gets the action they CAN take.
+    return context.canApprove
+      ? "Approve or reject this plan in the review queue."
+      : "Send this to a reviewer or admin for approval — your role cannot approve or reject an analysis. The plan is already in the review queue; nothing else is blocking it.";
   }
   return "None blocking — this plan is ready to hand to the delivery team.";
 }
@@ -203,11 +385,21 @@ export function OutcomeSummary({
   analysis,
   plan,
   capacityReviewHoursPerWeek,
+  capacityReviewIsVersionOverride = false,
+  canApprove = false,
   itemTitles = {},
 }: {
   analysis: AnalysisResponse;
   plan: PublicExecutionPlan;
+  /**
+   * Review hours per week THIS analysis was evaluated against (the stored
+   * policy, which is override-aware), not the workspace's current ceiling.
+   */
   capacityReviewHoursPerWeek: number | null;
+  /** True when this version's recompute overrode the workspace figure. */
+  capacityReviewIsVersionOverride?: boolean;
+  /** `can(user, "reviewRecommendations")` — the review panel's own gate. */
+  canApprove?: boolean;
   /** Item key → title, so work is named, not coded. */
   itemTitles?: Record<string, string>;
 }) {
@@ -250,8 +442,39 @@ export function OutcomeSummary({
       ? [...new Set(phases.flatMap((phase) => phase.humanRoles))]
       : plan.resources.filter((r) => r.type !== "ai_agent").map((r) => r.label);
 
-  const bottleneck = bottleneckFor(plan, analysis, reviewOver);
-  const nextAction = nextActionFor(plan, analysis, unansweredNumbers);
+  const reviewerBound = isReviewerBound(plan, analysis, reviewOver) || Boolean(capacityWaitNotice(plan));
+  const bottleneck = bottleneckFor(plan, analysis, reviewOver, aiItems > 0);
+  const nextAction = nextActionFor({
+    plan,
+    analysis,
+    unansweredNumberQuestions: unansweredNumbers,
+    canApprove,
+    reviewLoadPerWeek: reviewLoad,
+    reviewCapacityPerWeek: capacityReviewHoursPerWeek,
+    reviewerBound,
+  });
+
+  // Provenance of the item sizes these numbers rest on (evaluator panel P1:
+  // a backlog submitted with no hours silently fell back to a default item
+  // size, and the hero printed the resulting total as an estimate). Same
+  // evidence the "Inputs: needs confirmation" line uses — a label, never a
+  // score.
+  const effortSources = analysis.evidence?.effortSources ?? null;
+  const defaultedItems = effortSources?.defaulted ?? 0;
+  const sizedItems = effortSources
+    ? effortSources.declared + effortSources.storyPoints + effortSources.defaulted + effortSources.unknown
+    : 0;
+  const estimatesQuestionOpen = unanswered.some((question) => question.kind === "estimates");
+
+  const rationale = whyThisPlan(analysis, plan);
+
+  // Deferred work, in prose. The scope stat alone let a security-labeled
+  // item drop out of the plan without the hero saying so anywhere a reader
+  // scanning sentences would see — "not mentioned" then reads as
+  // "handled" (evaluator: "what stays human-owned" unanswerable).
+  const deferredIds = plan.scopePct < 1 ? (plan.deferredPacketIds ?? []) : [];
+  const securityIds = securityLabeledIds(analysis);
+  const deferredSecurityIds = deferredIds.filter((id) => securityIds.has(id));
 
   // Reduced-scope context (pass-2 panel P1): the ladder preferred an
   // on-target scope cut over a slightly-late full-scope plan; the page must
@@ -293,6 +516,7 @@ export function OutcomeSummary({
       ) : null}
 
       <div className="mt-stack-md flex max-w-3xl flex-col gap-1.5">
+        {rationale ? <Sentence label="Why this plan">{rationale}</Sentence> : null}
         {firstPhase ? (
           <Sentence label="Start with">
             {firstPhase.name} — {firstItems}
@@ -310,7 +534,7 @@ export function OutcomeSummary({
             ? `implementation and tests for ${aiItems} ${aiItems === 1 ? "item" : "items"} — every AI-written change is reviewed by a person.`
             : "none — implementation in this plan is all-human."}
         </Sentence>
-        {aiItems > 0 && (rerouted.length > 0 || humanOwnedOther.length > 0) ? (
+        {aiItems > 0 ? (
           <Sentence label="Stays human">
             {rerouted.length > 0 ? (
               <>
@@ -320,12 +544,38 @@ export function OutcomeSummary({
                   ? ` Engineers also own ${nameList(humanOwnedOther, title)} — a poor fit for AI generation.`
                   : ""}
               </>
-            ) : (
+            ) : humanOwnedOther.length > 0 ? (
               <>
                 {nameList(humanOwnedOther, title)} — engineers own work that is a poor fit for
                 AI generation.
               </>
+            ) : (
+              // Silence here read as "the sensitive work is handled by
+              // people"; on an all-AI plan it is not.
+              <>
+                no in-scope item is human-built — every one has an AI share, and people
+                direct, review, and sign off on the output.
+              </>
             )}
+          </Sentence>
+        ) : null}
+        {deferredIds.length > 0 ? (
+          <Sentence label="Not delivered">
+            <span className="font-semibold text-gold">
+              {nameList(deferredIds, title)}
+              {deferredIds.length > 3 ? "" : ` (${deferredIds.length} of ${deferredIds.length + plan.packets.length} items)`}{" "}
+              {deferredIds.length === 1 ? "is" : "are"} deferred out of this plan — nobody is
+              assigned to {deferredIds.length === 1 ? "it" : "them"} and{" "}
+              {deferredIds.length === 1 ? "it is" : "they are"} not in any cost or timeline
+              figure above.
+            </span>
+            {deferredSecurityIds.length > 0 ? (
+              <span className="font-semibold text-gold">
+                {" "}
+                That includes security-labeled work ({nameList(deferredSecurityIds, title)}):
+                deferring it means shipping without it, not handling it elsewhere.
+              </span>
+            ) : null}
           </Sentence>
         ) : null}
         <Sentence label="Completion">
@@ -364,6 +614,34 @@ export function OutcomeSummary({
             " (no budget target submitted)."
           )}
         </Sentence>
+        {defaultedItems > 0 ? (
+          <Sentence label="Estimate basis">
+            <span className="font-semibold text-gold">
+              provisional — {defaultedItems} of {sizedItems} work{" "}
+              {sizedItems === 1 ? "item" : "items"} arrived with no effort estimate and{" "}
+              {defaultedItems === 1 ? "was" : "were"} sized at a default, so the cost and
+              timeline above are default-derived, not estimated from your numbers.
+            </span>{" "}
+            {estimatesQuestionOpen ? (
+              <>
+                <Link
+                  href="#planning-questions"
+                  className="text-gold underline underline-offset-4"
+                >
+                  Answer the estimate question
+                </Link>{" "}
+                to replace the defaults.
+              </>
+            ) : (
+              <>
+                <Link href="#edit-inputs" className="text-gold underline underline-offset-4">
+                  Change inputs
+                </Link>{" "}
+                to replace the defaults.
+              </>
+            )}
+          </Sentence>
+        ) : null}
         {bottleneck ? <Sentence label="Main bottleneck">{bottleneck}</Sentence> : null}
         <Sentence label="Next action">{nextAction}</Sentence>
       </div>
@@ -374,12 +652,22 @@ export function OutcomeSummary({
           <span className="block font-plan-sans text-body-sm text-on-surface-variant">
             expected {formatUsd(plan.cost.total.expected)}
           </span>
+          {defaultedItems > 0 ? (
+            <span className="block font-plan-sans text-body-sm font-semibold text-gold">
+              Provisional — rests on default item sizes
+            </span>
+          ) : null}
         </Stat>
         <Stat label="Timeline range">
           {formatWorkingCompact(plan.durationWeeks.optimistic)}–{formatWorkingCompact(plan.durationWeeks.pessimistic)}
           <span className="block font-plan-sans text-body-sm text-on-surface-variant">
             expected {formatWorkingCompact(plan.durationWeeks.expected)}
           </span>
+          {defaultedItems > 0 ? (
+            <span className="block font-plan-sans text-body-sm font-semibold text-gold">
+              Provisional — rests on default item sizes
+            </span>
+          ) : null}
         </Stat>
         <Stat label="Staffing">{staffingLine(plan)}</Stat>
         <Stat label="Implementation split">
@@ -397,7 +685,8 @@ export function OutcomeSummary({
                 reviewOver ? "font-semibold text-gold" : "text-on-surface-variant"
               }`}
             >
-              of {Math.round(capacityReviewHoursPerWeek * 10) / 10} h/week available
+              of {hours(capacityReviewHoursPerWeek)} h/week available
+              {capacityReviewIsVersionOverride ? " (this version's override)" : ""}
               {reviewOver ? " — exceeds declared capacity" : ""}
             </span>
           ) : (

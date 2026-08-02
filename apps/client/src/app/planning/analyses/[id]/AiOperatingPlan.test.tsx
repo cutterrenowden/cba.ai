@@ -9,7 +9,12 @@ import {
   type PublicExecutionPlan,
 } from "@cba/contracts";
 
-import { AiOperatingPlan, formatTokenCount, roundBroadUsd } from "./AiOperatingPlan";
+import {
+  AiOperatingPlan,
+  formatTokenCount,
+  labelAgentOperatingTime,
+  roundBroadUsd,
+} from "./AiOperatingPlan";
 
 const t = (optimistic: number, expected: number, pessimistic: number) => ({
   optimistic,
@@ -71,6 +76,38 @@ describe("formatTokenCount", () => {
   });
 });
 
+describe("labelAgentOperatingTime", () => {
+  it("renames the unit without touching the number", () => {
+    expect(
+      labelAgentOperatingTime(
+        "4 concurrent agents × 8 active hours × 41 working days = 1,312 active agent-hours (sustained execution across the plan).",
+      ),
+    ).toBe(
+      "4 concurrent agents × 8 active hours × 41 working days = 1,312 agent operating hours (sustained execution across the plan).",
+    );
+  });
+
+  it("handles the singular form and leaves unrelated prose alone", () => {
+    expect(labelAgentOperatingTime("8 execution loops per active agent-hour")).toBe(
+      "8 execution loops per agent operating hour",
+    );
+    expect(labelAgentOperatingTime("Work complexity read as medium.")).toBe(
+      "Work complexity read as medium.",
+    );
+  });
+
+  it("stays true whatever the engine computes for the figure", () => {
+    // The label is applied to the unit, never derived from the value, so a
+    // change in how agent-hours are computed cannot make it wrong.
+    expect(labelAgentOperatingTime("= 7 active agent-hours.")).toBe(
+      "= 7 agent operating hours.",
+    );
+    expect(labelAgentOperatingTime("= 99,999 active agent-hours.")).toBe(
+      "= 99,999 agent operating hours.",
+    );
+  });
+});
+
 describe("roundBroadUsd", () => {
   it("rounds to the precision broad assumptions support", () => {
     expect(roundBroadUsd(1004)).toBe(1000);
@@ -109,6 +146,72 @@ describe("AiOperatingPlan", () => {
     expect(screen.getByText(/4 concurrent agents × 8 active hours/)).toBeInTheDocument();
     expect(screen.getByText("Benchmark")).toBeInTheDocument();
     expect(screen.getByText("Model: claude-sonnet-4-5")).toBeInTheDocument();
+  });
+
+  it("states the agent-hours actually used and never implies agents × hours × days", () => {
+    // Agent time is now the SMALLER of what the schedule could hold and
+    // what the AI work needs, so a bare "4 agents · 8 h/day · 41 days"
+    // list invites a product the engine does not produce. A FinOps
+    // evaluator hand-multiplied exactly that line.
+    const plan = {
+      ...basePlan(),
+      aiUsage: aiUsage({
+        workload: {
+          ...aiUsage().workload,
+          agents: 4,
+          activeHoursPerDay: 8,
+          workingDays: 41,
+          // Work-bound: far below the 1,312 the calendar could hold.
+          agentHours: 470,
+        },
+        assumptions: [
+          {
+            text: "470 active agent-hours from 235 human-equivalent effort-hours of AI-assigned work at 2 agent operating hours each — less than the 1,312 agent-hours the schedule could hold (4 agents × 8 active hours × 41 working days). Agents are metered on the work, not on elapsed calendar time, so review waits and human-owned items do not bill AI tokens.",
+            source: "benchmark",
+          },
+        ],
+      }),
+    };
+    render(<AiOperatingPlan plan={plan} />);
+
+    // The true total leads the detail line; the calendar terms are marked
+    // as a ceiling ("running up to", "of schedule"), not as factors.
+    expect(screen.getByText(/470 agent operating hours in total/)).toBeInTheDocument();
+    expect(screen.getByText(/4 agents running up to 8 h\/day/)).toBeInTheDocument();
+    expect(screen.getByText(/41 working days of schedule/)).toBeInTheDocument();
+
+    // The engine's own assumption string carries the identity, and it is
+    // rendered verbatim apart from the unit relabel.
+    expect(
+      screen.getByText(
+        /470 agent operating hours from 235 human-equivalent effort-hours .* less than the 1,312 agent operating hours the schedule could hold/,
+      ),
+    ).toBeInTheDocument();
+
+    // And the page says plainly that the calendar span is a ceiling.
+    expect(
+      screen.getByText(/the plan's calendar span is a ceiling on agent time, not a bill for it/),
+    ).toBeInTheDocument();
+  });
+
+  it("states the agent-time figure as operating time, not human-equivalent effort", () => {
+    // Two customer surfaces state this plan's AI work "in hours" and the
+    // numbers differ by several times: this one is how long agents run,
+    // the capacity board's is how long the work would take people. The
+    // labels must say so whatever either number becomes.
+    const plan = { ...basePlan(), aiUsage: aiUsage() };
+    render(<AiOperatingPlan plan={plan} />);
+
+    expect(screen.getByText(/= 800 agent operating hours/)).toBeInTheDocument();
+    expect(screen.queryByText(/active agent-hours/)).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Agent operating hours — the time agents spend running, not human-equivalent effort\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/sizes the same AI-assigned work the other way — how long that work/),
+    ).toBeInTheDocument();
   });
 
   it("separates AI-related delivery cost lines and totals the displayed values", () => {

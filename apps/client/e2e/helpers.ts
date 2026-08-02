@@ -9,12 +9,22 @@ export interface StructuredItem {
 }
 
 /**
- * The hero eyebrow is ONE text node: "Recommended plan — <plan name>" (or
- * "Recommended plan — reduced scope — <plan name>"), so the old
- * `getByText("Recommended plan", { exact: true })` can never match. Anchor
- * on the prefix instead.
+ * Stable anchor for "the recommendation hero rendered": its HEADING,
+ * "Recommended approach: <approach>", which every recommendation basis
+ * renders identically.
+ *
+ * The eyebrow above it does NOT: it is one text node that changes with the
+ * basis — "Recommended plan — <plan>", "Recommended plan — reduced scope —
+ * <plan>", or "Closest plan — exceeds a target — <plan>". Anchoring specs
+ * there made them fail the moment the engine picked a reduced-scope or
+ * over-target plan, which is a legitimate result, not a regression. Use
+ * HERO_EYEBROW when the eyebrow itself is what a test is checking.
  */
-export const HERO_RECOMMENDED = /^Recommended plan — /;
+export const HERO_RECOMMENDED = /^Recommended approach: /;
+
+/** The hero eyebrow, across all three recommendation bases. */
+export const HERO_EYEBROW =
+  /^(Recommended plan|Recommended plan — reduced scope|Closest plan — exceeds a target) — /;
 
 /**
  * Review/Export/Outcomes/Delete live inside the collapsed

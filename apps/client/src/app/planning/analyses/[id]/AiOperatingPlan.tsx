@@ -28,6 +28,29 @@ export function formatTokenCount(tokens: number): string {
   return `${Math.max(0, Math.round(tokens))}`;
 }
 
+/**
+ * Names the agent-time figure for what it is. The engine writes its
+ * operating assumption as "… = 1,312 active agent-hours", and the capacity
+ * board states the same plan's AI work as a human-equivalent size — two
+ * customer surfaces stating "hours" for different quantities, neither
+ * saying so (evaluator panel P1). This rewrites the unit to a phrase that
+ * cannot be read as human effort. It is a LABEL only: it never touches the
+ * number, so it stays true whatever the engine computes.
+ */
+export function labelAgentOperatingTime(text: string): string {
+  return text
+    .replace(/\bactive agent-hours\b/gi, "agent operating hours")
+    .replace(/\bactive agent-hour\b/gi, "agent operating hour")
+    .replace(/\bagent-hours\b/g, "agent operating hours")
+    .replace(/\bagent-hour\b/g, "agent operating hour");
+}
+
+/** Agent operating hours, at the precision the estimate supports. */
+export function formatAgentHours(hours: number): string {
+  const rounded = hours >= 100 ? Math.round(hours) : Math.round(hours * 10) / 10;
+  return rounded.toLocaleString("en-US");
+}
+
 /** Broad-assumption dollar rounding: ≥$1,000 → nearest $100; ≥$100 → nearest $10. */
 export function roundBroadUsd(value: number): number {
   if (value >= 1000) return Math.round(value / 100) * 100;
@@ -169,11 +192,35 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
         ) : null}
         {assumptions.map((assumption) => (
           <li key={assumption.text} className="flex items-start justify-between gap-stack-sm">
-            <span className="font-plan-sans text-body-sm text-on-surface">{assumption.text}</span>
+            <span className="font-plan-sans text-body-sm text-on-surface">
+              {labelAgentOperatingTime(assumption.text)}
+            </span>
             <SourceChip source={assumption.source} />
           </li>
         ))}
       </ul>
+
+      {/* The unit, and the one thing a reader hand-checking the arithmetic
+          needs to know: the calendar term is a ceiling, not a bill. A
+          FinOps evaluator multiplied "agents × hours × days" by hand, so
+          this page must never leave that product looking like the charge. */}
+      <p className="mt-stack-sm max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+        <span className="font-semibold text-on-surface">
+          Agent operating hours — the time agents spend running, not
+          human-equivalent effort.
+        </span>{" "}
+        Agents run at that intensity only while there is AI work to do, so
+        the plan&apos;s calendar span is a ceiling on agent time, not a bill
+        for it: whichever of the two is smaller — the hours the schedule
+        could hold, or the hours the AI-assigned work needs — is the figure
+        used above. The{" "}
+        <Link href="/planning/capacity" className="text-gold underline underline-offset-4">
+          capacity board
+        </Link>{" "}
+        sizes the same AI-assigned work the other way — how long that work
+        would take people — so its hours figure measures something different
+        and will not match this one.
+      </p>
 
       <dl className="mt-stack-md max-w-md">
         {lines.map((line) => (
@@ -231,8 +278,15 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
           </table>
         </div>
         <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-          {workload.agents} agent{workload.agents === 1 ? "" : "s"} ·{" "}
-          {workload.activeHoursPerDay} active h/day · {workload.workingDays} working days ·{" "}
+          {/* The TOTAL leads and the calendar terms are marked as the
+              ceiling they are ("up to", "of schedule"): stating them as a
+              bare list invited multiplying them into a figure the engine
+              no longer produces, since agent time is the smaller of what
+              the schedule could hold and what the work needs. */}
+          {formatAgentHours(workload.agentHours)} agent operating hours in total ·{" "}
+          {workload.agents} agent{workload.agents === 1 ? "" : "s"} running up to{" "}
+          {workload.activeHoursPerDay} h/day · {workload.workingDays} working days of schedule
+          ·{" "}
           {Math.round(workload.loops).toLocaleString("en-US")} execution loops. Validation:{" "}
           {validation.status} · {validation.revisions} revision
           {validation.revisions === 1 ? "" : "s"} · {validation.unresolved.length} unresolved note

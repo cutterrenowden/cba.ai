@@ -34,9 +34,11 @@ import { AnalysisProgressPanel } from "./AnalysisProgressPanel";
 import { BackToBacklogButton } from "./BackToBacklogButton";
 import { DeleteAnalysisButton } from "./DeleteAnalysisButton";
 import { EditInputsPanel } from "./EditInputsPanel";
+import { terminalFailure } from "./error-state";
 import { ExportPanel } from "./ExportPanel";
 import { correctLegacyAssumption, humanizeEngineTerms, itemLabel, nameItemRefs } from "./item-names";
 import { NoPlanPanel, requiresBacklogEdit } from "./NoPlanPanel";
+import { deferredSecurityIds } from "./security-items";
 import { OtherOptionsConsidered } from "./OtherOptionsConsidered";
 import { OutcomeSummary } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
@@ -159,7 +161,11 @@ export default async function AnalysisDetailPage({
   }
 
   // ---- Errored: plain-language failure + retry; no result sections. ----
-  if (analysis.status === "error" && analysis.error) {
+  // Keyed on STATUS, not on the presence of stored error detail — see
+  // `terminalFailure` for why (evaluator panel P1: an errored run rendered
+  // the no-plan copy, blaming the customer's constraints for our failure).
+  const failure = terminalFailure(analysis);
+  if (failure) {
     return (
       <div className="bg-background text-on-surface">
         <PlanningPageHeader
@@ -171,7 +177,7 @@ export default async function AnalysisDetailPage({
         <div className="py-stack-lg">
           <AnalysisErrorPanel
             analysisId={analysis.id}
-            error={analysis.error}
+            error={failure}
             canRetry={canRecompute}
           />
         </div>
@@ -325,6 +331,31 @@ export default async function AnalysisDetailPage({
     scenarioSet.candidates.find((plan) => plan.id === scenarioSet.recommendedPlanId) ?? null;
   const ceiling = capacityResult.ok ? capacityResult.data.absorptionCeiling : null;
 
+  // Review capacity the HERO quotes: the figure THIS analysis was evaluated
+  // against, from its own stored policy (which is override-aware — a
+  // recompute persists the post-override policy). Quoting the workspace's
+  // current ceiling instead printed "of 3.2 h/week available" on a version
+  // the engine had run at 2.8, so the strip and the schedule disagreed
+  // (evaluator panel P1). Legacy rows carry no capacity context and still
+  // fall back to the workspace ceiling.
+  const analysisCapacity = analysis.capacityContext ?? null;
+  const heroReviewCapacity = analysisCapacity
+    ? analysisCapacity.reviewCapacityDeclared
+      ? analysisCapacity.reviewerHoursPerWeekAvailable
+      : null
+    : reviewCapacityDeclared && ceiling
+      ? ceiling.reviewHoursPerWeekAvailable
+      : null;
+  // Security-labeled work the recommended plan does NOT deliver — the
+  // collapsed policy statements below must say so, or they contradict the
+  // hero (adversarial review: three surfaces, two stories).
+  const deferredSecurity = deferredSecurityIds(analysis, recommendedPlan);
+  const heroReviewCapacityIsOverride =
+    analysisCapacity !== null &&
+    heroReviewCapacity !== null &&
+    (analysis.overrides?.reviewCapacityHoursPerWeek !== undefined ||
+      analysis.overrides?.reviewerCapacityMultiplier !== undefined);
+
   const latestDecision = analysis.latestReviewDecision ?? null;
   const scenarioOptions = scenarioSet.candidates.map((plan) => ({
     value: plan.id,
@@ -471,9 +502,9 @@ export default async function AnalysisDetailPage({
           <OutcomeSummary
             analysis={analysis}
             plan={recommendedPlan}
-            capacityReviewHoursPerWeek={
-              reviewCapacityDeclared && ceiling ? ceiling.reviewHoursPerWeekAvailable : null
-            }
+            capacityReviewHoursPerWeek={heroReviewCapacity}
+            capacityReviewIsVersionOverride={heroReviewCapacityIsOverride}
+            canApprove={canReview}
             itemTitles={itemTitles}
           />
         ) : null}
@@ -607,6 +638,23 @@ export default async function AnalysisDetailPage({
 
             <WarningList warnings={overviewWarnings} />
 
+            {/* The engine's policy statements above ("kept human-owned
+                under the AI usage policy") describe every plan that
+                INCLUDES the item. When the recommended plan defers it,
+                that sentence read as "a person is doing it" while the hero
+                said it is not being delivered — three surfaces, two
+                stories (adversarial review). One line reconciles them. */}
+            {deferredSecurity.length > 0 ? (
+              <p className="font-plan-sans text-body-sm font-semibold text-gold">
+                On the recommended plan, {deferredSecurity.map((id) => itemLabel(id, itemTitles)).join(", ")}{" "}
+                {deferredSecurity.length === 1 ? "is" : "are"} deferred out of scope, so the
+                human-owned policy note applies only to the plans that still include{" "}
+                {deferredSecurity.length === 1 ? "it" : "them"} — on this plan{" "}
+                {deferredSecurity.length === 1 ? "it is" : "they are"} not being delivered at
+                all.
+              </p>
+            ) : null}
+
             {Object.keys(itemTitles).length > 0 ? (
               <details>
                 <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
@@ -684,7 +732,16 @@ export default async function AnalysisDetailPage({
                           ))}
                         </ul>
                       ) : null}
-                      <p className="mt-1 text-on-surface-variant">{finding.rationale}</p>
+                      <p className="mt-1 text-on-surface-variant">
+                        {finding.rationale}
+                        {deferredSecurity.includes(finding.key) ? (
+                          <span className="font-semibold text-gold">
+                            {" "}
+                            Deferred on the recommended plan: not delivered here, and not
+                            assigned to anyone.
+                          </span>
+                        ) : null}
+                      </p>
                     </li>
                   ))}
                 </ul>

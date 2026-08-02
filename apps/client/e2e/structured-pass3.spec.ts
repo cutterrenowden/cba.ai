@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-import { createStructuredAnalysis, HERO_RECOMMENDED, openManageGroup } from "./helpers";
+import {
+  createStructuredAnalysis,
+  HERO_EYEBROW,
+  HERO_RECOMMENDED,
+  openManageGroup,
+} from "./helpers";
 
 /**
  * Pass-3 result-page coverage (structured, deterministic path): the
@@ -179,7 +184,11 @@ test("hero answers approach, order, owners, bottleneck, next action, and rerouti
     .first();
   await expect(hero).toBeVisible();
 
+  // The eyebrow still has to name the basis — checked here explicitly so
+  // moving the shared anchor to the heading loses no coverage.
+  await expect(hero.getByText(HERO_EYEBROW)).toBeVisible();
   await expect(hero.getByText(/Recommended approach:/)).toBeVisible();
+  await expect(hero.getByText(/^Why this plan:/)).toBeVisible();
   await expect(hero.getByText(/^Start with:/)).toBeVisible();
   await expect(hero.getByText(/^Owners:/)).toBeVisible();
   await expect(hero.getByText(/^Main bottleneck:/)).toBeVisible();

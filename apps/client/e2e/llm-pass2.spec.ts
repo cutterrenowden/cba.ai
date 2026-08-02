@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { createPastedAnalysis } from "./helpers";
+import { createPastedAnalysis, HERO_RECOMMENDED } from "./helpers";
 
 /**
  * Pass-2 rescue coverage on the pasted (fixture-LLM) path. The scripted
@@ -24,7 +24,7 @@ test("hybrid routing: one AI-ineligible item reroutes instead of blocking the pl
   });
 
   // Wait through the async run to the completed result.
-  await expect(page.getByText(/Recommended plan|Closest plan/).first()).toBeVisible({
+  await expect(page.getByText(HERO_RECOMMENDED).first()).toBeVisible({
     timeout: 120_000,
   });
   analysisUrl = page.url();
@@ -71,7 +71,7 @@ test("context answers are recorded-only, with the edit-path explanation", async 
       deadline: 12,
     });
   }
-  await expect(page.getByText(/Recommended plan|Closest plan/).first()).toBeVisible({
+  await expect(page.getByText(HERO_RECOMMENDED).first()).toBeVisible({
     timeout: 120_000,
   });
   const questions = page.locator("#planning-questions");
