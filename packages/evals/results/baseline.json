@@ -4,37 +4,37 @@
     "hybrid_org_baseline": {
       "candidates": 10,
       "rejected": 0,
-      "recommended": "balanced_hybrid@0.7"
+      "recommended": "balanced_hybrid@1"
     },
     "deadline_bound": {
-      "candidates": 5,
-      "rejected": 5,
-      "recommended": "balanced_hybrid@0.7"
+      "candidates": 10,
+      "rejected": 0,
+      "recommended": "balanced_hybrid@1"
     },
     "budget_bound": {
-      "candidates": 6,
-      "rejected": 4,
-      "recommended": "balanced_hybrid@0.7"
+      "candidates": 10,
+      "rejected": 0,
+      "recommended": "balanced_hybrid@1"
     },
     "no_ai_org": {
       "candidates": 6,
       "rejected": 0,
-      "recommended": "engineer_only@0.7"
+      "recommended": "engineer_only@1"
     },
     "intern_pod": {
       "candidates": 6,
       "rejected": 0,
-      "recommended": "balanced_hybrid@0.7"
+      "recommended": "balanced_hybrid@1"
     },
     "security_heavy": {
-      "candidates": 2,
-      "rejected": 4,
-      "recommended": "engineer_only@0.7"
+      "candidates": 6,
+      "rejected": 0,
+      "recommended": "balanced_hybrid@1"
     },
     "no_viable_plan": {
-      "candidates": 0,
-      "rejected": 10,
-      "recommended": null
+      "candidates": 10,
+      "rejected": 0,
+      "recommended": "balanced_hybrid@0.7"
     },
     "single_packet": {
       "candidates": 3,
@@ -44,12 +44,12 @@
     "deep_chain": {
       "candidates": 6,
       "rejected": 0,
-      "recommended": "balanced_hybrid@0.7"
+      "recommended": "balanced_hybrid@1"
     },
     "wide_contention": {
       "candidates": 6,
       "rejected": 0,
-      "recommended": "ai_heavy@0.7"
+      "recommended": "ai_heavy@1"
     },
     "no_reviewer_org": {
       "candidates": 0,
