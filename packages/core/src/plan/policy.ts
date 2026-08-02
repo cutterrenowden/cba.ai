@@ -198,22 +198,38 @@ export function evaluatePlanPolicy(
     });
   }
 
-  // Skip the reviewer gate when capacity was never configured: rejecting
-  // every plan against an unconfigured zero punished missing input as if
-  // it were fact (eval finding: a two-founder org with undeclared review
+  // Reviewer capacity is a SCHEDULING constraint, not a feasibility gate.
+  //
+  // The timeline already models it: review steps run at the reviewers'
+  // weekly review budget, so a plan the org cannot review quickly simply
+  // takes longer — the wait is inside durationWeeks, and the consequence
+  // surfaces as a deadline/budget overage the customer can weigh. Rejecting
+  // on "demand exceeds capacity" ALSO removed the plan, which contradicted
+  // both the product's stated model ("plans held back by review capacity
+  // stretch to fit it") and the schedule the engine had just computed: at a
+  // low declared capacity, every plan was hard-rejected while 45 weeks of
+  // deadline headroom and $250k of budget headroom sat unused (evaluator
+  // panel: VP, planning-engine reviewer, designer).
+  //
+  // What stays hard: capacity that cannot stretch. A schedule can absorb any
+  // positive review rate by taking longer; it cannot absorb ZERO. An org
+  // that declares no review hours at all, on a plan whose work requires
+  // human review, is genuinely infeasible — not slow.
+  //
+  // The gate is still skipped entirely when capacity was never configured:
+  // rejecting against an unconfigured zero punished missing input as if it
+  // were fact (eval finding: a two-founder org with undeclared review
   // capacity got "no viable plan" instead of a provisional plan plus a
   // question).
   if (
     context.reviewCapacityDeclared !== false &&
-    facts.reviewHoursPerWeekRequired > context.reviewerHoursPerWeekAvailable
+    facts.reviewHoursPerWeekRequired > 0 &&
+    context.reviewerHoursPerWeekAvailable <= 0
   ) {
-    const sustainablePct =
-      facts.reviewHoursPerWeekRequired > 0
-        ? Math.round((context.reviewerHoursPerWeekAvailable / facts.reviewHoursPerWeekRequired) * 100)
-        : 0;
     rejections.push({
       code: "REVIEWER_CAPACITY_EXCEEDED",
-      message: `Plan needs ${round2(facts.reviewHoursPerWeekRequired)} review h/wk but the org sustains ${round2(context.reviewerHoursPerWeekAvailable)} (review capacity supports ${sustainablePct}% of the plan's demand). This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity. (Reviewer-bound plans that CAN stretch their timeline are not rejected - they carry a timeline warning instead.)`,
+      message:
+        "This plan's work requires human review, and the team declares no review hours at all. A schedule can stretch to fit a small review budget by taking longer; it cannot stretch to fit zero. Declare review capacity (or give a reviewer weekly review hours) to plan this backlog.",
       bindingConstraint: "reviewer hours per week",
       kind: "hard",
     });

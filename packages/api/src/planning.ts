@@ -55,6 +55,7 @@ import {
   type ScenarioInputs,
   type WorkPacket,
   computeCapacityReport,
+  withDeclaredReviewCapacity,
   type AbsorptionCeiling,
 } from "@cba/core";
 import { JSON_DB_NULL, prisma } from "@cba/db";
@@ -1069,11 +1070,16 @@ export function applyOverrides(inputs: ScenarioInputs, overrides: RecomputeOverr
   if (overrides.budgetUsd !== undefined) policy.budgetUsd = overrides.budgetUsd;
   if (overrides.deadlineWeeks !== undefined) policy.deadlineWeeks = overrides.deadlineWeeks;
   if (overrides.riskTolerance !== undefined) policy.riskTolerance = overrides.riskTolerance;
-  if (overrides.reviewCapacityHoursPerWeek !== undefined) {
-    policy.reviewerHoursPerWeekAvailable = overrides.reviewCapacityHoursPerWeek;
-    policy.reviewCapacityDeclared = true;
-  }
   result = { ...result, policy };
+  if (overrides.reviewCapacityHoursPerWeek !== undefined) {
+    // Must go through the engine helper, not straight onto the policy
+    // figure: the SCHEDULER reads review capacity off the resource
+    // profiles, so a policy-only write left every number identical no
+    // matter what the customer declared (evaluator panel, all four
+    // reviewers: "I raised review capacity from 3.2 to 8 and recomputed —
+    // the new version is identical in every figure").
+    result = withDeclaredReviewCapacity(result, overrides.reviewCapacityHoursPerWeek);
+  }
   if (overrides.aiToolingAvailable === false) {
     result = { ...result, profiles: result.profiles.filter((p) => p.type !== "ai_agent"), aiPricing: null };
   }
@@ -1504,7 +1510,7 @@ function buildScenarioInputs(args: {
   };
 
   const resolvedAiPricing = aiPricingFrom(pricing, profiles);
-  return {
+  const base: ScenarioInputs = {
     packets,
     profiles,
     aiPricing: resolvedAiPricing.pricing,
@@ -1512,6 +1518,22 @@ function buildScenarioInputs(args: {
     costConfig: args.costConfig,
     // Company AI-cost economics feed Layer 2 of the AI usage estimate.
     aiCostProfile: context.org.aiCostProfile,
+  };
+
+  // A team-level review-capacity declaration with no per-profile review
+  // hours used to reach neither the policy figure (which summed profiles, so
+  // it read 0) nor the scheduler — and "declared" plus "zero available"
+  // rejected every plan. Distribute it onto the profiles that review, so the
+  // number the customer declared is the number the schedule spends.
+  const teamDeclared = context.team.reviewCapacityHoursPerWeek;
+  const profilesDeclareReview = profiles.some((profile) => (profile.reviewHoursPerWeek ?? 0) > 0);
+  const inputs =
+    !profilesDeclareReview && teamDeclared !== undefined
+      ? withDeclaredReviewCapacity(base, teamDeclared)
+      : base;
+
+  return {
+    ...inputs,
     absorptionCeiling: capacity.absorptionCeiling,
     aiPricingWarning: resolvedAiPricing.warning,
   };

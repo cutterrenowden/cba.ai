@@ -27,6 +27,9 @@ export const DEFAULT_TIMELINE_CONFIG: TimelineConfig = {
   internEffortMultiplier: 1.5,
 };
 
+/** Float-noise floor: a "wait" below this is rounding, not queueing. */
+const WAIT_TOLERANCE_WEEKS = 1e-9;
+
 export interface PacketSchedule {
   packetId: string;
   startWeek: number;
@@ -37,12 +40,43 @@ export interface PacketSchedule {
   waitedForResources: boolean;
 }
 
+/**
+ * Structured capacity-wait facts for the expected pass — the TYPED signal
+ * for "this schedule queues for review capacity".
+ *
+ * Surfaces must read this, never match warning prose. The previous
+ * client-side detection matched /review capacity/ against the warning list,
+ * which fires on any sentence MENTIONING review capacity — including ones
+ * saying capacity is ample — so the page claimed a reviewer bottleneck on
+ * plans whose schedule had no review queueing at all (evaluator panel: all
+ * four reviewers).
+ */
+export interface CapacityWaitSummary {
+  /** Total resource-wait weeks across packets (expected pass). */
+  totalWaitWeeks: number;
+  /** Of that total, the part spent waiting for a reviewer to pick work up. */
+  reviewWaitWeeks: number;
+  /** Packets whose start or review was delayed by a busy resource. */
+  waitingPacketCount: number;
+  /** Packets that specifically waited for a reviewer. */
+  reviewWaitingPacketCount: number;
+  /**
+   * True when review queueing dominates this plan's waits: the schedule is
+   * throttled by review capacity rather than by effort. False whenever the
+   * schedule never queues at review — so "add review capacity" can only be
+   * offered as a lever where raising it would actually move the schedule.
+   */
+  reviewerBound: boolean;
+}
+
 export interface TimelineResult {
   durationWeeks: Triplet;
   /** Expected-pass schedule. */
   schedule: PacketSchedule[];
   /** Packet ids with zero slack, ordered by start. */
   criticalPath: string[];
+  /** Typed capacity-wait facts (expected pass). */
+  capacityWait: CapacityWaitSummary;
   warnings: string[];
 }
 
@@ -70,11 +104,20 @@ export function computeTimeline(
   const { schedule, criticalPath } = annotateSlack(plan, expected);
 
   const warnings: string[] = [];
-  const totalWait = expected.waits.reduce((sum, w) => sum + w.waitWeeks, 0);
-  const reviewerWait = expected.waits
-    .filter((w) => w.kind === "review")
-    .reduce((sum, w) => sum + w.waitWeeks, 0);
-  if (totalWait > 0 && reviewerWait >= totalWait / 2) {
+  const materialWaits = expected.waits.filter((w) => w.waitWeeks > WAIT_TOLERANCE_WEEKS);
+  const totalWait = materialWaits.reduce((sum, w) => sum + w.waitWeeks, 0);
+  const reviewWaits = materialWaits.filter((w) => w.kind === "review");
+  const reviewerWait = reviewWaits.reduce((sum, w) => sum + w.waitWeeks, 0);
+  const capacityWait: CapacityWaitSummary = {
+    totalWaitWeeks: round2(totalWait),
+    reviewWaitWeeks: round2(reviewerWait),
+    waitingPacketCount: new Set(materialWaits.map((w) => w.packetId)).size,
+    reviewWaitingPacketCount: new Set(reviewWaits.map((w) => w.packetId)).size,
+    // Reviewer-bound means review queueing DOMINATES the waits — never
+    // merely "some review happened" and never "a warning mentioned review".
+    reviewerBound: reviewerWait > 0 && reviewerWait >= totalWait / 2,
+  };
+  if (capacityWait.reviewerBound) {
     warnings.push("Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does. The plan stays feasible — the schedule stretches to fit review capacity.");
   } else if (totalWait > 0) {
     warnings.push("Timeline includes resource waits: some packets are delayed by resource contention, not dependencies.");
@@ -84,6 +127,7 @@ export function computeTimeline(
     durationWeeks: roundTriplet(durationWeeks),
     schedule,
     criticalPath,
+    capacityWait,
     warnings,
   };
 }

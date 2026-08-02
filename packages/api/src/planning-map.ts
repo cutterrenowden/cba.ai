@@ -100,6 +100,7 @@ export function toPublicPlan(evaluated: EvaluatedPlan): PublicExecutionPlan {
     cost: evaluated.cost,
     durationWeeks: evaluated.timeline.durationWeeks,
     schedule: evaluated.timeline.schedule,
+    capacityWait: evaluated.timeline.capacityWait,
     phases: evaluated.phases.map(toPublicPhase),
     criticalPath: evaluated.timeline.criticalPath,
     risk: evaluated.risk,

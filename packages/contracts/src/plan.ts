@@ -167,6 +167,28 @@ export const ScheduleEntrySchema = z.object({
 });
 
 /**
+ * Typed capacity-wait facts for a plan's expected-pass schedule (added
+ * within 1.9.0). `reviewerBound` is the ONLY sanctioned signal for "this
+ * schedule queues for review capacity": surfaces that inferred it by
+ * pattern-matching warning prose claimed a reviewer bottleneck on plans
+ * whose schedule had no review queueing, and then offered "add review
+ * capacity" as a fix that changed nothing. Optional so pre-existing stored
+ * payloads remain valid; readers MUST treat absence as "not reviewer-bound",
+ * never as "assume it is".
+ */
+export const CapacityWaitSchema = z.object({
+  /** Total resource-wait weeks across items (expected pass). */
+  totalWaitWeeks: z.number(),
+  /** Of that total, time spent waiting for a reviewer to pick work up. */
+  reviewWaitWeeks: z.number(),
+  waitingPacketCount: z.number().int().min(0),
+  reviewWaitingPacketCount: z.number().int().min(0),
+  /** True when review queueing dominates this plan's waits. */
+  reviewerBound: z.boolean(),
+});
+export type PublicCapacityWait = z.infer<typeof CapacityWaitSchema>;
+
+/**
  * A derived execution phase (added within 1.9.0): a schedule-ordered band
  * of packets with a deterministic name, phase dependencies, the human
  * roles involved, AI/review notes, risks, and a cost that — summed over a
@@ -271,6 +293,12 @@ export const ExecutionPlanSchema = z.object({
   cost: PlanCostBreakdownSchema,
   durationWeeks: TripletSchema,
   schedule: z.array(ScheduleEntrySchema),
+  /**
+   * Typed capacity-wait facts (added within 1.9.0). Optional so stored
+   * pre-existing payloads remain valid; absence means "not known to be
+   * reviewer-bound".
+   */
+  capacityWait: CapacityWaitSchema.optional(),
   /**
    * Derived execution phases (added within 1.9.0): 1–6 schedule-ordered
    * bands whose costs sum to cost.total exactly. Optional so stored

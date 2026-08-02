@@ -61,7 +61,14 @@
         }
       ],
       "aiUsage": null,
-      "phaseCount": 3
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.07
     },
     {
       "id": "ai_heavy@1",
@@ -111,7 +118,13 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 1840.18
       },
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 27.06
     },
     {
       "id": "balanced_hybrid@1",
@@ -159,7 +172,14 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 974.52
       },
-      "phaseCount": 3
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.59
     },
     {
       "id": "intern_friendly@1",
@@ -208,7 +228,14 @@
         }
       ],
       "aiUsage": null,
-      "phaseCount": 3
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 12.47
     },
     {
       "id": "contractor_boost@1",
@@ -254,7 +281,13 @@
         }
       ],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 21.09
     },
     {
       "id": "engineer_only@0.7",
@@ -298,7 +331,13 @@
         }
       ],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.07
     },
     {
       "id": "ai_heavy@0.7",
@@ -348,7 +387,14 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 1425.49
       },
-      "phaseCount": 3
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        true,
+        true
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 19.32
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -400,7 +446,13 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 746.44
       },
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.59
     },
     {
       "id": "intern_friendly@0.7",
@@ -447,7 +499,13 @@
         }
       ],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 4.6
     },
     {
       "id": "contractor_boost@0.7",
@@ -493,7 +551,13 @@
         }
       ],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 16.8
     }
   ],
   "rejected": []

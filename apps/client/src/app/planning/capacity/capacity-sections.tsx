@@ -73,23 +73,89 @@ function FlagLabel({ flag }: { flag: UtilizationRow["flag"] }) {
 }
 
 /**
- * Projected weekly hours per profile LABEL for a candidate plan: share x
- * expected packet effort spread over the plan's expected duration. A
+ * What a candidate plan asks of one person, per week. TWO kinds of work,
+ * kept separate because they come out of different budgets:
+ *
+ *  - `buildHoursPerWeek` — implementation assignments (share × expected
+ *    packet effort), spread over the plan's expected duration.
+ *  - `reviewHoursPerWeek` — the plan's REVIEW CHAINS, spread the same way.
+ *
+ * Review used to be missing entirely (pass-5 panel P1): a staff engineer
+ * the plan staffed, paid $4,984 of, and named as the binding constraint
+ * was filed under "available, not assigned by this plan", because the
+ * projection read `plan.assignments` only and reviewers are never in it.
+ * Being on a review chain staffs a person exactly as firmly as being on an
+ * implementation assignment does.
+ */
+export type ProjectedLoad = {
+  buildHoursPerWeek: number;
+  reviewHoursPerWeek: number;
+};
+
+export function projectedTotalHours(load: ProjectedLoad | undefined): number {
+  return load ? load.buildHoursPerWeek + load.reviewHoursPerWeek : 0;
+}
+
+/**
+ * Projected weekly load per profile LABEL for a candidate plan. A
  * PROJECTION for evaluation (labeled as such everywhere) - not committed
  * utilization.
  */
-export function projectPlanHours(plan: PublicExecutionPlan): Map<string, number> {
+export function projectPlanHours(plan: PublicExecutionPlan): Map<string, ProjectedLoad> {
   const labelByRef = new Map(plan.resources.map((r) => [r.ref, r.label]));
   const effortById = new Map(plan.packets.map((p) => [p.id, p.effortHours.expected]));
   const weeks = Math.max(plan.durationWeeks.expected, 0.1);
-  const hours = new Map<string, number>();
+  const load = new Map<string, ProjectedLoad>();
+  const add = (label: string, key: keyof ProjectedLoad, hours: number) => {
+    const entry = load.get(label) ?? { buildHoursPerWeek: 0, reviewHoursPerWeek: 0 };
+    entry[key] += hours;
+    load.set(label, entry);
+  };
   for (const assignment of plan.assignments) {
     const label = labelByRef.get(assignment.resourceRef);
     const effort = effortById.get(assignment.packetId);
     if (!label || effort === undefined) continue;
-    hours.set(label, (hours.get(label) ?? 0) + (effort * assignment.share) / weeks);
+    add(label, "buildHoursPerWeek", (effort * assignment.share) / weeks);
   }
-  return hours;
+  for (const steps of Object.values(plan.reviewChains)) {
+    for (const step of steps) {
+      const label = labelByRef.get(step.resourceRef);
+      if (!label) continue;
+      add(label, "reviewHoursPerWeek", step.hours.expected / weeks);
+    }
+  }
+  return load;
+}
+
+/**
+ * Total review hours per week a plan creates, over EVERY work item —
+ * the same quantity, on the same denominator (the plan's expected
+ * duration), that the plan summary on the analysis page reports as its
+ * review load. Kept here so the two surfaces cannot drift apart.
+ */
+export function planReviewHoursPerWeek(
+  plan: PublicExecutionPlan,
+  onlyPacketIds?: ReadonlySet<string>,
+): number {
+  const weeks = Math.max(plan.durationWeeks.expected, 0.1);
+  let hours = 0;
+  for (const [packetId, steps] of Object.entries(plan.reviewChains)) {
+    if (onlyPacketIds && !onlyPacketIds.has(packetId)) continue;
+    for (const step of steps) hours += step.hours.expected;
+  }
+  return hours / weeks;
+}
+
+/**
+ * Review load per week, at the SAME precision the plan summary prints it
+ * (one decimal). The board's other figures are engine-reported values and
+ * follow `formatCapacityHours`; this one is derived in the UI from the
+ * plan, and the plan summary derives it identically — so printing it at a
+ * different precision was the whole of the "2.46 here, ~3 there"
+ * disagreement (pass-5 panel P1). One quantity, one rounding.
+ */
+export function formatPlanReviewHours(value: number): string {
+  return String(Math.round(value * 10) / 10);
 }
 
 const UTILIZATION_COLUMNS: DataTableColumn<UtilizationRow>[] = [
@@ -203,13 +269,21 @@ export function PeopleCapacitySection({
   projection,
   planGoal,
   aiResources = [],
+  reviewBudget,
 }: {
   /** Human resources the projected plan STAFFS (supervision/review), even with zero implementation assignments. */
   humanStaffCount?: number;
   utilization: CapacityReportResponse["utilization"];
-  projection: Map<string, number> | null;
+  projection: Map<string, ProjectedLoad> | null;
   planGoal: string | null;
   aiResources?: AiResourceEntry[];
+  /**
+   * Declared dedicated review h/wk per profile label (the same product the
+   * reviewer card derives). Reviews come out of this budget, not out of
+   * every available hour, so a reviewer's projected review load is stated
+   * against it as well as against their total hours.
+   */
+  reviewBudget?: Map<string, number>;
 }) {
   const humans = utilization.filter((row) => row.resourceType !== "ai_agent");
   if (humans.length === 0) {
@@ -245,8 +319,8 @@ export function PeopleCapacitySection({
     );
   }
 
-  const assigned = humans.filter((row) => (projection.get(row.label) ?? 0) > 0);
-  const unassigned = humans.filter((row) => (projection.get(row.label) ?? 0) === 0);
+  const assigned = humans.filter((row) => projectedTotalHours(projection.get(row.label)) > 0);
+  const unassigned = humans.filter((row) => projectedTotalHours(projection.get(row.label)) === 0);
   const assignedColumns: DataTableColumn<UtilizationRow>[] = [
     { header: "Team", cell: (row) => row.label },
     { header: "Role", cell: (row) => resourceLabel(row.resourceType, row.roleLevel) },
@@ -255,15 +329,25 @@ export function PeopleCapacitySection({
       cell: (row) => formatCapacityHours(row.availableHoursPerWeek),
     },
     {
-      header: "Projected on this plan (hrs/wk)",
-      cell: (row) => formatCapacityHours(projection.get(row.label) ?? 0),
+      // Building and reviewing are shown apart because they draw on
+      // different budgets — and because a reviewer whose only column read
+      // "0" was filed as unassigned.
+      header: "Building on this plan (hrs/wk)",
+      cell: (row) => formatCapacityHours(projection.get(row.label)?.buildHoursPerWeek ?? 0),
+    },
+    {
+      // Review load is ONE quantity across this board and the plan summary,
+      // so it prints at one precision everywhere it appears — here, in the
+      // review-rotation lines below, and in the AI-assisted work panel.
+      header: "Reviewing on this plan (hrs/wk)",
+      cell: (row) => formatPlanReviewHours(projection.get(row.label)?.reviewHoursPerWeek ?? 0),
     },
     {
       header: "Projected utilization",
       cell: (row) => {
         const ratio =
           row.availableHoursPerWeek > 0
-            ? (projection.get(row.label) ?? 0) / row.availableHoursPerWeek
+            ? projectedTotalHours(projection.get(row.label)) / row.availableHoursPerWeek
             : 0;
         const attention = ratio > 1;
         return (
@@ -274,6 +358,22 @@ export function PeopleCapacitySection({
       },
     },
   ];
+  // Reviewers press on their DEDICATED review budget long before they press
+  // on their total hours: 3 review h/wk is 9% of a 32 h/wk week and 94% of
+  // a 3.2 h/wk review rotation. Printing only the first made the person the
+  // plan names as its bottleneck look idle.
+  const reviewLoadLines = assigned
+    .map((row) => {
+      const hours = projection.get(row.label)?.reviewHoursPerWeek ?? 0;
+      const budget = reviewBudget?.get(row.label) ?? 0;
+      if (hours <= 0 || budget <= 0) return null;
+      return {
+        label: row.label,
+        text: `${row.label}: ${formatPlanReviewHours(hours)} review h/wk of their ${formatCapacityHours(budget)} h/wk dedicated review budget — ${Math.round((hours / budget) * 100)}%`,
+        over: hours > budget,
+      };
+    })
+    .filter((line): line is { label: string; text: string; over: boolean } => line !== null);
   return (
     <Panel title={`People on the proposed plan${planGoal ? "" : ""}`}>
       {assigned.length > 0 ? (
@@ -285,6 +385,24 @@ export function PeopleCapacitySection({
             : "The recommended plan assigns no human implementation work (review and oversight still apply — see the review sections)."}
         </p>
       )}
+      {reviewLoadLines.length > 0 ? (
+        <div className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          <p className="text-on-surface">Review hours against the review rotation:</p>
+          <ul className="mt-1 space-y-1">
+            {reviewLoadLines.map((line) => (
+              <li key={line.label} className={line.over ? "text-gold" : undefined}>
+                {line.text}
+                {line.over ? " — over the declared review budget" : ""}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-1">
+            Reviews come out of the declared review rotation, not out of every
+            available hour, which is why a reviewer&rsquo;s share of total hours
+            reads much lower than their share of the review budget.
+          </p>
+        </div>
+      ) : null}
       {unassigned.length > 0 ? (
         <div className="mt-stack-sm border-t border-outline-variant/60 pt-stack-sm">
           <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
@@ -708,8 +826,18 @@ export function ReviewHeadroomCard({
         Binding constraint: {bindingConstraintLabel(ceiling.bindingConstraint)}
       </p>
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-        Plans held back by review capacity stretch to fit it; they are rejected
-        only when a deadline, budget, or policy leaves no room for that delay.
+        {/* Matches the engine's own note (packages/core capacity.ts) sentence
+            for sentence in MEANING. The old wording promised rejection "when
+            a deadline, budget, or policy leaves no room for that delay" —
+            but a deadline and a budget are TARGETS here: exceeding one is
+            disclosed as an overage, it does not remove the plan. Only a hard
+            limit does. */}
+        Plans held back by review capacity stretch to fit it, and the extra
+        wait is already inside the timelines shown. If that stretch pushes a
+        plan past your deadline or budget, the plan still stands — the
+        overage is reported against that target. A plan is refused only by a
+        hard limit: company policy, staffing limits, or no declared review
+        time at all, which no schedule can stretch to fit.
       </p>
       {visibleNotes.length > 0 ? (
         <ul className="mt-stack-sm space-y-1 font-plan-sans text-body-sm text-on-surface-variant">
@@ -765,12 +893,26 @@ export function AiAssistedWorkPanel({
   const aiEffortHours = plan.assignments
     .filter((a) => a.executionMode === "ai_generation")
     .reduce((sum, a) => sum + (effortById.get(a.packetId) ?? 0) * a.share, 0);
-  const weeks = Math.max(plan.durationWeeks.expected, 0.1);
-  const reviewDemandPerWeek =
-    [...aiWorkItemIds]
-      .flatMap((id) => plan.reviewChains[id] ?? [])
-      .reduce((sum, step) => sum + step.hours.expected, 0) / weeks;
-  const rerouted = plan.policyReroutedPacketIds ?? [];
+  // The plan's WHOLE review demand — the quantity the plan summary reports
+  // as its review load, on the same denominator and at the same precision.
+  // Reporting only the AI-item slice here made two surfaces print "2.46"
+  // and "~3 h/week" for what read as one number (pass-5 panel P1).
+  const reviewDemandPerWeek = planReviewHoursPerWeek(plan);
+  const aiReviewDemandPerWeek = planReviewHoursPerWeek(plan, aiWorkItemIds);
+
+  // Human-owned vs policy-rerouted: DIFFERENT questions, and the board used
+  // to answer only the second. An item is human-owned whenever no agent is
+  // assigned to it; it is a policy REROUTE only where AI would otherwise
+  // have built it. "0 policy reroutes" was literally true and read as a
+  // flat denial of the security routing the plan's own timeline asserts.
+  const humanOwned = plan.packets.filter((packet) => !aiWorkItemIds.has(packet.id));
+  const reroutedIds = plan.policyReroutedPacketIds ?? [];
+  const nameOf = (id: string) => itemTitles[id] ?? id;
+  const humanOwnedSecurity = humanOwned.filter(
+    (packet) => packet.securitySensitivity !== "none",
+  );
+  const namedList = (ids: string[], max = 3) =>
+    `${ids.slice(0, max).map(nameOf).join(", ")}${ids.length > max ? ", …" : ""}`;
 
   return (
     <Panel title="AI-assisted work (recommended plan)">
@@ -780,6 +922,26 @@ export function AiAssistedWorkPanel({
           label="Work items with an AI share"
           value={`${aiWorkItemIds.size} of ${plan.packets.length}`}
         />
+        <StatCard
+          label="Work items people build"
+          value={`${humanOwned.length} of ${plan.packets.length}`}
+          hint={
+            humanOwned.length === 0
+              ? "Every item in this plan has an AI share; people direct, review, and sign off on the output."
+              : `People own these end to end: ${namedList(humanOwned.map((p) => p.id))}.`
+          }
+        />
+        {humanOwned.length > 0 ? (
+          <StatCard
+            label="Of those, taken from AI by policy"
+            value={`${reroutedIds.length} of ${humanOwned.length}`}
+            hint={
+              reroutedIds.length > 0
+                ? `Security-sensitive work kept with engineers: ${namedList(reroutedIds)}.`
+                : "This count records only items AI would otherwise have built. The rest are human-owned because they are a poor fit for AI generation in the first place — not because policy moved them."
+            }
+          />
+        ) : null}
         <StatCard
           // Pass-4 unit fix: this figure is the SIZE of the AI-assigned
           // work measured the way every other estimate on the board is
@@ -792,9 +954,9 @@ export function AiAssistedWorkPanel({
           hint="How long this work would take people — not employee hours anyone books, and not how long agents run."
         />
         <StatCard
-          label="Review demand created (hrs/wk)"
-          value={formatCapacityHours(reviewDemandPerWeek)}
-          hint={`Against ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained.`}
+          label="Review demand this plan creates (hrs/wk)"
+          value={formatPlanReviewHours(reviewDemandPerWeek)}
+          hint={`Every item in the plan, against ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained — the same figure the plan summary reports as its review load. Of it, ${formatPlanReviewHours(aiReviewDemandPerWeek)} h/wk comes from reviewing AI-built items.`}
         />
         <StatCard
           label="AI provider cost (expected)"
@@ -805,19 +967,19 @@ export function AiAssistedWorkPanel({
           value={`$${Math.round(plan.cost.rework.expected).toLocaleString("en-US")}`}
           hint="Rework is performed by humans and is already included in the plan total."
         />
-        <StatCard
-          label="Human-owned per policy"
-          value={rerouted.length}
-          hint={
-            rerouted.length > 0
-              ? `Security-sensitive work kept with engineers: ${rerouted
-                  .slice(0, 3)
-                  .map((id) => itemTitles[id] ?? id)
-                  .join(", ")}${rerouted.length > 3 ? ", ..." : ""}`
-              : "No items required policy rerouting."
-          }
-        />
       </div>
+      {humanOwned.length > 0 ? (
+        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface">
+          People build {humanOwned.length} of {plan.packets.length} work items here:{" "}
+          {namedList(humanOwned.map((packet) => packet.id))}.{" "}
+          {reroutedIds.length > 0
+            ? `${reroutedIds.length} of ${reroutedIds.length === 1 ? "them was" : "them were"} taken from AI by company policy — AI would otherwise have built ${reroutedIds.length === 1 ? "it" : "them"}.`
+            : "None of them were taken from AI by company policy: that count records only items AI would otherwise have built, and these are a poor fit for AI generation on their own."}{" "}
+          {humanOwnedSecurity.length > 0
+            ? `${humanOwnedSecurity.length === 1 ? "One of them is" : `${humanOwnedSecurity.length} of them are`} security-sensitive — that work stays with engineers and needs staff review either way.`
+            : ""}
+        </p>
+      ) : null}
       <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface">
         Hours here measure how big the work is, not how long agents run: the
         analysis page reports the time agents spend running, which is a

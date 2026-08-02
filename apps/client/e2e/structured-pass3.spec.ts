@@ -163,6 +163,57 @@ test("AI operating plan: token ranges in words, no cents, sourced assumptions", 
   await expect(chips.first()).toBeVisible();
 });
 
+/**
+ * Pass-5 panel P1: a two-item plan printed "Total AI-related delivery cost
+ * $1,956" under "all lines are already included in the plan total" against
+ * a $1,911 plan total — a part larger than the whole. The lines must add
+ * up to what they claim, and the claim must be true of the plan total.
+ */
+test("AI operating plan: the cost lines reconcile with the plan total", async ({ page }) => {
+  await page.goto(sharedUrl);
+  const section = aiPlanSection(page);
+  const text = await section.innerText();
+
+  const usd = (label: RegExp): number | null => {
+    const match = text.match(label);
+    return match ? parseInt(match[1].replace(/,/g, ""), 10) : null;
+  };
+  const total = usd(/Total AI-related delivery cost\s*\$([\d,]+)/);
+  expect(total, `AI-related total present in: ${text}`).not.toBeNull();
+
+  // The printed lines add to the printed total, exactly.
+  const lineValues = [
+    /AI compute\s*\$([\d,]+)/,
+    /Subscriptions allocated\s*\$([\d,]+)/,
+    /Human supervision \(in engineering labor\)\s*\$([\d,]+)/,
+    /Review and verification(?:[^$]*)\$([\d,]+)/,
+    /Expected rework(?:[^$]*)\$([\d,]+)/,
+  ]
+    .map(usd)
+    .filter((value): value is number => value !== null);
+  expect(lineValues.reduce((sum, value) => sum + value, 0)).toBe(total);
+
+  // ...and the stated relationship to the plan total holds against the
+  // hero's own figure.
+  // Target the sentence PARAGRAPH — getByText resolves to the bold label.
+  const heroCost = await page
+    .locator("p")
+    .filter({ hasText: /^Total cost:/ })
+    .first()
+    .innerText();
+  const planTotal = parseInt(heroCost.match(/\$([\d,]+) expected/)![1].replace(/,/g, ""), 10);
+  expect(text).not.toContain("all lines are already included in the plan total");
+  const partClaim = text.match(/These lines are part of the plan's \$([\d,]+) expected total/);
+  if (partClaim) {
+    expect(parseInt(partClaim[1].replace(/,/g, ""), 10)).toBe(planTotal);
+    expect(total!).toBeLessThanOrEqual(planTotal);
+  } else {
+    // No inclusion claim is made — then each line must be named for what
+    // it is instead.
+    expect(text).toMatch(/Each figure is a line from this plan's cost breakdown/);
+  }
+});
+
 test("default view shows no decimal weeks anywhere", async ({ page }) => {
   await page.goto(sharedUrl);
   await expect(page.getByText(HERO_RECOMMENDED)).toBeVisible();

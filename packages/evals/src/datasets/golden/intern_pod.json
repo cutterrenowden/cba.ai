@@ -38,7 +38,13 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "balanced_hybrid@1",
@@ -69,7 +75,13 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 266.96
       },
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "intern_friendly@1",
@@ -95,7 +107,13 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "engineer_only@0.7",
@@ -119,7 +137,13 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -149,7 +173,12 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 235.85
       },
-      "phaseCount": 1
+      "phaseCount": 1,
+      "phaseParallelWithPrevious": [
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "intern_friendly@0.7",
@@ -175,7 +204,13 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     }
   ],
   "rejected": []

@@ -27,6 +27,24 @@ function plan(id = "balanced_hybrid@0.7"): PublicExecutionPlan {
   return analysis().scenarioSet.candidates.find((candidate) => candidate.id === id)!;
 }
 
+/** The engine's typed signal for "this schedule queues at review". */
+const REVIEW_QUEUE = {
+  totalWaitWeeks: 3.2,
+  reviewWaitWeeks: 2.8,
+  waitingPacketCount: 3,
+  reviewWaitingPacketCount: 2,
+  reviewerBound: true,
+} as const;
+
+/** Waits exist, but they are execution contention — nothing queues at review. */
+const NO_QUEUE = {
+  totalWaitWeeks: 1.4,
+  reviewWaitWeeks: 0,
+  waitingPacketCount: 2,
+  reviewWaitingPacketCount: 0,
+  reviewerBound: false,
+} as const;
+
 function phases(): PublicPlanPhase[] {
   return [
     {
@@ -152,6 +170,60 @@ describe("OutcomeSummary recommended-approach hero", () => {
     expect(screen.getByText(/Senior engineers, Staff engineer \(review rotation\)\./)).toBeInTheDocument();
   });
 
+  describe("the phase sentence agrees with the phases' own parallel flags", () => {
+    const named = (
+      name: string,
+      index: number,
+      overrides: Partial<PublicPlanPhase> = {},
+    ): PublicPlanPhase => ({
+      ...phases()[1],
+      index,
+      name,
+      dependsOnPhaseIndexes: [index - 1],
+      parallelWithPrevious: false,
+      ...overrides,
+    });
+
+    it("uses ‘then’ for a sequential run", () => {
+      renderHero({
+        phases: [phases()[0], named("Build — backend", 1), named("Build — frontend", 2)],
+      });
+      expect(screen.getByText(/Build — backend, then Build — frontend\./)).toBeInTheDocument();
+      expect(screen.queryByText(/in parallel/)).not.toBeInTheDocument();
+    });
+
+    it("says ‘in parallel’ for phases the engine marks as genuinely concurrent", () => {
+      // The contradiction the panel reported: the sentence said "A, then B,
+      // then C" while the timeline below labelled the same phases "Runs in
+      // parallel with the previous phase".
+      renderHero({
+        phases: [
+          phases()[0],
+          named("Build — backend", 1),
+          named("Build — frontend", 2, { dependsOnPhaseIndexes: [0], parallelWithPrevious: true }),
+          named("Verification & rollout", 3, { dependsOnPhaseIndexes: [2] }),
+        ],
+      });
+      expect(
+        screen.getByText(
+          /Build — backend and Build — frontend in parallel, then Verification & rollout\./,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("still reads as a sequence when a stored flag contradicts the dependency list", () => {
+      renderHero({
+        phases: [
+          phases()[0],
+          named("Build — backend", 1, { parallelWithPrevious: true }),
+          named("Build — frontend", 2, { parallelWithPrevious: true }),
+        ],
+      });
+      expect(screen.getByText(/Build — backend, then Build — frontend\./)).toBeInTheDocument();
+      expect(screen.queryByText(/in parallel/)).not.toBeInTheDocument();
+    });
+  });
+
   it("names the critical-path phase as the main bottleneck", () => {
     renderHero({ phases: phases() });
     expect(
@@ -162,15 +234,34 @@ describe("OutcomeSummary recommended-approach hero", () => {
   });
 
   it("calls out staff review capacity as the bottleneck on reviewer-bound plans", () => {
-    renderHero({
-      phases: phases(),
-      warnings: [
-        "Timeline is reviewer-bound, not effort-bound: review capacity delays items more than execution does.",
-      ],
-    });
+    renderHero({ phases: phases(), capacityWait: REVIEW_QUEUE });
     expect(
       screen.getByText(/Staff-engineer review capacity — AI output waits for human review\./),
     ).toBeInTheDocument();
+  });
+
+  it("never claims a review bottleneck from warning prose alone", () => {
+    // The regression the whole evaluator panel hit: detection matched
+    // /review capacity/ against the warning list, so a warning SAYING
+    // capacity was ample produced a review-capacity bottleneck — and the
+    // "add review capacity" fix beneath it changed nothing when applied.
+    renderHero({
+      phases: phases(),
+      capacityWait: { ...NO_QUEUE },
+      warnings: [
+        "Timeline is reviewer-bound, not effort-bound: review capacity delays items more than execution does.",
+        "Review capacity comfortably covers this plan; resource contention is elsewhere.",
+      ],
+    });
+    expect(screen.queryByText(/Staff-engineer review capacity/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/add review capacity/)).not.toBeInTheDocument();
+  });
+
+  it("claims no review bottleneck on a payload with no capacity-wait facts", () => {
+    // Absence of the typed signal means "not known to queue", never "assume
+    // it does" — stored payloads predate the field.
+    renderHero({ phases: phases(), capacityWait: undefined });
+    expect(screen.queryByText(/Staff-engineer review capacity/)).not.toBeInTheDocument();
   });
 
   it("wording for an all-human plan never blames AI output for the review wait", () => {
@@ -180,12 +271,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
     render(
       <OutcomeSummary
         analysis={analysis()}
-        plan={{
-          ...plan("engineer_only@1"),
-          warnings: [
-            "Timeline is reviewer-bound, not effort-bound: review capacity delays items more than execution does.",
-          ],
-        }}
+        plan={{ ...plan("engineer_only@1"), capacityWait: REVIEW_QUEUE }}
         capacityReviewHoursPerWeek={null}
         itemTitles={ITEM_TITLES}
       />,
@@ -304,21 +390,38 @@ describe("OutcomeSummary recommended-approach hero", () => {
     expect(screen.getByText(/accept the overage/)).toBeInTheDocument();
   });
 
-  it("names review capacity as a remaining lever, with numbers, on a queueing plan", () => {
+  it("names review capacity as a remaining lever, justified by the wait, on a queueing plan", () => {
     renderHero(
       {
         scopePct: 0.7,
         deferredPacketIds: ["PORT-103"],
         withinTargets: false,
         targetOverages: [DEADLINE_OVERAGE],
-        warnings: [
-          "Timeline is reviewer-bound, not effort-bound: review capacity delays items more than execution does.",
-        ],
+        capacityWait: REVIEW_QUEUE,
       },
       { capacityReviewHoursPerWeek: 3.2 },
     );
-    expect(screen.getByText(/add review capacity \(this plan's review demand is ~/)).toBeInTheDocument();
-    expect(screen.getByText(/against 3\.2 h\/week declared/)).toBeInTheDocument();
+    expect(screen.getByText(/add review capacity beyond the 3\.2 h\/week declared/)).toBeInTheDocument();
+    // The justification must be the WAIT, not a demand-vs-declared
+    // comparison whose own numbers refute it ("review demand is ~2.9 h/week
+    // against 8 h/week declared, and its schedule queues for it").
+    expect(screen.getByText(/items sit finished and waiting for a reviewer/)).toBeInTheDocument();
+    expect(screen.queryByText(/review demand is ~/)).not.toBeInTheDocument();
+  });
+
+  it("does not offer review capacity as a lever when the schedule does not queue for it", () => {
+    renderHero(
+      {
+        scopePct: 0.7,
+        deferredPacketIds: ["PORT-103"],
+        withinTargets: false,
+        targetOverages: [DEADLINE_OVERAGE],
+        capacityWait: NO_QUEUE,
+      },
+      { capacityReviewHoursPerWeek: 40 },
+    );
+    expect(screen.getByText(/extend the deadline by/)).toBeInTheDocument();
+    expect(screen.queryByText(/add review capacity/)).not.toBeInTheDocument();
   });
 
   describe("estimate provenance", () => {

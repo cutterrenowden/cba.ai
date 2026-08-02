@@ -38,7 +38,17 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "ai_heavy@1",
@@ -68,7 +78,17 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 1295.9
       },
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "balanced_hybrid@1",
@@ -99,7 +119,17 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 601.3
       },
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "engineer_only@0.7",
@@ -123,7 +153,17 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "ai_heavy@0.7",
@@ -153,7 +193,17 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 907.13
       },
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -183,7 +233,17 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 435.42
       },
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     }
   ],
   "rejected": []

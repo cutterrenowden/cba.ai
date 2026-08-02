@@ -26,6 +26,8 @@ const HARD_CONSTRAINT_COPY: Record<
     action:
       "Allow it in company context (AI usage policy), or keep those items with engineers.",
   },
+  // Replaced per analysis by reviewerCapacityCopy() — the honest wording
+  // depends on how much review time was actually declared.
   REVIEWER_CAPACITY_EXCEEDED: {
     title: "Plans need more weekly review time than the team declares.",
     action: "Increase declared review capacity, or reduce the AI share of the work.",
@@ -59,6 +61,33 @@ const HARD_CONSTRAINT_COPY: Record<
     action: "Extend the deadline or reduce scope.",
   },
 };
+
+/**
+ * The review-capacity blocker, worded for the capacity that was actually
+ * declared.
+ *
+ * The engine now blocks on review capacity only at ZERO — a schedule
+ * stretches to fit a small review budget by taking longer, so "needs more
+ * review time than the team has" no longer removes a plan. Analyses stored
+ * before that change carry rejections raised under the old rule with a
+ * positive declared capacity; telling those readers "the team declares no
+ * weekly review time" would be false about their own inputs, so the copy
+ * follows the number rather than the code alone.
+ */
+function reviewerCapacityCopy(declaredHoursPerWeek: number | null): { title: string; action: string } {
+  if (declaredHoursPerWeek !== null && declaredHoursPerWeek > 0) {
+    return {
+      title: `These plans were blocked against the ${declaredHoursPerWeek} review hours/week declared at the time.`,
+      action:
+        "Recompute this analysis: review-constrained plans now stretch to fit the declared capacity instead of being blocked, and the added wait shows up in the timeline.",
+    };
+  }
+  return {
+    title: "The team declares no weekly review time, and every plan needs review.",
+    action:
+      "Declare review capacity in Edit inputs, or give a reviewer weekly review hours in company context.",
+  };
+}
 
 /**
  * True when the no-plan state can only be fixed by editing the BACKLOG
@@ -186,7 +215,12 @@ export function NoPlanPanel({
       </p>
       <ul className="mt-stack-sm flex flex-col gap-stack-sm">
         {[...byCode.entries()].map(([code, entry]) => {
-          const copy = HARD_CONSTRAINT_COPY[code];
+          const copy =
+            code === "REVIEWER_CAPACITY_EXCEEDED"
+              ? reviewerCapacityCopy(
+                  analysis.capacityContext?.reviewerHoursPerWeekAvailable ?? null,
+                )
+              : HARD_CONSTRAINT_COPY[code];
           return (
             <li
               key={code}

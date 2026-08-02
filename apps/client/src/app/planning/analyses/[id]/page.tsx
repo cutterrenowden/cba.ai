@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { can, describeOverrides, groupAssumptions, listAnalysisOutcomes } from "@cba/api";
+import { can, groupAssumptions, listAnalysisOutcomes } from "@cba/api";
 import type { AnalysisResponse, OutcomeRecordView } from "@cba/contracts";
 
 import {
@@ -39,6 +39,7 @@ import { ExportPanel } from "./ExportPanel";
 import { correctLegacyAssumption, humanizeEngineTerms, itemLabel, nameItemRefs } from "./item-names";
 import { NoPlanPanel, requiresBacklogEdit } from "./NoPlanPanel";
 import { deferredSecurityIds } from "./security-items";
+import { inheritedOverrideText, versionOverrideNote } from "./version-note";
 import { OtherOptionsConsidered } from "./OtherOptionsConsidered";
 import { OutcomeSummary } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
@@ -316,16 +317,23 @@ export default async function AnalysisDetailPage({
   const parentId = analysis.parentId ?? null;
   const parentResult = parentId ? await dataSource.getAnalysis(parentId) : null;
   const parentGoal = parentResult?.ok ? parentResult.data.goal : null;
-  const versionLabel = analysesResult.ok
-    ? recomputeVersionLabels(analysesResult.data)[analysis.id]
-    : undefined;
+  const versionLabelsById = analysesResult.ok
+    ? recomputeVersionLabels(analysesResult.data)
+    : {};
+  const versionLabel = versionLabelsById[analysis.id];
   // "derived from <goal>" is ambiguous in multi-version chains (every
   // version shares the goal); name the parent's version when known.
-  const parentVersionLabel =
-    parentId && analysesResult.ok
-      ? recomputeVersionLabels(analysesResult.data)[parentId]
-      : undefined;
-  const overrideParts = describeOverrides(analysis.overrides ?? null);
+  const parentVersionLabel = parentId ? versionLabelsById[parentId] : undefined;
+  // What this version changed AND what it inherited (pass-5 panel P1): a
+  // recompute keeps every setting an ancestor declared, so a note listing
+  // only this version's own overrides let a reader believe the run used the
+  // workspace defaults it had not used since v4.
+  const overrideNote = versionOverrideNote({
+    analysis,
+    chain: analysesResult.ok ? analysesResult.data : [analysis],
+    versionLabels: versionLabelsById,
+  });
+  const overrideParts = overrideNote.changed;
 
   const recommendedPlan =
     scenarioSet.candidates.find((plan) => plan.id === scenarioSet.recommendedPlanId) ?? null;
@@ -476,9 +484,20 @@ export default async function AnalysisDetailPage({
                   ? `${parentVersionLabel ? `${parentVersionLabel} of ` : ""}"${parentGoal}"`
                   : "the parent analysis"}
               </Link>{" "}
+              {/* "Changed here" and "inherited" are named separately: the
+                  same banner used to print only this version's own
+                  overrides, so a version running on an ancestor's declared
+                  review capacity read as if it used the workspace default
+                  (pass-5 panel P1). */}
               {overrideParts.length > 0
-                ? `with overrides: ${overrideParts.join("; ")}.`
-                : "with no overrides (identical-input replay)."}
+                ? `— changed in this version: ${overrideParts.join("; ")}.`
+                : "— nothing changed in this version (identical-input replay)."}
+              {overrideNote.inherited.length > 0 ? (
+                <span className="mt-1 block">
+                  Inherited from an earlier version and still in force:{" "}
+                  {overrideNote.inherited.map(inheritedOverrideText).join("; ")}.
+                </span>
+              ) : null}
             </Banner>
           </div>
         ) : null}

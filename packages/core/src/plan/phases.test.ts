@@ -164,7 +164,7 @@ describe("derivePlanPhases — banding", () => {
     expect(phases[2].risks).toEqual(["On the critical path — delays here move the end date"]);
   });
 
-  it("flags parallelWithPrevious when a phase starts before the previous one finishes", () => {
+  it("never flags parallelWithPrevious on a phase that is dependency-downstream of the previous one", () => {
     const packets = [
       packet("A"),
       packet("B", { dependencies: ["A"], category: "frontend" }),
@@ -173,13 +173,57 @@ describe("derivePlanPhases — banding", () => {
     const plan = humanPlan(packets);
     const phases = derivePlanPhases({
       plan,
-      // B (depth 1) starts at 3 ≥ 0.6×4 while A/E still run to week 4.
+      // B (depth 1) starts at 3 ≥ 0.6×4 while A/E still run to week 4, so
+      // the windows overlap — but B waits on A, which sits in phase 0. Work
+      // sequenced by a dependency does not "run in parallel" with what it
+      // waits for, whatever the calendar overlap (evaluator panel: VP saw
+      // the marker on phases downstream of a declared Depends-on edge).
       schedule: [entry("A", 0, 4), entry("E", 0.5, 4), entry("B", 3, 6)],
       packetCosts: { A: t(1, 1, 1), B: t(1, 1, 1), E: t(1, 1, 1) },
       overheads: { coordination: t(0, 0, 0), mentor: t(0, 0, 0) },
     });
     expect(phases.map((p) => p.packetIds)).toEqual([["A", "E"], ["B"]]);
+    expect(phases[1].dependsOnPhaseIndexes).toEqual([0]);
+    expect(phases[1].parallelWithPrevious).toBe(false);
+  });
+
+  it("flags parallelWithPrevious only when independent phases genuinely overlap", () => {
+    const packets = [
+      packet("A"),
+      packet("B", { category: "frontend" }),
+      packet("E"),
+      packet("F", { category: "frontend" }),
+    ];
+    const plan = humanPlan(packets);
+    const phases = derivePlanPhases({
+      plan,
+      // Two independent waves running side by side across most of their span.
+      schedule: [entry("A", 0, 6), entry("E", 0, 6.2), entry("B", 0.5, 7), entry("F", 0.6, 7.4)],
+      packetCosts: { A: t(1, 1, 1), B: t(1, 1, 1), E: t(1, 1, 1), F: t(1, 1, 1) },
+      overheads: { coordination: t(0, 0, 0), mentor: t(0, 0, 0) },
+    });
+    expect(phases.length).toBeGreaterThan(1);
+    expect(phases[1].dependsOnPhaseIndexes).toEqual([]);
     expect(phases[1].parallelWithPrevious).toBe(true);
+  });
+
+  it("does not call a phase parallel when it merely brushes the previous phase's tail", () => {
+    const packets = [packet("A"), packet("E"), packet("B", { category: "frontend" }), packet("F", { category: "frontend" })];
+    const plan = humanPlan(packets);
+    const phases = derivePlanPhases({
+      plan,
+      // Wave two starts a few days before wave one's last item lands: a
+      // 0.2-week sliver against ~6-week phases. Resource leveling produces
+      // this on almost every plan, and the old test (start < prev finish)
+      // stamped "Runs in parallel with the previous phase" on all of them
+      // while the summary said "then" (evaluator panel: designer).
+      schedule: [entry("A", 0, 6), entry("E", 0, 6.2), entry("B", 6, 12), entry("F", 6.1, 12.3)],
+      packetCosts: { A: t(1, 1, 1), B: t(1, 1, 1), E: t(1, 1, 1), F: t(1, 1, 1) },
+      overheads: { coordination: t(0, 0, 0), mentor: t(0, 0, 0) },
+    });
+    expect(phases.length).toBeGreaterThan(1);
+    expect(phases[1].dependsOnPhaseIndexes).toEqual([]);
+    expect(phases[1].parallelWithPrevious).toBe(false);
   });
 
   it("returns a single phase for a single-packet plan", () => {

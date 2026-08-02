@@ -4,6 +4,7 @@ import type { PublicExecutionPlan, PublicPlanPhase } from "@cba/contracts";
 import { Panel } from "@/components/planning/ui";
 import { formatUsd, workingDaysFromWeeks } from "../format";
 import { itemLabel } from "./item-names";
+import { phaseParallelFlags } from "./phase-sequence";
 
 /**
  * Execution timeline (pass-3 hierarchy section 2): one row per derived
@@ -41,6 +42,7 @@ function PhaseRow({
   cost,
   itemTitles,
   aiPacketIds,
+  runsInParallel,
 }: {
   phase: PublicPlanPhase;
   /** Whole-dollar display cost, reconciled across phases to the total. */
@@ -48,6 +50,12 @@ function PhaseRow({
   itemTitles: Record<string, string>;
   /** Packet ids executed by AI in this plan (for per-item tags). */
   aiPacketIds: Set<string>;
+  /**
+   * From the shared `phaseParallelFlags` — the same value the hero's
+   * "Then: …" sentence uses, so the two surfaces cannot disagree about the
+   * same phase (evaluator panel: designer, VP).
+   */
+  runsInParallel: boolean;
 }) {
   return (
     <li className="border-t border-outline-variant/40 py-stack-sm first:border-t-0 first:pt-0 last:pb-0">
@@ -62,7 +70,7 @@ function PhaseRow({
           {formatUsd(cost)}
         </span>
       </div>
-      {phase.parallelWithPrevious ? (
+      {runsInParallel ? (
         <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
           Runs in parallel with the previous phase.
         </p>
@@ -118,6 +126,7 @@ export function PhaseTimeline({
   const aiPacketIds = new Set(
     plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
   );
+  const parallel = phaseParallelFlags(phases);
 
   return (
     <Panel title="Execution timeline">
@@ -129,6 +138,7 @@ export function PhaseTimeline({
             cost={displayCosts[index]}
             itemTitles={itemTitles}
             aiPacketIds={aiPacketIds}
+            runsInParallel={parallel[index]}
           />
         ))}
       </ul>

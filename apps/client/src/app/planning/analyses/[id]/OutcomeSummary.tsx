@@ -9,7 +9,7 @@ import {
   formatWorkingDelta,
   formatWorkingDuration,
 } from "../format";
-import { capacityWaitNotice } from "./scenario-notices";
+import { laterPhaseSequence } from "./phase-sequence";
 import { securityLabeledIds } from "./security-items";
 
 /**
@@ -214,17 +214,23 @@ function whyThisPlan(analysis: AnalysisResponse, plan: PublicExecutionPlan): str
   )} here) were weighed together — compare the cards below.`;
 }
 
-const REVIEWER_BOUND = /reviewer-bound|review capacity|resource wait|resource contention/i;
-
-/** True when review capacity — not effort — throttles this plan. */
-function isReviewerBound(
-  plan: PublicExecutionPlan,
-  analysis: AnalysisResponse,
-  reviewOver: boolean,
-): boolean {
-  return (
-    reviewOver || [...plan.warnings, ...analysis.warnings].some((w) => REVIEWER_BOUND.test(w))
-  );
+/**
+ * True when review capacity — not effort — throttles THIS plan's schedule.
+ *
+ * Reads the engine's typed signal and nothing else. The previous detection
+ * matched /reviewer-bound|review capacity|resource wait|resource contention/
+ * against plan and analysis warnings, which fires on any sentence merely
+ * MENTIONING review capacity — including ones stating that capacity is
+ * ample — and additionally on `reviewLoad > declaredCapacity`, which is a
+ * comparison, not a queue. The page therefore announced a review-capacity
+ * bottleneck on plans whose schedule never queued at review, and offered
+ * "add review capacity" as the fix; raising it changed nothing (evaluator
+ * panel: all four reviewers). `capacityWait` is absent on payloads stored
+ * before the signal existed — absence means "not known to queue", never
+ * "assume it does".
+ */
+function isReviewerBound(plan: PublicExecutionPlan): boolean {
+  return plan.capacityWait?.reviewerBound === true;
 }
 
 /**
@@ -235,10 +241,9 @@ function isReviewerBound(
 function bottleneckFor(
   plan: PublicExecutionPlan,
   analysis: AnalysisResponse,
-  reviewOver: boolean,
   hasAiWork: boolean,
 ): string | null {
-  if (isReviewerBound(plan, analysis, reviewOver)) {
+  if (isReviewerBound(plan)) {
     // A plan with no AI work has no "AI output" to wait on — the
     // reviewer-bound condition is real either way, so it is worded for the
     // work this plan actually contains (evaluator panel P1: an all-human
@@ -273,6 +278,7 @@ function hours(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
+
 /**
  * The levers that are actually still available on an over-target plan.
  * "Reduce scope" is offered only when scope has NOT already been spent —
@@ -284,7 +290,6 @@ function overTargetAction(
   plan: PublicExecutionPlan,
   overages: TargetOverage[],
   context: {
-    reviewLoadPerWeek: number;
     reviewCapacityPerWeek: number | null;
     reviewerBound: boolean;
   },
@@ -299,11 +304,25 @@ function overTargetAction(
   const scopeSpent = plan.scopePct < 1;
   if (!scopeSpent) levers.push("reduce scope");
 
+  // Only offered when raising review capacity would actually move the
+  // schedule, and justified by the WAIT the schedule contains rather than by
+  // a demand-vs-declared comparison. The old justification read "review
+  // demand is ~2.9 h/week against 8 h/week declared, and its schedule queues
+  // for it" — numbers that refute the sentence they sit in (evaluator panel:
+  // VP). The wait is the fact that makes the lever real.
   if (context.reviewerBound) {
+    const waitWeeks = plan.capacityWait?.reviewWaitWeeks ?? 0;
+    const waited = plan.capacityWait?.reviewWaitingPacketCount ?? 0;
+    // formatWorkingDelta already says "about"; the plural verb follows the
+    // item count so a one-item plan does not read "1 items sit".
+    const evidence =
+      waitWeeks > 0 && waited > 0
+        ? ` — ${waited === 1 ? "one item sits" : `${waited} items sit`} finished and waiting for a reviewer, ${formatWorkingDelta(waitWeeks)} of waiting between them`
+        : "";
     levers.push(
       context.reviewCapacityPerWeek !== null
-        ? `add review capacity (this plan's review demand is ~${hours(context.reviewLoadPerWeek)} h/week against ${hours(context.reviewCapacityPerWeek)} h/week declared, and its schedule queues for it)`
-        : "declare review capacity so the schedule stops queueing for it",
+        ? `add review capacity beyond the ${hours(context.reviewCapacityPerWeek)} h/week declared${evidence}`
+        : `declare review capacity so the schedule stops queueing for it${evidence}`,
     );
   }
 
@@ -332,7 +351,6 @@ function nextActionFor(context: {
   analysis: AnalysisResponse;
   unansweredNumberQuestions: number;
   canApprove: boolean;
-  reviewLoadPerWeek: number;
   reviewCapacityPerWeek: number | null;
   reviewerBound: boolean;
 }): string {
@@ -434,7 +452,7 @@ export function OutcomeSummary({
   const firstItems = firstPhase
     ? firstPhase.packetIds.slice(0, 3).map((id) => `“${title(id)}”`).join(", ")
     : null;
-  const laterPhaseNames = phases.slice(1).map((phase) => phase.name);
+  const laterPhases = laterPhaseSequence(phases);
 
   // Who does what.
   const owners =
@@ -442,14 +460,15 @@ export function OutcomeSummary({
       ? [...new Set(phases.flatMap((phase) => phase.humanRoles))]
       : plan.resources.filter((r) => r.type !== "ai_agent").map((r) => r.label);
 
-  const reviewerBound = isReviewerBound(plan, analysis, reviewOver) || Boolean(capacityWaitNotice(plan));
-  const bottleneck = bottleneckFor(plan, analysis, reviewOver, aiItems > 0);
+  // One signal, used identically by the bottleneck sentence and the lever —
+  // the two contradicted each other when they were derived differently.
+  const reviewerBound = isReviewerBound(plan);
+  const bottleneck = bottleneckFor(plan, analysis, aiItems > 0);
   const nextAction = nextActionFor({
     plan,
     analysis,
     unansweredNumberQuestions: unansweredNumbers,
     canApprove,
-    reviewLoadPerWeek: reviewLoad,
     reviewCapacityPerWeek: capacityReviewHoursPerWeek,
     reviewerBound,
   });
@@ -523,9 +542,7 @@ export function OutcomeSummary({
             {firstPhase.packetIds.length > 3 ? ` and ${firstPhase.packetIds.length - 3} more` : ""}.
           </Sentence>
         ) : null}
-        {laterPhaseNames.length > 0 ? (
-          <Sentence label="Then">{laterPhaseNames.join(", then ")}.</Sentence>
-        ) : null}
+        {laterPhases ? <Sentence label="Then">{laterPhases}.</Sentence> : null}
         {owners.length > 0 ? (
           <Sentence label="Owners">{owners.join(", ")}.</Sentence>
         ) : null}

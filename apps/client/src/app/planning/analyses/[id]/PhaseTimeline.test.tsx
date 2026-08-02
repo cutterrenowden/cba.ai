@@ -46,7 +46,9 @@ function phases(): PublicPlanPhase[] {
       startWeek: 2.4,
       finishWeek: 6.87,
       packetIds: ["PORT-102", "PORT-103"],
-      dependsOnPhaseIndexes: [0],
+      // Independent of Foundation: a phase may only claim to run alongside
+      // its predecessor when it is not waiting on that predecessor's output.
+      dependsOnPhaseIndexes: [],
       humanRoles: ["Senior engineers"],
       aiAssisted: true,
       aiNote: "AI-assisted: implementation and tests for 2 items (human review required)",
@@ -101,6 +103,22 @@ describe("PhaseTimeline", () => {
       screen.getByText("On the critical path — delays here move the end date"),
     ).toBeInTheDocument();
     expect(screen.getByText("Runs in parallel with the previous phase.")).toBeInTheDocument();
+  });
+
+  it("suppresses the parallel marker on a phase that waits on the previous one", () => {
+    // Stored analyses carry flags from the old "starts before the previous
+    // one finishes" rule, which marked dependency-downstream phases parallel.
+    // Rendering that verbatim contradicts the sequence stated in the hero
+    // above (evaluator panel: designer, VP).
+    const [foundation, build] = phases();
+    const plan = {
+      ...basePlan(),
+      phases: [foundation, { ...build, dependsOnPhaseIndexes: [0] }],
+    };
+    render(<PhaseTimeline plan={plan} itemTitles={ITEM_TITLES} />);
+    expect(
+      screen.queryByText("Runs in parallel with the previous phase."),
+    ).not.toBeInTheDocument();
   });
 
   it("tags each phase item as AI-assisted or human-built from the assignments", () => {

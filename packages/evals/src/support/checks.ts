@@ -21,6 +21,24 @@ function ordered(t: Triplet): boolean {
   return t.optimistic <= t.expected + EPS && t.expected <= t.pessimistic + EPS;
 }
 
+/** Does phase `from` wait on phase `target`, directly or through others? */
+function dependsOnTransitively(
+  phases: EvaluatedPlan["phases"],
+  from: number,
+  target: number,
+): boolean {
+  const seen = new Set<number>();
+  const stack = [...phases[from].dependsOnPhaseIndexes];
+  while (stack.length > 0) {
+    const at = stack.pop()!;
+    if (at === target) return true;
+    if (seen.has(at) || at < 0 || at >= phases.length) continue;
+    seen.add(at);
+    stack.push(...phases[at].dependsOnPhaseIndexes);
+  }
+  return false;
+}
+
 export function checkScenarioSet(inputs: ScenarioInputs, set: ScenarioSet): CheckFailure[] {
   const failures: CheckFailure[] = [];
   const all = [...set.candidates, ...set.rejected];
@@ -622,6 +640,38 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
           detail: `${id} phase ${index} window [${phase.startWeek}, ${phase.finishWeek}] != schedule [${minStart}, ${maxFinish}]`,
         });
       }
+      // "Runs in parallel with the previous phase" must survive contact with
+      // the sequence printed beside it. A phase that waits on the previous
+      // phase's output is sequenced by it, and a sliver of calendar overlap
+      // is not concurrency — both used to set the flag, so the summary said
+      // "A, then B, then C" while every row claimed to run in parallel
+      // (evaluator panel: designer, VP).
+      if (phase.parallelWithPrevious) {
+        if (index === 0) {
+          failures.push({ check: "phase_parallel_honesty", detail: `${id} phase 0 claims a predecessor` });
+        } else {
+          if (dependsOnTransitively(e.phases, index, index - 1)) {
+            failures.push({
+              check: "phase_parallel_honesty",
+              detail: `${id} phase ${index} claims to run in parallel with phase ${index - 1} it depends on`,
+            });
+          }
+          const previous = e.phases[index - 1];
+          const overlap =
+            Math.min(phase.finishWeek, previous.finishWeek) -
+            Math.max(phase.startWeek, previous.startWeek);
+          const shorter = Math.min(
+            phase.finishWeek - phase.startWeek,
+            previous.finishWeek - previous.startWeek,
+          );
+          if (shorter > 0.05 && overlap < 0.5 * shorter - ROUND_EPS) {
+            failures.push({
+              check: "phase_parallel_honesty",
+              detail: `${id} phase ${index} claims parallel on ${overlap.toFixed(2)}wk overlap of a ${shorter.toFixed(2)}wk phase`,
+            });
+          }
+        }
+      }
     });
     if (e.phases.length > 0) {
       for (const band of ["optimistic", "expected", "pessimistic"] as const) {
@@ -690,6 +740,13 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
   if ((internHeads > policy.maxSupportedInterns) !== codes.has("TOO_MANY_INTERNS")) {
     failures.push({ check: "policy_interns", detail: `${id} internHeads=${internHeads} max=${policy.maxSupportedInterns}` });
   }
+  // Reviewer capacity is a SCHEDULING constraint: the timeline runs review
+  // steps at the reviewers' weekly budget, so a tight budget lengthens the
+  // plan rather than removing it. The ONLY hard case is capacity a schedule
+  // cannot stretch into — zero — on a plan whose work needs review. (Before
+  // this, "demand exceeds capacity" removed the plan, which contradicted the
+  // schedule the engine had just computed and hard-rejected every plan at a
+  // low declared capacity with deadline and budget headroom to spare.)
   const reviewHoursExpected = Object.values(e.plan.reviewChains)
     .flat()
     .reduce((sum, step) => sum + step.hours.expected, 0);
@@ -697,10 +754,45 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
     e.timeline.durationWeeks.expected > 0
       ? reviewHoursExpected / e.timeline.durationWeeks.expected
       : reviewHoursExpected;
-  if ((reviewPerWeek > policy.reviewerHoursPerWeekAvailable) !== codes.has("REVIEWER_CAPACITY_EXCEEDED")) {
+  const reviewerBlocked =
+    policy.reviewCapacityDeclared !== false &&
+    reviewPerWeek > 0 &&
+    policy.reviewerHoursPerWeekAvailable <= 0;
+  if (reviewerBlocked !== codes.has("REVIEWER_CAPACITY_EXCEEDED")) {
     failures.push({
       check: "policy_reviewer_capacity",
-      detail: `${id} reviewPerWeek=${reviewPerWeek.toFixed(4)} available=${policy.reviewerHoursPerWeekAvailable}`,
+      detail: `${id} reviewPerWeek=${reviewPerWeek.toFixed(4)} available=${policy.reviewerHoursPerWeekAvailable} expectedBlocked=${reviewerBlocked} code=${codes.has("REVIEWER_CAPACITY_EXCEEDED")}`,
+    });
+  }
+
+  // The typed reviewer-bound signal must match the schedule it summarizes:
+  // a plan may only be called reviewer-bound when review waits dominate the
+  // waits the schedule actually contains. Surfaces read this flag to decide
+  // whether to name a review bottleneck and offer "add review capacity", so
+  // an unearned true is a lever that does nothing.
+  const wait = e.timeline.capacityWait;
+  if (wait.reviewWaitWeeks > wait.totalWaitWeeks + ROUND_EPS) {
+    failures.push({
+      check: "capacity_wait_consistency",
+      detail: `${id} reviewWait ${wait.reviewWaitWeeks} > totalWait ${wait.totalWaitWeeks}`,
+    });
+  }
+  if (wait.reviewerBound && wait.reviewWaitWeeks <= 0) {
+    failures.push({
+      check: "capacity_wait_consistency",
+      detail: `${id} claims reviewer-bound with no review wait in the schedule`,
+    });
+  }
+  if (wait.reviewerBound && wait.reviewWaitWeeks + ROUND_EPS < wait.totalWaitWeeks / 2) {
+    failures.push({
+      check: "capacity_wait_consistency",
+      detail: `${id} claims reviewer-bound while review is ${wait.reviewWaitWeeks} of ${wait.totalWaitWeeks} wait-weeks`,
+    });
+  }
+  if (wait.totalWaitWeeks <= 0 && wait.waitingPacketCount > 0) {
+    failures.push({
+      check: "capacity_wait_consistency",
+      detail: `${id} reports ${wait.waitingPacketCount} waiting items with no wait time`,
     });
   }
 

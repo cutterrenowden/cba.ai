@@ -189,6 +189,77 @@ describe("createPlanningAnalysis (structured items, fully deterministic)", () =>
     expect(JSON.stringify(again.scenarioSet)).toBe(JSON.stringify(doubled.scenarioSet));
   });
 
+  it("a declared review-capacity override changes the plan instead of nothing", async () => {
+    // The single most-reported defect of the evaluation panel, end to end:
+    // raising declared review capacity (3.2 -> 8, 3.2 -> 40) produced a
+    // recompute identical in EVERY figure — same cost, same duration, same
+    // phases — because the override landed only on the policy gate while the
+    // scheduler kept reading the untouched per-profile review hours.
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Review capacity override",
+        workItems: template.work.items,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+    const declared = base.capacityContext?.reviewerHoursPerWeekAvailable ?? 0;
+    expect(declared).toBeGreaterThan(0);
+
+    const raised = await recomputePlanningAnalysis(
+      user,
+      base.id,
+      { reviewCapacityHoursPerWeek: declared * 10 },
+      { pricing },
+    );
+
+    const durationOf = (r: typeof base) =>
+      r.scenarioSet.candidates.find((c) => c.id === r.scenarioSet.recommendedPlanId)
+        ?.durationWeeks.expected ?? Number.NaN;
+
+    expect(raised.capacityContext?.reviewerHoursPerWeekAvailable).toBeCloseTo(declared * 10, 6);
+    expect(durationOf(raised)).toBeLessThan(durationOf(base));
+    // ...and the whole scenario set moved, not just the displayed capacity.
+    expect(JSON.stringify(raised.scenarioSet)).not.toBe(JSON.stringify(base.scenarioSet));
+  });
+
+  it("a low declared review capacity stretches the schedule instead of rejecting every plan", async () => {
+    // With deadline and budget headroom, the product's stated model is that
+    // review-constrained plans stretch to fit and stay decidable. Eight plans
+    // were hard-rejected at 1.6 h/week instead (evaluator panel: VP,
+    // planning-engine reviewer, designer).
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Review capacity squeeze",
+        workItems: template.work.items,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+    const lowered = await recomputePlanningAnalysis(
+      user,
+      base.id,
+      { reviewCapacityHoursPerWeek: 0.5 },
+      { pricing },
+    );
+    expect(lowered.scenarioSet.candidates.length).toBeGreaterThan(0);
+    expect(lowered.scenarioSet.recommendedPlanId).not.toBeNull();
+    expect(
+      lowered.scenarioSet.rejected.flatMap((p) =>
+        p.rejectionReasons.map((r) => r.code),
+      ),
+    ).not.toContain("REVIEWER_CAPACITY_EXCEEDED");
+
+    const durationOf = (r: typeof base) =>
+      r.scenarioSet.candidates.find((c) => c.id === r.scenarioSet.recommendedPlanId)
+        ?.durationWeeks.expected ?? Number.NaN;
+    expect(durationOf(lowered)).toBeGreaterThan(durationOf(base));
+  });
+
   it("supports the aiToolingAvailable=false override", async () => {
     const template = ContextImportSchema.parse(loadFixture("context-import-template"));
     const base = await createPlanningAnalysis(

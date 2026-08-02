@@ -34,6 +34,10 @@ const BANNED_VOCABULARY = [
   "orchestration",
   "ai effort-hour",
   "proposed ai output",
+  // Pass 5: kept identical to the capacity board's list, which the same
+  // review-capacity story now spans.
+  "review chain",
+  "ai suitability",
 ];
 
 function expectNoInternalVocabulary(): void {

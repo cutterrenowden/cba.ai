@@ -121,6 +121,50 @@ test("capacity board: projected plan view and bare view", async ({ page }) => {
   await expect(page.getByText(/No plan is being projected/)).toBeVisible();
 });
 
+/**
+ * Pass-5 panel P1s, on the rendered board:
+ *  - a reviewer staffed only through review chains is ASSIGNED, with hours;
+ *  - the board reports human-owned items AND the policy count separately,
+ *    and never denies rerouting without saying what the count means;
+ *  - the board's review-load figure is the plan summary's, character for
+ *    character (it read 2.46 against the hero's ~3 for one plan).
+ */
+test("capacity board agrees with the plan it explains", async ({ page }) => {
+  await page.goto(sharedUrl);
+  await expect(page.getByText(HERO_RECOMMENDED)).toBeVisible();
+  const heroText = await page.locator("body").innerText();
+  const heroMatch = heroText.match(/review load \(this plan\)\s*~([\d.]+) h\/week/i);
+  expect(heroMatch, `hero states a review load: ${heroText.slice(0, 400)}`).not.toBeNull();
+
+  await page.goto(`/planning/capacity?analysis=${sharedId}`);
+  await expect(page.getByText(/Projected from the recommendation/)).toBeVisible();
+  const boardText = await page.locator("body").innerText();
+
+  // The projected table names review load as its own column, and a reviewer
+  // the plan staffs through review chains is never ALSO listed as
+  // unassigned (the pass-5 P1: staffed, paid, named the bottleneck — and
+  // filed under "available, not assigned by this plan").
+  expect(boardText).toMatch(/reviewing on this plan \(hrs\/wk\)/i);
+  const reviewerRows = await page.locator("tr", { hasText: /review rotation/ }).count();
+  if (reviewerRows > 0) {
+    await expect(
+      page.locator("li", { hasText: /review rotation.*hrs\/wk available/ }),
+    ).toHaveCount(0);
+  }
+
+  // Policy routing is reported as two distinct quantities, never as a bare
+  // denial with nothing else said.
+  await expect(page.getByText("No items required policy rerouting.")).toHaveCount(0);
+  expect(boardText).toMatch(/work items people build/i);
+
+  // One review-load quantity, one rendering, on both surfaces.
+  const boardMatch = boardText.match(
+    /review demand this plan creates \(hrs\/wk\)\s*([\d.]+)/i,
+  );
+  expect(boardMatch, "board states the plan's review demand").not.toBeNull();
+  expect(boardMatch![1]).toBe(heroMatch![1]);
+});
+
 test("outcome form: primary fields before optional breakdown", async ({ page }) => {
   await page.goto(sharedUrl);
   // The Outcomes panel now sits inside the collapsed Manage group.

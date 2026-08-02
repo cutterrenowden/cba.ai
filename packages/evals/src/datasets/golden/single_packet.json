@@ -38,7 +38,12 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 1
+      "phaseCount": 1,
+      "phaseParallelWithPrevious": [
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "ai_heavy@1",
@@ -72,7 +77,12 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 103.67
       },
-      "phaseCount": 1
+      "phaseCount": 1,
+      "phaseParallelWithPrevious": [
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "balanced_hybrid@1",
@@ -100,7 +110,12 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 62.2
       },
-      "phaseCount": 1
+      "phaseCount": 1,
+      "phaseParallelWithPrevious": [
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     }
   ],
   "rejected": []

@@ -40,7 +40,14 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 3
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.07
     },
     {
       "id": "intern_friendly@1",
@@ -66,7 +73,14 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 3
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 12.47
     },
     {
       "id": "contractor_boost@1",
@@ -92,7 +106,13 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 21.09
     },
     {
       "id": "engineer_only@0.7",
@@ -118,7 +138,13 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.07
     },
     {
       "id": "intern_friendly@0.7",
@@ -144,7 +170,13 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 4.6
     },
     {
       "id": "contractor_boost@0.7",
@@ -170,7 +202,13 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 2
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 16.8
     }
   ],
   "rejected": []

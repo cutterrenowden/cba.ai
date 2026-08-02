@@ -53,6 +53,18 @@ function summarize(set: ScenarioSet) {
     // Execution-phase derivation (additive presentation over the same
     // numbers): pin the band count so phase banding cannot drift silently.
     phaseCount: e.phases.length,
+    // ...and the parallel flags, which drive customer-facing sequence copy
+    // ("Runs in parallel with the previous phase" vs "A, then B"). Pinning
+    // the count alone let the flags flip silently — every phase of a plan
+    // the summary described as sequential was marked parallel (evaluator
+    // panel: designer, VP).
+    phaseParallelWithPrevious: e.phases.map((p) => p.parallelWithPrevious),
+    // The typed reviewer-bound signal: the ONE fact that decides whether the
+    // page names a review bottleneck and offers "add review capacity". It
+    // was previously inferred by matching warning prose, which claimed the
+    // bottleneck on plans whose schedule never queued at review.
+    reviewerBound: e.timeline.capacityWait.reviewerBound,
+    reviewWaitWeeks: e.timeline.capacityWait.reviewWaitWeeks,
   });
   return {
     recommendedPlanId: set.recommendedPlanId,

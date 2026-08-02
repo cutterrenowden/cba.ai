@@ -518,6 +518,150 @@ actually audit".
 - *An over-target plan already cut to 70% scope* is told to reduce
   scope.
 
+## 18a. Re-run of the four blocked evaluators, against the fixed build
+
+The VP, Engineering Manager, designer, and planning-engine reviewer
+were re-run two at a time on a healthy server. All four completed every
+flow, and all four rated the product usable without developer help.
+
+| Role | 30-second score | Scenarios passed | Avg rubric | Verdict |
+|---|---|---|---|---|
+| VP of Engineering | **13/13** | 2/6 | 3.33 | reject |
+| Engineering Manager | **13/13** | 4/5 | 3.64 | reject |
+| Planning-engine reviewer | 12/13 | 5/6 | 3.75 | reject |
+| Senior product designer | 11/13 | 5/8 | 3.49 | reject |
+
+The pass-3 deliverables held up under hand-verification. The VP
+re-derived every identity on the page and found them exact: phase costs
+"11,507 + 4,580 + 1,221 = 17,308 exactly equals the stated total";
+"4 agents × 8 h × 60 working days = 1,920 exactly"; "284 human-
+equivalent AI hours × 2 = 568 agent hours exactly"; "568 × 8 loops ×
+83k = 377M tokens exactly"; and — the correction from section 15a
+confirmed from the outside — "the 70%-scope AI variants scale 0.859×
+with AI WORK (244/284), not with calendar". The default view measured
+1,921 words across 9 sections. The timeline fix was confirmed too:
+"the single-phase collapse is genuinely fixed … three real phases with
+distinct windows", with hand-checked sums on three separate plans.
+
+The rejects were unanimous on a different problem, and it is the same
+one four times over.
+
+**The review-capacity story is incoherent.** The page names staff
+review capacity as the main bottleneck and offers "add review capacity"
+as the remedy — and adding review capacity does nothing. The VP raised
+it from 3.2 to 8 h/week and got a byte-identical plan back, still being
+told to add review capacity, in a sentence that contradicts itself
+("this plan's review demand is ~2.9 h/week against 8 h/week declared,
+and its schedule queues for it"). The EM raised it to 40 h/week with
+the same result. The designer watched the hero keep asserting the
+bottleneck while the stat tile beneath it showed the raised capacity.
+The root cause candidates — an override that never reaches the
+scheduler, or bottleneck detection matching any warning whose prose
+mentions "review capacity" — are being separated by investigation
+before anything is changed.
+
+Related, and reported by three of the four: the product describes a
+queueing model it does not implement. The capacity board says "Plans
+held back by review capacity stretch to fit it; they are rejected only
+when a deadline, budget, or policy leaves no room for that delay", but
+at 1.6 h/week declared capacity all eight plans were hard-rejected as
+"infeasible at current review capacity" despite 45 weeks of deadline
+headroom and $250k of budget headroom.
+
+Also found: the capacity board contradicts the plan it explains (a
+reviewer who is staffed, paid $4,984, and named as the constraint is
+filed under "available, not assigned by this plan"; the board reports
+"0 — No items required policy rerouting" for a plan whose timeline
+carries a security-sensitive human-owned badge; review load reads 2.46
+h/wk on the board and ~3 h/wk on the hero); phase parallelism flags
+contradict the stated sequence ("Then: … then … then …" against four
+phases each labeled "Runs in parallel with the previous phase"); the AI
+cost lines' relationship to the plan total is misstated on small plans;
+and a version note omits an inherited override, so a reader cannot tell
+the version runs on overridden capacity.
+
+## 18b. The review-capacity defect, and what it actually was
+
+The investigation the panel forced turned up something worse than
+either hypothesis: **the declared review-capacity override never
+reached the scheduler.** It reached the policy gate and stopped there.
+
+```
+#edit-review-capacity → RecomputeOverrides.reviewCapacityHoursPerWeek
+  → applyOverrides: policy.reviewerHoursPerWeekAvailable = <value>
+                    policy.reviewCapacityDeclared = true
+  → generateScenarios → evaluatePlan → computeTimeline(plan)
+      ← never receives inputs.policy; its review rate comes from
+        resources[].profile.reviewHoursPerWeek × availability
+```
+
+So raising the number changed nothing (the gate was already satisfied),
+and lowering it hard-rejected every plan by testing the new number
+against a schedule that had never stretched to fit it. Both reported
+symptoms were the same bug. The repository contained its own proof:
+`applyMultiplier(inputs, "reviewer_capacity", k)` in the sensitivity
+engine scales the policy figure *and* every profile's review hours —
+which is why the "more reviewer capacity never slower" eval passed
+while the product's own override was inert. Two code paths, one of
+them right.
+
+Fixed by distributing the declared aggregate across the profiles that
+actually review, proportionally to the review budget they already
+carry, so the profile-derived aggregate equals the declared number.
+A latent sibling bug went with it: a team-level capacity with no
+per-profile hours previously reached neither the gate nor the
+scheduler, so "declared, but zero available" rejected everything.
+
+Rendered before → after on the VP's exact case (override to 8 h/week):
+
+| | before | after |
+|---|---|---|
+| Completion | about 8 weeks and 4 working days — 1 week 4 days late (26% beyond) | about 4 weeks and 2 working days — within the 7-week deadline |
+| Phases | Weeks 1–6 / 5–8 / 8–9 | Weeks 1–3 / 3–4 / 4–5 |
+
+The designer's case (override to 40 h/week) went from 40 weeks and 1
+working day to 7 weeks and 3 working days.
+
+**The loose bottleneck detection is gone.** The regex that matched any
+warning whose prose mentioned "review capacity" was replaced by a typed
+`capacityWait` the engine emits (wait weeks, review-wait weeks, waiting
+item counts, a reviewer-bound flag), exposed on the public plan and
+read by the hero, the bottleneck sentence, and the queue notice alike.
+Absence of the field means "not known to queue" — never "assume it
+does". The lever now names real numbers ("add review capacity beyond
+the 3.1 h/week declared — 2 items sit finished and waiting for a
+reviewer, about 4 weeks of waiting between them") and disappears
+entirely on plans that do not queue.
+
+**The queueing model now matches the promise.** The copy was right and
+the engine was wrong: plans stretch to fit any positive review
+capacity, and `REVIEWER_CAPACITY_EXCEEDED` is hard only at *zero*
+declared capacity on a plan that needs review — a schedule can absorb
+any positive rate by taking longer, but it cannot absorb zero. The
+eight-plan wipeout at 1.6 h/week now returns "about 28 weeks and 3
+working days — within the 60-week deadline, $18,407 — within the
+$400,000 budget", while an override to zero still refuses honestly
+("The team declares no weekly review time, and every plan needs
+review").
+
+**Phase parallelism stopped lying.** `parallelWithPrevious` now
+requires genuine overlap *and* not being transitively
+dependency-downstream: across the dev corpus 97 of 133 non-first phases
+were flagged parallel before, 26 after — 71 flips, every one from true
+to false, every one dependency-downstream. The hero's "Then:" sentence
+and the timeline rows now derive from one shared function, so they
+cannot disagree.
+
+Engine → **plan-engine-v6**. Numerics did not move; engine *output* for
+identical inputs did (candidate membership under the new gate, the
+parallel flag, the new field), which is what the version contract says
+to bump for. The golden diff is purely additive — three new pinned
+fields, no cost, duration, risk, rejection code, feasibility, or
+recommendation changed. Two new invariants pin capacity-wait
+consistency and phase-parallel honesty, and the existing
+`policy_reviewer_capacity` invariant was re-derived to the new rule
+rather than left encoding the old one.
+
 ## 19. Acceptance criteria
 
 Met: AI cost is derived from an operating model and independently

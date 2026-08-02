@@ -85,7 +85,31 @@ test("edit inputs recomputes into a linked version", async ({ page }) => {
   await page.getByRole("button", { name: "Recompute with these changes" }).click();
   await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
   await expect(page.getByText(/Recomputed version/).first()).toBeVisible();
-  await expect(page.getByText(/with overrides/).first()).toBeVisible();
+  // The lineage banner separates what THIS version changed from what it
+  // inherited (pass-5 panel P1: a version running on an ancestor's declared
+  // review capacity read as if it used the workspace default). v2 of a
+  // fresh analysis has nothing to inherit, so only the changed list shows.
+  await expect(
+    page.getByText(/changed in this version: .*Budget \$50,000/).first(),
+  ).toBeVisible();
+  await expect(page.getByText(/Inherited from an earlier version/)).toHaveCount(0);
+
+  // v3 changes ONLY the deadline. The budget v2 declared is still what the
+  // engine runs on, so the banner must say so instead of listing the
+  // deadline alone (the pass-5 finding, reproduced one hop later).
+  await page.locator("#edit-deadline").fill("20");
+  await page.getByRole("button", { name: "Recompute with these changes" }).click();
+  await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
+  await expect(
+    page.getByText(/changed in this version: Deadline 20 weeks/).first(),
+  ).toBeVisible();
+  await expect(
+    page
+      .getByText(
+        /Inherited from an earlier version and still in force: Budget \$50,000 \(from v2\)/,
+      )
+      .first(),
+  ).toBeVisible();
 });
 
 test("back to backlog restores the full submission", async ({ page }) => {

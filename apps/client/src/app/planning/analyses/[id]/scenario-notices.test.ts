@@ -8,12 +8,16 @@ const basePlan = {
 };
 
 describe("capacityWaitNotice (ux-c2-05 compact markers)", () => {
-  it("marks reviewer-bound plans with the short wait marker", () => {
+  it("marks reviewer-bound plans from the engine's typed signal", () => {
     const plan = {
       ...basePlan,
-      warnings: [
-        "Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does.",
-      ],
+      capacityWait: {
+        totalWaitWeeks: 3,
+        reviewWaitWeeks: 2.5,
+        waitingPacketCount: 3,
+        reviewWaitingPacketCount: 2,
+        reviewerBound: true,
+      },
     };
     expect(capacityWaitNotice(plan as never)).toBe("Includes capacity wait time.");
   });
@@ -21,11 +25,49 @@ describe("capacityWaitNotice (ux-c2-05 compact markers)", () => {
   it("marks resource-contention schedules distinctly", () => {
     const plan = {
       ...basePlan,
-      schedule: [{ waitedForResources: true }],
+      capacityWait: {
+        totalWaitWeeks: 1.2,
+        reviewWaitWeeks: 0,
+        waitingPacketCount: 2,
+        reviewWaitingPacketCount: 0,
+        reviewerBound: false,
+      },
     };
     expect(capacityWaitNotice(plan as never)).toBe(
       "Includes capacity wait time from competing resource demand.",
     );
+  });
+
+  it("stays silent when the typed facts report no wait, whatever the warnings say", () => {
+    // The prose path put "Includes capacity wait time" on every card of a
+    // plan whose warnings merely MENTIONED review capacity, including plans
+    // with no wait in the schedule at all.
+    const plan = {
+      ...basePlan,
+      warnings: [
+        "Timeline is reviewer-bound, not effort-bound: review capacity delays packets more than execution does.",
+      ],
+      capacityWait: {
+        totalWaitWeeks: 0,
+        reviewWaitWeeks: 0,
+        waitingPacketCount: 0,
+        reviewWaitingPacketCount: 0,
+        reviewerBound: false,
+      },
+    };
+    expect(capacityWaitNotice(plan as never)).toBeUndefined();
+  });
+
+  it("falls back to warnings and schedule flags on payloads without the typed facts", () => {
+    expect(
+      capacityWaitNotice({
+        ...basePlan,
+        warnings: ["Timeline is reviewer-bound, not effort-bound: review capacity delays packets."],
+      } as never),
+    ).toBe("Includes capacity wait time.");
+    expect(
+      capacityWaitNotice({ ...basePlan, schedule: [{ waitedForResources: true }] } as never),
+    ).toBe("Includes capacity wait time from competing resource demand.");
   });
 
   it("returns nothing for clear plans", () => {

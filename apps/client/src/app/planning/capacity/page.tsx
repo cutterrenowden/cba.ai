@@ -85,6 +85,20 @@ export default async function CapacityBoardPage({
       }))
     : [];
 
+  // Dedicated review h/wk per profile — the SAME product the reviewer card
+  // derives and prints. The people table states a reviewer's projected
+  // review load against this budget as well as against their total hours,
+  // because 3 review h/wk is 9% of a working week and 94% of a 3.2 h/wk
+  // review rotation, and only the second number explains the bottleneck.
+  const reviewBudget = new Map<string, number>(
+    reviewerDerivation
+      .filter((entry) => entry.reviewHoursPerWeek > 0)
+      .map((entry) => [
+        entry.label,
+        Math.round(entry.reviewHoursPerWeek * entry.headcount * entry.availabilityPct * 100) / 100,
+      ]),
+  );
+
   // The declared AI resources, for the roster disclosure (pass-4 P2: the
   // team table listed only humans while the workspace defines "Coding
   // agents — 4× ai agent, priced per token"). Preferred source is the
@@ -154,6 +168,7 @@ export default async function CapacityBoardPage({
               projection={projection}
               planGoal={analysis?.goal ?? null}
               aiResources={aiResources}
+              reviewBudget={reviewBudget}
               humanStaffCount={
                 recommendedPlan
                   ? recommendedPlan.resources

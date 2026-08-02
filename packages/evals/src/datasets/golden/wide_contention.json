@@ -38,7 +38,17 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "ai_heavy@1",
@@ -70,7 +80,17 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 2488.14
       },
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 132
     },
     {
       "id": "balanced_hybrid@1",
@@ -98,7 +118,17 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 1741.69
       },
-      "phaseCount": 6
+      "phaseCount": 6,
+      "phaseParallelWithPrevious": [
+        false,
+        true,
+        true,
+        true,
+        true,
+        true
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 103.13
     },
     {
       "id": "engineer_only@0.7",
@@ -122,7 +152,15 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 4
+      "phaseCount": 4,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0
     },
     {
       "id": "ai_heavy@0.7",
@@ -153,7 +191,15 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 1866.1
       },
-      "phaseCount": 4
+      "phaseCount": 4,
+      "phaseParallelWithPrevious": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 72
     },
     {
       "id": "balanced_hybrid@0.7",
@@ -181,7 +227,15 @@
         "validationStatus": "passed",
         "attributedTotalExpected": 1306.27
       },
-      "phaseCount": 4
+      "phaseCount": 4,
+      "phaseParallelWithPrevious": [
+        false,
+        true,
+        true,
+        true
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 56.25
     }
   ],
   "rejected": []

@@ -25,17 +25,30 @@ export function isCapacityWaitWarning(warning: string): boolean {
  * now lives once in the Scenario-routes intro, so each affected card
  * carries only a compact marker instead of repeating two sentences and a
  * capacity-board link five times per page.
+ *
+ * Driven by the engine's typed wait facts, not by matching warning prose:
+ * the regex path put "Includes capacity wait time" on every card of every
+ * plan whose warnings happened to mention review capacity, including plans
+ * with no wait in the schedule at all. `capacityWait` is absent on payloads
+ * stored before the signal existed, so those fall back to the schedule's own
+ * per-item wait flags.
  */
 export function capacityWaitNotice(plan: PublicExecutionPlan): string | undefined {
-  const matchingWarning = plan.warnings.find(isCapacityWaitWarning);
-  if (matchingWarning) {
-    return "Includes capacity wait time.";
+  const wait = plan.capacityWait;
+  if (wait) {
+    if (wait.reviewerBound) return "Includes capacity wait time.";
+    if (wait.waitingPacketCount > 0) {
+      return "Includes capacity wait time from competing resource demand.";
+    }
+    return undefined;
   }
 
+  if (plan.warnings.some(isCapacityWaitWarning)) {
+    return "Includes capacity wait time.";
+  }
   if (plan.schedule.some((entry) => entry.waitedForResources)) {
     return "Includes capacity wait time from competing resource demand.";
   }
-
   return undefined;
 }
 

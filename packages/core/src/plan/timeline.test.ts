@@ -139,6 +139,69 @@ describe("computeTimeline golden schedules", () => {
     // Reviewer does 4 h/wk: each review takes 2 wks and serializes.
     expect(result.warnings.join(" ")).toContain("reviewer-bound");
     expect(result.durationWeeks.expected).toBeGreaterThan(4);
+    // The TYPED signal, which is what surfaces must read.
+    expect(result.capacityWait.reviewerBound).toBe(true);
+    expect(result.capacityWait.reviewWaitWeeks).toBeGreaterThan(0);
+    expect(result.capacityWait.reviewWaitingPacketCount).toBeGreaterThan(0);
+  });
+
+  it("capacityWait.reviewerBound is false when nothing queues at review", () => {
+    const result = computeTimeline(
+      plan({
+        packets: [packet("P1"), packet("P2", ["P1"])],
+        assignments: [
+          { packetId: "P1", resourceRef: "eng", share: 1, executionMode: "human" },
+          { packetId: "P2", resourceRef: "eng", share: 1, executionMode: "human" },
+        ],
+      }),
+    );
+    expect(result.capacityWait.reviewerBound).toBe(false);
+    expect(result.capacityWait.reviewWaitWeeks).toBe(0);
+    expect(result.capacityWait.totalWaitWeeks).toBe(0);
+  });
+
+  it("capacityWait.reviewerBound is false when the waits are execution contention, not review", () => {
+    // Two packets, one engineer: B waits for A's EXECUTION. There is no
+    // review chain at all, so nothing here may read as reviewer-bound —
+    // this is the shape the old prose-matching detection got wrong.
+    const result = computeTimeline(
+      plan({
+        packets: [packet("A"), packet("B")],
+        assignments: [
+          { packetId: "A", resourceRef: "eng", share: 1, executionMode: "human" },
+          { packetId: "B", resourceRef: "eng", share: 1, executionMode: "human" },
+        ],
+      }),
+    );
+    expect(result.capacityWait.totalWaitWeeks).toBeGreaterThan(0);
+    expect(result.capacityWait.reviewWaitWeeks).toBe(0);
+    expect(result.capacityWait.reviewerBound).toBe(false);
+  });
+
+  it("raising the reviewers' weekly review budget shortens a reviewer-bound schedule", () => {
+    const build = (reviewHoursPerWeek: number) =>
+      computeTimeline(
+        plan({
+          resources: [
+            { ref: "ai", profile: aiAgents, quantity: 4 },
+            { ref: "rev", profile: { ...reviewer, reviewHoursPerWeek }, quantity: 1 },
+          ],
+          packets: [packet("A"), packet("B")],
+          assignments: [
+            { packetId: "A", resourceRef: "ai", share: 1, executionMode: "ai_generation" },
+            { packetId: "B", resourceRef: "ai", share: 1, executionMode: "ai_generation" },
+          ],
+          reviewChains: {
+            A: [{ resourceRef: "rev", hours: { optimistic: 4, expected: 8, pessimistic: 12 }, kind: "code_review" }],
+            B: [{ resourceRef: "rev", hours: { optimistic: 4, expected: 8, pessimistic: 12 }, kind: "code_review" }],
+          },
+        }),
+      );
+    const tight = build(4);
+    const ample = build(40);
+    expect(ample.durationWeeks.expected).toBeLessThan(tight.durationWeeks.expected);
+    expect(tight.capacityWait.reviewerBound).toBe(true);
+    expect(ample.capacityWait.reviewerBound).toBe(false);
   });
 
   it("duration triplet is ordered (O <= E <= P)", () => {

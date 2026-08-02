@@ -11,9 +11,11 @@ import {
 
 import {
   AiOperatingPlan,
+  aiEffortHours,
   formatTokenCount,
   labelAgentOperatingTime,
   roundBroadUsd,
+  supervisionUsd,
 } from "./AiOperatingPlan";
 
 const t = (optimistic: number, expected: number, pessimistic: number) => ({
@@ -223,6 +225,157 @@ describe("AiOperatingPlan", () => {
     expect(screen.getByText("Total AI-related delivery cost")).toBeInTheDocument();
     // Subscriptions are zero in this profile — the line is omitted, not $0.
     expect(screen.queryByText("Subscriptions allocated")).not.toBeInTheDocument();
+  });
+
+  // ---------------------------------------------------------------------
+  // Pass-5 panel P1: a two-item plan printed "AI compute $86 / Human
+  // supervision $890 / Review and verification $700 / Expected rework $280
+  // / Total AI-related delivery cost $1,956" under "all lines are already
+  // included in the plan total" — against a $1,911 plan total. A part
+  // cannot exceed the whole.
+  // ---------------------------------------------------------------------
+  /** The real two-item shape from the fixture app, at engine precision. */
+  function twoItemPlan(): PublicExecutionPlan {
+    const base = basePlan();
+    return {
+      ...base,
+      resources: [
+        { ref: "agents", label: "Coding agents", type: "ai_agent", level: "na", quantity: 4 },
+      ],
+      packets: [
+        { ...base.packets[0], id: "ITEM-1", effortHours: t(21, 30, 39) },
+        { ...base.packets[0], id: "ITEM-2", effortHours: t(14, 20, 26) },
+      ],
+      assignments: [
+        { packetId: "ITEM-1", resourceRef: "agents", share: 1, executionMode: "ai_generation" },
+        { packetId: "ITEM-2", resourceRef: "agents", share: 1, executionMode: "ai_generation" },
+      ],
+      reviewChains: {},
+      cost: {
+        ...base.cost,
+        labor: t(416, 832.5, 1249),
+        ai: t(46, 86.39, 181),
+        reviewer: t(300, 700, 1403),
+        rework: t(123, 281.97, 490),
+        coordination: t(5, 9.71, 16),
+        total: t(890, 1910.57, 3339),
+        assumptions: [
+          "AI orchestration: 0.15 human hours per AI effort-hour (~8h at avg $111/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.",
+        ],
+      },
+      aiUsage: aiUsage({
+        cost: {
+          byType: {},
+          providerTotal: t(46, 86.39, 181),
+          internalComputeUsd: zero(),
+          subscriptionAllocationUsd: zero(),
+          attributedTotal: t(46, 86.39, 181),
+          incrementalTotal: t(46, 86.39, 181),
+        },
+      }),
+    };
+  }
+
+  it("P1: the AI-related lines add to LESS than the plan total, and say so", () => {
+    render(<AiOperatingPlan plan={twoItemPlan()} />);
+
+    // Supervision is the 0.15 fraction re-applied to the plan's own 50 AI
+    // effort-hours (= $832.50), not the prose's DISPLAY-rounded "~8h" ×
+    // $111 = $888 that produced the impossible subtotal.
+    expect(screen.getByText("$830")).toBeInTheDocument();
+    expect(screen.queryByText("$890")).not.toBeInTheDocument();
+    expect(screen.getByText("$1,896")).toBeInTheDocument();
+    expect(screen.queryByText("$1,956")).not.toBeInTheDocument();
+
+    // And the relationship to the plan total is stated, not asserted.
+    expect(
+      screen.getByText(
+        /These lines are part of the plan's \$1,911 expected total — about 99% of it\. The remaining \$10 sits in the plan's other cost lines/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByText(/all lines are already included in the plan total/),
+    ).not.toBeInTheDocument();
+  });
+
+  it("P1: names review and rework as whole-plan buckets when people build some items", () => {
+    const base = twoItemPlan();
+    const mixed: PublicExecutionPlan = {
+      ...base,
+      resources: [
+        ...base.resources,
+        { ref: "eng", label: "Mid-level engineers", type: "engineer", level: "mid", quantity: 1 },
+      ],
+      assignments: [
+        base.assignments[0],
+        { packetId: "ITEM-2", resourceRef: "eng", share: 1, executionMode: "human" },
+      ],
+    };
+    render(<AiOperatingPlan plan={mixed} />);
+    expect(
+      screen.getByText("All review in this plan, including the 1 item people build."),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("All delivered work, AI-built and human-built."),
+    ).toBeInTheDocument();
+  });
+
+  it("P1: drops the inclusion claim rather than printing a false one", () => {
+    const base = twoItemPlan();
+    // A plan whose review bucket alone dwarfs its recorded total: the copy
+    // must state what each figure IS instead of claiming inclusion.
+    const inconsistent: PublicExecutionPlan = {
+      ...base,
+      cost: { ...base.cost, reviewer: t(300, 9000, 12000) },
+    };
+    render(<AiOperatingPlan plan={inconsistent} />);
+    expect(
+      screen.getByText(/Each figure is a line from this plan's cost breakdown/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/These lines are part of the plan's/)).not.toBeInTheDocument();
+  });
+});
+
+describe("supervisionUsd (pass-5 P1: rounded prose is not an input)", () => {
+  const assumption =
+    "AI orchestration: 0.15 human hours per AI effort-hour (~8h at avg $111/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review.";
+
+  it("re-applies the fraction to the plan's real AI effort hours", () => {
+    // 50 × 0.15 × 111 = 832.50, not the prose's 8 × 111 = 888.
+    expect(supervisionUsd([assumption], 50)).toBeCloseTo(832.5, 2);
+  });
+
+  it("falls back to the stated hours when the plan has no AI effort", () => {
+    expect(supervisionUsd([assumption], 0)).toBe(888);
+  });
+
+  it("still reads older phrasings that carry no fraction", () => {
+    expect(
+      supervisionUsd(["AI orchestration: priced at (~140h at avg $92/h) as labor."], 50),
+    ).toBe(140 * 92);
+  });
+
+  it("returns null when no supervision assumption is recorded", () => {
+    expect(supervisionUsd(["Coordination overhead: k=0.05 across 2 people."], 50)).toBeNull();
+  });
+});
+
+describe("aiEffortHours", () => {
+  it("share-weights expected effort over AI-executed items only", () => {
+    const base = basePlan();
+    const plan: PublicExecutionPlan = {
+      ...base,
+      packets: [
+        { ...base.packets[0], id: "a", effortHours: t(21, 30, 39) },
+        { ...base.packets[0], id: "b", effortHours: t(14, 20, 26) },
+      ],
+      assignments: [
+        { packetId: "a", resourceRef: "agents", share: 1, executionMode: "ai_generation" },
+        { packetId: "b", resourceRef: "agents", share: 0.5, executionMode: "ai_generation" },
+        { packetId: "b", resourceRef: "eng", share: 0.5, executionMode: "human" },
+      ],
+    };
+    expect(aiEffortHours(plan)).toBe(40);
   });
 
   it("stays silent when validation passed and speaks when revised or unresolved", () => {

@@ -24,14 +24,25 @@ import {
   aiResourceLine,
   bindingConstraintLabel,
   formatCapacityHours,
+  formatPlanReviewHours,
   mentorDerivationLine,
+  planReviewHoursPerWeek,
+  projectPlanHours,
   reviewerDerivationLine,
   reviewerDistinctionLine,
+  type ProjectedLoad,
 } from "./capacity-sections";
 
 afterEach(() => {
   document.body.innerHTML = "";
 });
+
+/** Build-only projection entries, for the cases that predate review load. */
+function load(entries: Array<[string, number]>): Map<string, ProjectedLoad> {
+  return new Map(
+    entries.map(([label, hours]) => [label, { buildHoursPerWeek: hours, reviewHoursPerWeek: 0 }]),
+  );
+}
 
 /** A contract-valid candidate plan, overridable field by field. */
 function plan(overrides: Partial<PublicExecutionPlan> = {}): PublicExecutionPlan {
@@ -48,6 +59,11 @@ function plan(overrides: Partial<PublicExecutionPlan> = {}): PublicExecutionPlan
  *
  * "AI effort-hours" is banned as a UNIT label; the word "hours" alone is
  * obviously fine, which is why the entries are phrases.
+ *
+ * Pass 5 extends the list with the two engine terms the new review-load and
+ * policy-routing copy works in: the board now reads review chains and
+ * AI-suitability scores, and must keep saying "reviewing on this plan" and
+ * "a poor fit for AI generation" instead.
  */
 const BANNED_VOCABULARY = [
   "absorption",
@@ -62,6 +78,8 @@ const BANNED_VOCABULARY = [
   "envelope",
   "orchestration",
   "ai effort-hour",
+  "review chain",
+  "ai suitability",
 ];
 
 function expectNoInternalVocabulary(): void {
@@ -77,6 +95,70 @@ describe("formatCapacityHours (BLR-07: one precision per card)", () => {
     expect(formatCapacityHours(3.2)).toBe("3.2");
     expect(formatCapacityHours(0.95)).toBe("0.95");
     expect(formatCapacityHours(704)).toBe("704");
+  });
+});
+
+describe("formatPlanReviewHours (pass-5 P1: one rounding for one quantity)", () => {
+  it("matches the precision the plan summary prints review load at", () => {
+    // 35.6 review hours over 11.88 weeks: "~3 h/week" on the plan summary
+    // and "2.46" on the board was the same number, twice reported wrong.
+    expect(formatPlanReviewHours(35.6 / 11.88)).toBe("3");
+    expect(formatPlanReviewHours(5 / 1.75)).toBe("2.9");
+    expect(formatPlanReviewHours(0)).toBe("0");
+  });
+});
+
+describe("projectPlanHours (pass-5 P1: reviewers are staffed too)", () => {
+  function twoItemPlan(): PublicExecutionPlan {
+    const base = plan();
+    return plan({
+      durationWeeks: { optimistic: 3, expected: 4, pessimistic: 6 },
+      resources: [
+        { ref: "agents", label: "Coding agents", type: "ai_agent", level: "na", quantity: 4 },
+        { ref: "eng", label: "Mid-level engineers", type: "engineer", level: "mid", quantity: 1 },
+        {
+          ref: "rev",
+          label: "Staff engineer (review rotation)",
+          type: "reviewer",
+          level: "staff",
+          quantity: 1,
+        },
+      ],
+      packets: [
+        { ...base.packets[0], id: "w1", effortHours: { optimistic: 20, expected: 40, pessimistic: 60 } },
+        { ...base.packets[0], id: "w2", effortHours: { optimistic: 10, expected: 20, pessimistic: 30 } },
+      ],
+      assignments: [
+        { packetId: "w1", resourceRef: "agents", share: 1, executionMode: "ai_generation" },
+        { packetId: "w2", resourceRef: "eng", share: 1, executionMode: "human" },
+      ],
+      reviewChains: {
+        w1: [
+          { resourceRef: "rev", hours: { optimistic: 4, expected: 8, pessimistic: 12 }, kind: "code_review" },
+        ],
+        w2: [
+          { resourceRef: "rev", hours: { optimistic: 2, expected: 4, pessimistic: 6 }, kind: "code_review" },
+        ],
+      },
+    });
+  }
+
+  it("counts review-chain hours, so a review-only resource is not zero", () => {
+    const projected = projectPlanHours(twoItemPlan());
+    expect(projected.get("Staff engineer (review rotation)")).toEqual({
+      buildHoursPerWeek: 0,
+      reviewHoursPerWeek: 3, // (8 + 4) / 4 weeks
+    });
+    expect(projected.get("Mid-level engineers")).toEqual({
+      buildHoursPerWeek: 5, // 20 / 4 weeks
+      reviewHoursPerWeek: 0,
+    });
+  });
+
+  it("planReviewHoursPerWeek covers every item, or only the ids asked for", () => {
+    const p = twoItemPlan();
+    expect(planReviewHoursPerWeek(p)).toBe(3);
+    expect(planReviewHoursPerWeek(p, new Set(["w1"]))).toBe(2);
   });
 });
 
@@ -309,7 +391,7 @@ describe("PeopleCapacitySection (rescue pass 2)", () => {
     render(
       <PeopleCapacitySection
         utilization={[engineerRow, aiRow]}
-        projection={new Map([["Mid-level engineers", 30.6]])}
+        projection={load([["Mid-level engineers", 30.6]])}
         planGoal="Portal rebuild"
         aiResources={aiResources}
       />,
@@ -343,7 +425,6 @@ describe("PeopleCapacitySection (rescue pass 2)", () => {
   });
 
   it("with a projection: assigned people show projected hours; the rest list compactly", () => {
-    const projection = new Map([["Mid-level engineers", 30.6]]);
     render(
       <PeopleCapacitySection
         utilization={[
@@ -351,15 +432,107 @@ describe("PeopleCapacitySection (rescue pass 2)", () => {
           { ...engineerRow, label: "Senior engineers", roleLevel: "senior" as const, availableHoursPerWeek: 32 },
           aiRow,
         ]}
-        projection={projection}
+        projection={load([["Mid-level engineers", 30.6]])}
         planGoal="Portal rebuild"
       />,
     );
     expect(screen.getAllByText("People on the proposed plan").length).toBeGreaterThan(0);
-    expect(screen.getAllByText("Projected on this plan (hrs/wk)").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("Building on this plan (hrs/wk)").length).toBeGreaterThan(0);
     expect(screen.getAllByText("50%").length).toBeGreaterThan(0);
     expect(screen.getByText(/Senior engineers — 32 hrs\/wk available/)).toBeInTheDocument();
     expect(screen.getByText(/not yet adopted/)).toBeInTheDocument();
+  });
+
+  // ---------------------------------------------------------------------
+  // Pass-5 panel P1: a staff engineer the plan staffs, pays $4,984 of, and
+  // names as the binding constraint was filed under "available, not
+  // assigned by this plan" — because the projection read implementation
+  // assignments only, and reviewers are never in them.
+  // ---------------------------------------------------------------------
+  const reviewerRow = {
+    label: "Staff engineer (review rotation)",
+    resourceType: "reviewer" as const,
+    roleLevel: "staff" as const,
+    availableHoursPerWeek: 32,
+    assignedHoursPerWeek: 0,
+    utilization: 0,
+    flag: "under_utilized" as const,
+  };
+
+  it("P1: a reviewer assigned only through review chains counts as assigned", () => {
+    render(
+      <PeopleCapacitySection
+        utilization={[engineerRow, reviewerRow]}
+        projection={
+          new Map([
+            ["Mid-level engineers", { buildHoursPerWeek: 5.39, reviewHoursPerWeek: 0 }],
+            [
+              "Staff engineer (review rotation)",
+              { buildHoursPerWeek: 0, reviewHoursPerWeek: 2.9966 },
+            ],
+          ])
+        }
+        planGoal="Payments platform"
+        reviewBudget={new Map([["Staff engineer (review rotation)", 3.2]])}
+      />,
+    );
+    // In the table, with the review hours shown — at the SAME precision the
+    // review-rotation line and the plan summary use, so one quantity never
+    // renders as "2.86" here and "2.9" a line below.
+    expect(screen.getAllByText("Reviewing on this plan (hrs/wk)").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("3").length).toBeGreaterThan(0);
+    expect(screen.queryByText("3.0")).not.toBeInTheDocument();
+    // ...and NOT filed as unassigned.
+    expect(
+      screen.queryByText(/Staff engineer \(review rotation\) — 32 hrs\/wk available/),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Available, not assigned by this plan")).not.toBeInTheDocument();
+  });
+
+  it("P1: states the reviewer's load against the review rotation, not only total hours", () => {
+    render(
+      <PeopleCapacitySection
+        utilization={[reviewerRow]}
+        projection={
+          new Map([
+            [
+              "Staff engineer (review rotation)",
+              { buildHoursPerWeek: 0, reviewHoursPerWeek: 2.9966 },
+            ],
+          ])
+        }
+        planGoal="Payments platform"
+        reviewBudget={new Map([["Staff engineer (review rotation)", 3.2]])}
+      />,
+    );
+    // 9% of a working week and 94% of the review rotation: only the second
+    // number explains why this person is the plan's bottleneck.
+    expect(
+      screen.getByText(
+        "Staff engineer (review rotation): 3 review h/wk of their 3.2 h/wk dedicated review budget — 94%",
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("9%").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/Reviews come out of the declared review rotation/),
+    ).toBeInTheDocument();
+    expectNoInternalVocabulary();
+  });
+
+  it("flags a reviewer whose projected review load exceeds their review budget", () => {
+    render(
+      <PeopleCapacitySection
+        utilization={[reviewerRow]}
+        projection={
+          new Map([
+            ["Staff engineer (review rotation)", { buildHoursPerWeek: 0, reviewHoursPerWeek: 4.8 }],
+          ])
+        }
+        planGoal="Payments platform"
+        reviewBudget={new Map([["Staff engineer (review rotation)", 3.2]])}
+      />,
+    );
+    expect(screen.getByText(/— over the declared review budget/)).toBeInTheDocument();
   });
 });
 
@@ -370,7 +543,8 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
     maxAiThroughputMultiplier: 0.77,
     bindingConstraint: "reviewer_capacity" as const,
     notes: [
-      "Review capacity supports 77% of the proposed AI output: full agent execution of this backlog needs 4.15 review h/wk and the org sustains 3.2 (demand exceeds capacity by 0.95 h/wk). Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity — and are only rejected when a deadline, budget, or policy makes that stretch infeasible.",
+      // The engine's current note (packages/core capacity.ts), verbatim.
+      "Review capacity supports 77% of the proposed AI output, assuming the backlog's review load spreads evenly over 12 weeks: full agent execution needs 4.15 review h/wk on that assumption and the org sustains 3.2 (demand exceeds capacity by 0.95 h/wk). A shorter actual schedule concentrates the load and lowers the supported share. Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity, and the added wait is inside the durations shown and measured against your deadline and budget targets. A plan is removed only by a hard constraint: company policy, staffing limits, or review capacity of zero, which no schedule can stretch to fit.",
     ],
   };
 
@@ -384,7 +558,31 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
     ).toBeInTheDocument();
     expect(screen.getByText(/finished AI work waits for review/)).toBeInTheDocument();
     // The engine's restatement paragraph is not printed a second time.
-    expect(screen.queryByText(/full agent execution of this backlog needs/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/full agent execution needs/)).not.toBeInTheDocument();
+  });
+
+  it("states what a stretch actually costs: an overage against a target, not a rejection", () => {
+    // Deadline and budget are TARGETS in this product — exceeding one is
+    // disclosed, it does not remove the plan. The card used to promise
+    // rejection "when a deadline, budget, or policy leaves no room for that
+    // delay", contradicting the feasibility model the rest of the product
+    // teaches (and, until the engine fix, the engine's own behavior).
+    render(<ReviewHeadroomCard ceiling={ceiling} />);
+    expect(
+      screen.getByText(
+        /the plan still stands — the overage is reported against that target/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /refused only by a hard limit: company policy, staffing limits, or no declared review time at all/,
+      ),
+    ).toBeInTheDocument();
+    // The old promise is gone in both of its readings.
+    const body = document.body.textContent ?? "";
+    expect(body).not.toMatch(/rejected only when a deadline/);
+    expect(body).not.toMatch(/leaves no room for that delay/);
+    expectNoInternalVocabulary();
   });
 
   it("P1: no internal vocabulary, and both quantities survive", () => {
@@ -503,7 +701,128 @@ describe("AiAssistedWorkPanel (P1 vocabulary + P2 unit contradiction)", () => {
     ).toBeInTheDocument();
     // "packets" is gone from the item counter.
     expect(screen.getByText("Work items with an AI share")).toBeInTheDocument();
-    expect(screen.getByText("2 of 2")).toBeInTheDocument();
+    expect(screen.getAllByText("2 of 2").length).toBeGreaterThan(0);
     expectNoInternalVocabulary();
+  });
+
+  // -------------------------------------------------------------------
+  // Pass-5 panel P1. The board reported "HUMAN-OWNED PER POLICY 0 — No
+  // items required policy rerouting" for a plan whose timeline carries
+  // "SECURITY-SENSITIVE WORK — HUMAN-OWNED, STAFF REVIEW REQUIRED". The
+  // engine semantics are deliberate (a REROUTE is recorded only where AI
+  // would otherwise have executed the item), so the board must report
+  // both quantities instead of only the one that reads as a denial.
+  // -------------------------------------------------------------------
+  function mixedPlan(overrides: Partial<PublicExecutionPlan> = {}): PublicExecutionPlan {
+    const base = plan();
+    return plan({
+      durationWeeks: { optimistic: 8, expected: 11.88, pessimistic: 18 },
+      packets: [
+        { ...base.packets[0], id: "ITEM-1", securitySensitivity: "none", effortHours: { optimistic: 80, expected: 120, pessimistic: 160 } },
+        { ...base.packets[0], id: "ITEM-3", securitySensitivity: "medium", effortHours: { optimistic: 40, expected: 64, pessimistic: 90 } },
+      ],
+      assignments: [
+        { packetId: "ITEM-1", resourceRef: base.resources[0].ref, share: 1, executionMode: "ai_generation" },
+        { packetId: "ITEM-3", resourceRef: base.resources[0].ref, share: 1, executionMode: "human" },
+      ],
+      reviewChains: {
+        "ITEM-1": [
+          { resourceRef: base.resources[0].ref, hours: { optimistic: 15, expected: 29.2, pessimistic: 40 }, kind: "code_review" },
+        ],
+        "ITEM-3": [
+          { resourceRef: base.resources[0].ref, hours: { optimistic: 3, expected: 6.4, pessimistic: 9 }, kind: "code_review" },
+        ],
+      },
+      policyReroutedPacketIds: [],
+      ...overrides,
+    });
+  }
+
+  const itemTitles = {
+    "ITEM-1": "Payments API integration with the new processor",
+    "ITEM-3": "Role-based access control and audit logging",
+  };
+
+  it("P1: reports human-owned items AND how many policy took from AI", () => {
+    render(
+      <AiAssistedWorkPanel ceiling={ceiling} plan={mixedPlan()} itemTitles={itemTitles} />,
+    );
+
+    expect(screen.getByText("Work items people build")).toBeInTheDocument();
+    // 1 AI item and 1 human item out of 2 — both cards read "1 of 2".
+    expect(screen.getAllByText("1 of 2")).toHaveLength(2);
+    expect(screen.getByText("Of those, taken from AI by policy")).toBeInTheDocument();
+    expect(screen.getByText("0 of 1")).toBeInTheDocument();
+
+    // The bare denial is gone, and the reason is on screen instead.
+    expect(screen.queryByText("No items required policy rerouting.")).not.toBeInTheDocument();
+    expect(screen.queryByText("Human-owned per policy")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /None of them were taken from AI by company policy: that count records only items AI would otherwise have built/,
+      ),
+    ).toBeInTheDocument();
+    // Security-sensitive human-owned work is named, so the board and the
+    // timeline badge tell the same story.
+    expect(
+      screen.getAllByText(/Role-based access control and audit logging/).length,
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getByText(/security-sensitive — that work stays with engineers/),
+    ).toBeInTheDocument();
+    expectNoInternalVocabulary();
+  });
+
+  it("keeps naming the rerouted items when policy DID take work from AI", () => {
+    render(
+      <AiAssistedWorkPanel
+        ceiling={ceiling}
+        plan={mixedPlan({ policyReroutedPacketIds: ["ITEM-3"] })}
+        itemTitles={itemTitles}
+      />,
+    );
+    expect(screen.getByText("1 of 1")).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Security-sensitive work kept with engineers: Role-based access control and audit logging\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/1 of them was taken from AI by company policy/),
+    ).toBeInTheDocument();
+  });
+
+  it("says plainly when every item has an AI share, with no policy card", () => {
+    const allAi = mixedPlan({
+      assignments: [
+        { packetId: "ITEM-1", resourceRef: plan().resources[0].ref, share: 1, executionMode: "ai_generation" },
+        { packetId: "ITEM-3", resourceRef: plan().resources[0].ref, share: 1, executionMode: "ai_generation" },
+      ],
+    });
+    render(<AiAssistedWorkPanel ceiling={ceiling} plan={allAi} itemTitles={itemTitles} />);
+    expect(screen.getByText("0 of 2")).toBeInTheDocument();
+    expect(screen.queryByText("Of those, taken from AI by policy")).not.toBeInTheDocument();
+    expect(
+      screen.getByText(/Every item in this plan has an AI share/),
+    ).toBeInTheDocument();
+  });
+
+  it("P1: review demand is the plan's WHOLE review load, at the plan summary's precision", () => {
+    render(
+      <AiAssistedWorkPanel ceiling={ceiling} plan={mixedPlan()} itemTitles={itemTitles} />,
+    );
+    // (29.2 + 6.4) / 11.88 = 2.9966… → "3", exactly what the plan summary
+    // prints as "~3 h/week". The AI-only slice (29.2 / 11.88 = 2.46) is
+    // still reported, but named as a slice so it cannot be read as the
+    // same quantity.
+    expect(
+      screen.getByText("Review demand this plan creates (hrs/wk)"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("3").length).toBeGreaterThan(0);
+    expect(
+      screen.getByText(
+        /the same figure the plan summary reports as its review load\. Of it, 2\.5 h\/wk comes from reviewing AI-built items\./,
+      ),
+    ).toBeInTheDocument();
   });
 });

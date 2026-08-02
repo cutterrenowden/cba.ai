@@ -163,24 +163,20 @@ function presentMentorCapacity(message: string): Presentation {
   };
 }
 
+/**
+ * Reached only when the team declares NO review hours at all. A plan that
+ * simply needs more review time than the team has is no longer blocked: the
+ * schedule stretches to fit the review budget and the delay shows up in the
+ * duration, so the old "exceeded / N additional hours required" framing no
+ * longer describes any state the engine produces.
+ */
 function presentReviewerCapacity(message: string): Presentation {
-  const match = message.match(/needs\s+([\d.]+)\s+review h\/wk but only\s+([\d.]+)/i);
-  let detail = message;
-
-  if (match) {
-    const required = Number(match[1]);
-    const available = Number(match[2]);
-    detail =
-      `This plan requires ${round(required)} review hours per week, but only ${round(available)} hours are available. ` +
-      `${round(required - available)} additional review hours per week would be required.`;
-  }
-
   return {
-    title: "Reviewer capacity exceeded",
-    detail,
+    title: "No review capacity declared",
+    detail: message,
     guidance: [
-      "Reduce the volume of AI-generated work that needs review.",
-      "Add reviewer availability, or choose a staffing option with less review load.",
+      "Declare weekly review capacity in Edit inputs and recompute.",
+      "Or give a reviewer weekly review hours in company context.",
     ],
     guidanceHref: CAPACITY_ROUTE,
   };

@@ -90,27 +90,71 @@ const TOKEN_TYPE_LABELS: Array<
 
 /**
  * Human-supervision (orchestration) cost, recovered from the engine's cost
- * assumption line ("AI orchestration: … (~140h at avg $92/h) …"). The
- * public cost breakdown folds this into engineering labor, so the summary
- * can only quote it when the stored assumption carries the figures.
+ * assumption line ("… 0.15 human hours per AI effort-hour (~8h at avg
+ * $111/h) …"). The public cost breakdown folds this into engineering
+ * labor, so the summary can only quote it when the stored assumption
+ * carries the figures.
+ *
+ * The hour count in that sentence is DISPLAY-rounded (7.5 h prints as
+ * "~8h"), and multiplying two rounded numbers is what pushed a two-item
+ * plan's "AI-related delivery cost" to $1,956 against a $1,911 plan total —
+ * a subset larger than the whole, printed under "all lines are already
+ * included in the plan total" (pass-5 panel P1). So the fraction is
+ * re-applied to the plan's own AI effort hours and only the RATE is taken
+ * from the prose; the rounded hour count is a fallback for older phrasings.
  */
-function supervisionUsd(costAssumptions: string[]): number | null {
+export function supervisionUsd(
+  costAssumptions: string[],
+  aiEffortHoursExpected: number,
+): number | null {
   for (const text of costAssumptions) {
-    const match = text.match(/AI orchestration:.*?~([\d,]+)h at avg \$([\d,.]+)\/h/i);
+    const match = text.match(
+      /AI orchestration:\s*([\d.]+) human hours per AI effort-hour.*?~([\d,]+)h at avg \$([\d,.]+)\/h/i,
+    );
     if (match) {
-      const hours = Number(match[1].replaceAll(",", ""));
-      const rate = Number(match[2].replaceAll(",", ""));
+      const fraction = Number(match[1]);
+      const roundedHours = Number(match[2].replaceAll(",", ""));
+      const rate = Number(match[3].replaceAll(",", ""));
+      if (!Number.isFinite(rate)) return null;
+      const hours =
+        Number.isFinite(fraction) && fraction > 0 && aiEffortHoursExpected > 0
+          ? aiEffortHoursExpected * fraction
+          : roundedHours;
+      if (!Number.isFinite(hours)) return null;
+      return hours * rate;
+    }
+    const legacy = text.match(/AI orchestration:.*?~([\d,]+)h at avg \$([\d,.]+)\/h/i);
+    if (legacy) {
+      const hours = Number(legacy[1].replaceAll(",", ""));
+      const rate = Number(legacy[2].replaceAll(",", ""));
       if (Number.isFinite(hours) && Number.isFinite(rate)) return hours * rate;
     }
   }
   return null;
 }
 
-function CostLine({ label, value }: { label: string; value: string }) {
+/** Share-weighted expected effort on this plan's AI-executed work items. */
+export function aiEffortHours(plan: PublicExecutionPlan): number {
+  const effortById = new Map(plan.packets.map((p) => [p.id, p.effortHours.expected]));
+  return plan.assignments
+    .filter((assignment) => assignment.executionMode === "ai_generation")
+    .reduce(
+      (sum, assignment) =>
+        sum + (effortById.get(assignment.packetId) ?? 0) * assignment.share,
+      0,
+    );
+}
+
+function CostLine({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
     <div className="flex items-baseline justify-between gap-stack-sm border-t border-outline-variant/40 py-1 first:border-t-0">
-      <dt className="font-plan-sans text-body-sm text-on-surface-variant">{label}</dt>
-      <dd className="font-plan-sans text-body-sm text-on-surface">{value}</dd>
+      <dt className="font-plan-sans text-body-sm text-on-surface-variant">
+        {label}
+        {note ? (
+          <span className="mt-0.5 block text-on-surface-variant/80">{note}</span>
+        ) : null}
+      </dt>
+      <dd className="shrink-0 font-plan-sans text-body-sm text-on-surface">{value}</dd>
     </div>
   );
 }
@@ -130,35 +174,71 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
     )
     .join(", ");
 
-  const supervision = supervisionUsd(plan.cost.assumptions);
+  // Supervision is a COMPONENT of the engineering-labor bucket, so it can
+  // never exceed it; the clamp is a floor under any future drift in how the
+  // assumption sentence is phrased.
+  const supervisionRaw = supervisionUsd(plan.cost.assumptions, aiEffortHours(plan));
+  const supervision =
+    supervisionRaw === null ? null : Math.min(supervisionRaw, plan.cost.labor.expected);
 
   // Separated AI-related delivery cost lines, each rounded for display; the
   // total is the sum of the DISPLAYED values so the lines visibly add up.
-  const lines: Array<{ label: string; value: number }> = [
-    { label: "AI compute", value: roundBroadUsd(computeExpected) },
+  // `exact` carries the unrounded figure so the reconciliation sentence
+  // below compares real quantities, not display artifacts.
+  const aiItemIds = new Set(
+    plan.assignments
+      .filter((assignment) => assignment.executionMode === "ai_generation")
+      .map((assignment) => assignment.packetId),
+  );
+  const humanBuiltCount = plan.packets.filter((packet) => !aiItemIds.has(packet.id)).length;
+  const mixed = humanBuiltCount > 0;
+
+  const lines: Array<{ label: string; value: number; exact: number; note?: string }> = [
+    { label: "AI compute", value: roundBroadUsd(computeExpected), exact: computeExpected },
   ];
   if (cost.subscriptionAllocationUsd.expected > 0) {
     lines.push({
       label: "Subscriptions allocated",
       value: roundBroadUsd(cost.subscriptionAllocationUsd.expected),
+      exact: cost.subscriptionAllocationUsd.expected,
     });
   }
   if (supervision !== null && supervision > 0) {
     lines.push({
       label: "Human supervision (in engineering labor)",
       value: roundBroadUsd(supervision),
+      exact: supervision,
     });
   }
   if (plan.cost.reviewer.expected > 0) {
     lines.push({
       label: "Review and verification",
       value: roundBroadUsd(plan.cost.reviewer.expected),
+      exact: plan.cost.reviewer.expected,
+      // Review and rework are the plan's WHOLE buckets. On a plan where
+      // people build some items, part of each covers that human work — so
+      // the lines say which quantity they are rather than implying a
+      // clean AI-only split the engine does not produce.
+      note: mixed
+        ? `All review in this plan, including the ${humanBuiltCount} ${humanBuiltCount === 1 ? "item" : "items"} people build.`
+        : undefined,
     });
   }
   if (plan.cost.rework.expected > 0) {
-    lines.push({ label: "Expected rework", value: roundBroadUsd(plan.cost.rework.expected) });
+    lines.push({
+      label: "Expected rework",
+      value: roundBroadUsd(plan.cost.rework.expected),
+      exact: plan.cost.rework.expected,
+      note: mixed ? "All delivered work, AI-built and human-built." : undefined,
+    });
   }
   const linesTotal = lines.reduce((sum, line) => sum + line.value, 0);
+  const exactTotal = lines.reduce((sum, line) => sum + line.exact, 0);
+  const planTotal = plan.cost.total.expected;
+  // The claim "already included in the plan total" is only made when it is
+  // demonstrably true of the real figures.
+  const withinPlanTotal = planTotal > 0 && exactTotal <= planTotal + 0.5;
+  const sharePct = planTotal > 0 ? Math.round((exactTotal / planTotal) * 100) : null;
 
   return (
     <Panel title="AI operating plan">
@@ -224,7 +304,12 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
 
       <dl className="mt-stack-md max-w-md">
         {lines.map((line) => (
-          <CostLine key={line.label} label={line.label} value={formatUsd(line.value)} />
+          <CostLine
+            key={line.label}
+            label={line.label}
+            value={formatUsd(line.value)}
+            note={line.note}
+          />
         ))}
         <div className="flex items-baseline justify-between gap-stack-sm border-t border-outline-variant py-1">
           <dt className="font-plan-sans text-body-sm font-semibold text-on-surface">
@@ -236,7 +321,16 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
         </div>
       </dl>
       <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-        Rounded for display; all lines are already included in the plan total.{" "}
+        {/* The reconciliation is stated, not asserted: the lines are a PART
+            of the plan total, and the sentence names which part and how big
+            it is. The old copy claimed inclusion without checking, and on a
+            two-item plan the "included" lines added to more than the whole
+            plan (pass-5 panel P1). */}
+        {withinPlanTotal
+          ? `These lines are part of the plan's ${formatUsd(planTotal)} expected total${
+              sharePct === null ? "" : ` — about ${sharePct}% of it`
+            }. The remaining ${formatUsd(planTotal - exactTotal)} sits in the plan's other cost lines; its cost breakdown has them all. Each line here is rounded for display, so it can differ by a few dollars from the breakdown's figure.`
+          : `Each figure is a line from this plan's cost breakdown: AI compute is the plan's whole AI-usage bucket, human supervision is the AI share of engineering labor, and review and expected rework are the plan's whole review and rework buckets. They overlap the plan's ${formatUsd(planTotal)} expected total rather than summing to a part of it, so read them line by line, not as a subtotal.`}{" "}
         <Link href="/planning/context" className="text-gold underline underline-offset-4">
           Provide measured burn or contract rates in company context
         </Link>{" "}

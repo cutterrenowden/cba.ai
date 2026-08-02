@@ -24,7 +24,7 @@ import {
 import { computeTimeline, DEFAULT_TIMELINE_CONFIG, type TimelineResult } from "./timeline";
 import { derivePlanPhases, type PlanPhase } from "./phases";
 import { evaluatePlanPolicy, type PolicyContext, type PolicyEvaluation } from "./policy";
-import { isInternSuitable } from "./capacity";
+import { declaredReviewHoursPerWeek, isInternSuitable } from "./capacity";
 import { T } from "./triplet";
 import { findPacketCycles, reviewFraction, validateExecutionPlan, type Assignment, type ExecutionPlanInput, type MentorshipAllocation, type ReviewStep, type WorkPacket } from "./types";
 
@@ -102,6 +102,98 @@ export interface ScenarioSet {
 }
 
 const DEFAULT_MAX_CANDIDATES = 24;
+
+// ---------------------------------------------------------------------------
+// Declared review capacity
+// ---------------------------------------------------------------------------
+
+/**
+ * Sets the org's DECLARED review capacity on a scenario input so that the
+ * SCHEDULER sees it — not just the policy gate.
+ *
+ * Why this exists. Review capacity enters the engine twice: the timeline
+ * schedules review steps at each profile's `reviewHoursPerWeek`, and the
+ * policy gate compares plan demand against
+ * `policy.reviewerHoursPerWeekAvailable`. Writing a declared override into
+ * the policy figure alone leaves the schedule running at the OLD per-profile
+ * rate, so raising declared capacity changed nothing a customer could see —
+ * every figure identical — while the page still told them to add review
+ * capacity, and lowering it hard-rejected every plan against a schedule that
+ * had never stretched. (Evaluator panel: all four reviewers, independently.)
+ *
+ * The rule: distribute `hoursPerWeek` across the profiles that actually
+ * review, in proportion to the review budget they already carry, so the
+ * profile-derived aggregate equals the declared number exactly. When no
+ * profile carries one, the budget goes to the profiles the templates would
+ * elect as reviewers (dedicated reviewers, else senior/staff engineers, else
+ * engineers), split by their headcount-and-availability share.
+ *
+ * Pure: never mutates the input.
+ */
+export function withDeclaredReviewCapacity(
+  inputs: ScenarioInputs,
+  hoursPerWeek: number,
+): ScenarioInputs {
+  const target = Math.max(0, hoursPerWeek);
+  const policy: PolicyContext = {
+    ...inputs.policy,
+    reviewerHoursPerWeekAvailable: target,
+    reviewCapacityDeclared: true,
+  };
+
+  const carriers = inputs.profiles.filter((p) => declaredReviewHoursPerWeek(p) > 0);
+  if (carriers.length > 0) {
+    const current = carriers.reduce((sum, p) => sum + declaredReviewHoursPerWeek(p), 0);
+    const factor = current > 0 ? target / current : 0;
+    return {
+      ...inputs,
+      policy,
+      profiles: inputs.profiles.map((p) =>
+        declaredReviewHoursPerWeek(p) > 0
+          ? { ...p, reviewHoursPerWeek: (p.reviewHoursPerWeek ?? 0) * factor }
+          : p,
+      ),
+    };
+  }
+
+  // Nobody carries a review budget yet. A declared aggregate still has to
+  // land on someone for the schedule to spend it: pick the profiles the
+  // templates themselves would elect as reviewers.
+  if (target <= 0) return { ...inputs, policy };
+  const electedLabels = electReviewers(inputs.profiles);
+  if (electedLabels.size === 0) return { ...inputs, policy };
+  const weightOf = (p: ResourceProfile) => Math.max(0, p.headcount * p.availabilityPct);
+  const totalWeight = inputs.profiles
+    .filter((p) => electedLabels.has(p.label))
+    .reduce((sum, p) => sum + weightOf(p), 0);
+  if (totalWeight <= 0) return { ...inputs, policy };
+  // Each elected profile carries target/totalWeight hours; summed over
+  // headcount x availability that re-adds to exactly `target`.
+  const perHead = target / totalWeight;
+  return {
+    ...inputs,
+    policy,
+    profiles: inputs.profiles.map((p) =>
+      electedLabels.has(p.label) ? { ...p, reviewHoursPerWeek: perHead } : p,
+    ),
+  };
+}
+
+/**
+ * Who reviews when nobody declares review hours — the same preference order
+ * `poolFrom` applies, so a declared aggregate lands on the profile the
+ * templates will actually route review steps to.
+ */
+function electReviewers(profiles: ResourceProfile[]): Set<string> {
+  const pick = (list: ResourceProfile[]) => new Set(list.map((p) => p.label));
+  const dedicated = profiles.filter((p) => p.type === "reviewer");
+  if (dedicated.length > 0) return pick(dedicated);
+  const engineers = profiles.filter((p) => p.type === "engineer");
+  const seniors = engineers.filter((p) => p.level === "senior" || p.level === "staff");
+  if (seniors.length > 0) return pick(seniors);
+  if (engineers.length > 0) return pick([engineers[0]]);
+  return new Set<string>();
+}
 
 export function generateScenarios(inputs: ScenarioInputs): ScenarioSet {
   const warnings: string[] = [];
@@ -765,6 +857,24 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
     total: cost.total,
   });
 
+  // The schedule normally ABSORBS review capacity (reviews run at the
+  // reviewers' weekly budget, so a tight budget lengthens the plan and
+  // required <= available by construction). If it did not — profiles and the
+  // declared aggregate disagree, or the reviewer has no dedicated review
+  // budget and reviewed out of execution hours — say so rather than ship a
+  // duration that quietly assumes review time the team has not declared.
+  const capacityGapWarnings: string[] = [];
+  const declaredReviewCapacity = inputs.policy.reviewerHoursPerWeekAvailable;
+  if (
+    inputs.policy.reviewCapacityDeclared !== false &&
+    declaredReviewCapacity > 0 &&
+    reviewHoursPerWeekRequired > declaredReviewCapacity * (1 + 1e-6)
+  ) {
+    capacityGapWarnings.push(
+      `This plan's schedule spends about ${round1(reviewHoursPerWeekRequired)} review hours a week, above the ${round1(declaredReviewCapacity)} hours a week the team declares; the timeline above does not include the extra waiting that gap would cause.`,
+    );
+  }
+
   return {
     plan,
     cost,
@@ -777,8 +887,12 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
     paretoOptimal: false,
     dominatedBy: [],
     tags: [],
-    warnings: [...cost.warnings, ...timeline.warnings],
+    warnings: [...cost.warnings, ...timeline.warnings, ...capacityGapWarnings],
   };
+}
+
+function round1(value: number): number {
+  return Math.round(value * 10) / 10;
 }
 
 /**

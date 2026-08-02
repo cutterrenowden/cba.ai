@@ -43,7 +43,19 @@ export interface PlanPhase {
    * Sum over phases === the plan total, exactly, at cent precision per band.
    */
   cost: Triplet;
-  /** Overlaps the previous phase's window (startWeek < prev finish - 0.05). */
+  /**
+   * True only when this phase genuinely runs ALONGSIDE its predecessor:
+   * their windows overlap for at least half of the shorter phase AND no
+   * work here is dependency-downstream of the previous phase.
+   *
+   * A bare "starts before the previous one finishes" test flagged phases
+   * that are plainly sequential — resource leveling pipelines items, so a
+   * later wave routinely starts a few days before the earlier wave's last
+   * item lands. That printed "Runs in parallel with the previous phase" on
+   * every phase of a plan the summary described as "A, then B, then C", and
+   * on phases sitting directly downstream of a declared dependency
+   * (evaluator panel: designer, VP).
+   */
   parallelWithPrevious: boolean;
   risks: string[];
 }
@@ -78,6 +90,13 @@ const DEPTH_BREAK_START_FRACTION = 0.6;
 const GAP_TOLERANCE_WEEKS = 0.25;
 /** Overlap smaller than this does not count as parallel work. */
 const PARALLEL_TOLERANCE_WEEKS = 0.05;
+/**
+ * ...and neither does a sliver: two phases "run in parallel" only when they
+ * share at least this much of the SHORTER phase's window. Below it the
+ * overlap is the tail of one wave brushing the head of the next, which the
+ * customer correctly reads as sequential.
+ */
+const PARALLEL_MIN_OVERLAP_SHARE = 0.5;
 const MAX_PHASES = 6;
 
 // --- Flat-backlog rescue (see splitFlatBand) -------------------------------
@@ -374,23 +393,43 @@ function assemblePhases(
   const costs = allocatePhaseCosts(bands, packetCosts, overheads, input.total);
   const usedNames = new Set<string>();
 
+  const windows = bands.map((band) => ({
+    startWeek: Math.min(...band.entries.map((e) => e.startWeek)),
+    finishWeek: Math.max(...band.entries.map((e) => e.finishWeek)),
+  }));
+
+  // Earlier phases containing any dependency of each phase's packets, then
+  // the transitive closure of that relation: "downstream of phase i" must
+  // include work reached through an intervening phase, or a chain A -> B ->
+  // C would let C claim to run alongside B.
+  const directDependsOn = bands.map((band, index) => {
+    const set = new Set<number>();
+    for (const entry of band.entries) {
+      const packet = packetById.get(entry.packetId);
+      for (const dep of packet?.dependencies ?? []) {
+        const depPhase = phaseIndexByPacket.get(dep);
+        if (depPhase !== undefined && depPhase !== index) set.add(depPhase);
+      }
+    }
+    return set;
+  });
+  const dependsOnClosure = directDependsOn.map((set) => new Set(set));
+  for (let index = 0; index < dependsOnClosure.length; index += 1) {
+    for (const ancestor of [...dependsOnClosure[index]]) {
+      // Dependencies only point at earlier phases, so ancestors are already
+      // closed by the time this index is reached.
+      for (const deeper of dependsOnClosure[ancestor] ?? []) dependsOnClosure[index].add(deeper);
+    }
+  }
+
   return bands.map((band, index) => {
     const packetIds = band.entries.map((e) => e.packetId);
     const packets = packetIds
       .map((id) => packetById.get(id))
       .filter((p): p is NonNullable<typeof p> => p !== undefined);
 
-    const startWeek = Math.min(...band.entries.map((e) => e.startWeek));
-    const finishWeek = Math.max(...band.entries.map((e) => e.finishWeek));
-
-    // Earlier phases containing any dependency of this phase's packets.
-    const dependsOn = new Set<number>();
-    for (const packet of packets) {
-      for (const dep of packet.dependencies) {
-        const depPhase = phaseIndexByPacket.get(dep);
-        if (depPhase !== undefined && depPhase !== index) dependsOn.add(depPhase);
-      }
-    }
+    const { startWeek, finishWeek } = windows[index];
+    const dependsOn = directDependsOn[index];
 
     // Human roles: labels of non-AI resources executing or reviewing here.
     const humanRoles = new Set<string>();
@@ -455,11 +494,43 @@ function assemblePhases(
       ...(aiNote !== undefined ? { aiNote } : {}),
       ...(reviewNote !== undefined ? { reviewNote } : {}),
       cost: costs[index],
-      parallelWithPrevious:
-        index > 0 && startWeek < bands[index - 1].maxFinish - PARALLEL_TOLERANCE_WEEKS,
+      parallelWithPrevious: runsAlongsidePrevious(index, windows, dependsOnClosure),
       risks,
     };
   });
+}
+
+/**
+ * Does this phase genuinely run alongside the one before it?
+ *
+ * Two conditions, both required:
+ *  - it is not dependency-downstream of the previous phase (transitively) —
+ *    work that waits on the previous phase's output is sequenced by it, not
+ *    concurrent with it; and
+ *  - the two windows share at least half of the shorter phase, so a wave
+ *    that merely starts a couple of days before the last item of the
+ *    previous wave lands still reads as "then", which is how the plan
+ *    summary describes it.
+ */
+function runsAlongsidePrevious(
+  index: number,
+  windows: Array<{ startWeek: number; finishWeek: number }>,
+  dependsOnClosure: Array<Set<number>>,
+): boolean {
+  if (index === 0) return false;
+  if (dependsOnClosure[index].has(index - 1)) return false;
+  const here = windows[index];
+  const previous = windows[index - 1];
+  const overlap =
+    Math.min(here.finishWeek, previous.finishWeek) - Math.max(here.startWeek, previous.startWeek);
+  if (overlap <= PARALLEL_TOLERANCE_WEEKS) return false;
+  const shorterSpan = Math.min(
+    here.finishWeek - here.startWeek,
+    previous.finishWeek - previous.startWeek,
+  );
+  // Two instantaneous phases at the same point are concurrent by definition.
+  if (shorterSpan <= PARALLEL_TOLERANCE_WEEKS) return true;
+  return overlap >= PARALLEL_MIN_OVERLAP_SHARE * shorterSpan;
 }
 
 /**
