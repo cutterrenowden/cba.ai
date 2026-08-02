@@ -10,3 +10,4 @@ playwright-report/
 .eval-tmp/
 .eval-vpe/
 .eval-panel*/
+.eval2/

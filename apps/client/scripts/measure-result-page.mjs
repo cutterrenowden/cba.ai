@@ -4,14 +4,14 @@
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 
-const BASE = "http://localhost:3111";
-const STATE = "C:/Users/fenlei/Downloads/cba/cba.ai/apps/client/.eval2/state-3111.json";
+const BASE = process.env.BASE_URL ?? "http://localhost:3111";
+const STATE = process.env.STORAGE_STATE ?? null;
 const REUSE = process.env.AID ?? null;
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({
   baseURL: BASE,
-  storageState: fs.existsSync(STATE) ? STATE : undefined,
+  storageState: STATE && fs.existsSync(STATE) ? STATE : undefined,
 });
 const page = await ctx.newPage();
 page.setDefaultTimeout(120000);
