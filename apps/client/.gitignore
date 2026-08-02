@@ -11,3 +11,5 @@ playwright-report/
 .eval-vpe/
 .eval-panel*/
 .eval2/
+eval-*.png
+*.eval.png
