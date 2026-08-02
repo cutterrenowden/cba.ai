@@ -34,6 +34,10 @@
  *  S28 Range integrity (low ≤ exp ≤ high)     NEW    "S28: optimistic ≤ expected ≤ pessimistic for every workload and cost triplet across scenarios"
  *  S29 Determinism                            EXISTS ai-usage.test.ts "is deterministic"
  *  S30 Validation audit structure             NEW    "S30: revised runs record step/failures/change in the audit; unresolved runs list unresolved notes" (also EXISTS partial: ai-usage.test.ts "returns status unresolved with notes and a best-supported range when validators conflict")
+ *
+ * plan-engine-v5 adds S31–S36 (work-bound operating hours) in the final
+ * describe block below; S1, S4, S5 and S18 carry corrected-semantics
+ * comments where the calendar stopped being the sole driver of agent-hours.
  */
 import { describe, expect, it } from "vitest";
 
@@ -126,9 +130,15 @@ describe("AI-usage scenario matrix — size and duration (S1, S2, S4, S5)", () =
     const { workload, cost, validation } = estimate;
     expect(workload.strategy).toBe("scaled");
     expect(workload.agents).toBe(1);
-    // ceil(0.6 × 5) = 3 full days, halved by the 50% AI share ⇒ 2 days, 16 agent-hours.
-    expect(workload.workingDays).toBe(2);
-    expect(workload.agentHours).toBe(16);
+    // plan-engine-v5: workingDays is the plan's ELAPSED calendar (ceil(0.6 × 5)
+    // = 3) for every strategy — the old "halve the calendar by the AI share"
+    // haircut is gone, because the work-driven bound expresses the same fact
+    // directly. Here the two bounds coincide: capacity 1 × 8 × 3 = 24 and the
+    // work needs 12 AI effort-hours × 2 = 24, so agent-hours are 24.
+    expect(workload.workingDays).toBe(3);
+    expect(workload.calendarCapacityHours).toBe(24);
+    expect(workload.workDrivenAgentHours).toBe(24);
+    expect(workload.agentHours).toBe(24);
     // Tens of millions of tokens or below…
     expect(workload.totalTokens.expected).toBeGreaterThan(1e6);
     expect(workload.totalTokens.expected).toBeLessThanOrEqual(50e6);
@@ -172,6 +182,12 @@ describe("AI-usage scenario matrix — size and duration (S1, S2, S4, S5)", () =
     expect(workload.agents).toBe(4);
     expect(workload.workingDays).toBe(200);
     expect(workload.agentHours).toBe(6400);
+    // plan-engine-v5: unchanged by the work bound — 16,000 AI effort-hours
+    // need 32,000 agent-hours, five times what the schedule can hold, so the
+    // calendar capacity binds and this anchor's scale is preserved exactly.
+    expect(workload.aiEffortHours).toBe(16_000);
+    expect(workload.workDrivenAgentHours).toBe(32_000);
+    expect(workload.agentHoursBasis).toBe("calendar_capacity");
     // BILLIONS of tokens, still safely inside plain-Number range.
     expect(workload.totalTokens.expected).toBeGreaterThan(1e9);
     expect(workload.totalTokens.pessimistic).toBeLessThan(2 ** 50);
@@ -192,6 +208,14 @@ describe("AI-usage scenario matrix — size and duration (S1, S2, S4, S5)", () =
       largeProgramInputs({ durationWeeks: { optimistic: 60, expected: 78, pessimistic: 100 } }),
     )!;
     expect(long.workload.workingDays).toBe(390);
+    // plan-engine-v5: this program stays CALENDAR-bound at both durations
+    // (16,000 AI effort-hours need 32,000 agent-hours; even 390 working days
+    // only hold 12,480), so stretching the schedule genuinely buys agent
+    // execution time here and the increase stays strict. Duration
+    // INDEPENDENCE is the property of work-bound plans — the regime the
+    // reported defect lived in — and is asserted in the work-bound suite.
+    expect(base.workload.agentHoursBasis).toBe("calendar_capacity");
+    expect(long.workload.agentHoursBasis).toBe("calendar_capacity");
     expect(long.workload.agentHours).toBeGreaterThan(base.workload.agentHours);
     // Monotone in duration for the same scope.
     for (const band of BANDS) {
@@ -480,7 +504,10 @@ describe("AI-usage scenario matrix — validation behaviors (S14, S24, S30)", ()
 });
 
 describe("AI-usage scenario matrix — workload shape (S18, S26, S27, S28)", () => {
-  function hybridWithAiShare(aiShare: number): EstimateAiUsageInputs {
+  function hybridWithAiShare(
+    aiShare: number,
+    overrides: Partial<EstimateAiUsageInputs> = {},
+  ): EstimateAiUsageInputs {
     const packets = Array.from({ length: 8 }, (_, i) => packet(`h${i + 1}`, 100));
     return anchorInputs({
       templateId: "balanced_hybrid",
@@ -490,27 +517,61 @@ describe("AI-usage scenario matrix — workload shape (S18, S26, S27, S28)", () 
         humanAssignment(p.id, 1 - aiShare),
       ]),
       agentQuantity: 2,
+      ...overrides,
     });
   }
 
-  it("S18: hybrid AI-share scaling — a 25% AI share runs fewer agent-hours and tokens than 75%", () => {
-    const quarter = estimateAiUsage(hybridWithAiShare(0.25))!;
-    const threeQuarters = estimateAiUsage(hybridWithAiShare(0.75))!;
+  it("S18: hybrid AI-share scaling — agent-hours track the AI work, and the schedule only caps them", () => {
+    // plan-engine-v5 corrected semantics. The AI share no longer haircuts
+    // the calendar; it changes how much AI WORK there is, and agent-hours
+    // are min(calendar capacity, work-driven need).
+    //
+    // (a) Sub-saturation regime (20-week schedule ⇒ capacity 2 × 8 × 100 =
+    //     1,600 agent-hours): both shares are work-bound, so tokens scale
+    //     with the AI share exactly, and NOT with the (identical) calendar.
+    const longSchedule = { optimistic: 16, expected: 20, pessimistic: 26 };
+    const quarter = estimateAiUsage(hybridWithAiShare(0.25, { durationWeeks: longSchedule }))!;
+    const threeQuarters = estimateAiUsage(hybridWithAiShare(0.75, { durationWeeks: longSchedule }))!;
     expect(quarter.workload.aiEffortShare).toBeCloseTo(0.25, 3);
     expect(threeQuarters.workload.aiEffortShare).toBeCloseTo(0.75, 3);
-    // 25 full working days scale to ceil(25×0.25)=7 vs ceil(25×0.75)=19.
-    expect(quarter.workload.workingDays).toBe(7);
-    expect(threeQuarters.workload.workingDays).toBe(19);
-    expect(quarter.workload.agentHours).toBeLessThan(threeQuarters.workload.agentHours);
+    // Same elapsed calendar on both sides — the difference is work, not days.
+    expect(quarter.workload.workingDays).toBe(100);
+    expect(threeQuarters.workload.workingDays).toBe(100);
+    expect(quarter.workload.agentHoursBasis).toBe("ai_work");
+    expect(threeQuarters.workload.agentHoursBasis).toBe("ai_work");
+    // 200 vs 600 AI effort-hours × 2 agent-hours each.
+    expect(quarter.workload.agentHours).toBeCloseTo(400, 6);
+    expect(threeQuarters.workload.agentHours).toBeCloseTo(1_200, 6);
     expect(quarter.workload.totalTokens.expected).toBeLessThan(
       threeQuarters.workload.totalTokens.expected,
     );
-    // Tokens scale with the share-scaled schedule (same burn rate both sides).
     expect(
       quarter.workload.totalTokens.expected / threeQuarters.workload.totalTokens.expected,
-    ).toBeCloseTo(7 / 19, 6);
+    ).toBeCloseTo(0.25 / 0.75, 6);
     expect(quarter.validation.status).toBe("passed");
     expect(threeQuarters.validation.status).toBe("passed");
+
+    // (b) Saturated regime (the original 5-week schedule ⇒ capacity 2 × 8 ×
+    //     25 = 400 agent-hours): even the 25% share is 200 AI effort-hours
+    //     ⇒ 400 agent-hours of work, so BOTH sides run their agents flat out
+    //     for the whole plan and consume the SAME tokens. The assertion is a
+    //     deliberate equality, not a weakened inequality: when the schedule's
+    //     agent capacity is the binding constraint, more AI work cannot buy
+    //     agent time that does not exist. Share sensitivity is proved in (a).
+    const quarterTight = estimateAiUsage(hybridWithAiShare(0.25))!;
+    const threeQuartersTight = estimateAiUsage(hybridWithAiShare(0.75))!;
+    expect(quarterTight.workload.agentHoursBasis).toBe("calendar_capacity");
+    expect(threeQuartersTight.workload.agentHoursBasis).toBe("calendar_capacity");
+    expect(quarterTight.workload.agentHours).toBe(400);
+    expect(threeQuartersTight.workload.agentHours).toBe(400);
+    expect(quarterTight.workload.totalTokens.expected).toBeCloseTo(
+      threeQuartersTight.workload.totalTokens.expected,
+      6,
+    );
+    // Ordering still holds non-strictly in the saturated regime.
+    expect(quarterTight.workload.totalTokens.expected).toBeLessThanOrEqual(
+      threeQuartersTight.workload.totalTokens.expected,
+    );
   });
 
   function complexityInputs(reviewIntensity: number): EstimateAiUsageInputs {
@@ -572,6 +633,11 @@ describe("AI-usage scenario matrix — workload shape (S18, S26, S27, S28)", () 
       )!,
     ];
     for (const estimate of estimates) {
+      // plan-engine-v5: the calendar is a ceiling on operating hours, never
+      // a floor — true for calendar-bound and work-bound plans alike.
+      expect(estimate.workload.agentHours).toBeLessThanOrEqual(
+        estimate.workload.calendarCapacityHours,
+      );
       const triplets: Triplet[] = [
         ...Object.values(estimate.workload.tokensByType),
         estimate.workload.totalTokens,
@@ -586,5 +652,201 @@ describe("AI-usage scenario matrix — workload shape (S18, S26, S27, S28)", () 
         expect(T.isValid(triplet)).toBe(true);
       }
     }
+  });
+});
+
+/**
+ * plan-engine-v5 — work-bound agent operating hours (S31–S36).
+ *
+ * The reported defect: AI token volume and AI compute cost were a function
+ * of the plan's CALENDAR duration, not of the work delivered. A plan
+ * stretched to 98 working days by human review-capacity waits billed
+ * proportionally more AI tokens than the same scope at 41 working days,
+ * because Layer 1 modeled 4 agents as running 8 hours every elapsed
+ * working day (1,312 "active agent-hours" for ~235 human-equivalent
+ * effort-hours of AI-assigned work).
+ *
+ *  S31 Duration independence for fixed AI work
+ *  S32 Work sensitivity at fixed duration/agents
+ *  S33 Monotonicity holds NON-STRICTLY in the work-bound regime
+ *  S34 Scale preserved (hundreds of millions of tokens, hundreds of $;
+ *      correction below ~3× on the representative plan)
+ *  S35 Layer 3 catches agent-hours disproportionate to the AI work
+ *  S36 No AI-executed work still produces no estimate
+ */
+describe("AI-usage scenario matrix — work-bound operating hours (S31–S36)", () => {
+  /**
+   * The rendered case the FinOps and adversarial reviewers reported:
+   * ai_heavy, 4 agents, ~235 human-equivalent effort-hours of AI-assigned
+   * work, schedule stretched by human review waits.
+   */
+  function reportedCase(workingDays: number, effortPerPacket = 23.5): EstimateAiUsageInputs {
+    const packets = Array.from({ length: 10 }, (_, i) => packet(`r${i + 1}`, effortPerPacket));
+    return anchorInputs({
+      packets,
+      assignments: packets.map((p) => aiAssignment(p.id)),
+      // ceil(weeks × 5) working days; 8.2 weeks = 41 days, 19.6 weeks = 98.
+      durationWeeks: {
+        optimistic: workingDays / 5 - 1,
+        expected: workingDays / 5,
+        pessimistic: workingDays / 5 + 2,
+      },
+      agentQuantity: 4,
+    });
+  }
+
+  it("S31: stretching the schedule 41 → 98 working days does not change tokens or cost for the same AI work", () => {
+    const short = estimateAiUsage(reportedCase(41))!;
+    const stretched = estimateAiUsage(reportedCase(98))!;
+
+    expect(short.workload.workingDays).toBe(41);
+    expect(stretched.workload.workingDays).toBe(98);
+    // The old model's number is still computed and reported — as a CEILING.
+    expect(short.workload.calendarCapacityHours).toBe(1_312);
+    expect(stretched.workload.calendarCapacityHours).toBe(3_136);
+    // Both plans carry the same AI work, so both run the same agent-hours:
+    // 235 effort-hours × 2 operating hours each = 470.
+    expect(short.workload.aiEffortHours).toBeCloseTo(235, 6);
+    expect(stretched.workload.aiEffortHours).toBeCloseTo(235, 6);
+    expect(short.workload.agentHoursBasis).toBe("ai_work");
+    expect(stretched.workload.agentHoursBasis).toBe("ai_work");
+    expect(short.workload.agentHours).toBeCloseTo(470, 6);
+    expect(stretched.workload.agentHours).toBe(short.workload.agentHours);
+    // The acceptance property: identical, not merely "within a small factor".
+    expect(stretched.workload.totalTokens.expected).toBe(short.workload.totalTokens.expected);
+    expect(stretched.cost.providerTotal.expected).toBe(short.cost.providerTotal.expected);
+    expect(stretched.validation.status).toBe("passed");
+    // Elapsed calendar still drives seat/subscription allocation (months),
+    // which is a calendar cost by nature — only TOKEN burn is work-bound.
+    expect(stretched.workload.workingDays).toBeGreaterThan(short.workload.workingDays);
+  });
+
+  it("S32: doubling the AI-assigned effort at the same duration and agents materially increases tokens", () => {
+    const base = estimateAiUsage(reportedCase(41))!;
+    const doubled = estimateAiUsage(reportedCase(41, 47))!;
+    expect(doubled.workload.aiEffortHours).toBeCloseTo(2 * base.workload.aiEffortHours, 6);
+    // Still under the 1,312-agent-hour ceiling, so the work bound governs
+    // both and the response is exactly proportional.
+    expect(doubled.workload.agentHoursBasis).toBe("ai_work");
+    expect(doubled.workload.agentHours).toBeCloseTo(2 * base.workload.agentHours, 6);
+    expect(doubled.workload.totalTokens.expected).toBeCloseTo(
+      2 * base.workload.totalTokens.expected,
+      6,
+    );
+    expect(doubled.cost.providerTotal.expected).toBeCloseTo(
+      2 * base.cost.providerTotal.expected,
+      6,
+    );
+  });
+
+  it("S33: more retries / more agents / longer duration never LOWER tokens or cost (non-strict)", () => {
+    const base = estimateAiUsage(reportedCase(41))!;
+    const repeat = estimateAiUsage(reportedCase(41))!;
+    const moreRetries = estimateAiUsage({
+      ...reportedCase(41),
+      benchmarks: {
+        ...DEFAULT_AI_USAGE_BENCHMARKS,
+        retryDebugMultiplier: T.scale(DEFAULT_AI_USAGE_BENCHMARKS.retryDebugMultiplier, 1.25),
+      },
+    })!;
+    const moreAgents = estimateAiUsage({ ...reportedCase(41), agentQuantity: 8 })!;
+    const longer = estimateAiUsage(reportedCase(98))!;
+
+    expect(repeat.workload.totalTokens.expected).toBe(base.workload.totalTokens.expected);
+    for (const probe of [moreRetries, moreAgents, longer]) {
+      expect(probe.workload.totalTokens.expected).toBeGreaterThanOrEqual(
+        base.workload.totalTokens.expected,
+      );
+      expect(probe.cost.providerTotal.expected).toBeGreaterThanOrEqual(
+        base.cost.providerTotal.expected,
+      );
+    }
+    // Retries still bite strictly; concurrency and duration are EQUAL here
+    // because the work, not the schedule, bounds the agents — which is the
+    // whole point of the correction, and is non-decreasing as required.
+    expect(moreRetries.workload.totalTokens.expected).toBeGreaterThan(
+      base.workload.totalTokens.expected,
+    );
+    expect(moreAgents.workload.totalTokens.expected).toBe(base.workload.totalTokens.expected);
+    expect(longer.workload.totalTokens.expected).toBe(base.workload.totalTokens.expected);
+    // The engine's own monotonicity probes stay clean at step 0.
+    expect(base.audit[0].failures.map((f) => f.code)).not.toContain("MONOTONICITY");
+  });
+
+  it("S34: the corrected representative plan keeps the validated scale (hundreds of millions of tokens, hundreds of dollars)", () => {
+    const estimate = estimateAiUsage(reportedCase(41))!;
+    const { workload, cost } = estimate;
+    // Hundreds of millions of tokens, hundreds-to-low-thousands of dollars —
+    // NOT the retired "$17 AI-heavy project".
+    expect(workload.totalTokens.expected).toBeGreaterThanOrEqual(200e6);
+    expect(workload.totalTokens.expected).toBeLessThanOrEqual(600e6);
+    expect(cost.providerTotal.expected).toBeGreaterThanOrEqual(300);
+    expect(cost.providerTotal.expected).toBeLessThanOrEqual(1_200);
+    // Burn per agent-hour is untouched by this change: tokens still come
+    // from loops × per-loop context, inside the validated 300k–900k band.
+    const burn = workload.totalTokens.expected / workload.agentHours;
+    expect(burn).toBeGreaterThanOrEqual(300_000);
+    expect(burn).toBeLessThanOrEqual(900_000);
+    // The correction is bounded: the old calendar-only model billed under
+    // 3× these agent-hours on this plan (1,312 vs 470). A larger drop would
+    // mean the operating-hours benchmark, not the calendar, is now wrong.
+    expect(workload.calendarCapacityHours / workload.agentHours).toBeLessThan(3);
+    // And the retired tokens-per-effort-hour rig stays firmly rejected:
+    // ~1.3M tokens per AI effort-hour here vs the retired ~45k.
+    expect(workload.totalTokens.expected / workload.aiEffortHours).toBeGreaterThan(20 * 45_000);
+  });
+
+  it("S35: Layer 3 flags and caps agent-hours grossly disproportionate to the AI work", () => {
+    // A benchmark override loosens the work bound to 40 operating hours per
+    // effort-hour, so Layer 1's own bound stops biting. The validator uses
+    // an INDEPENDENT ceiling (5 operating hours per effort-hour), so it
+    // still catches the disproportion and caps it.
+    const packets = Array.from({ length: 8 }, (_, i) => packet(`d${i + 1}`, 10));
+    const estimate = estimateAiUsage(
+      anchorInputs({
+        packets,
+        assignments: packets.map((p) => aiAssignment(p.id)),
+        durationWeeks: { optimistic: 16, expected: 20, pessimistic: 26 },
+        benchmarks: {
+          ...DEFAULT_AI_USAGE_BENCHMARKS,
+          agentHoursPerEffortHour: { optimistic: 20, expected: 40, pessimistic: 60 },
+        },
+      }),
+    )!;
+    const initialCodes = estimate.audit[0].failures.map((f) => f.code);
+    expect(initialCodes).toContain("AGENT_HOURS_DISPROPORTIONATE");
+    expect(estimate.validation.status).toBe("revised");
+    expect(
+      estimate.audit.some((a) => a.change.includes("capped Layer-1 agent operating hours")),
+    ).toBe(true);
+    // Capped to 5 operating hours per AI effort-hour: 80 × 5 = 400.
+    expect(estimate.workload.aiEffortHours).toBe(80);
+    expect(estimate.workload.agentHours).toBe(400);
+    expect(estimate.workload.agentHours / estimate.workload.aiEffortHours).toBeLessThanOrEqual(5);
+    expect(
+      estimate.assumptions.some((a) => a.source === "derived" && a.text.includes("capped")),
+    ).toBe(true);
+    expect(estimate.validation.failures).toEqual([]);
+
+    // The default benchmarks never trip it: the reported plan runs 2.0
+    // operating hours per effort-hour, well inside the ceiling.
+    const healthy = estimateAiUsage(reportedCase(41))!;
+    expect(healthy.validation.failures.map((f) => f.code)).not.toContain(
+      "AGENT_HOURS_DISPROPORTIONATE",
+    );
+    expect(healthy.audit.flatMap((a) => a.failures.map((f) => f.code))).not.toContain(
+      "AGENT_HOURS_DISPROPORTIONATE",
+    );
+  });
+
+  it("S36: a plan with no AI-executed work still produces no estimate at any duration", () => {
+    const inputs = reportedCase(98);
+    expect(
+      estimateAiUsage({
+        ...inputs,
+        templateId: "engineer_only",
+        assignments: inputs.packets.map((p) => humanAssignment(p.id)),
+      }),
+    ).toBeNull();
   });
 });

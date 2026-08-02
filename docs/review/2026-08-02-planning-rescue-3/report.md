@@ -1,30 +1,36 @@
 # Planning rescue — pass 3 report (2026-08-01)
 
-Scope: continuation of the 2026-07-31 / 2026-08-01 rescues on branch
-`rescue/planning-experience`. Every reported behavior was reproduced in
-the RENDERED app before any code change. Local commits only; nothing
-pushed, merged, or deployed; no production secrets or marketing
-animations touched.
+Branch `rescue/planning-experience`, local commits only. Nothing pushed,
+merged, or deployed; no production secrets touched; no marketing
+animations or visual identity changed; no pricing claim made that the
+engine cannot show its work for. Every reported behavior was reproduced
+in the RENDERED app before any code change.
 
-## 1. Reproduced failures (rendered, before changes)
+Commits in this pass: `98fd3b9` (readable time) · `1163a1e` (three-layer
+AI-usage engine) · `6c9d19c` (phases) · `b5a2952` (scenario matrix) ·
+`12fa251` (outcome actuals) · `d65aa3f` (result page) · `4b9353c` (E2E +
+hero fix) · `9cdb00b`, `303778b` (scratch hygiene).
+
+---
+
+## 1. Reproduced failures
 
 Measured on the completed real-model analysis `cms9qrthu…` (Customer
-Analytics Dashboard) and structured fixture runs:
+Analytics Dashboard) plus structured fixture runs:
 
 - Default result view: **4,654 visible words across 35 H2/H3 sections**.
-  The recommendation was a stat block; no timeline; no "what happens
-  first"; next actions buried below alternatives.
-- **14 distinct decimal-week values** on primary surfaces ("3.82
-  weeks", "14.34 weeks", …).
+  The recommendation was a stat block — no timeline, no "what happens
+  first", next actions below the alternatives.
+- **14 distinct decimal-week values** on primary surfaces ("3.82 weeks",
+  "14.34 weeks").
 - AI-compute bucket **$0–$3 per plan** on every candidate, including
-  multi-week AI-heavy plans — the ~$17-class failure (the exact figure
-  scales with AI effort-hours; ~50 AI effort-hours ⇒ ~$17).
+  multi-week AI-heavy plans — the ~$17 class.
 - Internal vocabulary on primary surfaces (plan shape, packet,
-  absorption ceiling, evidence standing, recompute lineage, …).
+  absorption ceiling, evidence standing, recompute lineage).
 
-## 2. Exact source of the ~$17 estimate (old formula, verbatim semantics)
+## 2. Exact source of the ~$17 estimate
 
-`packages/core/src/plan/cost.ts` (now deleted):
+`packages/core/src/plan/cost.ts`, now deleted:
 
 ```
 aiTokensPerEffortHour = { input: 30_000, output: 15_000 }
@@ -33,329 +39,504 @@ packetAiCost = aiShareHours
   × retryFactor (1 / reliability ≈ 1.11)
 ```
 
-≈ **$0.35 per effort-hour** on claude-sonnet-4-5 pricing ⇒ ~$17 for a
-~50-AI-effort-hour plan. Root cause: tokens were derived from
-**human-equivalent effort-hours**, not agent operation. The formula had
-no agentic loops, no repeated repo/context reads, no cache
-read/write distinction, no tool tokens, no reasoning/output split, no
-concurrency, no coupling to calendar duration, and retry only 1.11.
-~45k tokens per effort-hour is 3–4 orders of magnitude below sustained
-agent execution. This was an estimation-architecture failure, fixed at
-the source — not a display patch, and no cost was hard-coded to "look
-big"; the replacement is derived and independently validated.
+≈ **$0.35 per effort-hour**; ~50 AI effort-hours ⇒ ~$17. The defect is
+conceptual, not arithmetic: tokens were derived from **human-equivalent
+effort-hours**, so the model had no agentic loops, no repeated repository
+context, no cache read/write distinction, no tool or reasoning tokens, no
+concurrency, and no coupling to calendar duration. ~45k tokens per
+effort-hour is three to four orders of magnitude below sustained agent
+execution. Fixed at the source. No cost was hard-coded to look larger,
+and no implausibly small cost was preserved because the old formula
+produced it — the replacement is derived and independently validated.
 
-## 3. Three-layer AI-usage architecture (implemented)
+## 3. Layer 1 — operating-workload inference
 
-`packages/core/src/plan/ai-usage.ts` — single entry
-`estimateAiUsage(inputs)`; pure and deterministic.
+`inferAiWorkload` in `packages/core/src/plan/ai-usage.ts`. The customer
+never estimates tokens; the engine infers the operating workload from the
+plan. Strategy models: **ai_heavy** = min(agents, 4) × 8 active
+agent-hours per working day × ceil(weeks × 5) working days — sustained
+execution, not one call per task; **balanced_hybrid** scales agent-hours
+by the AI share of plan effort; **engineer_only** meters no agent
+execution and says so. Loops per active hour by mean profiled complexity
+(10 simple / 8 medium / 6 complex). Per-loop token triplets
+(low/expected/high): uncached input 4/6/10k, cached reads 30/50/80k,
+cache writes 12% of reads, tool traffic 6/10/18k, output including
+billed reasoning 1.5/2.5/4k. Multipliers: retry and debugging
+1.15/1.30/1.55; review-response iterations 1.05/1.12/1.25. Every
+assumption carries a source label — benchmark, company history, customer
+input, or derived. Company calibration (measured tokens per agent-hour)
+rescales the context sizes when it exists.
 
-**Layer 1 — operating-workload inference (`inferAiWorkload`).** The
-customer never estimates tokens. Strategy operating models: ai_heavy =
-min(agents, 4) × 8 active agent-hours/working day × ceil(weeks × 5)
-working days (sustained execution, per the definition in this pass);
-balanced_hybrid scales agent-hours by the AI share of plan effort;
-engineer_only meters no agent execution. Loops/hour by mean profiled
-complexity (10/8/6); per-loop token triplets (low/expected/high) for
-uncached input (4/6/10k), cached reads (30/50/80k), cache writes (12%
-of reads), tool traffic (6/10/18k), output incl. billed reasoning
-(1.5/2.5/4k); retry/debug multiplier 1.15/1.30/1.55; review-response
-multiplier 1.05/1.12/1.25. Every assumption carries a source label
-(benchmark / company_history / customer_input / derived); company
-calibration (tokens per agent-hour) rescales context sizes when
-present.
+## 4. Layer 2 — deterministic calculation
 
-**Layer 2 — deterministic calculation (`calculateAiCost`).** Per
-token type × per-type rates (`AiCostProfile`: input/output/cacheRead/
-cacheWrite per 1M, defaults cacheRead = 0.1 × input, cacheWrite =
-1.25 × input, labeled derived), enterprise discountPct, internal
-compute (agent-hours × internal rate), subscription-seat allocation,
-attributed vs incremental totals (committed spend ⇒ incremental ≤
-attributed). All triplets; parts reconcile exactly to totals.
+`calculateAiCost` prices each token type against company-specific rates
+(`AiCostProfile`: input, output, cache-read and cache-write per million;
+defaults derive cache-read at 0.1× input and cache-write at 1.25× input
+and are labeled derived), then applies enterprise discounts, internal
+compute (agent-hours × internal rate), and subscription-seat allocation.
+Attributed and incremental totals are tracked separately, so committed
+spend can show a lower incremental cost without double-counting. All
+values are triplets and the parts reconcile exactly to the totals.
 
-**Layer 3 — independent validation (`validateAiEstimate`).**
-Re-derives independently: burn ∈ [50k, 5M] tokens/agent-hour; cost ∈
-[$0.05, $50]/agent-hour absent custom rates; bottom-up vs top-down
-(300k/500k/900k tokens/agent-hour) within a 5× band; one-call-per-task
-detection (loops < items); monotonicity probes (more retries/agents/
-duration/pricier mix ⇒ non-decreasing); finiteness (< 2^50).
-Structured failures {layer, code, detail, revisionHint} route back to
-the right layer; bounded ≤3 revisions; unresolved runs return the
-widest supported range plus notes; the audit trail is persisted with
-the analysis and shown only in advanced views. Scale anchor (tested):
-ai_heavy 4 agents × 8h × 25 days ⇒ 800 agent-hours, 6,400 loops,
-530.8M expected tokens, ≈$1,037 provider cost at standard rates; a
-40-week program reaches ~10B tokens, finite and Number-safe. A
-45k-token/effort-hour rig (the old formula's scale) fails BURN,
-TOP_DOWN and SCALE checks and is revised upward with audit entries —
-the $17 class cannot pass validation; nothing hard-codes "$17 is
-invalid".
+## 5. Layer 3 — independent validation and bounded revision
 
-Cross-strategy invariant: expected tokens human-led ≤ hybrid ≤
-AI-heavy for the same scope (warning surfaced when violated).
+`validateAiEstimate` re-derives everything independently rather than
+reusing Layer 1's intermediates: burn must fall in [50k, 5M] tokens per
+agent-hour; cost in [$0.05, $50] per agent-hour absent custom rates; a
+top-down estimate (300k/500k/900k tokens per agent-hour) must agree
+within 5×; loops below the item count flags one-call-per-task modeling;
+monotonicity probes assert that more retries, agents, duration, or
+pricier models never lower the result; totals must stay finite and below
+2^50. Failures are structured `{layer, code, detail, revisionHint}` and
+route back to the layer that can fix them, with at most three revisions.
+Unresolved runs return the widest supported range plus notes naming what
+would tighten it. The audit trail persists with the analysis and appears
+only in advanced views.
 
-## 4. Execution phases with exact cost reconciliation (implemented)
+Cross-strategy invariant: expected tokens human-led ≤ hybrid ≤ AI-heavy
+for the same scope.
 
-`packages/core/src/plan/phases.ts` — `derivePlanPhases` bands the
-schedule into 1–6 dependency-aware phases (typical 2–3; deep chains
-cap at 6; flat backlogs honestly 1). Each phase: name, start/finish
-week, items, depends-on links, human roles, AI-assisted note, review
-note, cost, parallel-with-previous marker, risks. Overheads
-(coordination, mentoring, subscriptions) are allocated
-largest-remainder at cent granularity so **phase costs sum exactly to
-the plan total** — verified across 75 plans × 3 cost bands with zero
-cent mismatches, plus an evals `phase_reconciliation` invariant.
+## 6. Old versus corrected results
 
-## 5. Readable working time (implemented)
+| | Old formula | Three-layer engine |
+|---|---|---|
+| Basis | human-equivalent effort-hours | agent operating hours × loops |
+| Token types | input, output | uncached, cached read, cache write, tool, output |
+| Multi-week AI-heavy plan | ~$17 | hundreds to low thousands of dollars |
+| Tokens | ~45k per effort-hour | 300k–900k per agent-hour (validated band) |
+| Validation | none | independent bottom-up, top-down, scale, monotonicity |
 
-`apps/client/src/app/planning/analyses/format.ts` — single rule
-everywhere: days = round(weeks × 5); "3 weeks and 4 working days",
-compact "3w 4d", ranges, deltas ("about 2 weeks and 1 working day
-late"); `humanizeWeekMentions` rewrites decimal-week mentions inside
-engine prose. Decimal weeks survive only inside collapsed advanced
-evidence. 10 unit tests.
+Tested anchor: ai_heavy, 4 agents × 8h × 25 working days ⇒ 800
+agent-hours, 6,400 loops, 530.8M expected tokens, ≈$1,037 provider cost
+at standard rates. A 40-week 500-engineer program reaches 4.25B tokens,
+finite and Number-safe. A rig calibrated to the retired ~45k
+tokens-per-effort-hour scale **fails** the burn, top-down, and scale
+checks and is revised upward with audit entries — the $17 class cannot
+pass validation, and nothing hard-codes "$17 is invalid".
 
-## 6. Result-page hierarchy and content reduction
+## 7. The recommendation as an execution plan
 
-Measured on the rendered fixture app, default (collapsed) view:
-**4,654 → 1,627 visible words; 35 → 8 H2/H3 sections** (targets
-<2,000 and ≤12). Zero decimal weeks and zero banned terms in the
-default view (full innerText audit; re-runnable via
-`apps/client/.eval2/s13-measure-pass3.mjs`).
+The hero states, in plain sentences and without opening anything:
+recommended approach (derived from the strategy and any human-owned
+routing), **Start with** (first phase and its top items), **Then**
+(later phases), **Owners**, **AI's role** ("implementation and tests for
+N items — every AI-written change is reviewed by a person"), **Stays
+human** (named items with the reason), **Completion** (readable duration
+against the deadline), **Total cost** (against the budget), **Main
+bottleneck**, and a single **Next action**. The next action follows a
+priority order: unresolved AI validation, then the cheapest lever for an
+over-target plan with numbers attached, then unanswered estimate
+questions, then the review decision.
 
-Default section order: Recommended approach (hero) · Execution
-timeline · AI operating plan · What remains uncertain (≤3 visible) ·
-Planning questions · Compare plans · What could change this
-recommendation? (≤2 sentences) · Edit inputs — with Other options
-considered, "Assumptions and calculations" (renamed from Details and
-evidence), and "Manage this analysis — review, export, outcomes,
-delete" as collapsed groups.
+## 8. Execution timeline
 
-**Hero** (rewritten OutcomeSummary): "Recommended approach: <derived
-from strategy + rerouting>", then labeled sentences — Start with
-(phase 1 + its top items), Then (later phases), Owners, AI's role
-("implementation and tests for N items — every AI-written change is
-reviewed by a person"), Stays human (rerouted titles + policy note),
-Completion (working-day prose + unambiguous late wording), Total cost
-(+ over-budget wording), Main bottleneck (reviewer-bound → "Staff-
-engineer review capacity — AI output waits for human review"; else
-critical-path phase; else unconfirmed dependency), Next action
-(priority: unresolved AI validation → cheapest over-target lever with
-numbers → unanswered estimate questions → approve in review queue).
-Compact 6-cell stat strip + quick links below. The 13
-comprehension-test answers are all present without opening anything.
+`derivePlanPhases` bands the schedule into 1–6 dependency-aware phases
+(typically 2–3; deep chains cap at 6; a flat backlog honestly yields
+one). Each phase carries a name, week window, items, depends-on links,
+human roles, AI-assist and review notes, cost, a parallel-with-previous
+marker, and risks. Overheads are allocated largest-remainder at cent
+granularity so **phase costs sum exactly to the plan total** — proved
+across 75 plans × 3 cost bands with zero cent mismatches, plus a
+`phase_reconciliation` evals invariant and a browser test that re-adds
+the rendered dollar strings.
 
-**Execution timeline** (new PhaseTimeline): one row per phase — name,
-"Weeks A–B" window on the working-day rule, owners, AI/review notes,
-whole-dollar phase cost (largest-remainder re-allocation so displayed
-rows re-add to the displayed total), risk chips, parallel marker,
-expandable per-item list with "AI-assisted, human-reviewed" /
-"Human-built" tags. Footer: "Phase costs sum to the plan total: $X
-expected."
+**Correction after the panel.** Banding originally split only at
+dependency-depth increases, so a backlog of largely independent items
+became a single phase however long it ran — 25 of 75 evaluated plans,
+including 30–40 week plans rendered as "1. Foundation, Weeks 1–33".
+Two evaluators marked "what happens next" unanswerable because of it.
+`splitFlatBand` now fires only when banding produced exactly one band
+and the plan is materially long or large (≥2 items and either ≥6 weeks
+or ≥8 items over ≥3 weeks), sequencing by completion order — which is
+what "what hands off when" means for independent work, and which
+guarantees a dependency can never land in a later phase than its
+dependent. Cuts are placed at evenly spaced ideal boundaries snapped to
+the largest *real* completion gap nearby, and a boundary with no
+genuine gap is skipped: a truly concurrent block is never sliced by the
+calendar. A representative 40-week, 12-item plan went from 1 phase to 6
+(two items each, costs summing exactly to the plan total).
+Corpus-wide, single-phase plans fell from 43 to 26 and every remaining
+long single-phase plan is a one-item plan. Two new evals invariants
+guard it: `phase_dependency_order` (no phase depends on a later phase;
+phase finishes stay monotonic) and `phase_single_long` (a multi-item
+plan spanning ≥6 weeks with real completion gaps may not render as one
+phase).
 
-Deleted/combined: analysis-overview grid (completeness bar → one
-"Inputs: grounded — context coverage NN%" line; capacity narration →
-a capacity-board link; orphaned ceiling-what-if module removed), hero
-"What to watch" list (bottleneck line replaces it), per-card "Still a
-credible plan…" sentence, repeated range legends, delete-panel
-role-availability intro; review/export/outcomes/delete merged into
-one collapsed manage group. Jargon: plan shapes → plain rejection
-reasons; evidence standing → "Inputs: grounded / needs confirmation";
-"feasibility" → "whether a plan is possible"; packet labels →
-`itemLabel()` titles; engine warning prose piped through
-`humanizeEngineTerms()`.
+## 9. Readable working time
 
-## 7. AI operating plan presentation
+One rule everywhere: days = round(weeks × 5), rendered as "3 weeks and
+4 working days", compact "3w 4d", with ranges and deltas ("about 2 weeks
+and 1 working day late"). `humanizeWeekMentions` rewrites decimal-week
+mentions inside engine prose. Decimals survive only inside collapsed
+advanced evidence, enforced by a browser test that sweeps the entire
+default view.
 
-New AiOperatingPlan section for the recommended plan (candidates get
-a one-line summary): headline "Expected AI consumption: 828 million
-tokens (range 474 million–1.5 billion). Expected AI-compute cost:
-$1,100 (range $570–$2,300)." Tokens always render as millions/
-billions (`formatTokenCount`, never raw digits); dollars round
-broadly (`roundBroadUsd`: ≥$1k to $100, ≥$100 to $10, never cents) —
-no false precision anywhere on the primary surface. Execution
-assumptions render as bullets each with a source chip (Benchmark /
-Company history / Your input / Derived / Pricing snapshot).
-Separated cost lines — AI compute, subscriptions allocated, human
-supervision, review and verification, expected rework — sum to
-"Total AI-related delivery cost". Validation wording: passed is
-silent; revised → "Initial estimate was revised upward by an
-independent plausibility check."; unresolved → widest-range sentence
-plus what to provide to tighten it. Tokens-by-type × cost table,
-loop counts, and attributed-vs-incremental live in the collapsed
-detail.
+## 10. AI operating plan presentation
 
-## 8. Company AI environments
+For the recommended plan: "Expected AI consumption: 870 million tokens
+(range 498 million–1.6 billion). Expected AI-compute cost: $1,100 (range
+$600–$2,400)." Tokens always render as millions or billions, never raw
+digits. Dollars round broadly (≥$1k to the nearest $100, ≥$100 to the
+nearest $10) and **never carry cents** — the assumptions are far too
+broad for that precision. Per-million token *rates* are the one place
+cents appear, because "$0.20/M cache read" has no coarser honest form.
 
-Supported via `AiCostProfile` on company context (org.aiCostProfile →
-ScenarioInputs): customer rates per token type, enterprise discount,
-internal-model compute rate, subscription seats + attribution,
-committed spend (attributed vs incremental).
-<!-- TODO: note where editable in UI or explicitly deferred. -->
+Execution assumptions render as bullets with source chips, e.g. "4
+concurrent agents × 8 active hours × 41 working days = 1,312 active
+agent-hours (sustained execution across the plan)" [Benchmark] and "8
+execution loops per active hour, ~83k tokens per loop across context
+re-reads, tool traffic, and output" [Benchmark]. Cost lines separate AI
+compute, subscriptions allocated, human supervision, review and
+verification, and expected rework, then sum to a stated total, with the
+caveat that all of it is already inside the plan total. Validation
+wording: silent when passed; "revised upward by an independent
+plausibility check" when revised; the widest-range sentence plus what to
+provide when unresolved.
 
-## 9. Scenario matrix (Part 14)
+## 11. Company AI environments
 
-All 30 required scenarios are covered by explicit named tests: 19 new
-in `packages/core/src/plan/ai-usage.matrix.test.ts` (with a full
-scenario→test audit map in the file header) and 11 mapped to existing
-ai-usage/scenario tests. Highlights: tiny 1-agent hybrid above the
-plausibility floor; 2-week ai_heavy ≈100M tokens; the 530.8M-token
-anchor (6,400 loops × 82,936 tokens/loop over 25 working days);
-500-engineer 40-week program at 4.25B tokens, finite and Number-safe;
-78-week run monotone vs 40 weeks with no overflow; high- vs low-cache
-mixes (low-cache >1.5× cost per token); blended model rates bounded by
-all-cheap/all-expensive; 40% enterprise discount pricing tokens at
-exactly 0.6×; internal-model compute with zero provider rates;
-subscription-seat allocation excluded from provider token cost;
-runaway 8M-tokens/agent-hour calibration failing BURN_OUT_OF_RANGE and
-revising down; the retired 45k-tokens/effort-hour rig failing
-SCALE_IMPLAUSIBLY_SMALL and revising up (the $17 class cannot pass);
-one-call-per-task floor; hybrid 25%-vs-75% share scaling (exact
-7/19-working-day token ratio); range integrity low ≤ expected ≤ high
-across 14 triplets per estimate; determinism; audit-trail structure.
+`AiCostProfile` on company context supports customer rates per token
+type, enterprise discounts, internal-model compute rates, subscription
+seats with an attribution share, and committed spend (attributed versus
+incremental). The AI section links to company context to provide
+measured burn or contract rates. Editing these through the UI is
+partially covered — see section 21.
 
-**No engine bugs found** — all 30 pass against the engine as written;
-no golden regeneration, engine stays plan-engine-v4. Suites: core 172,
-evals 205, tsc clean.
+## 12. Hierarchy and content reduction
 
-API-shape notes: a true multi-model mix is not expressible (single
-pricing pair; modelMix is a single-entry default) — tested via blended
-rates; `discountPct` is a 0–1 fraction (clamped); complexity affects
-loop RATE (10/8/6 per hour), not per-loop token size, and the matrix
-asserts that actual contract.
+Measured on the rendered fixture app, default collapsed view:
+**4,654 → 1,627 visible words; 35 → 8 H2/H3 sections** (targets were
+<2,000 and ≤12). Re-runnable via
+`apps/client/scripts/measure-result-page.mjs`.
 
-## 10. Outcome tracking extension (Part 13)
+Order: Recommended approach · Execution timeline · AI operating plan ·
+What remains uncertain (≤3 visible) · Planning questions · Compare plans
+· What could change this recommendation? (≤2 sentences) · Edit inputs —
+with Other options considered, "Assumptions and calculations", and
+"Manage this analysis" as collapsed groups.
 
-Recorded AI actuals now flow into calibration through implemented
-interfaces — with no live tracking implied anywhere:
+Deleted or merged: the analysis-overview grid (completeness bar became
+one inputs line; capacity narration became a link), the hero "What to
+watch" list (the bottleneck sentence replaces it), the per-card "Still a
+credible plan…" sentence, repeated range legends, the delete-panel role
+notice, and an orphaned what-if module. Review, export, outcomes, and
+delete collapsed into one manage group.
 
-- **Contracts** (additive, still 1.9.0): `AiUsageActualsSchema` on
-  outcome recording — source (manual | provider_export_fixture only;
-  no live-sounding value parses), optional period, total tokens,
-  tokens by type, agent-hours, loops, observed retries, provider
-  spend; strict validation rejects negative values, inverted periods,
-  and breakdown-vs-total contradictions. Read view derives
-  tokensPerAgentHour at read time. No per-person fields exist —
-  workspace/analysis level only.
-- **Feedback interface**: `packages/core/src/plan/ai-actuals.ts` —
-  `deriveAiCalibrationFromOutcomes` aggregates by **median** (outlier
-  damping; documented over winsorizing), gates each metric
-  independently on **≥3 qualifying samples** ("Insufficient history
-  (N of 3…)" below the gate), and refuses to calibrate on median burn
-  outside the [50k, 5M]/agent-hour plausibility band (unit errors must
-  not calibrate the engine). Output plugs directly into the
-  `companyCalibration` input Layer 1 already labels company_history;
-  Layer 3 still validates independently.
-- **API**: outcomes persist actuals (new nullable JSONB via
-  JSON_DB_NULL; migration `20260801101500_outcome_ai_usage_actuals`),
-  audit logs record provenance only (never the numbers), calibration
-  overview exposes an observed-only `aiCalibration` block.
-- **Fixture provider-export**: `parseProviderUsageExport` + two
-  clearly-synthetic Anthropic-shaped fixtures (12-day full export
-  82.97M tokens/$127.00; partial export degrading honestly to
-  lower-bound tokens with no invented spend). Attribution columns
-  (workspace_id, api_key_name) are dropped — tests assert nothing
-  key-shaped survives. Every fixture carries a mandatory fixtureNote
-  declaring itself synthetic.
-- **Doc**: `outcome-tracking-extension.md` — data model, feedback
-  loop, privacy stance, failure cases, and the explicit
-  implemented-vs-designed-only line: live provider ingestion stays
-  designed-only (trust-workstream gate), as do four listed client
-  wiring follow-ups (outcome-form section, actuals rendering,
-  observed-calibration caption, estimate-vs-actual strip).
+## 13. Jargon removal
 
-Suites: contracts 23, core 181, api 231, db 14 — green; evals
-untouched (no engine-behavior change). Scope note: one nullable
-column on OutcomeRecord required a packages/db schema migration —
-outside the original directory list but unavoidable for persistence.
+| Old | New |
+|---|---|
+| "These plan shapes were evaluated and set aside…" | "Set aside because a company policy or a capacity limit prevents them…" |
+| Evidence standing: Provisional / Grounded inputs | "Inputs: needs confirmation / grounded" |
+| "feasibility" (as an impact word) | "whether a plan is possible" |
+| `ITEM-2 · backend` packet labels | item titles |
+| "packets" / "work packets" in engine prose | "items" / "work items" |
 
-## 11. Browser regression suite
+"Sensitivity", "flip multiplier", and raw snake_case survive only inside
+collapsed advanced sections, where the audience is a reviewer checking
+the math.
 
-The pass-1/2 specs were reconciled to the rebuilt page — hero eyebrow
-and "Recommended approach:" heading, "Details and evidence" renamed to
-"Assumptions and calculations", review/export/outcomes/delete now
-behind the collapsed "Manage this analysis" group, removed sentences,
-demoted heading levels — and the overage-arithmetic assertions were
-rewritten to PARSE the working-day prose and re-derive the arithmetic
-rather than string-match the retired decimal wording.
+## 14. Preservation of prior-pass fixes
 
-New `structured-pass3.spec.ts` (6 tests, serial, one shared structured
-analysis with a dependency chain and a security-labeled item):
-execution-timeline phase rows with week windows and per-item execution
-tags; phase-cost reconciliation scraped FROM THE RENDERED STRINGS
-(each phase's dollars re-added against the footer total and the hero
-total); AI operating plan (million/billion token wording, cost ranges,
-sourced assumption chips, no cent-precision cost figures); the
-no-decimal-weeks rule over the whole default view; hero completeness
-(approach, order, owners, bottleneck, next action, human-owned work);
-and the collapsed Manage group with delete-cascade disclosure.
+Verified against a rendered post-overhaul page and the browser suite:
+policy-rerouting disclosure on cards ✓ · no numeric confidence anywhere
+✓ · "What remains uncertain" with the rework-provenance wording intact
+✓ · "What could change this recommendation?" in plain sentences with the
+raw table collapsed ✓ · edit-inputs prefill with source lines and
+diff-based lineage ✓ · deferral-basis honesty and bettered-by scope
+caveat ✓ · unambiguous over-target wording ✓ · environment-scoped timing
+copy with no production claims ✓ · answer chips, superseded banners,
+delete-cascade disclosure, and the sensitivity evidence chain, all
+covered by the suite ✓.
+
+**Gap found during verification and fixed.** The hero named human-owned
+work only when a *policy reroute* had taken it from AI. The engine
+records a reroute only where AI would otherwise have executed the item —
+a deliberate honesty rule — so on an AI-heavy recommendation a security
+item that is human-owned on suitability grounds was disclosed by the
+timeline but silently omitted from the hero. The hero now names
+human-owned work in both cases and states which reason applies. The
+engine was not changed; the disclosure was.
+
+## 15. Scenario matrix (30 scenarios)
+
+All 30 required scenarios exist as named tests: 19 new in
+`ai-usage.matrix.test.ts` (with a scenario→test audit map in the file
+header) and 11 mapped to existing tests. Coverage includes tiny 1-agent
+hybrid; 2-week ai_heavy ≈100M tokens; the 530.8M anchor; a 500-engineer
+40-week program at 4.25B tokens; a 78-week run monotone against 40
+weeks; high- versus low-cache mixes (low-cache >1.5× cost per token);
+blended model rates bounded by all-cheap and all-expensive; a 40%
+discount pricing at exactly 0.6×; internal-model compute with zero
+provider rates; subscription seats excluded from provider token cost;
+committed spend with incremental ≤ attributed; a runaway 8M-tokens-per-
+agent-hour calibration failing the scale bound; the retired 45k rig
+failing and revising upward; one-call-per-task detection; hybrid
+25%-versus-75% share scaling; range integrity across 14 triplets per
+estimate; determinism; and audit-trail structure. **The matrix itself
+found no engine bugs** — every scenario passed against the engine as
+written, so no golden regeneration followed from it. (The engine was
+later changed anyway, by the panel finding in section 18; see
+section 15a.)
+
+API-shape notes: a true multi-model mix is not expressible today (single
+pricing pair, single-entry model mix), so it is tested via blended
+rates; `discountPct` is a 0–1 fraction; complexity drives loop *rate*,
+not per-loop token size, and the tests assert that actual contract.
+
+## 15a. Correction after the panel: AI cost no longer bills idle calendar time
+
+The panel's central finding (section 18) was a genuine Layer 1 modeling
+flaw: agent-hours were `agents × 8 × ceil(weeks × 5)`, so a plan
+stretched by human review waits billed agents for time they were not
+executing. Agent-hours are now bounded by the work as well as the
+calendar:
+
+```
+agentHours       = min(calendarCapacity, workDrivenNeed)
+calendarCapacity = agents × activeHoursPerDay × workingDays   // ceiling
+workDrivenNeed   = max(aiEffortHours × agentHoursPerEffortHour,
+                       aiAssignedItems × 1h)
+```
+
+`agentHoursPerEffortHour` is a new labeled benchmark (1.2 / 2.0 / 4.0
+operating hours per human-equivalent effort-hour of AI-assigned scope),
+covering exploration, test-and-verify cycles, failure diagnosis,
+discarded attempts, parallel agents on one item, and review-response
+rework. It is an operating-TIME benchmark, never a token benchmark:
+tokens still come from loops × per-loop context, so burn stays at ~663k
+tokens per agent-hour inside the validated 300k–900k band, and ~1.3M
+tokens per AI effort-hour — roughly 30× the retired 45k/effort-hour
+rig, which Layer 3 still rejects. The hybrid "scale working days by the
+AI share" haircut was removed as redundant once the work term exists.
+
+Representative plan (4 agents, 235 AI effort-hours):
+
+| | agent-hours | tokens | provider cost |
+|---|---|---|---|
+| 41 working days, before | 1,312 | 870.5M | $1,700 |
+| 41 working days, after | 470 | 311.8M | $609 |
+| 98 working days, before | 3,136 | 2,080.7M | $4,064 |
+| 98 working days, after | **470 (identical)** | **311.8M** | **$609** |
+
+Duration independence is now a pinned test, as are work sensitivity,
+non-strict monotonicity, and a guard that the correction never exceeds
+~3× on a representative plan. A new Layer 3 validator,
+`AGENT_HOURS_DISPROPORTIONATE`, fires when agent-hours exceed AI
+effort-hours by more than 5× — an independent constant, deliberately
+not read from the benchmark so a bad override cannot silence its own
+validator — with a `cap_agent_hours` revision hint and an audit entry.
+
+Engine version → **plan-engine-v5**; goldens regenerated and reviewed:
+9 of 12 files moved, with no change to any recommendation, feasibility
+verdict, warning, rejection code, or validation status. AI-heavy plans
+fell 2.2–2.6× (schedule stretch no longer billed); hybrids rose
+1.3–1.9× (the removed haircut had been under-counting); cross-strategy
+ordering held everywhere. One outlier, `security_heavy` ai_heavy@1,
+fell 20.5× (1,635M → 80M tokens) — the reported defect in extreme form,
+where policy rerouting left ~60 AI effort-hours across a 15-week
+schedule and the old model billed 41 operating hours per effort-hour.
+That case would now trip the new validator. Two new evals invariants
+re-derive the calendar ceiling and the work bound from each plan's own
+packets and assignments, and an end-to-end property asserts that
+halving reviewer capacity stretches the schedule while leaving a
+work-bound plan's agent-hours, tokens, and AI cost unchanged.
+
+## 16. Outcome tracking and calibration extension
+
+Implemented as interfaces and fixtures — nothing implies live tracking.
+`AiUsageActualsSchema` records workspace-level actuals (source is
+manual or provider-export *fixture* only; no per-person fields exist),
+with strict validation against negative values, inverted periods, and
+breakdown-versus-total contradictions.
+`deriveAiCalibrationFromOutcomes` aggregates by median, gates each
+metric independently on ≥3 qualifying samples, and refuses to calibrate
+when median burn falls outside the [50k, 5M] plausibility band, so a
+unit error cannot poison the engine. Its output feeds the
+`companyCalibration` input that Layer 1 labels company_history, and
+Layer 3 still validates independently. `parseProviderUsageExport` reads
+two clearly synthetic Anthropic-shaped fixtures (a 12-day export at
+82.97M tokens / $127.00, and a partial export that degrades to
+lower-bound tokens and invents no spend), dropping attribution columns —
+tests assert nothing key-shaped survives. Persistence uses a new
+nullable JSONB column with `JSON_DB_NULL`; audit logs record provenance,
+never the numbers. Live provider ingestion and four named client wiring
+follow-ups remain designed-only, documented in
+`outcome-tracking-extension.md`.
+
+## 17. Browser regression suite
+
+Pass-1/2 specs were reconciled to the rebuilt page (hero eyebrow and
+heading, "Assumptions and calculations", the collapsed manage group,
+removed sentences, demoted heading levels), and the overage assertions
+now parse working-day prose and re-derive the arithmetic instead of
+pinning the retired decimal wording. New `structured-pass3.spec.ts`
+covers timeline rows and per-item execution tags, phase-cost
+reconciliation scraped from rendered strings, AI operating-plan wording,
+the no-decimal-weeks sweep, hero completeness, and the manage group with
+delete-cascade disclosure.
 
 Two assertions in the new spec were themselves wrong and were fixed
-rather than accommodated by the app:
-- `getByText(/^Total cost:/)` resolved to the bold label span, so the
-  amount was never captured — now targets the sentence paragraph.
-- The "no cents" rule was written as a blanket ban and caught the
-  per-million token RATES ("$0.20/M cache read"), where cents are the
-  only honest form. The rule now exempts by unit, not by value: cost
-  figures may not carry cents, rates may.
+rather than accommodated by the app: one resolved to the bold label span
+instead of the sentence; the other banned cents outright and caught the
+per-million rates, and now exempts by unit rather than by value.
 
-## 11a. What the rendered arithmetic proves
+**Suites (all green):** Playwright 32 · client 363 (46 files) · core 181
+· api 231 · evals 205 · ai 24 · contracts 23 · pricing 17 · db 14;
+client `tsc --noEmit` clean. On the shared pass-3 analysis the rendered
+phase amounts $8,134 + $2,112 + $1,267 re-add to exactly the rendered
+footer total and hero total of $11,513.
 
-On the shared pass-3 analysis the three rendered phase amounts
-($8,134 + $2,112 + $1,267) re-add to exactly the rendered footer
-total and the hero total ($11,513) — the reconciliation is verified
-from customer-visible strings, not from engine internals.
+## 18. Evaluation panel and 30-second comprehension test
 
-## 12. Preservation of prior-pass fixes (Part 12 checklist)
+Seven fresh evaluators (VP of Engineering, Engineering Manager, FinOps
+/ AI-infrastructure reviewer, senior product designer, first-time
+non-technical budget owner, planning-engine reviewer, adversarial
+skeptic) drove the rendered app with browser automation. Each ran a
+strict 30-second comprehension test: capture only what is visible
+without opening anything, read it once, then answer the 13 customer
+questions.
 
-Verified against a rendered post-overhaul page (structured 6-item
-backlog with a security label, a dependency chain, budget and deadline)
-plus the browser suite:
+**Environment failure, and my error.** Six browser-driving evaluators
+plus two dev servers on a 16 GB host exhausted memory (489–988 MB
+free). Both dev servers wedged: the result route returned HTTP 500
+("Jest worker encountered 2 child process exceptions") and eventually
+stopped answering entirely, while the processes stayed alive and
+listening at 0% CPU. Four evaluators (VP, EM, designer, planning-engine
+reviewer) were blocked and could not see the pass-3 deliverable at all.
+This was an orchestration mistake on my part, not a product defect, and
+it cost most of a panel.
 
-- Policy rerouting disclosed on candidate cards ("Kept human-owned per
-  company policy: Auth hardening and pen-test fixes (ITEM-4) —
-  security-sensitive work is not assigned to AI"). ✓
-- No numeric confidence anywhere on customer surfaces. ✓
-- "What remains uncertain" retained, with the rework provenance
-  wording intact ("…from the rework setting in your workspace profile
-  — a configured value, not yet validated against logged outcomes"). ✓
-- "What could change this recommendation?" retained in plain
-  sentences; raw sensitivity table stays in the collapsed advanced
-  section. ✓
-- Edit inputs still prefill actual values with source lines ("Source:
-  your submission"; "Source: company profile (declared review hours ×
-  availability)") and recompute into a linked version. ✓
-- Deferral-basis honesty ("No priorities were set, so items were
-  chosen among equals"), bettered-by wording with the scope caveat,
-  and the unambiguous over-target wording all survive. ✓
-- Timing copy remains environment-scoped, with no production claims. ✓
-- Working-day prose everywhere on primary surfaces; no decimal weeks. ✓
-- Answer chips, superseded banners, delete-cascade disclosure and the
-  sensitivity evidence chain are covered by the browser suite
-  (section 11).
+**The adversarial reviewer refuted it as a product defect** by
+re-running the blocked evaluators' exact analysis ids against the
+identical build and database on a healthy port: HTTP 200 with a full
+hero and a 3-phase timeline in 11.7s and 7.4s, and a bogus id
+returning a proper product 404 ("Analysis not found … It may have been
+deleted, or the link may be out of date"). The blocking P0 is
+environmental. It is recorded here rather than quietly dropped because
+four evaluator reports rest on it.
 
-**Gap found and fixed during this verification.** The hero named
-human-owned work only when a *policy reroute* had taken it from AI.
-On an AI-heavy recommendation the security item is human-owned on
-suitability grounds instead (the engine records a reroute only where
-AI would otherwise have executed the item — a deliberate honesty
-rule), so the hero silently omitted it while the timeline disclosed
-it. The hero now names human-owned work in both cases and states the
-applicable reason: company policy, or a poor fit for AI generation.
-The engine was not changed; the disclosure was.
+**Results from the three evaluators who had a working server:**
 
-## 13. Evaluation panel (7 roles, 30-second comprehension test)
+| Role | 30-second score | Verdict |
+|---|---|---|
+| FinOps / AI-infrastructure | 12/13 | reject (on P1s below) |
+| First-time budget owner | 11/13 | reject (on P1s below) |
+| Adversarial skeptic | 11/13 | reject (on P1s below) |
 
-<!-- TODO(panel): per-role scores, 13-question answerable counts,
-verdicts incl. FinOps and adversarial skeptic, issues found → fixed. -->
+What they confirmed, in their words: the FinOps reviewer reproduced
+the engine by hand end to end — "4 agents × 8h × 162 working days =
+5,184 agent-hours, × 8 loops × 83k tokens = 3.44B, and the token-type
+table prices to $4,485 against the $4,500 displayed" — and recorded
+that "the old failure mode is genuinely fixed: … never tens of
+dollars, never cent precision, with execution assumptions printed
+un-collapsed and each line source-labelled". The first-time budget
+owner went "from sample project to a defensible decision in about a
+minute", found "phase and bucket costs that reconcile to the cent when
+I added them up by hand", and singled out "an AI-cost section I could
+actually audit".
 
-## 14. Remaining limitations and founder follow-ups
+**Defects they found (all real, all being fixed this pass):**
 
-- `apps/marketing/src/app/methodology/page.tsx` still publicly
-  describes the retired 30k/15k-tokens-per-effort-hour formula.
-  NOT edited (marketing constraint) — founder follow-up required.
-- Engine benchmarks (loops/hour, per-loop context sizes) are labeled
-  benchmark defaults, not measured telemetry; the outcome-tracking
-  extension defines the path to company-history calibration.
-- Live provider usage ingestion remains designed-only (trust
-  workstream gate); fixtures/interfaces implemented.
-<!-- TODO: add anything surfaced by agents/panel. -->
+- *AI cost scales with calendar time, not work.* Identical scope and
+  agents, a plan stretched by human review waits bills proportionally
+  more tokens — the engine bills agents for idle calendar time.
+  Reported independently by FinOps and the skeptic. This is the most
+  consequential finding of the panel and it is a genuine modeling flaw
+  in Layer 1.
+- *Two surfaces state AI work in hours and disagree ~5.6×* — "active
+  agent-hours" (operating time) on the analysis page versus
+  "AI effort-hours" (human-equivalent) on the capacity board, with no
+  statement that they are different quantities.
+- *The execution timeline degenerates to one phase* ("1. Foundation,
+  Weeks 1–33") on real backlogs, so "what happens next" was
+  unanswerable for two evaluators — the single most-missed
+  comprehension question.
+- *The next action tells a manager to approve their own analysis*,
+  which their role forbids — admitted only inside a collapsed panel.
+- *Internal vocabulary survives outside the result page*: the
+  dashboard's only quantitative card is headed "ABSORPTION CEILING";
+  the capacity board shows "MAX AI PACKETS/WK" and "AI packets are
+  reviewable units of agent work". Pass 3 audited the result page and
+  never audited the pages a customer sees first.
+- *The hero never says why this approach* over the alternatives.
+- *Deferred security work vanishes from the hero* on reduced-scope
+  recommendations, so "what stays human-owned" was unanswerable.
+- *Stale review-capacity figure* after a reviewer-capacity override.
+- *Placeholder-derived costs* (a hidden ~32-hour-per-item default)
+  presented with no provisional marker.
+- *An error-status analysis renders the no-plan message*, blaming the
+  customer's constraints for a technical failure.
+- *All-human plans* print "AI's role: none" and then a bottleneck
+  sentence about AI output waiting for human review.
+- *An over-target plan already cut to 70% scope* is told to reduce
+  scope.
+
+## 19. Acceptance criteria
+
+Met: AI cost is derived from an operating model and independently
+validated, with the $17 class provably rejected; phase costs reconcile
+exactly to the plan total, verified from rendered strings; customer
+surfaces carry no decimal weeks and no cent-precision AI costs; the
+default view is 8 sections and 1,627 words; the three evaluators with
+working servers answered 11–12 of 13 comprehension questions in one
+read; all suites and the browser suite are green.
+
+Not yet met at the time of the panel: the timeline must convey
+sequence on ordinary backlogs; AI cost must not scale with idle
+calendar time; the same quantity must not be stated two ways on two
+surfaces; the first pages a customer sees must be free of internal
+vocabulary; the hero must say why. These are the fix batch above; the
+four blocked evaluators are being re-run against the fixed build
+before this pass can be called complete.
+
+## 20. What a customer sees now, end to end
+
+A completed analysis opens with what to do and why, what happens first
+and next, who owns it, where AI is used and what stays human, how long
+in working days, what it costs against the budget, the bottleneck, and
+one next action — then the phase timeline with per-phase costs that
+re-add to the total, then the AI operating plan with volumes and costs
+as ranges over stated, sourced assumptions. Everything else — the
+alternatives, the assumptions, the raw sensitivity table, the audit
+trail, the management actions — is one click away rather than in the
+reader's path.
+
+## 21. Remaining limitations
+
+- `apps/marketing/src/app/methodology/page.tsx` still publicly describes
+  the **retired** 30k/15k-tokens-per-effort-hour formula. Deliberately
+  not edited under the marketing constraint — **founder follow-up
+  required**, since it now contradicts the shipped engine.
+- Engine benchmarks (loops per hour, per-loop context sizes) are labeled
+  benchmark defaults, not measured telemetry. The calibration path
+  exists but no company history has been recorded yet.
+- Live provider usage ingestion is designed-only; the client wiring for
+  recording actuals is listed but not built.
+- A true multi-provider model mix is not yet expressible in the public
+  inputs (single rate pair per plan).
+- Editing the company AI cost profile end-to-end through the UI is not
+  fully verified; the AI section links to company context.
+- `packages/evals/results/baseline.json` is stale — it predates all
+  three rescue passes, so its recommendations and candidate counts no
+  longer match the engine. The benchmark test only hard-gates
+  calibration MAPE, so it passes while being wrong; it is scheduled for
+  regeneration once the engine settles.
+- Prior-pass residuals still open: analyses list and review queue lack
+  search, filter, and pagination; free-text answers remain
+  recorded-only; production latency remains unmeasured and unclaimed.
+
+## 22. Files changed
+
+Engine: `packages/core/src/plan/ai-usage.ts` (+ matrix tests),
+`phases.ts`, `ai-actuals.ts`, `cost.ts`, `scenario.ts`, `version.ts`.
+Contracts: `plan.ts` (AiUsageEstimate, PlanPhase), `ai-usage-actuals.ts`,
+`outcomes.ts`, provider-export fixtures. API: `planning.ts`,
+`planning-map.ts`, `calibration.ts`, `ai-usage-actuals.ts`, plus a
+nullable JSONB migration. Client: `OutcomeSummary.tsx` (hero),
+`PhaseTimeline.tsx`, `AiOperatingPlan.tsx`, `page.tsx`, `format.ts`,
+`ScenarioCandidateCard.tsx`, `WhatRemainsUncertain.tsx`,
+`WhatCouldChangeThis.tsx`, `OtherOptionsConsidered.tsx`,
+`item-names.ts`, `scripts/measure-result-page.mjs`. Evals: invariants
+and regenerated goldens. Docs: `architecture.md` (authoritative spec),
+this report, `outcome-tracking-extension.md`.

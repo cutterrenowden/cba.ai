@@ -38,14 +38,14 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 1
+      "phaseCount": 2
     },
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 20898.64,
-        "expected": 34769.21,
-        "pessimistic": 57991.24
+        "optimistic": 20930.25,
+        "expected": 34828.83,
+        "pessimistic": 58115.99
       },
       "durationWeeks": {
         "optimistic": 4.34,
@@ -65,11 +65,11 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
-        "totalTokensExpected": 106158080,
+        "totalTokensExpected": 136678528,
         "validationStatus": "passed",
-        "attributedTotalExpected": 207.34
+        "attributedTotalExpected": 266.96
       },
-      "phaseCount": 1
+      "phaseCount": 2
     },
     {
       "id": "intern_friendly@1",
@@ -95,7 +95,7 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 1
+      "phaseCount": 2
     },
     {
       "id": "engineer_only@0.7",
@@ -119,14 +119,14 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 1
+      "phaseCount": 2
     },
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 17023.28,
-        "expected": 28299.45,
-        "pessimistic": 47172.81
+        "optimistic": 17049.39,
+        "expected": 28348.69,
+        "pessimistic": 47275.86
       },
       "durationWeeks": {
         "optimistic": 3.67,
@@ -145,9 +145,9 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
-        "totalTokensExpected": 95542272,
+        "totalTokensExpected": 120754816,
         "validationStatus": "passed",
-        "attributedTotalExpected": 186.61
+        "attributedTotalExpected": 235.85
       },
       "phaseCount": 1
     },
@@ -175,7 +175,7 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 1
+      "phaseCount": 2
     }
   ],
   "rejected": []

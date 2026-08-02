@@ -15,6 +15,33 @@
  * no repeated repository context, no cache/tool/reasoning tokens, no
  * concurrency, and no coupling to project duration.
  *
+ * WORK-BOUND OPERATING HOURS (plan-engine-v5). Agent-hours used to be
+ * `agents × activeHoursPerDay × workingDays` alone, i.e. purely a function
+ * of the plan's CALENDAR. Plan duration is routinely stretched by human
+ * review-capacity waits and by human-owned items, during which agents are
+ * not executing, so that formula billed idle calendar time: the same scope
+ * with the same agents cost proportionally more when the schedule
+ * stretched from 41 to 98 working days. Agent operating hours are now
+ * bounded by the AI WORK as well as by the calendar:
+ *
+ *   agentHours = min(calendarCapacity, workDrivenNeed)
+ *   calendarCapacity = agents × activeHoursPerDay × workingDays
+ *   workDrivenNeed   = max(aiEffortHours × agentHoursPerEffortHour,
+ *                          aiAssignedItems × MIN_AGENT_HOURS_PER_AI_ITEM)
+ *
+ * The calendar term is a ceiling only (agents cannot run more hours than
+ * the plan's elapsed working days allow); the work term is what normally
+ * binds. `aiEffortHours` is the share-weighted human-equivalent effort of
+ * AI-ASSIGNED packets, so the hybrid strategies no longer need the old
+ * ad-hoc "scale working days by the AI share" haircut — the work term
+ * expresses that directly, and correctly, for every strategy.
+ *
+ * This is NOT a return of the retired effort→tokens shortcut. Effort only
+ * decides how LONG agents operate; tokens still come from loops × per-loop
+ * context, so burn per agent-hour stays in the validated 300k–900k band
+ * (~1.3M tokens per AI effort-hour at the default benchmarks — ~30× the
+ * retired 45k/effort-hour rig, which Layer 3 still rejects).
+ *
  * Everything here is pure and deterministic. Benchmarks are explicit,
  * labeled assumptions — never presented as company history. Company
  * history, when provided, calibrates the burn rate and is labeled as such.
@@ -34,6 +61,29 @@ export interface AiUsageBenchmarks {
   maxConcurrentAgents: number;
   /** Active agent-hours per working day in sustained execution. */
   activeHoursPerDay: number;
+  /**
+   * Agent OPERATING hours spent per human-equivalent effort-hour of
+   * AI-assigned work — the work-driven bound on how long agents run.
+   *
+   * A packet's effortHours is the human-equivalent effort to deliver it.
+   * Agent operating hours are summed across concurrently running agents
+   * and are spent on more than the delivered change: exploration and
+   * context re-establishment a human carries in their head, test/verify
+   * cycles, failure diagnosis, discarded attempts, parallel agents working
+   * the same item, and review-response rework. Sustained agentic delivery
+   * therefore spends MORE than one operating hour per delivered
+   * human-equivalent hour — expected 2.0, with 1.2 for a disciplined
+   * single-agent-per-item setup with high first-pass success and 4.0 for
+   * heavy parallel exploration on complex work.
+   *
+   * Deliberately an OPERATING-TIME benchmark, never a token benchmark:
+   * it sets how long agents run, and tokens remain loops × per-loop
+   * context. The expected value drives the point estimate (agent-hours is
+   * a scalar operating quantity here, like activeHoursPerDay and
+   * loopsPerHour; token uncertainty is carried by perLoopTokens); the
+   * low/high values document the spread and are overridable per company.
+   */
+  agentHoursPerEffortHour: Triplet;
   /** Agentic loops (edit/test/inspect cycles) per active hour by complexity. */
   loopsPerHourByComplexity: { simple: number; medium: number; complex: number };
   /** Tokens consumed per loop, by billed token type (low/expected/high). */
@@ -69,6 +119,7 @@ export interface AiUsageBenchmarks {
 export const DEFAULT_AI_USAGE_BENCHMARKS: AiUsageBenchmarks = {
   maxConcurrentAgents: 4,
   activeHoursPerDay: 8,
+  agentHoursPerEffortHour: { optimistic: 1.2, expected: 2, pessimistic: 4 },
   loopsPerHourByComplexity: { simple: 10, medium: 8, complex: 6 },
   perLoopTokens: {
     uncachedInput: { optimistic: 4_000, expected: 6_000, pessimistic: 10_000 },
@@ -87,6 +138,24 @@ const BURN_FLOOR_TOKENS_PER_AGENT_HOUR = 50_000;
 const BURN_CEIL_TOKENS_PER_AGENT_HOUR = 5_000_000;
 const COST_FLOOR_USD_PER_AGENT_HOUR = 0.05;
 const COST_CEIL_USD_PER_AGENT_HOUR = 50;
+/**
+ * Independent ceiling on operating hours per AI effort-hour, used by Layer
+ * 3 to catch agent-hours grossly disproportionate to the AI work — the
+ * calendar-billing defect this module was corrected for (the reported case
+ * ran 1,312 agent-hours against 235 AI effort-hours ≈ 5.6). Deliberately
+ * ABOVE the labeled benchmark's pessimistic 4.0 so a company that
+ * legitimately runs heavy parallel exploration is not flagged, and
+ * deliberately NOT read from the benchmarks so a bad benchmark override
+ * cannot silence its own validator.
+ */
+const AGENT_HOURS_PER_EFFORT_HOUR_CEIL = 5;
+/**
+ * Floor on work-driven operating hours: no AI-assigned item is delivered,
+ * verified, and revised in under an hour of agent operating time. Keeps
+ * zero/near-zero effort estimates from collapsing the workload to nothing
+ * (the calendar ceiling still applies on top).
+ */
+const MIN_AGENT_HOURS_PER_AI_ITEM = 1;
 const TOP_DOWN_BAND = 5;
 const MAX_SAFE_TOKENS = 2 ** 50;
 const MAX_REVISIONS = 3;
@@ -200,18 +269,32 @@ export interface AiWorkloadInputs {
     burnScale?: number;
     /** Floor on execution loops (one-call-per-task correction). */
     minLoops?: number;
+    /** Hard cap on agent operating hours (disproportion correction). */
+    maxAgentHours?: number;
   };
 }
 
 export interface AiWorkload {
-  /** ai_heavy runs sustained; hybrids scale agent-days by the AI share. */
+  /** Operating intent of the template: ai_heavy runs agents sustained. */
   strategy: "sustained" | "scaled";
   agents: number;
   activeHoursPerDay: number;
+  /** Elapsed working days of the plan (calendar), NOT agent busy days. */
   workingDays: number;
+  /** Billed agent operating hours: min(calendar capacity, work-driven need). */
   agentHours: number;
+  /** Ceiling: agents × activeHoursPerDay × workingDays. */
+  calendarCapacityHours: number;
+  /** Work-driven need: aiEffortHours × agentHoursPerEffortHour (floored). */
+  workDrivenAgentHours: number;
+  /** Which bound produced agentHours. */
+  agentHoursBasis: "calendar_capacity" | "ai_work";
+  /** Agent-hours expressed as full execution days (agentHours / (agents × h/day)). */
+  executionDays: number;
   loopsPerHour: number;
   loops: number;
+  /** Human-equivalent effort-hours of AI-ASSIGNED work (share-weighted). */
+  aiEffortHours: number;
   /** Share of total plan effort assigned to AI (0-1). */
   aiEffortShare: number;
   tokensByType: {
@@ -281,11 +364,30 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
 
   const agents = Math.max(1, Math.min(inputs.agentQuantity, benchmarks.maxConcurrentAgents));
   const sustained = inputs.templateId === "ai_heavy";
-  const fullWorkingDays = Math.max(1, Math.ceil(inputs.durationWeeks.expected * 5));
-  const workingDays = sustained
-    ? fullWorkingDays
-    : Math.max(1, Math.ceil(fullWorkingDays * aiEffortShare));
-  const agentHours = agents * benchmarks.activeHoursPerDay * workingDays;
+  const workingDays = Math.max(1, Math.ceil(inputs.durationWeeks.expected * 5));
+
+  // Agent operating hours are bounded by BOTH the calendar and the work.
+  //
+  // The calendar term is a ceiling: agents cannot run more hours than the
+  // plan's elapsed working days allow. It is the plan's FULL elapsed
+  // duration for every strategy — the old share-scaled working days for
+  // hybrids was a crude stand-in for "there is less AI work here", which
+  // the work term now expresses directly (and applying both would
+  // double-discount the same fact).
+  //
+  // The work term is what normally binds, and it is why a schedule
+  // stretched by human review waits no longer bills more AI tokens for the
+  // same scope: idle calendar time is not agent operating time.
+  const calendarCapacityHours = agents * benchmarks.activeHoursPerDay * workingDays;
+  const workDrivenAgentHours = Math.max(
+    aiEffortHours * benchmarks.agentHoursPerEffortHour.expected,
+    aiPacketIds.size * MIN_AGENT_HOURS_PER_AI_ITEM,
+  );
+  const boundedAgentHours = Math.min(calendarCapacityHours, workDrivenAgentHours);
+  const agentHours = Math.min(boundedAgentHours, inputs.revision?.maxAgentHours ?? Infinity);
+  const agentHoursBasis: "calendar_capacity" | "ai_work" =
+    agentHours < calendarCapacityHours ? "ai_work" : "calendar_capacity";
+  const executionDays = agentHours / Math.max(1e-9, agents * benchmarks.activeHoursPerDay);
 
   const band = meanComplexityBand(inputs.packets, aiPacketIds);
   const loopsPerHour = benchmarks.loopsPerHourByComplexity[band];
@@ -329,9 +431,25 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   const tokensByType = { uncachedInput, cachedRead, cacheWrite, tool, output };
   const totalTokens = T.sum([uncachedInput, cachedRead, cacheWrite, tool, output]);
 
+  const round1 = (n: number) => Math.round(n * 10) / 10;
+  // The per-item floor can dominate when AI-assigned items carry almost no
+  // estimated effort; say so rather than quoting a multiplier that did not
+  // produce the number.
+  const workNeedPhrase =
+    aiEffortHours * benchmarks.agentHoursPerEffortHour.expected <
+    aiPacketIds.size * MIN_AGENT_HOURS_PER_AI_ITEM
+      ? `a floor of ${MIN_AGENT_HOURS_PER_AI_ITEM} agent operating hour per AI-assigned item across ${aiPacketIds.size} item${aiPacketIds.size === 1 ? "" : "s"} (their ${round1(aiEffortHours).toLocaleString("en-US")} human-equivalent effort-hours would imply less)`
+      : `${round1(aiEffortHours).toLocaleString("en-US")} human-equivalent effort-hours of AI-assigned work at ${benchmarks.agentHoursPerEffortHour.expected} agent operating hours each`;
   assumptions.push(
     {
-      text: `${agents} concurrent agent${agents === 1 ? "" : "s"} × ${benchmarks.activeHoursPerDay} active hours × ${workingDays} working days = ${agentHours.toLocaleString("en-US")} active agent-hours (${sustained ? "sustained execution across the plan" : `scaled to the ${Math.round(aiEffortShare * 100)}% AI share of plan effort`}).`,
+      text:
+        agentHoursBasis === "ai_work"
+          ? `${round1(agentHours).toLocaleString("en-US")} active agent-hours from ${workNeedPhrase} — less than the ${calendarCapacityHours.toLocaleString("en-US")} agent-hours the schedule could hold (${agents} agent${agents === 1 ? "" : "s"} × ${benchmarks.activeHoursPerDay} active hours × ${workingDays} working days). Agents are metered on the work, not on elapsed calendar time, so review waits and human-owned items do not bill AI tokens.`
+          : `${agents} concurrent agent${agents === 1 ? "" : "s"} × ${benchmarks.activeHoursPerDay} active hours × ${workingDays} working days = ${agentHours.toLocaleString("en-US")} active agent-hours: ${workNeedPhrase} would need ${round1(workDrivenAgentHours).toLocaleString("en-US")} agent-hours, so the schedule's capacity is the binding constraint (agents run flat out).`,
+      source: "benchmark",
+    },
+    {
+      text: `${benchmarks.agentHoursPerEffortHour.expected} agent operating hours per human-equivalent effort-hour of AI work (range ${benchmarks.agentHoursPerEffortHour.optimistic}–${benchmarks.agentHoursPerEffortHour.pessimistic}): operating time covers exploration, test/verify cycles, failed attempts, and parallel agents on the same item, summed across concurrent agents.`,
       source: "benchmark",
     },
     {
@@ -359,6 +477,12 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
       source: "derived",
     });
   }
+  if (inputs.revision?.maxAgentHours !== undefined && agentHours < boundedAgentHours) {
+    assumptions.push({
+      text: `Agent operating hours capped at ${round1(agentHours).toLocaleString("en-US")} by estimate validation (the inferred hours were disproportionate to the AI-assigned work).`,
+      source: "derived",
+    });
+  }
 
   return {
     strategy: sustained ? "sustained" : "scaled",
@@ -366,8 +490,13 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
     activeHoursPerDay: benchmarks.activeHoursPerDay,
     workingDays,
     agentHours,
+    calendarCapacityHours,
+    workDrivenAgentHours,
+    agentHoursBasis,
+    executionDays,
     loopsPerHour,
     loops,
+    aiEffortHours,
     aiEffortShare: Math.round(aiEffortShare * 1000) / 1000,
     tokensByType,
     totalTokens,
@@ -377,7 +506,9 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
       "repository context re-read per loop (largest share, cache-priced)",
       "execution loops per active agent-hour",
       "retry, debugging, and review-response iterations",
-      "concurrent agents and project duration",
+      agentHoursBasis === "ai_work"
+        ? "human-equivalent effort of the AI-assigned work (agent-hours are work-bound, not calendar-bound)"
+        : "concurrent agents and the schedule's agent capacity (the work needs more agent-hours than the plan holds)",
     ],
   };
 }
@@ -495,7 +626,8 @@ export function calculateAiCost(
 
 export type AiRevisionHint =
   | { kind: "target_burn"; tokensPerAgentHour: number; description: string }
-  | { kind: "floor_loops"; minLoops: number; description: string };
+  | { kind: "floor_loops"; minLoops: number; description: string }
+  | { kind: "cap_agent_hours"; maxAgentHours: number; description: string };
 
 export interface AiValidationFailure {
   layer: 1 | 2;
@@ -509,6 +641,7 @@ export interface AiValidationFailure {
     | "TOP_DOWN_MISMATCH"
     | "ONE_CALL_PER_TASK"
     | "SCALE_IMPLAUSIBLY_SMALL"
+    | "AGENT_HOURS_DISPROPORTIONATE"
     | "MONOTONICITY";
   detail: string;
   /** How a Layer-1 revision should respond; absent = not revisable. */
@@ -640,18 +773,45 @@ export function validateAiEstimate(
   }
 
   // Reasonableness: a sustained multi-week agent plan with trivial provider
-  // cost is the retired formula's failure mode.
+  // cost is the retired formula's failure mode. Gated on EXECUTION days
+  // (agent-hours actually run), not elapsed calendar days: since v5 a plan
+  // whose agents are work-bound can legitimately span many calendar weeks
+  // while running only a few days' worth of agent time, and that small
+  // total is correct rather than implausible.
   if (
     workload.strategy === "sustained" &&
-    workload.workingDays >= 10 &&
+    workload.executionDays >= 10 &&
     cost.providerTotal.expected < 50 &&
     !customEconomics
   ) {
     failures.push({
       layer: 1,
       code: "SCALE_IMPLAUSIBLY_SMALL",
-      detail: `A sustained ${workload.workingDays}-working-day agent plan priced at $${cost.providerTotal.expected.toFixed(2)} of provider usage is implausible at standard rates.`,
+      detail: `A sustained agent plan running ${Math.round(workload.executionDays)} execution days priced at $${cost.providerTotal.expected.toFixed(2)} of provider usage is implausible at standard rates.`,
       revisionHint: burnHint(benchmarks.topDownBurnPerAgentHour.expected),
+    });
+  }
+
+  // Work-proportionality: agent operating hours grossly out of proportion
+  // to the AI-assigned work is the calendar-billing defect (billing idle
+  // review-wait time as agent execution). Re-derived from raw workload
+  // outputs against an INDEPENDENT ceiling, not from the benchmark Layer 1
+  // used — a bad benchmark override must not silence its own validator.
+  if (
+    workload.aiEffortHours > 0 &&
+    workload.agentHours > workload.aiEffortHours * AGENT_HOURS_PER_EFFORT_HOUR_CEIL
+  ) {
+    const ratio = workload.agentHours / workload.aiEffortHours;
+    const maxAgentHours = workload.aiEffortHours * AGENT_HOURS_PER_EFFORT_HOUR_CEIL;
+    failures.push({
+      layer: 1,
+      code: "AGENT_HOURS_DISPROPORTIONATE",
+      detail: `${Math.round(workload.agentHours).toLocaleString("en-US")} agent-hours against ${Math.round(workload.aiEffortHours).toLocaleString("en-US")} human-equivalent effort-hours of AI-assigned work is ${ratio.toFixed(1)} operating hours per effort-hour, above the plausible ceiling of ${AGENT_HOURS_PER_EFFORT_HOUR_CEIL} — agent time is being billed for calendar the agents do not execute.`,
+      revisionHint: {
+        kind: "cap_agent_hours",
+        maxAgentHours,
+        description: `cap agent operating hours at ${Math.round(maxAgentHours).toLocaleString("en-US")} (${AGENT_HOURS_PER_EFFORT_HOUR_CEIL} per AI effort-hour)`,
+      },
     });
   }
 
@@ -813,6 +973,22 @@ export function estimateAiUsage(inputs: EstimateAiUsageInputs): AiUsageEstimate 
         step,
         failures,
         change: `revised Layer-1 burn ×${factor.toFixed(2)} toward ${Math.round(hint.tokensPerAgentHour / 1000)}k tokens/agent-hour (${revisable.code})`,
+      });
+    } else if (hint.kind === "cap_agent_hours") {
+      workingInputs = {
+        ...workingInputs,
+        revision: {
+          ...workingInputs.revision,
+          maxAgentHours: Math.min(
+            workingInputs.revision?.maxAgentHours ?? Infinity,
+            hint.maxAgentHours,
+          ),
+        },
+      };
+      audit.push({
+        step,
+        failures,
+        change: `capped Layer-1 agent operating hours at ${Math.round(hint.maxAgentHours).toLocaleString("en-US")} (${revisable.code})`,
       });
     } else {
       workingInputs = {

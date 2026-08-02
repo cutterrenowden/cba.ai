@@ -260,6 +260,172 @@ describe("derivePlanPhases — banding", () => {
   });
 });
 
+/**
+ * Flat backlogs: depth banding asks "what unblocks what" and a backlog of
+ * independent items answers "nothing", so it used to yield ONE phase however
+ * long or large the plan was ("1. Foundation, Weeks 1–33"), which makes the
+ * execution timeline unable to answer "what happens next". These cover the
+ * rescue split and the thresholds that keep it honest.
+ */
+describe("derivePlanPhases — flat backlogs", () => {
+  /** n independent items, each starting `stagger` weeks after the last. */
+  function flatBacklog(n: number, stagger: number, length: number) {
+    const packets = Array.from({ length: n }, (_, i) => packet(`F${i + 1}`));
+    return {
+      packets,
+      plan: humanPlan(packets),
+      schedule: packets.map((p, i) => entry(p.id, i * stagger, i * stagger + length)),
+      packetCosts: Object.fromEntries(packets.map((p) => [p.id, t(100.11, 200.22, 300.33)])),
+      overheads: { coordination: t(50.05, 100.1, 150.15), mentor: t(25.03, 50.07, 75.11) },
+    };
+  }
+
+  it("splits a long flat backlog into ordered phases with distinct windows", () => {
+    // 10 independent items, 3 weeks apart, 5.6 weeks each ⇒ a 32.6-week plan
+    // that used to render as a single "Weeks 1–33" phase.
+    const { plan, schedule, packetCosts, overheads, packets } = flatBacklog(10, 3, 5.6);
+    const phases = derivePlanPhases({ plan, schedule, packetCosts, overheads });
+
+    // 32.6 weeks earns ~6-week phases, capped by one phase per two items.
+    expect(phases).toHaveLength(5);
+    expect(phases.map((p) => p.packetIds)).toEqual([
+      ["F1", "F2"],
+      ["F3", "F4"],
+      ["F5", "F6"],
+      ["F7", "F8"],
+      ["F9", "F10"],
+    ]);
+    // Windows are real (min start / max finish of the phase's own items) and
+    // strictly ordered in both start and completion.
+    expect(phases.map((p) => [p.startWeek, p.finishWeek])).toEqual([
+      [0, 8.6],
+      [6, 14.6],
+      [12, 20.6],
+      [18, 26.6],
+      [24, 32.6],
+    ]);
+    for (let i = 1; i < phases.length; i += 1) {
+      expect(phases[i].startWeek).toBeGreaterThan(phases[i - 1].startWeek);
+      expect(phases[i].finishWeek).toBeGreaterThan(phases[i - 1].finishWeek);
+    }
+    // The partition is exact: every packet once, no strays.
+    expect(phases.flatMap((p) => p.packetIds).sort()).toEqual(packets.map((p) => p.id).sort());
+    expect(phases.map((p) => p.index)).toEqual([0, 1, 2, 3, 4]);
+    // Names stay deterministic and unique; sequential waves of the same work
+    // are numbered rather than disambiguated by packet id.
+    expect(phases.map((p) => p.name)).toEqual([
+      "Foundation",
+      "Build — backend",
+      "Build — backend (part 2)",
+      "Build — backend (part 3)",
+      "Build — backend (part 4)",
+    ]);
+    expect(new Set(phases.map((p) => p.name)).size).toBe(phases.length);
+    // Cost reconciliation survives the split, to the cent, per band.
+    for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+      const expectedCents = Math.round(
+        (packets.reduce((sum, p) => sum + packetCosts[p.id][band], 0) +
+          overheads.coordination[band] +
+          overheads.mentor[band]) *
+          100,
+      );
+      expect(phaseCents(phases, band)).toBe(expectedCents);
+    }
+  });
+
+  it("respects the hard cap and dependency ordering when splitting", () => {
+    const { plan, schedule, packetCosts, overheads } = flatBacklog(20, 2, 4);
+    const phases = derivePlanPhases({ plan, schedule, packetCosts, overheads });
+    expect(phases.length).toBeGreaterThan(1);
+    expect(phases.length).toBeLessThanOrEqual(6);
+    // Every declared phase dependency points at an EARLIER phase — a phase
+    // never depends on itself or on work that comes after it.
+    for (const phase of phases) {
+      for (const dep of phase.dependsOnPhaseIndexes) {
+        expect(dep).toBeLessThan(phase.index);
+      }
+    }
+  });
+
+  it("keeps a dependency in the same phase as its dependent or an earlier one", () => {
+    // A long parallel item (L) keeps depth banding from firing, so this stays
+    // one band and goes through the split — with a real dependency inside it.
+    const packets = [
+      packet("A"),
+      packet("B", { dependencies: ["A"] }),
+      packet("C"),
+      packet("D"),
+      packet("L"),
+    ];
+    const phases = derivePlanPhases({
+      plan: humanPlan(packets),
+      schedule: [
+        entry("A", 0, 4),
+        entry("L", 2, 20),
+        entry("B", 4, 8),
+        entry("C", 8, 12),
+        entry("D", 12, 16),
+      ],
+      packetCosts: Object.fromEntries(packets.map((p) => [p.id, t(10, 20, 30)])),
+      overheads: { coordination: t(1, 2, 3), mentor: t(0, 0, 0) },
+    });
+    expect(phases.length).toBeGreaterThan(1);
+    const phaseOf = new Map<string, number>();
+    phases.forEach((phase) => phase.packetIds.forEach((id) => phaseOf.set(id, phase.index)));
+    for (const p of packets) {
+      for (const dep of p.dependencies) {
+        expect(phaseOf.get(dep)!).toBeLessThanOrEqual(phaseOf.get(p.id)!);
+      }
+    }
+  });
+
+  it("leaves a genuinely small plan as one phase", () => {
+    // Two items, three-and-a-bit weeks: one phase is an honest description of
+    // a single short push, so the split's span gate (6 weeks) refuses.
+    const { plan, schedule, packetCosts, overheads } = flatBacklog(2, 1.5, 2);
+    const phases = derivePlanPhases({ plan, schedule, packetCosts, overheads });
+    expect(phases).toHaveLength(1);
+    expect(phases[0].packetIds).toEqual(["F1", "F2"]);
+    for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+      const expectedCents = Math.round(
+        (packetCosts.F1[band] + packetCosts.F2[band] + overheads.coordination[band] + overheads.mentor[band]) * 100,
+      );
+      expect(phaseCents(phases, band)).toBe(expectedCents);
+    }
+  });
+
+  it("splits the same two items when they are spread over a long plan", () => {
+    // Same two items, now 8 weeks apart: the sequence is the answer to "what
+    // happens next", so two one-item phases are more honest than one band.
+    const { plan, schedule, packetCosts, overheads } = flatBacklog(2, 8, 4);
+    const phases = derivePlanPhases({ plan, schedule, packetCosts, overheads });
+    expect(phases).toHaveLength(2);
+    expect(phases.map((p) => p.packetIds)).toEqual([["F1"], ["F2"]]);
+    expect(phases[1].startWeek).toBeGreaterThan(phases[0].startWeek);
+  });
+
+  it("never slices a concurrent block that has no real completion gaps", () => {
+    // Six items that start and finish together over 8 weeks: long enough to
+    // qualify, but there is no completion boundary to cut on, so slicing it
+    // would be arbitrary calendar decoration.
+    const packets = Array.from({ length: 6 }, (_, i) => packet(`P${i + 1}`));
+    const phases = derivePlanPhases({
+      plan: humanPlan(packets),
+      schedule: packets.map((p) => entry(p.id, 0, 8)),
+      packetCosts: Object.fromEntries(packets.map((p) => [p.id, t(10, 20, 30)])),
+      overheads: { coordination: t(0, 0, 0), mentor: t(0, 0, 0) },
+    });
+    expect(phases).toHaveLength(1);
+    expect(phases[0].packetIds).toHaveLength(6);
+  });
+
+  it("is deterministic across repeated derivations of a split plan", () => {
+    const { plan, schedule, packetCosts, overheads } = flatBacklog(12, 2.5, 6.1);
+    const input = { plan, schedule, packetCosts, overheads };
+    expect(JSON.stringify(derivePlanPhases(input))).toBe(JSON.stringify(derivePlanPhases(input)));
+  });
+});
+
 describe("derivePlanPhases — exact cost reconciliation", () => {
   const packets = [
     packet("A"),

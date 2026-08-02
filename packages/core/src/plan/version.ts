@@ -9,4 +9,4 @@
  * this string does not, the change is either a bug or an unversioned
  * formula change — both must be fixed before merging.
  */
-export const PLAN_ENGINE_VERSION = "plan-engine-v4";
+export const PLAN_ENGINE_VERSION = "plan-engine-v5";

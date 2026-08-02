@@ -38,14 +38,14 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 1
+      "phaseCount": 6
     },
     {
       "id": "ai_heavy@1",
       "costTotal": {
-        "optimistic": 24301.29,
-        "expected": 38209.55,
-        "pessimistic": 62176.03
+        "optimistic": 22256.33,
+        "expected": 34352.94,
+        "pessimistic": 54105.12
       },
       "durationWeeks": {
         "optimistic": 21.78,
@@ -53,7 +53,7 @@
         "pessimistic": 42.7
       },
       "risk": 0.36,
-      "confidence": 0.72,
+      "confidence": 0.731,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -66,18 +66,18 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
-        "totalTokensExpected": 3248437248,
+        "totalTokensExpected": 1273896960,
         "validationStatus": "passed",
-        "attributedTotalExpected": 6344.75
+        "attributedTotalExpected": 2488.14
       },
-      "phaseCount": 1
+      "phaseCount": 6
     },
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 37445.43,
-        "expected": 60839.02,
-        "pessimistic": 99898.03
+        "optimistic": 37170.57,
+        "expected": 60320.65,
+        "pessimistic": 98813.23
       },
       "durationWeeks": {
         "optimistic": 22.1,
@@ -94,11 +94,11 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
-        "totalTokensExpected": 1157123072,
+        "totalTokensExpected": 891727872,
         "validationStatus": "passed",
-        "attributedTotalExpected": 2260.06
+        "attributedTotalExpected": 1741.69
       },
-      "phaseCount": 1
+      "phaseCount": 6
     },
     {
       "id": "engineer_only@0.7",
@@ -122,14 +122,14 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
-      "phaseCount": 1
+      "phaseCount": 4
     },
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 18231.46,
-        "expected": 28667.53,
-        "pessimistic": 46653.72
+        "optimistic": 16692.25,
+        "expected": 25764.7,
+        "pessimistic": 40578.84
       },
       "durationWeeks": {
         "optimistic": 16.43,
@@ -137,7 +137,7 @@
         "pessimistic": 32.2
       },
       "risk": 0.36,
-      "confidence": 0.72,
+      "confidence": 0.731,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -149,18 +149,18 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
-        "totalTokensExpected": 2441635840,
+        "totalTokensExpected": 955422720,
         "validationStatus": "passed",
-        "attributedTotalExpected": 4768.93
+        "attributedTotalExpected": 1866.1
       },
-      "phaseCount": 1
+      "phaseCount": 4
     },
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 28097.82,
-        "expected": 45655.18,
-        "pessimistic": 74977.77
+        "optimistic": 27877.93,
+        "expected": 45240.49,
+        "pessimistic": 74109.93
       },
       "durationWeeks": {
         "optimistic": 16.74,
@@ -177,11 +177,11 @@
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
-        "totalTokensExpected": 881112064,
+        "totalTokensExpected": 668795904,
         "validationStatus": "passed",
-        "attributedTotalExpected": 1720.96
+        "attributedTotalExpected": 1306.27
       },
-      "phaseCount": 1
+      "phaseCount": 4
     }
   ],
   "rejected": []

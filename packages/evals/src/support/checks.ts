@@ -495,6 +495,30 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
           detail: `${id}: ${workload.loops} loops < ${aiAssignedPackets.size} AI-assigned items (one-call-per-task shape)`,
         });
       }
+      // Work-bound operating hours (plan-engine-v5): agent-hours grossly
+      // disproportionate to the AI-assigned work means calendar the agents
+      // do not execute is being billed. Re-derived from the plan's own
+      // packets and assignments, never from the engine's reported
+      // aiEffortHours; ceiling mirrors ai-usage.ts's independent constant.
+      const effortById = new Map(e.plan.packets.map((p) => [p.id, p.effortHours.expected]));
+      const aiEffortHours = e.plan.assignments
+        .filter((a) => a.executionMode === "ai_generation")
+        .reduce((sum, a) => sum + (effortById.get(a.packetId) ?? 0) * a.share, 0);
+      if (aiEffortHours > 0 && workload.agentHours > aiEffortHours * 5 + 1e-6) {
+        failures.push({
+          check: "ai_usage_work_bound",
+          detail: `${id}: ${Math.round(workload.agentHours)} agent-hours for ${Math.round(aiEffortHours)} AI effort-hours = ${(workload.agentHours / aiEffortHours).toFixed(1)} operating hours per effort-hour (ceiling 5)`,
+        });
+      }
+    }
+    // Structural, always checked: the schedule is a CEILING on operating
+    // hours (agents cannot run more than the elapsed working days hold).
+    const capacity = workload.agents * workload.activeHoursPerDay * workload.workingDays;
+    if (workload.agentHours > capacity + 1e-6) {
+      failures.push({
+        check: "ai_usage_calendar_ceiling",
+        detail: `${id}: ${workload.agentHours} agent-hours exceed the schedule's capacity ${capacity} (${workload.agents} agents × ${workload.activeHoursPerDay}h × ${workload.workingDays} days)`,
+      });
     }
   }
 
@@ -532,6 +556,24 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
   if (e.phases.length > 6) {
     failures.push({ check: "phase_reconciliation", detail: `${id} has ${e.phases.length} phases (> 6)` });
   }
+  // A materially long or large plan owes the customer a sequence: one phase
+  // spanning the whole plan cannot answer "what happens next". Only excused
+  // when the work genuinely completes together (no real completion gap to
+  // cut on) or there is a single item.
+  if (e.phases.length === 1 && e.plan.packets.length >= 2) {
+    const span = e.phases[0].finishWeek - e.phases[0].startWeek;
+    const finishes = e.timeline.schedule
+      .filter((s) => e.phases[0].packetIds.includes(s.packetId))
+      .map((s) => s.finishWeek)
+      .sort((a, b) => a - b);
+    const hasCompletionGap = finishes.some((f, i) => i > 0 && f - finishes[i - 1] > 0.25);
+    if (span >= 6 && hasCompletionGap) {
+      failures.push({
+        check: "phase_single_long",
+        detail: `${id}: ${e.plan.packets.length} items over ${span.toFixed(1)} weeks rendered as one phase despite real completion gaps`,
+      });
+    }
+  }
   {
     const phasePacketIds = e.phases.flatMap((p) => p.packetIds);
     const uniquePhasePacketIds = new Set(phasePacketIds);
@@ -550,6 +592,20 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
       }
       if (phase.dependsOnPhaseIndexes.some((d) => d < 0 || d >= e.phases.length || d === index)) {
         failures.push({ check: "phase_reconciliation", detail: `${id} phase ${index} has an out-of-range dependency` });
+      }
+      // Ordering: a phase may only depend on work in an EARLIER phase — a
+      // phase can never wait on something scheduled after it.
+      if (phase.dependsOnPhaseIndexes.some((d) => d > index)) {
+        failures.push({
+          check: "phase_dependency_order",
+          detail: `${id} phase ${index} depends on later phase(s) ${phase.dependsOnPhaseIndexes.filter((d) => d > index).join(", ")}`,
+        });
+      }
+      if (index > 0 && phase.finishWeek < e.phases[index - 1].finishWeek - ROUND_EPS) {
+        failures.push({
+          check: "phase_dependency_order",
+          detail: `${id} phase ${index} finishes (${phase.finishWeek}) before phase ${index - 1} (${e.phases[index - 1].finishWeek})`,
+        });
       }
       const entries = phase.packetIds
         .map((pid) => scheduleById.get(pid))

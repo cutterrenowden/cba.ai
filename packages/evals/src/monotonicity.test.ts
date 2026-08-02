@@ -118,4 +118,57 @@ describe("monotonicity", () => {
       }
     });
   }
+
+  /**
+   * plan-engine-v5, end to end: a schedule stretched by HUMAN review
+   * capacity must not bill more AI tokens for the same AI work. Halving
+   * reviewer capacity is the product's real stretch mechanism (the
+   * "timeline is reviewer-bound" regime), and for a plan whose agents are
+   * already work-bound the AI estimate must come out identical — the
+   * defect was that it scaled with elapsed calendar instead.
+   *
+   * Plans whose agents are calendar-bound (the AI work needs more
+   * agent-hours than the schedule can hold) are excluded by construction:
+   * for those, extra calendar genuinely buys extra agent execution.
+   */
+  it("stretching the schedule via reviewer capacity leaves work-bound AI estimates unchanged", () => {
+    let compared = 0;
+    for (const { name, inputs } of meaningfulInputs()) {
+      const base = byPlanId(generateScenarios(inputs));
+      const stretched = byPlanId(
+        generateScenarios(applyMultiplier(inputs, "reviewer_capacity", 0.5)),
+      );
+      for (const [id, before] of base) {
+        const after = stretched.get(id);
+        if (!after || !before.aiUsage || !after.aiUsage) continue;
+        if (before.aiUsage.workload.agentHoursBasis !== "ai_work") continue;
+        // Same plan id, same assignments ⇒ same AI work; skip if routing moved.
+        if (
+          Math.abs(after.aiUsage.workload.aiEffortHours - before.aiUsage.workload.aiEffortHours) >
+          1e-6
+        ) {
+          continue;
+        }
+        compared += 1;
+        expect(
+          after.timeline.durationWeeks.expected,
+          `${name}/${id} schedule should not shorten`,
+        ).toBeGreaterThanOrEqual(before.timeline.durationWeeks.expected - ROUND_EPS);
+        expect(after.aiUsage.workload.agentHours, `${name}/${id} agent-hours`).toBeCloseTo(
+          before.aiUsage.workload.agentHours,
+          6,
+        );
+        expect(
+          after.aiUsage.workload.totalTokens.expected,
+          `${name}/${id} tokens`,
+        ).toBeCloseTo(before.aiUsage.workload.totalTokens.expected, 6);
+        expect(
+          after.aiUsage.cost.attributedTotal.expected,
+          `${name}/${id} attributed AI cost`,
+        ).toBeCloseTo(before.aiUsage.cost.attributedTotal.expected, 6);
+      }
+    }
+    // The property must actually be exercised, not vacuously satisfied.
+    expect(compared).toBeGreaterThan(0);
+  });
 });

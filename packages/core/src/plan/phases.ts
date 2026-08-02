@@ -80,6 +80,43 @@ const GAP_TOLERANCE_WEEKS = 0.25;
 const PARALLEL_TOLERANCE_WEEKS = 0.05;
 const MAX_PHASES = 6;
 
+// --- Flat-backlog rescue (see splitFlatBand) -------------------------------
+//
+// Depth-based banding splits only where the dependency graph deepens, so a
+// backlog of largely independent items produces ONE band however long or
+// large the plan is ("1. Foundation, Weeks 1–33"). That is not a simplified
+// answer to "what happens next", it is a non-answer: no sequence, no
+// handoffs, nothing to staff in order. These thresholds decide when a
+// single band owes the customer a sequence.
+//
+/**
+ * One item cannot have a sequence. Two items that complete at materially
+ * different times over a long plan can: they ARE the milestones.
+ */
+const MIN_PACKETS_TO_SPLIT = 2;
+/**
+ * A single band spanning less than ~6 weeks is an honest description of one
+ * short push. Both reported cases (9 weeks and 33 weeks in one phase) sit
+ * above it.
+ */
+const MIN_SPAN_WEEKS_TO_SPLIT = 6;
+/**
+ * "Materially large" independent of span: eight or more items is a queue the
+ * customer has to staff in order even when the calendar is short. Still
+ * requires a couple of weeks of span, so a genuinely concurrent burst stays
+ * one phase.
+ */
+const LARGE_PLAN_PACKETS = 8;
+const LARGE_PLAN_MIN_SPAN_WEEKS = 3;
+/** Aim for phases of roughly this length when deciding how many to cut. */
+const TARGET_PHASE_SPAN_WEEKS = 6;
+/**
+ * A phase boundary must sit on a real completion gap: consecutive items
+ * whose finishes are within a quarter-week (about one working day) complete
+ * together, and splitting between them would be calendar slicing.
+ */
+const CUT_MIN_FINISH_GAP_WEEKS = 0.25;
+
 const FOUNDATION_CATEGORY = /infra|backend|auth|data/i;
 const VERIFICATION_CATEGORY = /test|qa|doc|rollout|release|deploy|verif/i;
 
@@ -122,7 +159,10 @@ export function derivePlanPhases(input: DerivePlanPhasesInput): PlanPhase[] {
   if (entries.length === 0) return [];
 
   const depthOf = buildDepthIndex(plan);
-  const bands = bandEntries(entries, depthOf);
+  let bands = bandEntries(entries, depthOf);
+  // A single band over a materially long or large plan hides the sequence
+  // the customer needs; re-cut it on the schedule's own completion order.
+  if (bands.length === 1) bands = splitFlatBand(bands[0], depthOf);
   return assemblePhases(bands, input, depthOf);
 }
 
@@ -211,6 +251,104 @@ function bandEntries(entries: PacketSchedule[], depthOf: (id: string) => number)
   }
 
   return bands;
+}
+
+/**
+ * Rescue for flat backlogs: turn ONE band over a materially long or large
+ * plan into a sequence of phases, using the schedule that already exists.
+ *
+ * Why completion order. Depth banding asks "what unblocks what", and a
+ * backlog of independent items answers "nothing", so it yields one band. The
+ * customer's question — what happens next, what hands off when — is answered
+ * by the order work COMPLETES: resource leveling has already serialized these
+ * items, and their finishes are the real milestones. Ordering by finishWeek
+ * also keeps dependencies flowing forward (a dependency finishes no later
+ * than its dependent starts, so it never lands in a later group), which is
+ * what makes phase ordering and dependsOnPhaseIndexes stay truthful.
+ *
+ * Where the cuts land. Ideal boundaries are evenly spaced by item count (so
+ * no phase is a stub), then each is SNAPPED to the largest real completion
+ * gap nearby — a point where one item finishes and the next finishes
+ * materially later. A boundary with no real gap near it is not taken, so a
+ * genuinely concurrent block is never sliced by the calendar. If no boundary
+ * qualifies, the band is returned unsplit.
+ *
+ * Everything downstream (windows, dependsOn, costs, names, risks) is
+ * recomputed from the resulting bands, so cost reconciliation and dependency
+ * ordering hold exactly as before.
+ */
+function splitFlatBand(band: Band, depthOf: (id: string) => number): Band[] {
+  const ordered = [...band.entries].sort(
+    (a, b) =>
+      a.finishWeek - b.finishWeek ||
+      a.startWeek - b.startWeek ||
+      a.packetId.localeCompare(b.packetId),
+  );
+  const n = ordered.length;
+  const span =
+    Math.max(...ordered.map((e) => e.finishWeek)) - Math.min(...ordered.map((e) => e.startWeek));
+
+  const materiallyLong = span >= MIN_SPAN_WEEKS_TO_SPLIT;
+  const materiallyLarge = n >= LARGE_PLAN_PACKETS && span >= LARGE_PLAN_MIN_SPAN_WEEKS;
+  if (n < MIN_PACKETS_TO_SPLIT || (!materiallyLong && !materiallyLarge)) return [band];
+
+  // How many phases the plan earns: enough to keep each roughly
+  // TARGET_PHASE_SPAN_WEEKS long, never more than one per two items, and
+  // never past the hard cap.
+  const target = Math.min(
+    MAX_PHASES,
+    1 + Math.floor(span / TARGET_PHASE_SPAN_WEEKS),
+    Math.max(2, Math.floor(n / 2)),
+  );
+  if (target < 2) return [band];
+
+  const radius = Math.max(1, Math.floor(n / (2 * target)));
+  const cuts: number[] = [];
+  for (let j = 1; j < target; j += 1) {
+    const ideal = Math.round((j * n) / target);
+    let best = -1;
+    let bestGap = 0;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    for (
+      let i = Math.max(1, ideal - radius);
+      i <= Math.min(n - 1, ideal + radius);
+      i += 1
+    ) {
+      if (cuts.includes(i)) continue;
+      const gap = ordered[i].finishWeek - ordered[i - 1].finishWeek;
+      if (gap <= CUT_MIN_FINISH_GAP_WEEKS) continue;
+      const distance = Math.abs(i - ideal);
+      // Largest real completion gap; ties go to the boundary closest to the
+      // even split, then to the earlier position — fully deterministic.
+      const better =
+        gap > bestGap + 1e-9 ||
+        (gap > bestGap - 1e-9 && (distance < bestDistance || (distance === bestDistance && i < best)));
+      if (better) {
+        best = i;
+        bestGap = gap;
+        bestDistance = distance;
+      }
+    }
+    if (best >= 0) cuts.push(best);
+  }
+  if (cuts.length === 0) return [band];
+
+  cuts.sort((a, b) => a - b);
+  const groups: PacketSchedule[][] = [];
+  let from = 0;
+  for (const cut of [...cuts, n]) {
+    if (cut > from) groups.push(ordered.slice(from, cut));
+    from = cut;
+  }
+
+  return groups.map((entries) => ({
+    // Within a phase, list items in schedule (start) order as everywhere else.
+    entries: [...entries].sort(
+      (a, b) => a.startWeek - b.startWeek || a.packetId.localeCompare(b.packetId),
+    ),
+    maxDepth: Math.max(...entries.map((e) => depthOf(e.packetId))),
+    maxFinish: Math.max(...entries.map((e) => e.finishWeek)),
+  }));
 }
 
 function assemblePhases(
@@ -330,8 +468,10 @@ function assemblePhases(
  *   infra/backend/auth/data-shaped, else "First build";
  * - a final band dominated by testing/docs/rollout categories:
  *   "Verification & rollout";
- * - otherwise "Build — <dominant category>", disambiguated with the
- *   leading packet id when the name repeats.
+ * - otherwise "Build — <dominant category>"; when that name repeats (a flat
+ *   backlog split into sequential waves of the same kind of work) the later
+ *   phases are numbered "(part 2)", "(part 3)", … — the phases really are
+ *   consecutive parts of one body of work, and the number says so.
  */
 function phaseName(
   index: number,
@@ -352,7 +492,10 @@ function phaseName(
   const dominant = dominantCategory(packets);
   const base = `Build — ${dominant}`;
   if (!usedNames.has(base)) return base;
-  return `${base} (${packets[0]?.id ?? index})`;
+  for (let part = 2; ; part += 1) {
+    const candidate = `${base} (part ${part})`;
+    if (!usedNames.has(candidate)) return candidate;
+  }
 }
 
 /** Most frequent category; ties break alphabetically. */
