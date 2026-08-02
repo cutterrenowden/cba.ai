@@ -128,31 +128,98 @@ const UTILIZATION_COLUMNS: DataTableColumn<UtilizationRow>[] = [
 ];
 
 /**
+ * An AI resource the workspace declares, for the roster disclosure below.
+ * Agents are counted (the workspace says "4"), but they are NOT headcount
+ * and they carry no hourly rate — `ResourceProfileSchema.hourlyCostUsd` is
+ * omitted for `ai_agent` precisely because they are priced per token.
+ */
+export type AiResourceEntry = {
+  label: string;
+  /** Number of agents the workspace declares; omitted when unknown. */
+  agentCount?: number;
+  /** True when the profile carries no hourly rate (the ai_agent default). */
+  pricedPerToken: boolean;
+};
+
+/**
+ * One roster line per declared AI resource. Deliberately states a count of
+ * AGENTS and never an hourly rate or an hrs/wk availability figure — the
+ * pass-2 finding was that "Coding agents — 160 total available hrs/wk"
+ * rendered agent capacity as employee labor.
+ */
+export function aiResourceLine(entry: AiResourceEntry): string {
+  const count =
+    entry.agentCount === undefined
+      ? "agents"
+      : `${entry.agentCount} ${entry.agentCount === 1 ? "agent" : "agents"}`;
+  const pricing = entry.pricedPerToken
+    ? "priced per token, not paid by the hour"
+    : "priced outside the hourly rate card";
+  return `${entry.label} — ${count}, ${pricing}`;
+}
+
+/**
+ * The declared AI resources, shown with the people roster so the roster is
+ * not silently incomplete (pass-4 evaluator finding: the workspace defines
+ * "Coding agents — 4× ai agent, priced per token" and a VP projecting the
+ * team table on screen saw only humans). Listed SEPARATELY from the table
+ * and with no hours column, so agents are never presented as headcount —
+ * which is also the reason stated on the page.
+ */
+function AiRosterNote({ aiResources }: { aiResources: AiResourceEntry[] }) {
+  if (aiResources.length === 0) return null;
+  return (
+    <div className="mt-stack-sm border-t border-outline-variant/60 pt-stack-sm">
+      <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+        AI resources — not headcount
+      </p>
+      <ul className="mt-1 flex flex-col gap-0.5 font-plan-sans text-body-sm text-on-surface">
+        {aiResources.map((entry) => (
+          <li key={entry.label}>{aiResourceLine(entry)}</li>
+        ))}
+      </ul>
+      <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+        Agents are listed here rather than in the table above because they have
+        no weekly hours to allocate and no salary — what they cost and the
+        review work they create are in &ldquo;AI-assisted work&rdquo; below.
+      </p>
+    </div>
+  );
+}
+
+/**
  * People-first capacity section (rescue pass 2). With a projection: "People
  * on the proposed plan" (projected hours + projected utilization) and a
  * compact "Available, not assigned" list with NO alarming 0% badges.
  * Without one: an availability overview only — the old table rendered
  * every row as "0% Underutilized" with a "no plan committed" apology,
- * which read as a broken dashboard. AI agents never appear here; their
- * economics live in the AI-assisted work panel.
+ * which read as a broken dashboard. AI agents never appear as rows in
+ * these tables; pass 4 adds them as an explicitly non-headcount roster
+ * note so the roster is complete without pricing agents as labor.
  */
 export function PeopleCapacitySection({
   humanStaffCount = 0,
   utilization,
   projection,
   planGoal,
+  aiResources = [],
 }: {
   /** Human resources the projected plan STAFFS (supervision/review), even with zero implementation assignments. */
   humanStaffCount?: number;
   utilization: CapacityReportResponse["utilization"];
   projection: Map<string, number> | null;
   planGoal: string | null;
+  aiResources?: AiResourceEntry[];
 }) {
   const humans = utilization.filter((row) => row.resourceType !== "ai_agent");
   if (humans.length === 0) {
+    // A workspace can declare agents and no people. Saying only "no
+    // resource profiles configured" would then be the same silent
+    // omission this note exists to prevent.
     return (
       <Panel title="People">
-        <EmptyState title="No resource profiles configured yet" description="Add team profiles in company context to see capacity." />
+        <EmptyState title="No people configured yet" description="Add team profiles in company context to see capacity." />
+        <AiRosterNote aiResources={aiResources} />
       </Panel>
     );
   }
@@ -169,6 +236,7 @@ export function PeopleCapacitySection({
     return (
       <Panel title="Team availability">
         <DataTable columns={columns} rows={humans} rowKey={(row) => row.label} emptyMessage="No resource profiles configured yet." />
+        <AiRosterNote aiResources={aiResources} />
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
           No plan is being projected — open the capacity view from a specific
           analysis to see what its recommended plan would use.
@@ -213,7 +281,7 @@ export function PeopleCapacitySection({
       ) : (
         <p className="font-plan-sans text-body-sm text-on-surface-variant">
           {humanStaffCount > 0
-            ? `This plan assigns no direct implementation work to people — the ${humanStaffCount} staffed human role${humanStaffCount === 1 ? "" : "s"} supervise, review, and orchestrate AI output (priced as engineering labor in the plan's cost).`
+            ? `This plan assigns no direct implementation work to people — the ${humanStaffCount} staffed human role${humanStaffCount === 1 ? "" : "s"} direct, supervise, and review the AI output (priced as engineering labor in the plan's cost).`
             : "The recommended plan assigns no human implementation work (review and oversight still apply — see the review sections)."}
         </p>
       )}
@@ -231,6 +299,7 @@ export function PeopleCapacitySection({
           </ul>
         </div>
       ) : null}
+      <AiRosterNote aiResources={aiResources} />
       <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
         Projections spread each assignment&rsquo;s expected effort over the plan&rsquo;s
         expected duration; the plan is not yet adopted.
@@ -298,27 +367,45 @@ export function mentorDerivationLine(entry: MentorDerivationEntry): string {
 }
 
 /**
- * Scope disclosure for the projected board (pass-2 panel P1: workspace
- * figures rendered under a "plan you are evaluating" banner — 704
- * intern-suitable hours against a 316-hour analyzed backlog).
+ * Scope disclosure for the board (pass-2 panel P1: workspace figures
+ * rendered under a "plan you are evaluating" banner — 704 intern-suitable
+ * hours against a 316-hour analyzed backlog).
+ *
+ * Pass-4 extension (evaluator: "AI review headroom" said "this backlog"
+ * on a page that also said "No plan is being projected", so "this" pointed
+ * at nothing): the SAME mechanism now labels the bare workspace view too.
+ * With a plan on screen the label must disown it ("— not this plan"); with
+ * no plan there is nothing to disown, so the suffix would itself be a
+ * dangling referent.
  */
-export function ScopeNote({ scope }: { scope?: "plan" | "workspace" }) {
+export function ScopeNote({
+  scope,
+  planProjected = true,
+}: {
+  scope?: "plan" | "workspace";
+  /** False on the bare board: no plan is on screen to contrast against. */
+  planProjected?: boolean;
+}) {
   if (!scope) return null;
   return (
     <p className="mb-2 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
       {scope === "plan"
         ? "Scope: this plan"
-        : "Workspace-wide (all synced work) — not this plan"}
+        : planProjected
+          ? "Workspace-wide (all synced work) — not this plan"
+          : "Workspace-wide (all synced work)"}
     </p>
   );
 }
 
 export function InternPlanningCard({
   scope,
+  planProjected = true,
   internPlanning,
   derivation = [],
 }: {
   scope?: "plan" | "workspace";
+  planProjected?: boolean;
   internPlanning: CapacityReportResponse["internPlanning"];
   derivation?: MentorDerivationEntry[];
 }) {
@@ -326,7 +413,7 @@ export function InternPlanningCard({
   const withMentorHours = derivation.filter((entry) => entry.mentorHoursPerWeek > 0);
   return (
     <Panel title="Intern planning">
-      <ScopeNote scope={scope} />
+      <ScopeNote scope={scope} planProjected={planProjected} />
       <div className="grid gap-stack-sm md:grid-cols-2">
         <StatCard
           label="Recommended intern range"
@@ -350,18 +437,18 @@ export function InternPlanningCard({
             said "supports at most 1 intern", another "at most 0" — mentor
             hours vs this backlog's intern-suitable volume). State both. */}
         Mentor capacity supports at most {internPlanning.supportedByMentorCapacity}{" "}
-        {internPlanning.supportedByMentorCapacity === 1 ? "intern" : "interns"}; this
-        backlog&rsquo;s intern-suitable work supports at most{" "}
+        {internPlanning.supportedByMentorCapacity === 1 ? "intern" : "interns"}; the
+        intern-suitable work synced into this workspace supports at most{" "}
         {internPlanning.supportedByWorkVolume}. The effective limit is the smaller
         of the two.
       </p>
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-        {/* Total effort hours across the backlog — NOT a weekly rate. The
-            engine sums packet effort with no per-week division (register
-            BLR-06); the old "hrs/wk" unit label here was wrong. */}
+        {/* Total effort hours across all synced work — NOT a weekly rate.
+            The engine sums work-item effort with no per-week division
+            (register BLR-06); the old "hrs/wk" unit label here was wrong. */}
         Intern-suitable work available:{" "}
         {formatCapacityHours(internPlanning.internSuitableHours)} hrs (total
-        across backlog)
+        across all synced work)
       </p>
       {withMentorHours.length > 0 ? (
         <div className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
@@ -430,17 +517,19 @@ export function reviewerDerivationLine(entry: ReviewerDerivationEntry): string {
 
 export function ReviewerCapacityCard({
   scope,
+  planProjected = true,
   reviewer,
   derivation = [],
 }: {
   scope?: "plan" | "workspace";
+  planProjected?: boolean;
   reviewer: CapacityReportResponse["reviewer"];
   derivation?: ReviewerDerivationEntry[];
 }) {
   const withReviewHours = derivation.filter((entry) => entry.reviewHoursPerWeek > 0);
   return (
     <Panel title="Reviewer capacity">
-      <ScopeNote scope={scope} />
+      <ScopeNote scope={scope} planProjected={planProjected} />
       <div className="grid gap-stack-sm md:grid-cols-3">
         <StatCard
           label="Available hrs/wk"
@@ -453,12 +542,15 @@ export function ReviewerCapacityCard({
           // can read 0.0 while the full-AI ceiling above demands more.
           label="Required by committed plans (hrs/wk)"
           value={formatCapacityHours(reviewer.requiredHoursPerWeek)}
-          hint="Review hours demanded by AI packets in committed plans — 0 until a plan is committed. The ceiling card above shows hypothetical full-AI demand instead."
+          hint="Review hours needed for AI-built work items in plans you have already committed to — 0 until a plan is committed. The card above shows what full AI use would demand instead."
         />
         <StatCard
-          label="Max AI packets/wk"
+          // Pass-4: "Max AI packets/wk" and its "AI packets are reviewable
+          // units of agent work" gloss were internal vocabulary on the
+          // first screen a customer sees. Same number, customer words.
+          label="Max AI work items/wk"
           value={reviewer.maxAiPacketsPerWeek}
-          hint="AI packets are reviewable units of agent work; this is how many per week the review rotation can absorb."
+          hint="The most AI-built work items your review rotation can accept in a week. Anything past that waits for review."
         />
       </div>
       {withReviewHours.length > 0 ? (
@@ -487,14 +579,16 @@ export function ReviewerCapacityCard({
 }
 
 /**
- * Canonical absorption-ceiling definition sentence (audit BL-08). Must
- * stay word-for-word identical to ABSORPTION_CEILING_DEFINITION in
- * apps/marketing/src/lib/sample-analysis.ts — the same sentence renders on
- * the marketing home page and /sample-analysis so the flagship concept
- * reads identically on every surface.
+ * What the card used to print here was the canonical "absorption ceiling"
+ * definition, kept word-identical to marketing (audit BL-08). Pass 4
+ * removed it: four evaluators independently flagged "absorption ceiling"
+ * as internal vocabulary on the first screen a customer sees. The concept
+ * survives in plain words — the number and the ledger are unchanged — as a
+ * what-to-do line instead of a glossary entry. (The marketing site keeps
+ * its own copy of the old sentence; that surface is owned elsewhere.)
  */
-const ABSORPTION_CEILING_DEFINITION =
-  "The absorption ceiling is the share of proposed AI output your review capacity can sustain.";
+const REVIEW_HEADROOM_ACTION =
+  "To raise that share, add dedicated review hours to the rotation or send less of the work to AI.";
 
 /**
  * The engine's ceiling notes restate the headline, the hours ledger, and
@@ -507,20 +601,45 @@ function isRedundantCeilingNote(note: string): boolean {
 }
 
 /**
- * The absorption ceiling: how much of the proposed AI output this org's
- * review capacity can actually merge. The contract carries the raw ratio
- * (`maxAiThroughputMultiplier`); this card presents it in the canonical
- * cross-app form (audit BL-08) - "review capacity supports NN% of proposed
- * AI output" plus the hours ledger - so every surface says the same thing
- * in the same units. Being reviewer-bound does NOT reject plans by itself:
- * their timelines stretch, and rejection only happens when a deadline,
- * budget, or policy makes that stretch infeasible.
+ * Plain-English names for the engine's binding-constraint enum. The
+ * pass-2 statement ("Binding constraint: …") stays — evaluators praised
+ * it — but `reviewer_capacity`.replaceAll("_", " ") is an enum token, not
+ * a sentence a VP reads out loud.
+ */
+const BINDING_CONSTRAINT_LABEL: Record<string, string> = {
+  reviewer_capacity: "review capacity",
+  mentor_capacity: "mentor capacity",
+  resource_over_allocation: "people already committed elsewhere",
+  work_volume: "the amount of work itself",
+  none: "nothing — no limit is binding",
+};
+
+export function bindingConstraintLabel(constraint: string): string {
+  return BINDING_CONSTRAINT_LABEL[constraint] ?? constraint.replaceAll("_", " ");
+}
+
+/**
+ * How much of the AI output this workspace's synced work would produce the
+ * review rotation can actually keep up with. The contract carries the raw
+ * ratio (`maxAiThroughputMultiplier`); this card presents the share, the
+ * hours ledger, and what to do about it. Being limited by review capacity
+ * does NOT reject plans by itself: their timelines stretch, and rejection
+ * only happens when a deadline, budget, or policy leaves no room for the
+ * delay.
+ *
+ * ALWAYS workspace-scoped — it is computed from every synced work item,
+ * not from one plan. Pass 4: the card said "this backlog" while the same
+ * page said "No plan is being projected", so the referent pointed at
+ * nothing for a first-time visitor. Every sentence now names the scope,
+ * and the scope label renders in both states.
  */
 export function ReviewHeadroomCard({
   scope,
+  planProjected = true,
   ceiling,
 }: {
   scope?: "plan" | "workspace";
+  planProjected?: boolean;
   ceiling: CapacityReportResponse["absorptionCeiling"];
 }) {
   const ratio = ceiling.maxAiThroughputMultiplier;
@@ -535,18 +654,19 @@ export function ReviewHeadroomCard({
   const visibleNotes = ceiling.notes.filter((note) => !isRedundantCeilingNote(note));
 
   // Plain decision statement first (rescue pass 2): the raw "absorption
-  // ceiling" framing buried the actionable fact. The canonical definition
-  // sentence stays (word-identical to marketing) as supporting copy.
+  // ceiling" framing buried the actionable fact. Pass 4 names the scope in
+  // the sentence itself — "this backlog" had nothing to point at on the
+  // bare board.
   const decisionStatement =
     ratio === null
-      ? "This backlog has no AI-suitable work, so review capacity does not limit AI output here."
+      ? "None of the work synced into this workspace is AI-suitable, so review capacity does not limit AI output here."
       : ratio >= 1
-        ? `Your review capacity covers full AI execution of this backlog: it would need ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} review h/wk and the team sustains ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)}.`
-        : `Full AI execution of this backlog would need ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} review h/wk; the team sustains ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)}. Beyond that, finished AI work waits for review and the schedule stretches.`;
+        ? `If every AI-suitable item in this workspace went to AI, reviewing it would need ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} review h/wk and the team sustains ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)}.`
+        : `If every AI-suitable item in this workspace went to AI, reviewing it would need ${formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} review h/wk; the team sustains ${formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)}. Beyond that, finished AI work waits for review and the schedule stretches.`;
 
   return (
     <Panel title="AI review headroom">
-      <ScopeNote scope={scope} />
+      <ScopeNote scope={scope} planProjected={planProjected} />
       <p
         className={`font-plan-sans text-body-md ${
           reviewerBound ? "text-gold" : "text-on-surface"
@@ -556,19 +676,23 @@ export function ReviewHeadroomCard({
       </p>
       {ratio !== null ? (
         <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-          Review capacity supports {ratio >= 1 ? "the full" : `${Math.round(ratio * 100)}% of`} proposed AI output.
+          {ratio >= 1
+            ? "Your reviewers can keep up with all of that AI output."
+            : `Your reviewers can keep up with about ${Math.round(ratio * 100)}% of that AI output.`}
         </p>
       ) : null}
-      <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-        {ABSORPTION_CEILING_DEFINITION}
-      </p>
+      {ratio !== null && ratio < 1 ? (
+        <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+          {REVIEW_HEADROOM_ACTION}
+        </p>
+      ) : null}
       <div className="mt-stack-sm grid gap-stack-sm md:grid-cols-3">
         <StatCard
           label="Review hrs/wk available"
           value={formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)}
         />
         <StatCard
-          label="Review hrs/wk demanded (full AI)"
+          label="Review hrs/wk needed if all of it went to AI"
           value={formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)}
         />
         <StatCard
@@ -581,11 +705,11 @@ export function ReviewHeadroomCard({
           reviewerBound ? "text-gold" : "text-on-surface-variant"
         }`}
       >
-        Binding constraint: {ceiling.bindingConstraint.replaceAll("_", " ")}
+        Binding constraint: {bindingConstraintLabel(ceiling.bindingConstraint)}
       </p>
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-        Reviewer-bound plans stretch to fit review capacity; they are rejected
-        only when a deadline, budget, or policy makes that stretch infeasible.
+        Plans held back by review capacity stretch to fit it; they are rejected
+        only when a deadline, budget, or policy leaves no room for that delay.
       </p>
       {visibleNotes.length > 0 ? (
         <ul className="mt-stack-sm space-y-1 font-plan-sans text-body-sm text-on-surface-variant">
@@ -597,9 +721,6 @@ export function ReviewHeadroomCard({
     </Panel>
   );
 }
-
-/** Back-compat alias for the pre-redesign export name. */
-export const AbsorptionCeilingCard = ReviewHeadroomCard;
 
 /**
  * AI-assisted work economics, SEPARATE from the people tables (rescue
@@ -620,22 +741,24 @@ export function AiAssistedWorkPanel({
   if (!plan) {
     return (
       <Panel title="AI-assisted work">
+        <ScopeNote scope="workspace" planProjected={false} />
         <p className="font-plan-sans text-body-sm text-on-surface">
-          AI effort-hours are not employee hours — agents parallelize, but every
-          hour of AI output creates human review and supervision load.
+          Hours of AI-assigned work are not employee hours — agents work in
+          parallel, but everything they produce still needs a person to review
+          and supervise it.
         </p>
         <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-          Full AI execution of this backlog would need{" "}
-          {formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} review h/wk against{" "}
-          {formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} sustained. Open the
-          capacity view from an analysis to see the recommended plan&rsquo;s actual
-          AI share, review demand, and provider cost.
+          If every AI-suitable item in this workspace went to AI, reviewing it
+          would need {formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)}{" "}
+          review h/wk against {formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)}{" "}
+          sustained. Open the capacity view from an analysis to see one plan&rsquo;s
+          actual AI share, review demand, and provider cost.
         </p>
       </Panel>
     );
   }
 
-  const aiPacketIds = new Set(
+  const aiWorkItemIds = new Set(
     plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
   );
   const effortById = new Map(plan.packets.map((p) => [p.id, p.effortHours.expected]));
@@ -644,7 +767,7 @@ export function AiAssistedWorkPanel({
     .reduce((sum, a) => sum + (effortById.get(a.packetId) ?? 0) * a.share, 0);
   const weeks = Math.max(plan.durationWeeks.expected, 0.1);
   const reviewDemandPerWeek =
-    [...aiPacketIds]
+    [...aiWorkItemIds]
       .flatMap((id) => plan.reviewChains[id] ?? [])
       .reduce((sum, step) => sum + step.hours.expected, 0) / weeks;
   const rerouted = plan.policyReroutedPacketIds ?? [];
@@ -655,12 +778,18 @@ export function AiAssistedWorkPanel({
       <div className="grid gap-stack-sm md:grid-cols-3">
         <StatCard
           label="Work items with an AI share"
-          value={`${aiPacketIds.size} of ${plan.packets.length}`}
+          value={`${aiWorkItemIds.size} of ${plan.packets.length}`}
         />
         <StatCard
-          label="Proposed AI effort (hrs, total)"
+          // Pass-4 unit fix: this figure is the SIZE of the AI-assigned
+          // work measured the way every other estimate on the board is
+          // measured (how long it would take a person), NOT how long
+          // agents run. The analysis page reports agent running time, a
+          // different measure with a different magnitude; the label and
+          // the note below stay true whatever either number becomes.
+          label="Size of the AI-assigned work (hrs, human-equivalent)"
           value={formatCapacityHours(aiEffortHours)}
-          hint="Not employee hours — agents parallelize, but their output creates the review demand shown next."
+          hint="How long this work would take people — not employee hours anyone books, and not how long agents run."
         />
         <StatCard
           label="Review demand created (hrs/wk)"
@@ -689,7 +818,12 @@ export function AiAssistedWorkPanel({
           }
         />
       </div>
-      <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+      <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface">
+        Hours here measure how big the work is, not how long agents run: the
+        analysis page reports the time agents spend running, which is a
+        different measure and will not match this number.
+      </p>
+      <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
         AI supervision (directing and checking agent output) is priced as
         engineering labor in the plan&rsquo;s cost — see the plan&rsquo;s cost
         breakdown for the exact figures.

@@ -17,6 +17,7 @@ import {
   ReviewHeadroomCard,
   ReviewerCapacityCard,
   projectPlanHours,
+  type AiResourceEntry,
   type MentorDerivationEntry,
   type ReviewerDerivationEntry,
 } from "./capacity-sections";
@@ -84,12 +85,42 @@ export default async function CapacityBoardPage({
       }))
     : [];
 
+  // The declared AI resources, for the roster disclosure (pass-4 P2: the
+  // team table listed only humans while the workspace defines "Coding
+  // agents — 4× ai agent, priced per token"). Preferred source is the
+  // company context, which carries the agent COUNT and the absence of an
+  // hourly rate; the capacity report's ai_agent rows are the fallback so
+  // the disclosure never silently disappears when context is unavailable.
+  const aiResources: AiResourceEntry[] = contextResult.ok
+    ? contextResult.data.team.resourceProfiles
+        .filter((profile) => profile.type === "ai_agent")
+        .map((profile) => ({
+          label: profile.label,
+          agentCount: profile.headcount,
+          pricedPerToken: !profile.hourlyCostUsd,
+        }))
+    : capacityResult.ok
+      ? capacityResult.data.utilization
+          .filter((row) => row.resourceType === "ai_agent")
+          .map((row) => ({ label: row.label, pricedPerToken: true }))
+      : [];
+
+  // The three workspace-scoped cards carry their scope label in BOTH
+  // states (pass-4 P2 dangling referent). Only the "— not this plan"
+  // suffix is conditional: with no plan on screen there is nothing to
+  // contrast against.
+  const planProjected = Boolean(analysis && recommendedPlan);
+
   return (
     <AppShell user={user}>
       <PlanningPageHeader
         eyebrow="Planning"
         title="Capacity board"
-        description="Who does the work, who reviews it, and where the team runs out of room — for the plan you are evaluating."
+        description={
+          planProjected
+            ? "Who does the work, who reviews it, and where the team runs out of room — for the plan you are evaluating."
+            : "Who can do the work, who can review it, and where the team runs out of room. Open this board from an analysis to see it for a specific plan."
+        }
       />
 
       {!capacityResult.ok ? (
@@ -114,13 +145,15 @@ export default async function CapacityBoardPage({
 
             <ReviewHeadroomCard
               ceiling={capacityResult.data.absorptionCeiling}
-              scope={analysis && recommendedPlan ? "workspace" : undefined}
+              scope="workspace"
+              planProjected={planProjected}
             />
 
             <PeopleCapacitySection
               utilization={capacityResult.data.utilization}
               projection={projection}
               planGoal={analysis?.goal ?? null}
+              aiResources={aiResources}
               humanStaffCount={
                 recommendedPlan
                   ? recommendedPlan.resources
@@ -144,12 +177,14 @@ export default async function CapacityBoardPage({
               <ReviewerCapacityCard
                 reviewer={capacityResult.data.reviewer}
                 derivation={reviewerDerivation}
-                scope={analysis && recommendedPlan ? "workspace" : undefined}
+                scope="workspace"
+                planProjected={planProjected}
               />
               <InternPlanningCard
                 internPlanning={capacityResult.data.internPlanning}
                 derivation={mentorDerivation}
-                scope={analysis && recommendedPlan ? "workspace" : undefined}
+                scope="workspace"
+                planProjected={planProjected}
               />
             </div>
           </div>

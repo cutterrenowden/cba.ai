@@ -13,7 +13,7 @@ here: every authenticated page uses the black/gold design system.
 |---|---|---|---|
 | `page.tsx` | `/planning` | any session | Redirects to `/dashboard` (the former hub was folded into the dashboard) |
 | `context/` | `/planning/context` | `viewRecommendations` | Company context: completeness score, missing/contradictory facts, org/team facts, import form |
-| `capacity/` | `/planning/capacity` | `viewRecommendations` | Absorption ceiling, utilization table, bottlenecks, intern planning, reviewer capacity |
+| `capacity/` | `/planning/capacity` | `viewRecommendations` | AI review headroom, team availability (people + a non-headcount AI roster note), AI-assisted work, bottlenecks, reviewer capacity, intern planning |
 | `analyses/` | `/planning/analyses` | `viewRecommendations` | List of analyses (goal, status, confidence) |
 | `analyses/new/` | `/planning/analyses/new` | `runAnalysis` | Plan Composer: create an analysis from pasted backlog text, structured work items, or synced Jira items |
 | `analyses/[id]/` | `/planning/analyses/:id` | `viewRecommendations` (+ `reviewRecommendations` to review, `runAnalysis` to recompute, `logOutcomes` to log actuals) | Scenario Simulator: ranked/rejected candidates, sensitivity, recompute, review, export, log actuals (calibration) |

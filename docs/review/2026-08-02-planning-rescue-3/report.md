@@ -236,6 +236,46 @@ delete collapsed into one manage group.
 collapsed advanced sections, where the audience is a reviewer checking
 the math.
 
+**Correction after the panel: the pages a customer sees first.** Pass 3
+audited the result page and never audited the dashboard or the capacity
+board, where four evaluators found the worst of it — the dashboard's
+only quantitative card was headed "ABSORPTION CEILING", and the
+capacity board carried "MAX AI PACKETS/WK" and "AI packets are
+reviewable units of agent work". Twenty-one replacements shipped
+across both pages, for example:
+
+| Before | After |
+|---|---|
+| ABSORPTION CEILING | REVIEW CAPACITY |
+| "Review capacity supports 77% of proposed AI output" | "Your reviewers can keep up with about 77% of the AI output your synced work would produce." |
+| "The absorption ceiling is the share of proposed AI output your review capacity can sustain." | (deleted) "To raise that share, add dedicated review hours to the rotation or send less of the work to AI." |
+| MAX AI PACKETS/WK | MAX AI WORK ITEMS/WK |
+| "AI packets are reviewable units of agent work" | "The most AI-built work items your review rotation can accept in a week. Anything past that waits for review." |
+| "AI effort-hours are not employee hours" | "Hours of AI-assigned work are not employee hours — agents work in parallel, but everything they produce still needs a person to review and supervise it." |
+| PROPOSED AI EFFORT (HRS, TOTAL) | SIZE OF THE AI-ASSIGNED WORK (HRS, HUMAN-EQUIVALENT) |
+| "makes that stretch infeasible" | "leaves no room for that delay" |
+
+Verified as zero hits on all three views (dashboard, bare capacity
+board, projected capacity board), checked twice — once against visible
+text and once against raw rendered HTML so `title` and `aria-label`
+attributes could not hide a term. Every quantity survived the rewrite
+(77%, 3.2, 4.15, +0.95), as did the pass-2 capacity work (13/13 checks:
+three distinct quantities, both scope labels, the inline derivations,
+both intern bounds, the binding-constraint statement). A mechanical
+`expectNoInternalVocabulary()` test now asserts twelve banned phrases
+against the rendered DOM, so reintroducing them fails the suite.
+
+The unit contradiction was closed from both sides without either
+surface asserting a ratio, so both stay true if the engine's numbers
+move: the capacity board says "Hours here measure how big the work is,
+not how long agents run: the analysis page reports the time agents
+spend running, which is a different measure and will not match this
+number", and the result page labels its figure agent operating time.
+AI resources also now appear in the roster under "AI RESOURCES — NOT
+HEADCOUNT" ("Coding agents — 4 agents, priced per token, not paid by
+the hour"), with no hours or salary column, so the pass-2 "160
+available hrs/wk" error cannot return.
+
 ## 14. Preservation of prior-pass fixes
 
 Verified against a rendered post-overhaul page and the browser suite:
@@ -504,10 +544,17 @@ reader's path.
 
 ## 21. Remaining limitations
 
-- `apps/marketing/src/app/methodology/page.tsx` still publicly describes
-  the **retired** 30k/15k-tokens-per-effort-hour formula. Deliberately
-  not edited under the marketing constraint — **founder follow-up
-  required**, since it now contradicts the shipped engine.
+- **Founder follow-ups on the marketing site** (deliberately not edited
+  under the marketing constraint, both now contradicting the product):
+  `apps/marketing/src/app/methodology/page.tsx` still publicly
+  describes the **retired** 30k/15k-tokens-per-effort-hour formula —
+  which this pass replaced and which Layer 3 now actively rejects as
+  implausible; and `ABSORPTION_CEILING_DEFINITION` is still defined and
+  rendered on the marketing home page, after "absorption ceiling" was
+  removed from the product as internal jargon. The marketing test is
+  self-contained (it asserts its own constant against a literal), so
+  nothing breaks — the public site simply now teaches vocabulary and
+  arithmetic the app no longer uses.
 - Engine benchmarks (loops per hour, per-loop context sizes) are labeled
   benchmark defaults, not measured telemetry. The calibration path
   exists but no company history has been recorded yet.
@@ -517,11 +564,6 @@ reader's path.
   inputs (single rate pair per plan).
 - Editing the company AI cost profile end-to-end through the UI is not
   fully verified; the AI section links to company context.
-- `packages/evals/results/baseline.json` is stale — it predates all
-  three rescue passes, so its recommendations and candidate counts no
-  longer match the engine. The benchmark test only hard-gates
-  calibration MAPE, so it passes while being wrong; it is scheduled for
-  regeneration once the engine settles.
 - Prior-pass residuals still open: analyses list and review queue lack
   search, filter, and pagination; free-text answers remain
   recorded-only; production latency remains unmeasured and unclaimed.

@@ -19,7 +19,7 @@ import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
 import { contextViewState } from "@/app/planning/context/context-sections";
 
 import { loadDemoProjectAction } from "./actions";
-import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
+import { ReviewCapacityCard } from "./review-capacity-card";
 import { formatDateTime } from "@/app/planning/analyses/format";
 import { recomputeVersionLabels } from "@/app/planning/analyses/version-labels";
 import {
@@ -276,7 +276,6 @@ export default async function DashboardPage({
   const ceiling: CapacityReportResponse["absorptionCeiling"] | null = capacityResult?.ok
     ? capacityResult.data.absorptionCeiling
     : null;
-  const ceilingRatio = ceiling?.maxAiThroughputMultiplier ?? null;
 
   return (
     <div className="min-h-screen bg-background text-on-surface">
@@ -476,28 +475,7 @@ export default async function DashboardPage({
                 />
               </>
             )}
-            {ceiling && ceilingRatio !== null ? (
-              <Panel>
-                <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
-                  Absorption ceiling
-                </p>
-                <p className="mt-1 font-plan-sans text-body-md font-semibold text-on-surface">
-                  {ceilingRatio >= 1
-                    ? `Review capacity supports the full proposed AI output (${formatCapacityHours(ceilingRatio)}x headroom)`
-                    : `Review capacity supports ${Math.round(ceilingRatio * 100)}% of proposed AI output`}
-                </p>
-                <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-                  {formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained vs{" "}
-                  {formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} needed.
-                </p>
-                <Link
-                  href="/planning/capacity"
-                  className="mt-2 inline-block rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  Open capacity board
-                </Link>
-              </Panel>
-            ) : null}
+            {ceiling ? <ReviewCapacityCard ceiling={ceiling} /> : null}
           </div>
 
           <Panel className="lg:col-span-2">
