@@ -143,6 +143,40 @@ export const EvidenceSummarySchema = z.object({
 });
 export type EvidenceSummary = z.infer<typeof EvidenceSummarySchema>;
 
+/**
+ * The editable planning inputs THIS analysis version actually ran on
+ * (added in 1.9.0).
+ *
+ * `constraints` already carried budget/deadline/risk, but scope and AI
+ * availability had no read-side representation at all — so the edit panel
+ * hard-coded "Full scope (current)" and "Available (current)" as its first
+ * options. A 70%-scope analysis headed "RECOMMENDED PLAN — REDUCED SCOPE —
+ * 70% SCOPE" therefore offered "Full scope (current)" pre-selected, and
+ * picking the genuinely-current 70% (or the genuinely-different full scope)
+ * registered as no change: "Change at least one input before recomputing."
+ * (evaluator P1, reproduced on the rendered app.)
+ *
+ * Everything here is derived from stored inputs — the post-override policy
+ * and pinned scope ladder the engines ran with. Presentation of stored
+ * state only; nothing here feeds a computation.
+ */
+export const AnalysisInputsUsedSchema = z.object({
+  budgetUsd: z.number().nullable(),
+  deadlineWeeks: z.number().nullable(),
+  riskTolerance: RiskToleranceSchema,
+  /** Scope target this version planned to; 1 = the full backlog. */
+  scopePct: z.number().gt(0).max(1),
+  /** True when a customer declared the target (vs the engine's own ladder). */
+  scopeDeclared: z.boolean(),
+  /** Whether AI-assisted plans were eligible in this version's comparison. */
+  aiToolingAvailable: z.boolean(),
+  /** Whether an AI agent profile is stored with this analysis to staff. */
+  aiToolingConfigured: z.boolean(),
+  /** Declared weekly review capacity; null when none was ever declared. */
+  reviewCapacityHoursPerWeek: z.number().nullable(),
+});
+export type AnalysisInputsUsed = z.infer<typeof AnalysisInputsUsedSchema>;
+
 export const AnalysisResponseSchema = z.object({
   id: z.string(),
   goal: z.string(),
@@ -181,6 +215,13 @@ export const AnalysisResponseSchema = z.object({
    * pre-1.5.0 payloads remain valid.
    */
   constraints: AnalysisConstraintsSchema.nullable().optional(),
+  /**
+   * Every editable input this version actually used (added in 1.9.0), so
+   * edit surfaces can preselect the real value instead of guessing a
+   * default. Optional/nullable so pre-1.9.0 payloads remain valid; readers
+   * must treat absence as "unknown", never as "the default".
+   */
+  inputsUsed: AnalysisInputsUsedSchema.nullable().optional(),
   /**
    * The most recent recorded review decision (added in 1.4.0), so decision
    * surfaces can show who decided, when, and why without a separate query.

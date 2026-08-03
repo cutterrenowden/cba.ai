@@ -36,6 +36,7 @@ import {
   deriveAiCalibrationFromOutcomes,
   T,
   type AccuracySample,
+  type AiActualsSample,
   type CalibrationResult,
   type OutcomeSample,
 } from "@cba/core";
@@ -277,6 +278,18 @@ export interface PlanningCalibration {
     sampleCount: number;
   } | null;
   labels: AnalysisResponse["assumptions"];
+  /**
+   * RECORDED AI-usage actuals in the same window, newest first, handed to the
+   * engine as `ScenarioInputs.aiActuals`.
+   *
+   * Passed RAW rather than pre-aggregated: the engine derives two different
+   * things from them along two different routes (a plausibility-gated Layer-1
+   * calibration that changes the estimate, and an ungated Layer-3 measurement
+   * that only checks it), and collapsing them here would force one gate on
+   * both. Empty means the workspace has recorded nothing — the engine's scale
+   * checks then report `unavailable` instead of passing unbacked.
+   */
+  aiActuals: AiActualsSample[];
 }
 
 export async function loadCalibrationForPlanning(
@@ -287,6 +300,10 @@ export async function loadCalibrationForPlanning(
   const samples = rows
     .map((row) => assembleSample(row).calibration)
     .filter((s): s is OutcomeSample => s !== null)
+    .slice(0, CALIBRATION_WINDOW);
+  const aiActuals: AiActualsSample[] = rows
+    .map((row) => toAiUsageActualsView(row.aiUsageActualsJson))
+    .filter((s): s is NonNullable<typeof s> => s !== null)
     .slice(0, CALIBRATION_WINDOW);
 
   const calibration = computeCalibration({ reworkRate: context.history.reworkRate }, samples);
@@ -320,6 +337,7 @@ export async function loadCalibrationForPlanning(
         }
       : null,
     labels,
+    aiActuals,
   };
 }
 

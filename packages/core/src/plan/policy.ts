@@ -17,6 +17,25 @@ export interface PolicyContext {
   riskTolerance: "low" | "medium" | "high";
   /** From org.aiUsagePolicy: whether AI may implement security-sensitive work. */
   allowAiOnSecuritySensitive: boolean;
+  /**
+   * Whether AI coding tooling is available to this analysis at all.
+   *
+   * A REVERSIBLE input, not a fact about the stored profile list. It used
+   * to be applied by DELETING the ai_agent resource profiles (and the
+   * pinned AI pricing) from the analysis's normalized inputs — and because
+   * every recompute starts from its parent's stored inputs, that deletion
+   * was permanent: a later version that set AI tooling back to available
+   * had nothing to restore, so the engine kept excluding every AI plan
+   * while the version banner reported "changed in this version: AI tooling
+   * available" (evaluator P0, reproduced on the rendered app: v3 said it
+   * had enabled AI and still recommended the all-human plan).
+   *
+   * Carrying it here keeps the profiles intact and lets it flip either way
+   * for any number of versions. `undefined` means "no opinion recorded" and
+   * preserves the historical behavior (AI eligible whenever an ai_agent
+   * profile exists).
+   */
+  aiToolingAvailable?: boolean;
   /** Budget cap (expected-cost basis); null = no cap. */
   budgetUsd: number | null;
   /** Deadline in weeks from start (expected-duration basis); null = none. */
@@ -67,6 +86,7 @@ export interface TargetOverage {
 
 export interface PolicyRejection {
   code:
+    | "AI_TOOLING_UNAVAILABLE"
     | "AI_ON_SECURITY_SENSITIVE"
     | "INTERN_ON_HIGH_BLAST_RADIUS"
     | "INTERN_ON_SECURITY_SENSITIVE"
@@ -130,6 +150,25 @@ export function evaluatePlanPolicy(
   }
 
   const resourceByRef = new Map(plan.resources.map((r) => [r.ref, r]));
+
+  // AI tooling switched off for this analysis. The templates already skip
+  // the AI pool (buildCandidateDrafts), so nothing should reach here — this
+  // is the safety net, mirroring the AI-security rule below: a composition
+  // that staffs agents anyway must be REMOVED and say why, never priced and
+  // recommended under a setting the customer turned off.
+  if (context.aiToolingAvailable === false) {
+    const aiAssigned = plan.assignments.some((a) => a.executionMode === "ai_generation");
+    const aiStaffed = plan.resources.some((r) => r.profile.type === "ai_agent");
+    if (aiAssigned || aiStaffed) {
+      rejections.push({
+        code: "AI_TOOLING_UNAVAILABLE",
+        message:
+          "This plan uses AI agents, and AI tooling is set to unavailable for this analysis.",
+        bindingConstraint: "AI tooling availability",
+        kind: "hard",
+      });
+    }
+  }
 
   // AI implementation on security-sensitive packets.
   const aiSecurityThreshold: SensitivityLevel = context.riskTolerance === "high" ? "high" : "medium";

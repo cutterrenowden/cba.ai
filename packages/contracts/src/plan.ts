@@ -112,6 +112,82 @@ export const AiUsageAssumptionSourceSchema = z.enum([
   "pricing_snapshot",
 ]);
 
+/**
+ * One independent method Layer 3 attempted against the SCALE question — was
+ * the inferred token consumption itself defensible — plus whether the data to
+ * run it existed at all (added within 1.10.0).
+ *
+ * `unavailable` is a first-class status, not an error. Publishing only
+ * `validation.status: "passed"` let an exact arithmetic reconciliation read as
+ * a validated forecast; a reader deciding on a budget has to be able to see
+ * which checks could not run and why.
+ *
+ * `independentOfEffortEstimate` is the field that separates a real scale check
+ * from a ratio that cannot move: most methods multiply the same agent-hours on
+ * both sides, so an order-of-magnitude error in the upstream AI effort
+ * estimate propagates straight into the forecast without moving them.
+ */
+export const AiScaleCheckSchema = z.object({
+  method: z.string(),
+  status: z.enum(["passed", "failed", "unavailable"]),
+  /** False = validates the token model only; blind to a mis-scaled effort estimate. */
+  independentOfEffortEstimate: z.boolean(),
+  detail: z.string(),
+});
+export type PublicAiScaleCheck = z.infer<typeof AiScaleCheckSchema>;
+
+/**
+ * The displayed price, partitioned into the billed token categories that
+ * produce it (added within 1.10.0). Answers the arithmetic question — and
+ * ONLY the arithmetic question — in a form a reviewer can re-add by hand
+ * against an invoice.
+ */
+export const AiReconciliationSchema = z.object({
+  lines: z.array(
+    z.object({
+      key: z.string(),
+      label: z.string(),
+      /** What this category covers, and why it does not overlap the others. */
+      covers: z.string(),
+      /** Provider usage field this maps onto; two categories share one line. */
+      providerLine: z.string(),
+      ratePer1M: z.number(),
+      tokensExpected: z.number(),
+      usdExpected: z.number(),
+    }),
+  ),
+  /** The provider's single input line: fresh input PLUS tool traffic. */
+  billedInputTokens: z.number(),
+  totalTokens: z.number(),
+  providerTotalUsd: z.number(),
+  /** Lines re-add to the reported totals exactly. */
+  reconciles: z.boolean(),
+  /**
+   * Whether tool and test-output tokens are billed as their own category or
+   * already sit inside fresh/cached context — stated in one sentence because
+   * counting them both ways is a correctness bug in either direction.
+   */
+  toolTokenTreatment: z.string(),
+});
+export type PublicAiReconciliation = z.infer<typeof AiReconciliationSchema>;
+
+/**
+ * One Layer-1 workload driver with the value used and where that value came
+ * from (added within 1.10.0). A value with no origin is a defect, and a
+ * benchmark presented as company history is a worse one — so the origin
+ * travels with the number rather than living in prose beside it.
+ */
+export const AiWorkloadDriverSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  value: z.number(),
+  unit: z.string(),
+  origin: AiUsageAssumptionSourceSchema,
+  /** Why this value for this project. */
+  reason: z.string(),
+});
+export type PublicAiWorkloadDriver = z.infer<typeof AiWorkloadDriverSchema>;
+
 export const AiUsageEstimateSchema = z.object({
   /** Layer 1 — inferred agent operating workload. */
   workload: z.object({
@@ -131,6 +207,35 @@ export const AiUsageEstimateSchema = z.object({
       output: TripletSchema,
     }),
     totalTokens: TripletSchema,
+    /**
+     * Human-equivalent effort-hours of the AI-assigned work (added within
+     * 1.10.0). The driver the whole forecast is proportional to, and the one
+     * almost no check can see an error in — published so it can be argued
+     * with instead of inferred.
+     */
+    aiEffortHours: z.number().optional(),
+    /**
+     * Distinct AI-assigned work items. Comes from the customer's backlog
+     * rather than from an estimate, which is why it is the one scale axis
+     * that moves when the effort estimate is wrong by an order of magnitude.
+     */
+    aiItemCount: z.number().optional(),
+    /** Expected input tokens carried by ONE model request. */
+    contextPerRequestTokens: z.number().optional(),
+    /** Expected cached share of input-side tokens (0-1). */
+    cacheHitShareOfInput: z.number().optional(),
+    /** Effective retry × review-response multiplier on non-cached tokens. */
+    iterationMultiplier: TripletSchema.optional(),
+    /** Per-LOOP token sizes actually used, after any calibration or revision. */
+    perLoopTokens: z
+      .object({
+        uncachedInput: TripletSchema,
+        cachedRead: TripletSchema,
+        cacheWrite: TripletSchema,
+        tool: TripletSchema,
+        output: TripletSchema,
+      })
+      .optional(),
   }),
   /** Layer 2 — deterministic token-type × rate pricing. */
   cost: z.object({
@@ -148,11 +253,46 @@ export const AiUsageEstimateSchema = z.object({
   assumptions: z.array(
     z.object({ text: z.string(), source: AiUsageAssumptionSourceSchema }),
   ),
+  /**
+   * The Layer-1 drivers behind the token figures, each labeled with where its
+   * value came from (added within 1.10.0). Optional so pre-1.10.0 stored
+   * payloads remain valid; absent means the run predates the ledger, NOT that
+   * the drivers were measured.
+   */
+  workloadDrivers: z.array(AiWorkloadDriverSchema).optional(),
+  /**
+   * The arithmetic ledger: price partitioned into billed token categories
+   * (added within 1.10.0). Optional for the same reason.
+   */
+  reconciliation: AiReconciliationSchema.optional(),
+  /**
+   * What measurement, if any, stands behind the token VOLUME (added within
+   * 1.10.0). Separate from `validation` because a passing validation says
+   * nothing about whether anything was measured.
+   */
+  evidence: z
+    .object({
+      /** Measured company history scaled Layer 1's per-loop token sizes. */
+      calibrationApplied: z.boolean(),
+      /** Recorded outcomes behind the measurement (0 = none recorded). */
+      recordedSampleSize: z.number().int().min(0),
+      /** What the records said, and why it was or was not applied. */
+      note: z.string(),
+    })
+    .optional(),
   /** Layer 3 — independent validation with a bounded revision loop. */
   validation: z.object({
     status: z.enum(["passed", "revised", "unresolved"]),
     revisions: z.number().int().min(0),
     unresolved: z.array(z.string()),
+    /**
+     * Per-method record of the SCALE question, `unavailable` included (added
+     * within 1.10.0). Optional so pre-1.10.0 stored payloads remain valid;
+     * readers MUST treat absence as "not recorded", never as "all checks
+     * passed" — the whole point of the ledger is that a status of "passed"
+     * on the arithmetic never implied a validated scale.
+     */
+    scaleChecks: z.array(AiScaleCheckSchema).optional(),
   }),
 });
 export type PublicAiUsageEstimate = z.infer<typeof AiUsageEstimateSchema>;
@@ -202,6 +342,35 @@ export const CapacityWaitSchema = z.object({
       savedWeeks: z.number(),
       savedShare: z.number(),
     })
+    .optional(),
+  /**
+   * The LEAST review capacity that meets the deadline, and what the plan
+   * then takes — both measured, never extrapolated.
+   *
+   * `moreReviewCapacity` measures ONE point (a fixed 4x re-run). Naming it
+   * is truthful but not minimal: on the rendered fixture plan 4x (12.8
+   * h/week) finished a 10-week deadline in about 9 weeks when 9.4 h/week
+   * meets it exactly, so a surface quoting it asks the customer to buy 3.4
+   * review hours a week the deadline never required. This is the engine's answer to
+   * "how much do I need?", found by bisecting the same expected-pass re-run
+   * on the 0.1 h/week grid the customer's own input accepts, against the
+   * policy gate's own deadline test.
+   *
+   * Null means NO capacity meets it (up to the largest the product accepts,
+   * 1000 h/week), or there was nothing to measure against — no deadline
+   * target, no declared review capacity, or no review work. Surfaces MUST
+   * treat null as "no minimum exists" and fall back to `moreReviewCapacity`;
+   * they must never extrapolate one. Absent (undefined) on payloads stored
+   * before the engine measured it, which reads the same way.
+   */
+  reviewCapacityToMeetDeadline: z
+    .object({
+      /** Declared review capacity, h/week — a value the customer can type. */
+      hoursPerWeek: z.number(),
+      /** Expected duration of the re-run at that capacity. */
+      durationWeeks: z.number(),
+    })
+    .nullable()
     .optional(),
   /** Work items that finish materially sooner under that counterfactual. */
   reviewConstrainedPacketIds: z.array(z.string()).optional(),
@@ -263,8 +432,42 @@ export const TargetOverageSchema = z.object({
 });
 export type TargetOverage = z.infer<typeof TargetOverageSchema>;
 
+/**
+ * Why an item in an AI-staffed plan is human-owned. Derived once by the
+ * engine (packages/core types.ts) and rendered verbatim by every surface —
+ * the hero's "Stays human" line, the plan card, and the evidence section —
+ * because deriving it three times produced three different answers for the
+ * same item (evaluator: VP, on an AI-heavy plan with security-labeled work).
+ */
+export const HumanOwnershipReasonSchema = z.enum([
+  /** Security-sensitive, and company policy keeps it off AI. */
+  "policy_restricted",
+  /** Policy is silent; the work was rated a poor fit for AI generation. */
+  "low_ai_suitability",
+]);
+export type HumanOwnershipReason = z.infer<typeof HumanOwnershipReasonSchema>;
+
+/**
+ * The customer-facing sentence fragment for each reason — ONE phrase per
+ * reason, shared by every surface, so "the same item, the same reason" is
+ * literally the same string rather than three paraphrases that drifted.
+ * `HUMAN_OWNERSHIP_REASON_DETAIL` adds the because-clause where a surface
+ * has room for it.
+ */
+export const HUMAN_OWNERSHIP_REASON_TEXT: Record<HumanOwnershipReason, string> = {
+  policy_restricted: "kept human-owned under the AI usage policy",
+  low_ai_suitability: "kept human-owned because it is a poor fit for AI generation",
+};
+
+export const HUMAN_OWNERSHIP_REASON_DETAIL: Record<HumanOwnershipReason, string> = {
+  policy_restricted: "security-sensitive work is not assigned to AI",
+  low_ai_suitability: "the work was rated a poor fit for AI generation, not restricted by policy",
+};
+
 export const PolicyRejectionSchema = z.object({
   code: z.enum([
+    /** AI tooling is set to unavailable for the analysis (added in 1.9.0). */
+    "AI_TOOLING_UNAVAILABLE",
     "AI_ON_SECURITY_SENSITIVE",
     "INTERN_ON_HIGH_BLAST_RADIUS",
     "INTERN_ON_SECURITY_SENSITIVE",
@@ -294,6 +497,13 @@ export const ExecutionPlanSchema = z.object({
   id: z.string(),
   templateId: z.string(),
   label: z.string(),
+  /**
+   * The scope TARGET this plan was generated at (the `@suffix` in its id),
+   * NOT what it delivers. Scope is met by deferring whole items, which
+   * rarely lands on the requested percentage, so a 0.7 plan usually
+   * delivers more than 70%. Surfaces stating a delivered percentage must
+   * read `deliveredEffortShare`.
+   */
   scopePct: z.number().gt(0).max(1),
   /**
    * Packet ids deferred by a reduced-scope plan (added in 1.6.0): the
@@ -303,12 +513,34 @@ export const ExecutionPlanSchema = z.object({
    */
   deferredPacketIds: z.array(z.string()).optional(),
   /**
+   * What the plan ACTUALLY delivers (added within 1.9.0): kept expected
+   * effort as a share of the submitted backlog's expected effort (1 = full
+   * backlog). `packets` and `deferredPacketIds` partition the submission;
+   * this is the share of the work the delivered side carries. Optional so
+   * stored pre-existing payloads remain valid — readers fall back to
+   * `scopePct` when it is absent.
+   */
+  deliveredEffortShare: z.number().gt(0).max(1).optional(),
+  /**
    * Packets routed to HUMAN execution because company policy forbids AI
    * at their sensitivity (added in 1.8.0): one restricted item reroutes
    * instead of invalidating the plan. Disclosure only — assignments
    * already reflect it.
+   *
+   * NARROW BY CONSTRUCTION: it lists only work AI would OTHERWISE have
+   * executed, so it is empty for a restricted item that also scores low on
+   * AI suitability. Surfaces answering "why is this item human-owned?"
+   * must read `humanOwnershipReasons`, not this.
    */
   policyReroutedPacketIds: z.array(z.string()).optional(),
+  /**
+   * The one canonical reason each fully human-owned item is not
+   * AI-executed (added within 1.9.0). Present on plans that staff AI;
+   * optional so stored pre-existing payloads remain valid — readers fall
+   * back to `policyReroutedPacketIds` there, which is what those payloads
+   * were rendered with at the time.
+   */
+  humanOwnershipReasons: z.record(HumanOwnershipReasonSchema).optional(),
   aiModelId: z.string().optional(),
   resources: z.array(PlanResourceSchema),
   packets: z.array(WorkPacketSchema),

@@ -50,6 +50,7 @@ import {
   PLAN_ENGINE_VERSION,
   runPlanSensitivity,
   T,
+  type AiActualsSample,
   type PlanCostConfig,
   type PolicyContext,
   type ScenarioInputs,
@@ -111,6 +112,18 @@ interface NormalizedInputs {
   /** PLAN_ENGINE_VERSION the engines ran under. Absent on legacy rows. */
   engineVersion?: string;
   /**
+   * Scope rungs this run generated candidates at. Present only once a
+   * customer has DECLARED a scope target ("Scope to deliver"); absent means
+   * the engine offered its own full/reduced ladder.
+   *
+   * Pinned for the same reason as pricing and cost config: a declared scope
+   * is an input, so a later recompute that changes something else must keep
+   * delivering the same selection instead of quietly restoring the deferred
+   * items. Scope no longer lives in the packets (it defers whole items
+   * rather than thinning them), so without this it would not survive.
+   */
+  scopeLadder?: number[];
+  /**
    * Company-parameter effort correction applied to the packet triplets at
    * creation (null = none). Stored numerically so calibration can recover
    * the raw baseline — prose labels are for humans, not parsers.
@@ -131,6 +144,15 @@ interface NormalizedInputs {
   aiPricing?: { inputPer1M: number; outputPer1M: number } | null;
   /** Effective date of the pricing snapshot those prices came from. */
   pricingFetchedAt?: string | null;
+  /**
+   * RECORDED AI-usage actuals the run was calibrated and scale-checked
+   * against, pinned for the same reason as pricing and cost config: they
+   * CHANGE the AI estimate, so a recompute must replay the history the
+   * original ran on rather than whatever has been logged since. Absent on
+   * legacy rows and on workspaces that have recorded nothing — both mean the
+   * AI forecast rests entirely on labeled benchmarks.
+   */
+  aiActuals?: AiActualsSample[];
   /** Work-item key → title, for every surface that shows an item id. */
   itemTitles?: Record<string, string>;
   /** Per-item evidence for security-sensitivity raises (audit chain). */
@@ -648,14 +670,24 @@ async function runCreatePipeline(
           declared,
           assessed: "medium",
           evidence: [`Labeled "${hit}" in the submission`],
-          rationale: "A security-family label is treated as an explicit sensitivity flag; the item stays human-owned under the AI usage policy.",
+          // CLASSIFICATION only. What each PLAN then does with the item is
+          // the plan's own canonical human-ownership reason, rendered
+          // beside this line — an analysis-time sentence cannot know
+          // whether a given plan keeps the item human, and asserting it
+          // here is how the evidence section came to contradict the hero
+          // (evaluator: VP).
+          rationale: "A security-family label is treated as an explicit sensitivity flag, so the item is planned as security-sensitive work.",
         });
       }
     }
   }
   if (labelRaised.length > 0) {
     warnings.push(
-      `${labelRaised.length} ${labelRaised.length === 1 ? "item was" : "items were"} marked security-sensitive from ${labelRaised.length === 1 ? "its label" : "their labels"} (${labelRaised.map((r) => r.key).join(", ")}): kept human-owned under the AI usage policy.`,
+      // Says what the RAISE did, not what the plans do with it: whether an
+      // item ends up human-owned is a per-plan fact each plan now states in
+      // one canonical wording (core: HumanOwnershipReason). Asserting it
+      // here made the evidence section contradict the recommendation.
+      `${labelRaised.length} ${labelRaised.length === 1 ? "item was" : "items were"} marked security-sensitive from ${labelRaised.length === 1 ? "its label" : "their labels"} (${labelRaised.map((r) => r.key).join(", ")}): the AI usage policy is applied to ${labelRaised.length === 1 ? "it" : "them"} as security-sensitive work, and each plan states who owns ${labelRaised.length === 1 ? "it" : "them"}.`,
     );
   }
 
@@ -768,6 +800,7 @@ async function runCreatePipeline(
       riskTolerance: request.constraints.riskTolerance,
     },
     prohibitedDataDetected: prohibitedDetected,
+    aiActuals: planningCalibration.aiActuals,
   });
   if (!pricing.available) {
     // Do not surface pricing.reason here: it can contain an absolute server
@@ -821,6 +854,7 @@ async function runCreatePipeline(
     calibrationAssumptions: calibrationLabels,
     aiPricing: scenarioInputs.aiPricing,
     pricingFetchedAt: pricing.available ? pricing.fetchedAt : null,
+    ...(scenarioInputs.aiActuals ? { aiActuals: scenarioInputs.aiActuals } : {}),
     itemTitles: Object.fromEntries(items.map((item) => [item.externalKey, item.title])),
     sensitivityFindings: signals.sensitivityFindings ?? [],
   };
@@ -960,23 +994,81 @@ export async function recomputePlanningAnalysis(
   const recordedCount = parentAnswers.length - appliedCount;
   if (appliedCount > 0) mergedOverrides.answersApplied = appliedCount;
   if (recordedCount > 0) mergedOverrides.answersRecorded = recordedCount;
-  overrides = mergedOverrides;
 
-  let scenarioInputs: ScenarioInputs = {
+  let baseInputs: ScenarioInputs = {
     packets: stored.packets,
     profiles: stored.profiles,
     aiPricing,
     policy: { ...stored.policy },
     costConfig,
+    // Recorded AI history is REPLAYED, not re-read. It calibrates the AI
+    // estimate, so re-reading it here would make a recompute that changed
+    // nothing else return different AI numbers whenever someone logged an
+    // outcome in between — the same defect pinned pricing exists to prevent.
+    ...(stored.aiActuals && stored.aiActuals.length > 0
+      ? { aiActuals: stored.aiActuals }
+      : {}),
+    // A scope target declared on an earlier version stays declared until
+    // the customer changes it (applyOverrides replaces it below).
+    ...(stored.scopeLadder ? { scopeLadder: stored.scopeLadder } : {}),
   };
-  scenarioInputs = applyOverrides(scenarioInputs, overrides);
+
+  // Re-enabling AI on a row whose ancestors ran under the OLD destructive
+  // override: the ai_agent profile (and possibly the pinned AI pricing) is
+  // simply gone from the stored inputs, so flipping the flag alone would
+  // repeat the very defect this fixes — "AI tooling available" with no AI
+  // plan in sight. Repair from the company's current profiles, say so, and
+  // fail loudly when there is nothing to restore.
+  if (mergedOverrides.aiToolingAvailable === true && !hasAiProfile(baseInputs.profiles)) {
+    const companyProfiles = await loadResourceProfiles(user.companyId, context);
+    const aiProfiles = companyProfiles.filter((p) => p.type === AI_AGENT);
+    if (aiProfiles.length === 0) {
+      throw new Error(
+        "Validation: AI tooling cannot be enabled for this analysis — no AI agent resource profile is configured for your workspace. Add one in company context, then recompute.",
+      );
+    }
+    baseInputs = {
+      ...baseInputs,
+      // Pin what the row WAS running on before the repair. A row with no
+      // ai_agent profile was, by definition, running without AI — and
+      // without this the no-op prune below reads the restored profile
+      // through `aiToolingAvailableFor`'s legacy fallback, decides AI was
+      // "already available", drops the override, and prints "nothing
+      // changed in this version (identical-input replay)" over a version
+      // that went from 2 human-only plans to 6.
+      policy: { ...baseInputs.policy, aiToolingAvailable: false },
+      profiles: [...baseInputs.profiles, ...aiProfiles],
+    };
+    warnings.push(
+      "AI tooling was re-enabled on this version. An earlier version had removed the AI agent profile, so it was re-read from your current company profile — AI staffing and AI costs here come from today's profile, not the one this analysis originally ran with.",
+    );
+    if (baseInputs.aiPricing === null) {
+      const pricing = options.pricing ?? loadPricingTable();
+      const resolved = aiPricingFrom(pricing, baseInputs.profiles);
+      baseInputs = { ...baseInputs, aiPricing: resolved.pricing };
+      pricingFetchedAt = pricing.available ? pricing.fetchedAt : pricingFetchedAt;
+      if (resolved.warning) warnings.push(resolved.warning);
+    }
+  }
+
+  // Only genuine changes are recorded: the banner prints these as "changed
+  // in this version", and a version must never claim a change it did not
+  // make (see pruneNoOpOverrides).
+  overrides = pruneNoOpOverrides(baseInputs, mergedOverrides);
+
+  const scenarioInputs = applyOverrides(baseInputs, overrides);
+
+  // `scopeLadder` must be REPLACED, not merged: spreading `...stored` and
+  // conditionally re-adding kept an ancestor's declared ladder alive when
+  // this version retired it (choosing Full scope from a 70% analysis).
+  const { scopeLadder: _retiredLadder, ...storedWithoutLadder } = stored;
 
   return runEnginesAndPersist({
     user,
     context,
     scenarioInputs,
     normalizedInputs: {
-      ...stored,
+      ...storedWithoutLadder,
       packets: scenarioInputs.packets,
       profiles: scenarioInputs.profiles,
       policy: scenarioInputs.policy,
@@ -987,6 +1079,9 @@ export async function recomputePlanningAnalysis(
       // the child row records the engine version that produced it.
       costConfig: scenarioInputs.costConfig,
       engineVersion: PLAN_ENGINE_VERSION,
+      // Declared scope is an input, not a packet edit — it has to be pinned
+      // to survive the next recompute (see NormalizedInputs.scopeLadder).
+      ...(scenarioInputs.scopeLadder ? { scopeLadder: scenarioInputs.scopeLadder } : {}),
     },
     clarifications: existing.clarificationsJson as AnalysisResponse["clarifications"],
     questions: parentQuestions,
@@ -1021,10 +1116,28 @@ export function applyOverrides(inputs: ScenarioInputs, overrides: RecomputeOverr
     }
   }
   if (overrides.scopePct !== undefined) {
-    result = { ...result, packets: result.packets.map((p) => ({ ...p })) };
-    // Scope is a candidate-generation parameter; the engine already emits
-    // scope variants. A direct override scales effort deterministically.
-    result = applyMultiplier(result, "scope_pct", overrides.scopePct);
+    // Scope is a candidate-generation parameter, and the engine's own scope
+    // variants meet it by DEFERRING WHOLE ITEMS. Pinning the ladder runs
+    // that same `applyScope` selection, so the delivered list, the deferred
+    // list, effort, cost and timeline all come out of one selection.
+    //
+    // This used to be `applyMultiplier(result, "scope_pct", pct)`, which
+    // scaled every packet's effort — the mechanism the engine abandoned in
+    // trust cycle 3. On a 7-item backlog, choosing 70% then produced a plan
+    // naming the IDENTICAL delivered items and the IDENTICAL deferred items
+    // with every figure exactly 0.7x: an effort discount presented as a
+    // scope decision (evaluator reproduction).
+    //
+    // Full scope RETIRES the declaration rather than pinning [1]: "Scope to
+    // deliver: full scope" is the customer saying they have no scope
+    // target, so the engine goes back to offering its own reduced-scope
+    // alternative. Pinning [1] would silently delete that comparison, and
+    // would make the 0.7 -> full -> 0.7 round trip land somewhere the
+    // customer never asked for.
+    result =
+      overrides.scopePct >= 1
+        ? { ...result, scopeLadder: undefined }
+        : { ...result, scopeLadder: [overrides.scopePct] };
   }
   // Answer-driven overrides (rescue: planning questions become inputs).
   if (overrides.itemEffortHours && Object.keys(overrides.itemEffortHours).length > 0) {
@@ -1080,10 +1193,112 @@ export function applyOverrides(inputs: ScenarioInputs, overrides: RecomputeOverr
     // the new version is identical in every figure").
     result = withDeclaredReviewCapacity(result, overrides.reviewCapacityHoursPerWeek);
   }
-  if (overrides.aiToolingAvailable === false) {
-    result = { ...result, profiles: result.profiles.filter((p) => p.type !== "ai_agent"), aiPricing: null };
+  // AI availability is a REVERSIBLE policy input, never a deletion.
+  //
+  // This used to be `profiles.filter(p => p.type !== "ai_agent")` plus
+  // `aiPricing: null`, and `runEnginesAndPersist` stores exactly what the
+  // run used — so the child row lost the AI profile permanently. Every
+  // later recompute starts from that stored row, and `true` had no branch
+  // at all: the customer set AI tooling to Available, the banner said
+  // "changed in this version: AI tooling available", and the engine kept
+  // building the same two human-only plans (evaluator P0, reproduced:
+  // v3 "AI tooling available" / "AI's role: none — implementation in this
+  // plan is all-human" / "the 2 plans compared").
+  if (overrides.aiToolingAvailable !== undefined) {
+    policy.aiToolingAvailable = overrides.aiToolingAvailable;
+    result = { ...result, policy };
   }
   return result;
+}
+
+/** The ai_agent profile type, named once so the checks cannot drift. */
+const AI_AGENT = "ai_agent";
+
+/** Whether a stored/derived input set has an AI agent to staff at all. */
+function hasAiProfile(profiles: ResourceProfile[]): boolean {
+  return profiles.some((p) => p.type === AI_AGENT);
+}
+
+/**
+ * Whether AI-assisted plans were eligible for a set of scenario inputs.
+ *
+ * Reads the recorded policy flag when there is one, and falls back to "an
+ * ai_agent profile exists" for rows written before the flag existed —
+ * including rows whose ancestors had their AI profiles filtered out by the
+ * old destructive override, which correctly read back as unavailable.
+ */
+export function aiToolingAvailableFor(inputs: {
+  policy: Pick<PolicyContext, "aiToolingAvailable">;
+  profiles: ResourceProfile[];
+}): boolean {
+  return inputs.policy.aiToolingAvailable ?? hasAiProfile(inputs.profiles);
+}
+
+/** The scope target a stored input set planned to (1 = the full backlog). */
+export function declaredScopePct(scopeLadder: number[] | undefined): number {
+  return scopeLadder?.length === 1 ? scopeLadder[0] : 1;
+}
+
+/**
+ * Drops override keys that ask for the value the analysis is ALREADY
+ * running on, so `overrides` records what a version genuinely changed.
+ *
+ * Two defects share this root: the lineage banner prints
+ * `describeOverrides(overrides)` as "changed in this version", so a
+ * requested-but-identical value produced a version claiming a change it had
+ * not made; and re-submitting the same value forked a duplicate version
+ * whose figures were byte-identical to its parent's. Multipliers are pruned
+ * at 1 for the same reason `applyOverrides` skips them there.
+ *
+ * Answer-driven keys (itemEffortHours, addDependencies) and the
+ * answersApplied/answersRecorded counters are deliberately NOT pruned: they
+ * are per-version bookkeeping about the answer set, not a value in force.
+ */
+export function pruneNoOpOverrides(
+  base: ScenarioInputs,
+  overrides: RecomputeOverrides,
+): RecomputeOverrides {
+  const pruned: RecomputeOverrides = { ...overrides };
+  for (const key of [
+    "laborRateMultiplier",
+    "effortMultiplier",
+    "aiSuitabilityMultiplier",
+    "aiPriceMultiplier",
+    "reviewerCapacityMultiplier",
+    "mentorCapacityMultiplier",
+    "uncertaintyMultiplier",
+  ] as const) {
+    if (pruned[key] === 1) delete pruned[key];
+  }
+  if (pruned.budgetUsd !== undefined && (pruned.budgetUsd ?? null) === (base.policy.budgetUsd ?? null)) {
+    delete pruned.budgetUsd;
+  }
+  if (
+    pruned.deadlineWeeks !== undefined &&
+    (pruned.deadlineWeeks ?? null) === (base.policy.deadlineWeeks ?? null)
+  ) {
+    delete pruned.deadlineWeeks;
+  }
+  if (pruned.riskTolerance !== undefined && pruned.riskTolerance === base.policy.riskTolerance) {
+    delete pruned.riskTolerance;
+  }
+  if (
+    pruned.aiToolingAvailable !== undefined &&
+    pruned.aiToolingAvailable === aiToolingAvailableFor(base)
+  ) {
+    delete pruned.aiToolingAvailable;
+  }
+  if (pruned.scopePct !== undefined && pruned.scopePct === declaredScopePct(base.scopeLadder)) {
+    delete pruned.scopePct;
+  }
+  if (
+    pruned.reviewCapacityHoursPerWeek !== undefined &&
+    base.policy.reviewCapacityDeclared === true &&
+    Math.abs(base.policy.reviewerHoursPerWeekAvailable - pruned.reviewCapacityHoursPerWeek) < 1e-9
+  ) {
+    delete pruned.reviewCapacityHoursPerWeek;
+  }
+  return pruned;
 }
 
 // ---------------------------------------------------------------------------
@@ -1475,6 +1690,8 @@ function buildScenarioInputs(args: {
   constraints: { budgetUsd: number | null; deadlineWeeks: number | null; riskTolerance?: "low" | "medium" | "high" };
   prohibitedDataDetected: boolean;
   costConfig?: PlanCostConfig;
+  /** Recorded AI-usage actuals for this workspace (may be empty). */
+  aiActuals?: AiActualsSample[];
 }): ScenarioInputs & { absorptionCeiling: AbsorptionCeiling; aiPricingWarning: string | null } {
   const { packets, profiles, context, pricing, constraints } = args;
 
@@ -1493,6 +1710,11 @@ function buildScenarioInputs(args: {
       context.org.aiUsagePolicy?.allowedUseCases.some((useCase) =>
         useCase.toLowerCase().includes("security"),
       ) ?? false,
+    // Recorded explicitly from the first run so every read surface can say
+    // what THIS analysis ran on, and so a later version can flip it either
+    // way. A workspace with no AI agent profile is honestly "unavailable" —
+    // the edit panel used to label it "Available (current)" regardless.
+    aiToolingAvailable: hasAiProfile(profiles),
     budgetUsd: constraints.budgetUsd,
     deadlineWeeks: constraints.deadlineWeeks,
     mentorHoursPerWeekAvailable: capacity.internPlanning.mentorHoursPerWeekAvailable,
@@ -1518,6 +1740,11 @@ function buildScenarioInputs(args: {
     costConfig: args.costConfig,
     // Company AI-cost economics feed Layer 2 of the AI usage estimate.
     aiCostProfile: context.org.aiCostProfile,
+    // …and this workspace's own recorded AI usage feeds Layer 1's
+    // calibration and Layer 3's measured scale check. Without it every
+    // scale check the engine runs is a benchmark checking a benchmark, and
+    // it reports that as `unavailable` rather than as a pass.
+    ...(args.aiActuals && args.aiActuals.length > 0 ? { aiActuals: args.aiActuals } : {}),
   };
 
   // A team-level review-capacity declaration with no per-profile review
@@ -1755,6 +1982,7 @@ async function runEnginesAndPersist(args: {
     overrides: args.overrides,
     constraints: effectiveConstraints(args.normalizedInputs.policy),
     capacityContext: capacityContextFrom(args.normalizedInputs.policy),
+    inputsUsed: inputsUsedFrom(args.normalizedInputs),
     latestReviewDecision: null,
     questions: args.questions,
     answers: args.answers,
@@ -1819,6 +2047,44 @@ function effectiveConstraints(
     budgetUsd: policy.budgetUsd ?? null,
     deadlineWeeks: policy.deadlineWeeks ?? null,
     riskTolerance: policy.riskTolerance,
+  };
+}
+
+/**
+ * Every editable input a version actually ran on, read back off the stored
+ * inputs the engines were handed.
+ *
+ * This is what "current" has to mean in the edit panel. The panel had no
+ * read-side source for scope or AI availability at all, so it printed its
+ * own first option as "(current)" — "Full scope (current)" on a 70%-scope
+ * analysis, "Available (current)" on an all-human one (evaluator P1).
+ */
+function inputsUsedFrom(
+  normalized:
+    | {
+        policy?: Partial<PolicyContext>;
+        profiles?: ResourceProfile[];
+        scopeLadder?: number[];
+      }
+    | null
+    | undefined,
+): AnalysisResponse["inputsUsed"] {
+  const policy = normalized?.policy;
+  if (!policy) return null;
+  const profiles = normalized?.profiles ?? [];
+  const configured = hasAiProfile(profiles);
+  return {
+    budgetUsd: policy.budgetUsd ?? null,
+    deadlineWeeks: policy.deadlineWeeks ?? null,
+    riskTolerance: policy.riskTolerance ?? "medium",
+    scopePct: declaredScopePct(normalized?.scopeLadder),
+    scopeDeclared: (normalized?.scopeLadder?.length ?? 0) > 0,
+    aiToolingAvailable: policy.aiToolingAvailable ?? configured,
+    aiToolingConfigured: configured,
+    reviewCapacityHoursPerWeek:
+      policy.reviewCapacityDeclared === false
+        ? null
+        : (policy.reviewerHoursPerWeekAvailable ?? null),
   };
 }
 
@@ -1924,6 +2190,12 @@ function rowToResponse(row: {
     capacityContext: capacityContextFrom(
       (row.normalizedInputsJson as { policy?: Partial<PolicyContext> } | null)?.policy,
     ),
+    inputsUsed:
+      inProgress || errored
+        ? null
+        : inputsUsedFrom(
+            row.normalizedInputsJson as Parameters<typeof inputsUsedFrom>[0],
+          ),
     latestReviewDecision: latestDecision
       ? {
           decisionId: latestDecision.id,
