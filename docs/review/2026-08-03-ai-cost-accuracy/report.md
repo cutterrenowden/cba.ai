@@ -229,11 +229,80 @@ authored rather than recorded.
 
 ## 10. Fresh evaluator findings
 
-<!-- filled after the independent round -->
+Two fresh evaluators who implemented none of the changes drove the
+rendered app with authority to reject. **Both returned `accept` — the
+first accept verdicts of this rescue.** Both answered 13 of 13
+comprehension questions, both rated the product usable without developer
+help, and **both filed zero blocking defects**. All nine verification
+points passed for both.
+
+The VP ran 14 real recomputes on a 7-item, 635-hour backlog. Selected
+evidence:
+
+- **AI toggle:** 8 plans → 4 → 8, with `AI's role: none —
+  implementation in this plan is all-human` and `$48,706` appearing and
+  disappearing with the flag, and the reversal reproducing the
+  intermediate version exactly.
+- **Recalculation, not relabelling:** the re-enabled run is won by a
+  newly eligible AI plan ($18,549 / 20 weeks) over the human-only
+  winner ($48,706 / 21 weeks 2 days), scored on the same fields.
+- **Banner honesty:** a no-op recompute is refused outright, and a
+  labor-rate change verified as `(29,749 − 942) × 1.25 + 942 = 36,951`
+  — AI compute correctly not inflated by labor rates.
+- **Edit inputs:** all six fields preselected the version's own values,
+  including a 17.8 h/week override rather than the 3.2 workspace
+  default, with provenance shown separately.
+- **Review lever:** hit its promised duration exactly at three
+  capacities (17.8 → 8 weeks, 6.8 → 12 weeks, 430.4 → 8 weeks).
+- **AI cost:** token table multiplies out to the stated compute cost,
+  and tokens/cost are invariant to schedule stretch (644M / $840 at both
+  a 20-week and an 8-week schedule).
+
+Sixteen non-blocking observations were filed and are recorded in §12
+rather than fixed, per the instruction to document lower-severity issues
+honestly rather than expand scope. The most substantive:
+
+| Severity | Observation |
+|---|---|
+| P2 | The token-type dollar column is rounded to two significant figures, so it visibly sums slightly off the total the sentence beneath says it re-adds to. |
+| P2 | One lever residual was $448 conservative against its "no increase" claim. |
+| P2 | Changing risk tolerance restates the basis on which security work stays human, without changing the outcome. |
+| P2 | Two surfaces state review-capacity absorption differently. |
+| P2 | The default result page runs 2,392–3,005 visible words against the ~2,000 target. |
+| P3 | A multi-field "What moved" line under-reports one of the fields. |
+| P3 | The pricing-source paragraph names the snapshot but not its date, which exists elsewhere on the page. |
+| P3 | The rework bucket is the one figure an evaluator could not rebuild from the page. |
 
 ## 11. Complete test results
 
-<!-- filled after the final clean sweep -->
+All green on the quiet tree:
+
+| Suite | Result |
+|---|---|
+| core | 324 |
+| contracts | 23 |
+| api | 242 |
+| evals | 239 |
+| ai · db · pricing | 24 · 14 · 17 |
+| client unit | 578 |
+| marketing unit | 79 |
+| browser (Playwright) | **52** (45 structured + 8 llm projects) |
+| TypeScript | clean across all packages and both apps, except marketing's one pre-existing `env.test.ts` error |
+| Production builds | client and marketing both exit 0 |
+
+**Two environmental factors corrupted verification for much of this
+work and are worth recording.** The host was paging heavily (23.6 GB
+committed against 16 GB physical), which stalled dev-server compiles and
+produced runs that died reporting "did not run" with no failed
+assertion — including a 2.7-hour run I initially mis-diagnosed as
+product flakiness. Underneath it sat a genuine harness defect: the
+shared `auth.setup.ts` waited on the `load` event, which a Next dev page
+never reliably fires because the HMR socket stays open and RSC payloads
+stream. Under a cold compile that wait outlived the 90-second test
+timeout and took whole runs down with it. Fixed to `domcontentloaded`.
+With node processes cleared and routes pre-warmed, the suite ran
+45/45 in 9.2 minutes and 8/8 in 3.0 with no product failure at any
+point.
 
 ## 12. Remaining limitations
 
@@ -267,4 +336,33 @@ than half-built.
 
 ## 13. Files changed and local commits
 
-<!-- filled at commit time -->
+Seven local commits, grouped by purpose. Nothing pushed, merged, or
+deployed.
+
+| Commit | Purpose |
+|---|---|
+| `bd31960` | AI-cost validation: arithmetic proven, scale proven *not* proven; 7 validators, 13-method ledger, 24 adversarial tests |
+| `4f8890d` | P0 — AI tooling was destructive and irreversible; reversible policy flag, repair path, actuals wired on two separate routes |
+| `a0e3f5c` | Review capacity — minimum that meets the deadline, bisected; engine v10 → v11 |
+| `f4773ca` | Client — `inputsUsed` source of truth, six-field levers, measured-vs-assumed disclosure, `auth.setup` wait fix |
+| `cce570d` | Accuracy framework, SCHEMA_VERSION 1.10.0, honesty ledger |
+| `f9fa2cf` | Tests — schedule capacity, actuals derivation, calibration loop |
+| `93f0837` | Marketing — six minimal contradiction fixes, text only |
+
+Principal files: `packages/core/src/plan/` (`ai-usage.ts`,
+`ai-actuals.ts`, `timeline.ts`, `scenario.ts`, `policy.ts`, `phases.ts`,
+`types.ts`, `version.ts`), `packages/api/src/` (`planning.ts`,
+`planning-map.ts`, `calibration.ts`), `packages/contracts/src/`
+(`plan.ts`, `version.ts`, 49 fixtures), `packages/evals/src/`
+(`ai-accuracy/`, `support/checks.ts`), `apps/client/src/app/planning/`
+(`analyses/[id]/*`, `capacity/*`), `apps/client/e2e/*`, and
+`apps/marketing/src/` (six files, text only).
+
+**Integration hygiene caught during diff inspection, not by a test:**
+
+- 14 historical documentation files and media from earlier review passes
+  (2026-07-29, 2026-07-30) had been deleted by an agent's cleanup. All
+  restored — nothing in this round had any business touching them.
+- `apps/client/tsconfig.json` had acquired a reference to
+  `.next-build-check`, the stray dist directory removed earlier;
+  reverted. `next-env.d.ts` generated churn reverted likewise.
