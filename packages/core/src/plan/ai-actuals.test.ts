@@ -2,6 +2,10 @@
  * deriveAiCalibrationFromOutcomes: minimum-sample gating, median outlier
  * damping, partial-sample handling, plausibility guard, and the handoff
  * into inferAiWorkload's companyCalibration input.
+ *
+ * deriveAiScaleEvidence: the same records packaged for Layer 3's independent
+ * scale check, where an implausible measurement is REPORTED rather than
+ * suppressed — the opposite discipline, for the opposite reason.
  */
 import { describe, expect, it } from "vitest";
 
@@ -9,6 +13,7 @@ import {
   actualsTotalTokens,
   AI_ACTUALS_MIN_SAMPLES,
   deriveAiCalibrationFromOutcomes,
+  deriveAiScaleEvidence,
   PLAUSIBLE_BURN_PER_AGENT_HOUR,
   type AiActualsSample,
 } from "./ai-actuals";
@@ -176,5 +181,82 @@ describe("deriveAiCalibrationFromOutcomes", () => {
         (a) => a.source === "company_history" && /820k tokens per active agent-hour/.test(a.text),
       ),
     ).toBe(true);
+  });
+});
+
+/**
+ * `deriveAiScaleEvidence` — the MEASURED input to Layer 3's independent scale
+ * check. Deliberately different from calibration in one respect that matters:
+ * calibration CHANGES the estimate, so it is gated on plausibility;
+ * evidence CHECKS the estimate, so an implausible measurement is still
+ * reported. A validator that silently drops inconvenient measurements is not
+ * a validator.
+ */
+describe("deriveAiScaleEvidence", () => {
+  it("derives nothing below the sample gate", () => {
+    const evidence = deriveAiScaleEvidence([burnSample(500_000), burnSample(520_000)]);
+    expect(AI_ACTUALS_MIN_SAMPLES).toBe(3);
+    expect(evidence.tokensPerAgentHour).toBeNull();
+    expect(evidence.tokensPerAiItem).toBeNull();
+    expect(evidence.agentHoursPerEffortHour).toBeNull();
+  });
+
+  it("medians burn, tokens per item, and operating hours per effort-hour", () => {
+    const samples: AiActualsSample[] = [
+      { source: "manual", totalTokens: 40_000_000, agentHours: 80, aiItems: 4, aiEffortHours: 40 },
+      { source: "manual", totalTokens: 60_000_000, agentHours: 100, aiItems: 5, aiEffortHours: 40 },
+      { source: "manual", totalTokens: 90_000_000, agentHours: 150, aiItems: 6, aiEffortHours: 60 },
+    ];
+    const evidence = deriveAiScaleEvidence(samples);
+    // Burn: 500k / 600k / 600k -> median 600k.
+    expect(evidence.tokensPerAgentHour).toBe(600_000);
+    // Per item: 10M / 12M / 15M -> median 12M.
+    expect(evidence.tokensPerAiItem).toBe(12_000_000);
+    // Operating hours per effort-hour: 2.0 / 2.5 / 2.5 -> median 2.5. This is
+    // the estimator's most load-bearing unevidenced benchmark (default 2.0),
+    // and this is the only path by which a measurement can ever contradict it.
+    expect(evidence.agentHoursPerEffortHour).toBe(2.5);
+    expect(evidence.sampleSize).toBe(3);
+  });
+
+  it("reports an implausible measured burn instead of hiding it, unlike calibration", () => {
+    // 40M tokens/agent-hour: far outside the plausible sustained range.
+    const samples = [burnSample(40_000_000), burnSample(41_000_000), burnSample(42_000_000)];
+    expect(PLAUSIBLE_BURN_PER_AGENT_HOUR.max).toBeLessThan(40_000_000);
+
+    // Calibration refuses to APPLY it (it would become the forecast)…
+    expect(deriveAiCalibrationFromOutcomes(samples).companyCalibration).toBeNull();
+    // …but evidence still reports it, because a validator that discards the
+    // measurement it disagrees with proves nothing.
+    expect(deriveAiScaleEvidence(samples).tokensPerAgentHour).toBe(41_000_000);
+  });
+
+  it("gates each metric separately — partial records give partial evidence", () => {
+    // Three records pair tokens with agent-hours; only one carries item and
+    // effort counts, which no surface records today.
+    const samples: AiActualsSample[] = [
+      { source: "manual", totalTokens: 50_000_000, agentHours: 100, aiItems: 5, aiEffortHours: 50 },
+      { source: "manual", totalTokens: 55_000_000, agentHours: 100 },
+      { source: "manual", totalTokens: 60_000_000, agentHours: 100 },
+    ];
+    const evidence = deriveAiScaleEvidence(samples);
+    expect(evidence.tokensPerAgentHour).toBe(550_000);
+    expect(evidence.tokensPerAiItem).toBeNull();
+    expect(evidence.agentHoursPerEffortHour).toBeNull();
+  });
+
+  it("falls back to the token breakdown when no explicit total was recorded", () => {
+    const byTypeSample = (cachedRead: number): AiActualsSample => ({
+      source: "provider_export_fixture",
+      tokensByType: { uncachedInput: 1_000_000, cachedRead, cacheWrite: 500_000, tool: 2_000_000, output: 500_000 },
+      agentHours: 20,
+    });
+    const evidence = deriveAiScaleEvidence([
+      byTypeSample(6_000_000),
+      byTypeSample(8_000_000),
+      byTypeSample(10_000_000),
+    ]);
+    expect(actualsTotalTokens(byTypeSample(8_000_000))).toBe(12_000_000);
+    expect(evidence.tokensPerAgentHour).toBe(600_000);
   });
 });

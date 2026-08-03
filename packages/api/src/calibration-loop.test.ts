@@ -406,6 +406,109 @@ describe("AI-usage actuals on outcomes", () => {
       await cleanupTenant(c.companyId);
     }
   });
+
+  it("recorded actuals reach the ESTIMATE, not just the calibration report", async () => {
+    // The gap this closes: recorded AI usage used to stop at the overview
+    // above. Nothing supplied it to the estimator, so every scale check the
+    // engine ran was a benchmark checking a benchmark — and it said so.
+    const c = await makeTenant("D", "admin");
+    try {
+      await importCompanyContext(c.user, loadFixture("context-import-template"));
+
+      const before = await makeAnalysis(c.user, "AI estimate with no history");
+      const beforePlan = before.scenarioSet.candidates.find((p) => p.aiUsage)!;
+      expect(beforePlan).toBeDefined();
+      const beforeCheck = beforePlan.aiUsage!.validation.scaleChecks?.find(
+        (check) => check.method === "company_history_burn",
+      );
+      // Unavailable — never a silent pass.
+      expect(beforeCheck?.status).toBe("unavailable");
+      expect(beforePlan.aiUsage!.evidence).toMatchObject({
+        calibrationApplied: false,
+        recordedSampleSize: 0,
+      });
+
+      // Three recorded outcomes at 400k / 500k / 600k tokens per agent-hour.
+      for (const [i, tokens] of [80_000_000, 100_000_000, 120_000_000].entries()) {
+        const run = await makeAnalysis(c.user, `AI estimate history ${i}`);
+        await logAnalysisOutcome(c.user, run.id, {
+          actualTimeHours: 250,
+          aiUsageActuals: { source: "manual", totalTokens: tokens, agentHours: 200 },
+        });
+      }
+
+      const after = await makeAnalysis(c.user, "AI estimate with history");
+      const plan = after.scenarioSet.candidates.find((p) => p.aiUsage)!;
+      const usage = plan.aiUsage!;
+
+      // Layer 1 is calibrated, and labeled as company history.
+      expect(usage.evidence).toMatchObject({ calibrationApplied: true, recordedSampleSize: 3 });
+      expect(usage.assumptions.some((a) => a.source === "company_history")).toBe(true);
+      const burn = usage.workload.totalTokens.expected / usage.workload.agentHours;
+      expect(burn).toBeGreaterThan(450_000);
+      expect(burn).toBeLessThan(550_000);
+
+      // Layer 3's measured check RAN.
+      const check = usage.validation.scaleChecks?.find(
+        (c_) => c_.method === "company_history_burn",
+      );
+      expect(check?.status).toBe("passed");
+      expect(check?.detail).toMatch(/3 recorded outcome/);
+
+      // …and the honesty ledger crossed the boundary intact.
+      expect(usage.reconciliation?.reconciles).toBe(true);
+      expect(usage.reconciliation?.toolTokenTreatment).toMatch(/input rate/);
+      expect(
+        usage.validation.scaleChecks?.find((c_) => c_.method === "repository_scale")?.status,
+      ).toBe("unavailable");
+      expect(
+        usage.workloadDrivers?.find((d) => d.key === "cachedReadPerLoop")?.origin,
+      ).toBe("company_history");
+      // The driver the whole forecast is proportional to is still a
+      // benchmark, and does not get relabeled by a burn calibration.
+      expect(
+        usage.workloadDrivers?.find((d) => d.key === "agentHoursPerEffortHour")?.origin,
+      ).toBe("benchmark");
+    } finally {
+      await cleanupTenant(c.companyId);
+    }
+  });
+
+  it("pins the history a run was calibrated against, so a recompute replays it", async () => {
+    const c = await makeTenant("E", "admin");
+    try {
+      await importCompanyContext(c.user, loadFixture("context-import-template"));
+      for (const [i, tokens] of [80_000_000, 100_000_000, 120_000_000].entries()) {
+        const run = await makeAnalysis(c.user, `pinned history ${i}`);
+        await logAnalysisOutcome(c.user, run.id, {
+          actualTimeHours: 250,
+          aiUsageActuals: { source: "manual", totalTokens: tokens, agentHours: 200 },
+        });
+      }
+      const original = await makeAnalysis(c.user, "pinned AI history");
+      const originalUsage = original.scenarioSet.candidates.find((p) => p.aiUsage)!.aiUsage!;
+      expect(originalUsage.evidence?.recordedSampleSize).toBe(3);
+
+      // A fourth outcome logged AFTER the run, at a very different burn.
+      const later = await makeAnalysis(c.user, "pinned history 4");
+      await logAnalysisOutcome(c.user, later.id, {
+        actualTimeHours: 250,
+        aiUsageActuals: { source: "manual", totalTokens: 600_000_000, agentHours: 200 },
+      });
+
+      // Recompute replays the pinned history: a recompute that changed
+      // nothing else must not silently reprice AI on newer records.
+      const replay = await recomputePlanningAnalysis(c.user, original.id, {}, { pricing });
+      const replayUsage = replay.scenarioSet.candidates.find((p) => p.aiUsage)!.aiUsage!;
+      expect(replayUsage.evidence?.recordedSampleSize).toBe(3);
+      expect(replayUsage.workload.totalTokens.expected).toBeCloseTo(
+        originalUsage.workload.totalTokens.expected,
+        3,
+      );
+    } finally {
+      await cleanupTenant(c.companyId);
+    }
+  });
 });
 
 describe("adopted-plan attachment", () => {
