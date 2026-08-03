@@ -7,6 +7,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "build": "tsc -p tsconfig.json --noEmit",
+    "ai:accuracy": "tsx scripts/ai-accuracy-report.ts",
     "jira:run": "tsx scripts/jira-workflow-run.ts",
     "jira:evaluate": "tsx scripts/jira-workflow-evaluate.ts",
     "jira:report": "tsx scripts/jira-workflow-report.ts"

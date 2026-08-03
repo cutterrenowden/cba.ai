@@ -37,6 +37,7 @@
         "lowest_risk"
       ],
       "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
@@ -72,6 +73,7 @@
         "intern_friendly"
       ],
       "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
@@ -107,6 +109,7 @@
       "rejectionCodes": [],
       "tags": [],
       "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
@@ -141,6 +144,7 @@
         "fastest"
       ],
       "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
@@ -175,6 +179,7 @@
         "cheapest"
       ],
       "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
@@ -209,6 +214,7 @@
       "rejectionCodes": [],
       "tags": [],
       "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,

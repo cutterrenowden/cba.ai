@@ -35,6 +35,7 @@
         "lowest_risk"
       ],
       "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
@@ -73,6 +74,11 @@
         "s2",
         "s3"
       ],
+      "humanOwnershipReasons": {
+        "s1": "policy_restricted",
+        "s2": "policy_restricted",
+        "s3": "policy_restricted"
+      },
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
@@ -86,7 +92,7 @@
         true
       ],
       "reviewerBound": true,
-      "reviewWaitWeeks": 13.61,
+      "reviewWaitWeeks": 13.23,
       "moreReviewCapacitySavedShare": 0.154,
       "reviewConstrainedPacketCount": 4
     },
@@ -116,6 +122,11 @@
         "s2",
         "s3"
       ],
+      "humanOwnershipReasons": {
+        "s1": "policy_restricted",
+        "s2": "policy_restricted",
+        "s3": "policy_restricted"
+      },
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
@@ -129,8 +140,8 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0.35,
-      "moreReviewCapacitySavedShare": 0.108,
+      "reviewWaitWeeks": 0.19,
+      "moreReviewCapacitySavedShare": 0.086,
       "reviewConstrainedPacketCount": 0
     },
     {
@@ -152,6 +163,7 @@
       "rejectionCodes": [],
       "tags": [],
       "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": null,
@@ -188,6 +200,10 @@
         "s2",
         "s3"
       ],
+      "humanOwnershipReasons": {
+        "s2": "policy_restricted",
+        "s3": "policy_restricted"
+      },
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
@@ -201,7 +217,7 @@
         true
       ],
       "reviewerBound": true,
-      "reviewWaitWeeks": 9.7,
+      "reviewWaitWeeks": 9.33,
       "moreReviewCapacitySavedShare": 0.207,
       "reviewConstrainedPacketCount": 3
     },
@@ -229,6 +245,10 @@
         "s2",
         "s3"
       ],
+      "humanOwnershipReasons": {
+        "s2": "policy_restricted",
+        "s3": "policy_restricted"
+      },
       "withinTargets": true,
       "targetOverages": [],
       "aiUsage": {
@@ -241,8 +261,8 @@
         false
       ],
       "reviewerBound": false,
-      "reviewWaitWeeks": 0.35,
-      "moreReviewCapacitySavedShare": 0.145,
+      "reviewWaitWeeks": 0.19,
+      "moreReviewCapacitySavedShare": 0.116,
       "reviewConstrainedPacketCount": 0
     }
   ],

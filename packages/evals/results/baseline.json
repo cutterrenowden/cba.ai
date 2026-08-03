@@ -4,12 +4,12 @@
     "hybrid_org_baseline": {
       "candidates": 10,
       "rejected": 0,
-      "recommended": "balanced_hybrid@1"
+      "recommended": "engineer_only@1"
     },
     "deadline_bound": {
       "candidates": 10,
       "rejected": 0,
-      "recommended": "balanced_hybrid@1"
+      "recommended": "engineer_only@1"
     },
     "budget_bound": {
       "candidates": 10,
@@ -34,7 +34,7 @@
     "no_viable_plan": {
       "candidates": 10,
       "rejected": 0,
-      "recommended": "balanced_hybrid@0.7"
+      "recommended": "ai_heavy@0.7"
     },
     "single_packet": {
       "candidates": 3,

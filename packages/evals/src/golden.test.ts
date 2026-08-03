@@ -33,6 +33,13 @@ function summarize(set: ScenarioSet) {
     // plan-engine-v3 policy routing, pinned so which packets a template
     // reroutes to humans cannot drift silently.
     policyReroutedPacketIds: [...(e.plan.policyReroutedPacketIds ?? [])].sort(),
+    // The ONE canonical reason each human-owned item is not AI-executed.
+    // `policyReroutedPacketIds` above answers a NARROWER question (what AI
+    // would otherwise have built), and surfaces that used it as the reason
+    // contradicted each other on exactly the plans where agents do the most
+    // work. Pinned so the governance wording every surface prints cannot
+    // drift silently.
+    humanOwnershipReasons: e.plan.humanOwnershipReasons ?? null,
     // plan-engine-v2 feasibility-ladder facts, pinned so target-overage
     // arithmetic and classification cannot drift silently.
     withinTargets: e.policy.withinTargets,

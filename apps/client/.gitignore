@@ -13,3 +13,4 @@ playwright-report/
 .eval2/
 eval-*.png
 *.eval.png
+.next-build-check/

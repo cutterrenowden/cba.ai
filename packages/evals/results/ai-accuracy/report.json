@@ -1,0 +1,2868 @@
+{
+  "fixturesVersion": "1.0.0",
+  "corpus": {
+    "total": 10,
+    "reference": 8,
+    "holdout": 2,
+    "scored": 10,
+    "byOrigin": [
+      {
+        "origin": "synthetic_authored",
+        "count": 10
+      }
+    ],
+    "allSynthetic": true,
+    "originStatement": "EVERY INPUT BELOW IS SYNTHETIC. This corpus contains no recorded company telemetry: all 10 \"actual\" outcomes were hand-authored by a fixture author to exercise the metric code. The error figures below therefore measure the FRAMEWORK, not the forecast. No number here is evidence that ARCHITECT's AI-cost forecasts are accurate."
+  },
+  "evaluations": [
+    {
+      "fixtureId": "nw-payments-ledger",
+      "companyId": "synthetic-northwind",
+      "projectType": "payments_platform",
+      "strategy": "ai_heavy",
+      "modelId": "anthropic/claude-sonnet-5",
+      "provider": "anthropic",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: forecast reduced by ~16% to model a team that hit first-pass review more often than the benchmark assumes.",
+      "synthetic": true,
+      "holdout": false,
+      "familiarity": "familiar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 318474240,
+          "range": {
+            "optimistic": 182347200,
+            "expected": 318474240,
+            "pessimistic": 582144000
+          },
+          "actual": 268000000,
+          "signedError": 0.1883,
+          "absError": 0.1883,
+          "withinRange": true
+        },
+        "cost": {
+          "forecast": 622.0339,
+          "range": {
+            "optimistic": 329.832,
+            "expected": 622.0339,
+            "pessimistic": 1301.76
+          },
+          "actual": 524,
+          "signedError": 0.1871,
+          "absError": 0.1871,
+          "withinRange": true
+        },
+        "agentHours": {
+          "forecast": 480,
+          "range": null,
+          "actual": 410,
+          "signedError": 0.1707,
+          "absError": 0.1707,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "663k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "53.1M tokens per AI-assigned item across 6 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Forecast burn against this company's measured median from 3 recorded outcome(s), within 3×."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "Measured tokens per AI item exist (3 outcome(s)) but no comparable-project corpus is assembled yet, so no like-for-like comparison was run."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 11,
+        "failed": 0,
+        "unavailable": 2,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "passed",
+          "sampleSize": 3,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "checked_against_recorded_history"
+      },
+      "scalePassedWhileForecastMateriallyWrong": false,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "nw-internal-tooling",
+      "companyId": "synthetic-northwind",
+      "projectType": "internal_tooling",
+      "strategy": "balanced_hybrid",
+      "modelId": "anthropic/claude-sonnet-5",
+      "provider": "anthropic",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: forecast raised by ~35% to model a tooling project that churned on unclear requirements.",
+      "synthetic": true,
+      "holdout": false,
+      "familiarity": "familiar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 159237120,
+          "range": {
+            "optimistic": 91173600,
+            "expected": 159237120,
+            "pessimistic": 291072000
+          },
+          "actual": 214000000,
+          "signedError": -0.2559,
+          "absError": 0.2559,
+          "withinRange": true
+        },
+        "cost": {
+          "forecast": 311.017,
+          "range": {
+            "optimistic": 164.916,
+            "expected": 311.017,
+            "pessimistic": 650.88
+          },
+          "actual": 418,
+          "signedError": -0.2559,
+          "absError": 0.2559,
+          "withinRange": true
+        },
+        "agentHours": {
+          "forecast": 240,
+          "range": null,
+          "actual": 318,
+          "signedError": -0.2453,
+          "absError": 0.2453,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "663k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "31.8M tokens per AI-assigned item across 5 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Forecast burn against this company's measured median from 3 recorded outcome(s), within 3×."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "Measured tokens per AI item exist (3 outcome(s)) but no comparable-project corpus is assembled yet, so no like-for-like comparison was run."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 11,
+        "failed": 0,
+        "unavailable": 2,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "passed",
+          "sampleSize": 3,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "checked_against_recorded_history"
+      },
+      "scalePassedWhileForecastMateriallyWrong": false,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "nw-legacy-migration",
+      "companyId": "synthetic-northwind",
+      "projectType": "legacy_migration",
+      "strategy": "ai_heavy",
+      "modelId": "anthropic/claude-opus-5",
+      "provider": "anthropic",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: within a few percent of forecast, to keep a well-behaved case in the corpus.",
+      "synthetic": true,
+      "holdout": false,
+      "familiarity": "familiar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 537425280,
+          "range": {
+            "optimistic": 307710900,
+            "expected": 537425280,
+            "pessimistic": 982368000
+          },
+          "actual": 520000000,
+          "signedError": 0.0335,
+          "absError": 0.0335,
+          "withinRange": true
+        },
+        "cost": {
+          "forecast": 5248.4112,
+          "range": {
+            "optimistic": 2782.9575,
+            "expected": 5248.4112,
+            "pessimistic": 10983.6
+          },
+          "actual": 5120,
+          "signedError": 0.0251,
+          "absError": 0.0251,
+          "withinRange": true
+        },
+        "agentHours": {
+          "forecast": 1080,
+          "range": null,
+          "actual": 1050,
+          "signedError": 0.0286,
+          "absError": 0.0286,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "498k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "59.7M tokens per AI-assigned item across 9 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Forecast burn against this company's measured median from 3 recorded outcome(s), within 3×."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "Measured tokens per AI item exist (3 outcome(s)) but no comparable-project corpus is assembled yet, so no like-for-like comparison was run."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 11,
+        "failed": 0,
+        "unavailable": 2,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "passed",
+          "sampleSize": 3,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "checked_against_recorded_history"
+      },
+      "scalePassedWhileForecastMateriallyWrong": false,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "nw-payments-fraud",
+      "companyId": "synthetic-northwind",
+      "projectType": "payments_platform",
+      "strategy": "balanced_hybrid",
+      "modelId": "anthropic/claude-sonnet-5",
+      "provider": "anthropic",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: forecast reduced by ~18%, the same direction as nw-payments-ledger so the company shows a consistent signed bias.",
+      "synthetic": true,
+      "holdout": false,
+      "familiarity": "familiar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 159237120,
+          "range": {
+            "optimistic": 91173600,
+            "expected": 159237120,
+            "pessimistic": 291072000
+          },
+          "actual": 130000000,
+          "signedError": 0.2249,
+          "absError": 0.2249,
+          "withinRange": true
+        },
+        "cost": {
+          "forecast": 311.017,
+          "range": {
+            "optimistic": 164.916,
+            "expected": 311.017,
+            "pessimistic": 650.88
+          },
+          "actual": 254,
+          "signedError": 0.2245,
+          "absError": 0.2245,
+          "withinRange": true
+        },
+        "agentHours": {
+          "forecast": 240,
+          "range": null,
+          "actual": 220,
+          "signedError": 0.0909,
+          "absError": 0.0909,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "663k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "39.8M tokens per AI-assigned item across 4 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Forecast burn against this company's measured median from 3 recorded outcome(s), within 3×."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "Measured tokens per AI item exist (3 outcome(s)) but no comparable-project corpus is assembled yet, so no like-for-like comparison was run."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 11,
+        "failed": 0,
+        "unavailable": 2,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "passed",
+          "sampleSize": 3,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "checked_against_recorded_history"
+      },
+      "scalePassedWhileForecastMateriallyWrong": false,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "hl-payments-gateway",
+      "companyId": "synthetic-harborlight",
+      "projectType": "payments_platform",
+      "strategy": "ai_heavy",
+      "modelId": "openai/gpt-frontier",
+      "provider": "openai",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: 2.1x the forecast, above the pessimistic bound, to give the coverage metric a genuine miss.",
+      "synthetic": true,
+      "holdout": false,
+      "familiarity": "familiar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 417997440,
+          "range": {
+            "optimistic": 239330700,
+            "expected": 417997440,
+            "pessimistic": 764064000
+          },
+          "actual": 880000000,
+          "signedError": -0.525,
+          "absError": 0.525,
+          "withinRange": false
+        },
+        "cost": {
+          "forecast": 634.4856,
+          "range": {
+            "optimistic": 337.932,
+            "expected": 634.4856,
+            "pessimistic": 1326.15
+          },
+          "actual": 1460,
+          "signedError": -0.5654,
+          "absError": 0.5654,
+          "withinRange": false
+        },
+        "agentHours": {
+          "forecast": 630,
+          "range": null,
+          "actual": 1290,
+          "signedError": -0.5116,
+          "absError": 0.5116,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "663k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "59.7M tokens per AI-assigned item across 7 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "unavailable",
+            "independentOfEffortEstimate": false,
+            "detail": "No measured AI-usage actuals were supplied for this workspace, so no check against this company's own burn was possible. Recording provider usage against completed analyses would enable it."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No corpus of completed projects with recorded AI usage exists, so the estimate could not be compared with a comparable delivered project."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 3,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "unavailable",
+          "sampleSize": 2,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "benchmark_only"
+      },
+      "scalePassedWhileForecastMateriallyWrong": true,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "hl-legacy-migration",
+      "companyId": "synthetic-harborlight",
+      "projectType": "legacy_migration",
+      "strategy": "intern_friendly",
+      "modelId": "openai/gpt-frontier",
+      "provider": "openai",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: ~30% above forecast, inside the range.",
+      "synthetic": true,
+      "holdout": false,
+      "familiarity": "familiar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 238855680,
+          "range": {
+            "optimistic": 136760400,
+            "expected": 238855680,
+            "pessimistic": 436608000
+          },
+          "actual": 310000000,
+          "signedError": -0.2295,
+          "absError": 0.2295,
+          "withinRange": true
+        },
+        "cost": {
+          "forecast": 362.5632,
+          "range": {
+            "optimistic": 193.104,
+            "expected": 362.5632,
+            "pessimistic": 757.8
+          },
+          "actual": 515,
+          "signedError": -0.296,
+          "absError": 0.296,
+          "withinRange": true
+        },
+        "agentHours": {
+          "forecast": 360,
+          "range": null,
+          "actual": 455,
+          "signedError": -0.2088,
+          "absError": 0.2088,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "663k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "47.8M tokens per AI-assigned item across 5 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "unavailable",
+            "independentOfEffortEstimate": false,
+            "detail": "No measured AI-usage actuals were supplied for this workspace, so no check against this company's own burn was possible. Recording provider usage against completed analyses would enable it."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No corpus of completed projects with recorded AI usage exists, so the estimate could not be compared with a comparable delivered project."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 3,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "unavailable",
+          "sampleSize": 2,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "benchmark_only"
+      },
+      "scalePassedWhileForecastMateriallyWrong": false,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "hl-internal-tooling",
+      "companyId": "synthetic-harborlight",
+      "projectType": "internal_tooling",
+      "strategy": "balanced_hybrid",
+      "modelId": "anthropic/claude-sonnet-5",
+      "provider": "anthropic",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: ~22% below forecast.",
+      "synthetic": true,
+      "holdout": false,
+      "familiarity": "familiar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 132697600,
+          "range": {
+            "optimistic": 75978000,
+            "expected": 132697600,
+            "pessimistic": 242560000
+          },
+          "actual": 104000000,
+          "signedError": 0.2759,
+          "absError": 0.2759,
+          "withinRange": true
+        },
+        "cost": {
+          "forecast": 259.1808,
+          "range": {
+            "optimistic": 137.43,
+            "expected": 259.1808,
+            "pessimistic": 542.4
+          },
+          "actual": 203,
+          "signedError": 0.2768,
+          "absError": 0.2768,
+          "withinRange": true
+        },
+        "agentHours": {
+          "forecast": 160,
+          "range": null,
+          "actual": 128,
+          "signedError": 0.25,
+          "absError": 0.25,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "829k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "33.2M tokens per AI-assigned item across 4 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "unavailable",
+            "independentOfEffortEstimate": false,
+            "detail": "No measured AI-usage actuals were supplied for this workspace, so no check against this company's own burn was possible. Recording provider usage against completed analyses would enable it."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No corpus of completed projects with recorded AI usage exists, so the estimate could not be compared with a comparable delivered project."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 3,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "unavailable",
+          "sampleSize": 2,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "benchmark_only"
+      },
+      "scalePassedWhileForecastMateriallyWrong": false,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "cb-legacy-migration",
+      "companyId": "synthetic-cobalt",
+      "projectType": "legacy_migration",
+      "strategy": "ai_heavy",
+      "modelId": "anthropic/claude-sonnet-5",
+      "provider": "anthropic",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: ~8% above forecast.",
+      "synthetic": true,
+      "holdout": false,
+      "familiarity": "familiar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 530790400,
+          "range": {
+            "optimistic": 303912000,
+            "expected": 530790400,
+            "pessimistic": 970240000
+          },
+          "actual": 574000000,
+          "signedError": -0.0753,
+          "absError": 0.0753,
+          "withinRange": true
+        },
+        "cost": {
+          "forecast": 1036.7232,
+          "range": {
+            "optimistic": 549.72,
+            "expected": 1036.7232,
+            "pessimistic": 2169.6
+          },
+          "actual": 1120,
+          "signedError": -0.0744,
+          "absError": 0.0744,
+          "withinRange": true
+        },
+        "agentHours": {
+          "forecast": 800,
+          "range": null,
+          "actual": 845,
+          "signedError": -0.0533,
+          "absError": 0.0533,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "663k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "66.3M tokens per AI-assigned item across 8 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "unavailable",
+            "independentOfEffortEstimate": false,
+            "detail": "No measured AI-usage actuals were supplied for this workspace, so no check against this company's own burn was possible. Recording provider usage against completed analyses would enable it."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No corpus of completed projects with recorded AI usage exists, so the estimate could not be compared with a comparable delivered project."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 3,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "unavailable",
+          "sampleSize": 0,
+          "evidenceOrigins": []
+        },
+        "standing": "benchmark_only"
+      },
+      "scalePassedWhileForecastMateriallyWrong": false,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "cb-ml-experimentation",
+      "companyId": "synthetic-cobalt",
+      "projectType": "ml_experimentation",
+      "strategy": "ai_heavy",
+      "modelId": "openai/gpt-frontier",
+      "provider": "openai",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: 3x the forecast — exploratory research work with far more discarded attempts than sustained delivery.",
+      "synthetic": true,
+      "holdout": true,
+      "familiarity": "unfamiliar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 328426560,
+          "range": {
+            "optimistic": 188045550,
+            "expected": 328426560,
+            "pessimistic": 600336000
+          },
+          "actual": 980000000,
+          "signedError": -0.6649,
+          "absError": 0.6649,
+          "withinRange": false
+        },
+        "cost": {
+          "forecast": 498.5244,
+          "range": {
+            "optimistic": 265.518,
+            "expected": 498.5244,
+            "pessimistic": 1041.975
+          },
+          "actual": 1630,
+          "signedError": -0.6942,
+          "absError": 0.6942,
+          "withinRange": false
+        },
+        "agentHours": {
+          "forecast": 660,
+          "range": null,
+          "actual": 1910,
+          "signedError": -0.6545,
+          "absError": 0.6545,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "498k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "54.7M tokens per AI-assigned item across 6 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "unavailable",
+            "independentOfEffortEstimate": false,
+            "detail": "No measured AI-usage actuals were supplied for this workspace, so no check against this company's own burn was possible. Recording provider usage against completed analyses would enable it."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No corpus of completed projects with recorded AI usage exists, so the estimate could not be compared with a comparable delivered project."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 3,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "unavailable",
+          "sampleSize": 1,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "benchmark_only"
+      },
+      "scalePassedWhileForecastMateriallyWrong": true,
+      "evidenceChangedForecast": false
+    },
+    {
+      "fixtureId": "hl-embedded-firmware",
+      "companyId": "synthetic-harborlight",
+      "projectType": "embedded_firmware",
+      "strategy": "balanced_hybrid",
+      "modelId": "anthropic/claude-opus-5",
+      "provider": "anthropic",
+      "origin": "synthetic_authored",
+      "provenance": "Authored: 0.45x the forecast — tightly-scoped firmware work where agents needed far less repository context than the benchmark assumes.",
+      "synthetic": true,
+      "holdout": true,
+      "familiarity": "unfamiliar",
+      "validationStatus": "passed",
+      "revisions": 0,
+      "errors": {
+        "tokens": {
+          "forecast": 185776640,
+          "range": {
+            "optimistic": 106369200,
+            "expected": 185776640,
+            "pessimistic": 339584000
+          },
+          "actual": 84000000,
+          "signedError": 1.2116,
+          "absError": 1.2116,
+          "withinRange": false
+        },
+        "cost": {
+          "forecast": 1814.2656,
+          "range": {
+            "optimistic": 962.01,
+            "expected": 1814.2656,
+            "pessimistic": 3796.8
+          },
+          "actual": 830,
+          "signedError": 1.1859,
+          "absError": 1.1859,
+          "withinRange": false
+        },
+        "agentHours": {
+          "forecast": 280,
+          "range": null,
+          "actual": 132,
+          "signedError": 1.1212,
+          "absError": 1.1212,
+          "withinRange": null
+        }
+      },
+      "reconciles": true,
+      "scale": {
+        "checks": [
+          {
+            "method": "burn_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "663k tokens per active agent-hour against the plausible sustained band [50k, 5000k] (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "cost_per_agent_hour",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Provider spend per agent-hour against [$0.05, $50] at standard rates (benchmark). Invariant under a mis-scaled effort estimate."
+          },
+          {
+            "method": "bottom_up_vs_top_down",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Loops × per-loop context against agent-hours × sustained burn, within 5×. Both sides multiply the SAME agent-hours, so this validates the per-hour token model and is blind to an error in the operating-hours driver."
+          },
+          {
+            "method": "agent_hours_proportionate",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "2.0 operating hours per AI effort-hour against an independent ceiling of 5. A ratio, so it cannot see an error in the effort estimate itself."
+          },
+          {
+            "method": "tokens_per_work_item",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "37.2M tokens per AI-assigned item across 5 item(s), against the [100k, 1000M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude."
+          },
+          {
+            "method": "context_window_fit",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "50,341 input tokens per model request against an independent 2,000,000 ceiling."
+          },
+          {
+            "method": "cache_mix",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "68% of input tokens assumed cached; cache writes 12% of cache reads. Only the high side is bounded — running without caching is a real configuration."
+          },
+          {
+            "method": "retry_modeled",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Effective retry × review-response multiplier ×1.456 against a ×1.05 minimum."
+          },
+          {
+            "method": "provider_rate_sanity",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "Token rates checked for magnitude and structural order (output ≥ input ≥ cache read; cache write ≥ cache read). Applies to customer-entered rates too — a per-1k rate typed as per-1M is a customer-entry error."
+          },
+          {
+            "method": "token_partition",
+            "status": "passed",
+            "independentOfEffortEstimate": true,
+            "detail": "The five token categories sum exactly to the reported total, and their prices to the provider total, in all three bands. Tool traffic is its own category billed at the input rate — never also inside fresh or cached context."
+          },
+          {
+            "method": "company_history_burn",
+            "status": "passed",
+            "independentOfEffortEstimate": false,
+            "detail": "Forecast burn against this company's measured median from 3 recorded outcome(s), within 3×."
+          },
+          {
+            "method": "comparable_completed_projects",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "Measured tokens per AI item exist (3 outcome(s)) but no comparable-project corpus is assembled yet, so no like-for-like comparison was run."
+          },
+          {
+            "method": "repository_scale",
+            "status": "unavailable",
+            "independentOfEffortEstimate": true,
+            "detail": "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate."
+          }
+        ],
+        "passed": 11,
+        "failed": 0,
+        "unavailable": 2,
+        "independentPassed": 6,
+        "companyHistory": {
+          "status": "passed",
+          "sampleSize": 3,
+          "evidenceOrigins": [
+            "synthetic_authored"
+          ]
+        },
+        "standing": "checked_against_recorded_history"
+      },
+      "scalePassedWhileForecastMateriallyWrong": true,
+      "evidenceChangedForecast": false
+    }
+  ],
+  "overall": {
+    "tokens": {
+      "n": 10,
+      "medianAbsError": 0.2427,
+      "medianSignedError": -0.0209,
+      "minSignedError": -0.6649,
+      "maxSignedError": 1.2116,
+      "over": 5,
+      "under": 5,
+      "coverage": {
+        "inside": 7,
+        "n": 10,
+        "percentage": null,
+        "withheldReason": "10 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+      },
+      "headline": {
+        "emitted": false,
+        "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+      }
+    },
+    "cost": {
+      "n": 10,
+      "medianAbsError": 0.2663,
+      "medianSignedError": -0.0246,
+      "minSignedError": -0.6942,
+      "maxSignedError": 1.1859,
+      "over": 5,
+      "under": 5,
+      "coverage": {
+        "inside": 7,
+        "n": 10,
+        "percentage": null,
+        "withheldReason": "10 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+      },
+      "headline": {
+        "emitted": false,
+        "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+      }
+    },
+    "agentHours": {
+      "n": 10,
+      "medianAbsError": 0.2271,
+      "medianSignedError": -0.0123,
+      "minSignedError": -0.6545,
+      "maxSignedError": 1.1212,
+      "over": 5,
+      "under": 5,
+      "coverage": {
+        "inside": 0,
+        "n": 0,
+        "percentage": null,
+        "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+      },
+      "headline": {
+        "emitted": false,
+        "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+      }
+    }
+  },
+  "grouped": [
+    {
+      "dimension": "company",
+      "question": "Does the forecast run high or low for a particular customer?",
+      "groups": [
+        {
+          "key": "synthetic-cobalt",
+          "n": 2,
+          "metrics": {
+            "tokens": {
+              "n": 2,
+              "medianAbsError": 0.3701,
+              "medianSignedError": -0.3701,
+              "minSignedError": -0.6649,
+              "maxSignedError": -0.0753,
+              "over": 0,
+              "under": 2,
+              "coverage": {
+                "inside": 1,
+                "n": 2,
+                "percentage": null,
+                "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 2,
+              "medianAbsError": 0.3843,
+              "medianSignedError": -0.3843,
+              "minSignedError": -0.6942,
+              "maxSignedError": -0.0744,
+              "over": 0,
+              "under": 2,
+              "coverage": {
+                "inside": 1,
+                "n": 2,
+                "percentage": null,
+                "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 2,
+              "medianAbsError": 0.3539,
+              "medianSignedError": -0.3539,
+              "minSignedError": -0.6545,
+              "maxSignedError": -0.0533,
+              "over": 0,
+              "under": 2,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "synthetic-harborlight",
+          "n": 4,
+          "metrics": {
+            "tokens": {
+              "n": 4,
+              "medianAbsError": 0.4004,
+              "medianSignedError": 0.0232,
+              "minSignedError": -0.525,
+              "maxSignedError": 1.2116,
+              "over": 2,
+              "under": 2,
+              "coverage": {
+                "inside": 2,
+                "n": 4,
+                "percentage": null,
+                "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 4,
+              "medianAbsError": 0.4307,
+              "medianSignedError": -0.0096,
+              "minSignedError": -0.5654,
+              "maxSignedError": 1.1859,
+              "over": 2,
+              "under": 2,
+              "coverage": {
+                "inside": 2,
+                "n": 4,
+                "percentage": null,
+                "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 4,
+              "medianAbsError": 0.3808,
+              "medianSignedError": 0.0206,
+              "minSignedError": -0.5116,
+              "maxSignedError": 1.1212,
+              "over": 2,
+              "under": 2,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "synthetic-northwind",
+          "n": 4,
+          "metrics": {
+            "tokens": {
+              "n": 4,
+              "medianAbsError": 0.2066,
+              "medianSignedError": 0.1109,
+              "minSignedError": -0.2559,
+              "maxSignedError": 0.2249,
+              "over": 3,
+              "under": 1,
+              "coverage": {
+                "inside": 4,
+                "n": 4,
+                "percentage": null,
+                "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 4,
+              "medianAbsError": 0.2058,
+              "medianSignedError": 0.1061,
+              "minSignedError": -0.2559,
+              "maxSignedError": 0.2245,
+              "over": 3,
+              "under": 1,
+              "coverage": {
+                "inside": 4,
+                "n": 4,
+                "percentage": null,
+                "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 4,
+              "medianAbsError": 0.1308,
+              "medianSignedError": 0.0598,
+              "minSignedError": -0.2453,
+              "maxSignedError": 0.1707,
+              "over": 3,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "dimension": "project type",
+      "question": "Is a particular kind of work systematically mis-forecast?",
+      "groups": [
+        {
+          "key": "embedded_firmware",
+          "n": 1,
+          "metrics": {
+            "tokens": {
+              "n": 1,
+              "medianAbsError": 1.2116,
+              "medianSignedError": 1.2116,
+              "minSignedError": 1.2116,
+              "maxSignedError": 1.2116,
+              "over": 1,
+              "under": 0,
+              "coverage": {
+                "inside": 0,
+                "n": 1,
+                "percentage": null,
+                "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 1,
+              "medianAbsError": 1.1859,
+              "medianSignedError": 1.1859,
+              "minSignedError": 1.1859,
+              "maxSignedError": 1.1859,
+              "over": 1,
+              "under": 0,
+              "coverage": {
+                "inside": 0,
+                "n": 1,
+                "percentage": null,
+                "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 1,
+              "medianAbsError": 1.1212,
+              "medianSignedError": 1.1212,
+              "minSignedError": 1.1212,
+              "maxSignedError": 1.1212,
+              "over": 1,
+              "under": 0,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "internal_tooling",
+          "n": 2,
+          "metrics": {
+            "tokens": {
+              "n": 2,
+              "medianAbsError": 0.2659,
+              "medianSignedError": 0.01,
+              "minSignedError": -0.2559,
+              "maxSignedError": 0.2759,
+              "over": 1,
+              "under": 1,
+              "coverage": {
+                "inside": 2,
+                "n": 2,
+                "percentage": null,
+                "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 2,
+              "medianAbsError": 0.2663,
+              "medianSignedError": 0.0104,
+              "minSignedError": -0.2559,
+              "maxSignedError": 0.2768,
+              "over": 1,
+              "under": 1,
+              "coverage": {
+                "inside": 2,
+                "n": 2,
+                "percentage": null,
+                "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 2,
+              "medianAbsError": 0.2477,
+              "medianSignedError": 0.0024,
+              "minSignedError": -0.2453,
+              "maxSignedError": 0.25,
+              "over": 1,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "legacy_migration",
+          "n": 3,
+          "metrics": {
+            "tokens": {
+              "n": 3,
+              "medianAbsError": 0.0753,
+              "medianSignedError": -0.0753,
+              "minSignedError": -0.2295,
+              "maxSignedError": 0.0335,
+              "over": 1,
+              "under": 2,
+              "coverage": {
+                "inside": 3,
+                "n": 3,
+                "percentage": null,
+                "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 3,
+              "medianAbsError": 0.0744,
+              "medianSignedError": -0.0744,
+              "minSignedError": -0.296,
+              "maxSignedError": 0.0251,
+              "over": 1,
+              "under": 2,
+              "coverage": {
+                "inside": 3,
+                "n": 3,
+                "percentage": null,
+                "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 3,
+              "medianAbsError": 0.0533,
+              "medianSignedError": -0.0533,
+              "minSignedError": -0.2088,
+              "maxSignedError": 0.0286,
+              "over": 1,
+              "under": 2,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "ml_experimentation",
+          "n": 1,
+          "metrics": {
+            "tokens": {
+              "n": 1,
+              "medianAbsError": 0.6649,
+              "medianSignedError": -0.6649,
+              "minSignedError": -0.6649,
+              "maxSignedError": -0.6649,
+              "over": 0,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 1,
+                "percentage": null,
+                "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 1,
+              "medianAbsError": 0.6942,
+              "medianSignedError": -0.6942,
+              "minSignedError": -0.6942,
+              "maxSignedError": -0.6942,
+              "over": 0,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 1,
+                "percentage": null,
+                "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 1,
+              "medianAbsError": 0.6545,
+              "medianSignedError": -0.6545,
+              "minSignedError": -0.6545,
+              "maxSignedError": -0.6545,
+              "over": 0,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "payments_platform",
+          "n": 3,
+          "metrics": {
+            "tokens": {
+              "n": 3,
+              "medianAbsError": 0.2249,
+              "medianSignedError": 0.1883,
+              "minSignedError": -0.525,
+              "maxSignedError": 0.2249,
+              "over": 2,
+              "under": 1,
+              "coverage": {
+                "inside": 2,
+                "n": 3,
+                "percentage": null,
+                "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 3,
+              "medianAbsError": 0.2245,
+              "medianSignedError": 0.1871,
+              "minSignedError": -0.5654,
+              "maxSignedError": 0.2245,
+              "over": 2,
+              "under": 1,
+              "coverage": {
+                "inside": 2,
+                "n": 3,
+                "percentage": null,
+                "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 3,
+              "medianAbsError": 0.1707,
+              "medianSignedError": 0.0909,
+              "minSignedError": -0.5116,
+              "maxSignedError": 0.1707,
+              "over": 2,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "dimension": "execution strategy",
+      "question": "Does the error depend on how the plan staffs AI?",
+      "groups": [
+        {
+          "key": "ai_heavy",
+          "n": 5,
+          "metrics": {
+            "tokens": {
+              "n": 5,
+              "medianAbsError": 0.1883,
+              "medianSignedError": -0.0753,
+              "minSignedError": -0.6649,
+              "maxSignedError": 0.1883,
+              "over": 2,
+              "under": 3,
+              "coverage": {
+                "inside": 3,
+                "n": 5,
+                "percentage": null,
+                "withheldReason": "5 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 5,
+              "medianAbsError": 0.1871,
+              "medianSignedError": -0.0744,
+              "minSignedError": -0.6942,
+              "maxSignedError": 0.1871,
+              "over": 2,
+              "under": 3,
+              "coverage": {
+                "inside": 3,
+                "n": 5,
+                "percentage": null,
+                "withheldReason": "5 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 5,
+              "medianAbsError": 0.1707,
+              "medianSignedError": -0.0533,
+              "minSignedError": -0.6545,
+              "maxSignedError": 0.1707,
+              "over": 2,
+              "under": 3,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "balanced_hybrid",
+          "n": 4,
+          "metrics": {
+            "tokens": {
+              "n": 4,
+              "medianAbsError": 0.2659,
+              "medianSignedError": 0.2504,
+              "minSignedError": -0.2559,
+              "maxSignedError": 1.2116,
+              "over": 3,
+              "under": 1,
+              "coverage": {
+                "inside": 3,
+                "n": 4,
+                "percentage": null,
+                "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 4,
+              "medianAbsError": 0.2663,
+              "medianSignedError": 0.2507,
+              "minSignedError": -0.2559,
+              "maxSignedError": 1.1859,
+              "over": 3,
+              "under": 1,
+              "coverage": {
+                "inside": 3,
+                "n": 4,
+                "percentage": null,
+                "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 4,
+              "medianAbsError": 0.2477,
+              "medianSignedError": 0.1705,
+              "minSignedError": -0.2453,
+              "maxSignedError": 1.1212,
+              "over": 3,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "intern_friendly",
+          "n": 1,
+          "metrics": {
+            "tokens": {
+              "n": 1,
+              "medianAbsError": 0.2295,
+              "medianSignedError": -0.2295,
+              "minSignedError": -0.2295,
+              "maxSignedError": -0.2295,
+              "over": 0,
+              "under": 1,
+              "coverage": {
+                "inside": 1,
+                "n": 1,
+                "percentage": null,
+                "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 1,
+              "medianAbsError": 0.296,
+              "medianSignedError": -0.296,
+              "minSignedError": -0.296,
+              "maxSignedError": -0.296,
+              "over": 0,
+              "under": 1,
+              "coverage": {
+                "inside": 1,
+                "n": 1,
+                "percentage": null,
+                "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 1,
+              "medianAbsError": 0.2088,
+              "medianSignedError": -0.2088,
+              "minSignedError": -0.2088,
+              "maxSignedError": -0.2088,
+              "over": 0,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "dimension": "model",
+      "question": "Is the error specific to a model's pricing or behaviour?",
+      "groups": [
+        {
+          "key": "anthropic/claude-opus-5",
+          "n": 2,
+          "metrics": {
+            "tokens": {
+              "n": 2,
+              "medianAbsError": 0.6226,
+              "medianSignedError": 0.6226,
+              "minSignedError": 0.0335,
+              "maxSignedError": 1.2116,
+              "over": 2,
+              "under": 0,
+              "coverage": {
+                "inside": 1,
+                "n": 2,
+                "percentage": null,
+                "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 2,
+              "medianAbsError": 0.6055,
+              "medianSignedError": 0.6055,
+              "minSignedError": 0.0251,
+              "maxSignedError": 1.1859,
+              "over": 2,
+              "under": 0,
+              "coverage": {
+                "inside": 1,
+                "n": 2,
+                "percentage": null,
+                "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 2,
+              "medianAbsError": 0.5749,
+              "medianSignedError": 0.5749,
+              "minSignedError": 0.0286,
+              "maxSignedError": 1.1212,
+              "over": 2,
+              "under": 0,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "anthropic/claude-sonnet-5",
+          "n": 5,
+          "metrics": {
+            "tokens": {
+              "n": 5,
+              "medianAbsError": 0.2249,
+              "medianSignedError": 0.1883,
+              "minSignedError": -0.2559,
+              "maxSignedError": 0.2759,
+              "over": 3,
+              "under": 2,
+              "coverage": {
+                "inside": 5,
+                "n": 5,
+                "percentage": null,
+                "withheldReason": "5 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 5,
+              "medianAbsError": 0.2245,
+              "medianSignedError": 0.1871,
+              "minSignedError": -0.2559,
+              "maxSignedError": 0.2768,
+              "over": 3,
+              "under": 2,
+              "coverage": {
+                "inside": 5,
+                "n": 5,
+                "percentage": null,
+                "withheldReason": "5 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 5,
+              "medianAbsError": 0.1707,
+              "medianSignedError": 0.0909,
+              "minSignedError": -0.2453,
+              "maxSignedError": 0.25,
+              "over": 3,
+              "under": 2,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "openai/gpt-frontier",
+          "n": 3,
+          "metrics": {
+            "tokens": {
+              "n": 3,
+              "medianAbsError": 0.525,
+              "medianSignedError": -0.525,
+              "minSignedError": -0.6649,
+              "maxSignedError": -0.2295,
+              "over": 0,
+              "under": 3,
+              "coverage": {
+                "inside": 1,
+                "n": 3,
+                "percentage": null,
+                "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 3,
+              "medianAbsError": 0.5654,
+              "medianSignedError": -0.5654,
+              "minSignedError": -0.6942,
+              "maxSignedError": -0.296,
+              "over": 0,
+              "under": 3,
+              "coverage": {
+                "inside": 1,
+                "n": 3,
+                "percentage": null,
+                "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 3,
+              "medianAbsError": 0.5116,
+              "medianSignedError": -0.5116,
+              "minSignedError": -0.6545,
+              "maxSignedError": -0.2088,
+              "over": 0,
+              "under": 3,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "dimension": "provider",
+      "question": "Is the error specific to a provider's rate card?",
+      "groups": [
+        {
+          "key": "anthropic",
+          "n": 7,
+          "metrics": {
+            "tokens": {
+              "n": 7,
+              "medianAbsError": 0.2249,
+              "medianSignedError": 0.1883,
+              "minSignedError": -0.2559,
+              "maxSignedError": 1.2116,
+              "over": 5,
+              "under": 2,
+              "coverage": {
+                "inside": 6,
+                "n": 7,
+                "percentage": null,
+                "withheldReason": "7 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 7,
+              "medianAbsError": 0.2245,
+              "medianSignedError": 0.1871,
+              "minSignedError": -0.2559,
+              "maxSignedError": 1.1859,
+              "over": 5,
+              "under": 2,
+              "coverage": {
+                "inside": 6,
+                "n": 7,
+                "percentage": null,
+                "withheldReason": "7 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 7,
+              "medianAbsError": 0.1707,
+              "medianSignedError": 0.0909,
+              "minSignedError": -0.2453,
+              "maxSignedError": 1.1212,
+              "over": 5,
+              "under": 2,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "openai",
+          "n": 3,
+          "metrics": {
+            "tokens": {
+              "n": 3,
+              "medianAbsError": 0.525,
+              "medianSignedError": -0.525,
+              "minSignedError": -0.6649,
+              "maxSignedError": -0.2295,
+              "over": 0,
+              "under": 3,
+              "coverage": {
+                "inside": 1,
+                "n": 3,
+                "percentage": null,
+                "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 3,
+              "medianAbsError": 0.5654,
+              "medianSignedError": -0.5654,
+              "minSignedError": -0.6942,
+              "maxSignedError": -0.296,
+              "over": 0,
+              "under": 3,
+              "coverage": {
+                "inside": 1,
+                "n": 3,
+                "percentage": null,
+                "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 3,
+              "medianAbsError": 0.5116,
+              "medianSignedError": -0.5116,
+              "minSignedError": -0.6545,
+              "maxSignedError": -0.2088,
+              "over": 0,
+              "under": 3,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "dimension": "familiarity",
+      "question": "How does the forecast behave on a project shape the corpus has never seen?",
+      "groups": [
+        {
+          "key": "familiar",
+          "n": 8,
+          "metrics": {
+            "tokens": {
+              "n": 8,
+              "medianAbsError": 0.2272,
+              "medianSignedError": -0.0209,
+              "minSignedError": -0.525,
+              "maxSignedError": 0.2759,
+              "over": 4,
+              "under": 4,
+              "coverage": {
+                "inside": 7,
+                "n": 8,
+                "percentage": null,
+                "withheldReason": "8 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 8,
+              "medianAbsError": 0.2402,
+              "medianSignedError": -0.0246,
+              "minSignedError": -0.5654,
+              "maxSignedError": 0.2768,
+              "over": 4,
+              "under": 4,
+              "coverage": {
+                "inside": 7,
+                "n": 8,
+                "percentage": null,
+                "withheldReason": "8 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 8,
+              "medianAbsError": 0.1898,
+              "medianSignedError": -0.0123,
+              "minSignedError": -0.5116,
+              "maxSignedError": 0.25,
+              "over": 4,
+              "under": 4,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        },
+        {
+          "key": "unfamiliar",
+          "n": 2,
+          "metrics": {
+            "tokens": {
+              "n": 2,
+              "medianAbsError": 0.9383,
+              "medianSignedError": 0.2734,
+              "minSignedError": -0.6649,
+              "maxSignedError": 1.2116,
+              "over": 1,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 2,
+                "percentage": null,
+                "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "cost": {
+              "n": 2,
+              "medianAbsError": 0.9401,
+              "medianSignedError": 0.2458,
+              "minSignedError": -0.6942,
+              "maxSignedError": 1.1859,
+              "over": 1,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 2,
+                "percentage": null,
+                "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            },
+            "agentHours": {
+              "n": 2,
+              "medianAbsError": 0.8879,
+              "medianSignedError": 0.2334,
+              "minSignedError": -0.6545,
+              "maxSignedError": 1.1212,
+              "over": 1,
+              "under": 1,
+              "coverage": {
+                "inside": 0,
+                "n": 0,
+                "percentage": null,
+                "withheldReason": "This quantity is forecast as a point, not a range — there is no low-high band to fall inside."
+              },
+              "headline": {
+                "emitted": false,
+                "reason": "No recorded outcome exists in this corpus. Every input is synthetic, so no sample size makes this an accuracy claim."
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "arithmeticReconciliation": {
+    "passed": 10,
+    "n": 10,
+    "statement": "QUESTION A (multiplication): 10 of 10 forecasts have token categories and prices that sum exactly to the reported totals. This says nothing about whether the token volume itself is right."
+  },
+  "scaleCredibility": {
+    "byMethod": [
+      {
+        "method": "agent_hours_proportionate",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": false
+      },
+      {
+        "method": "bottom_up_vs_top_down",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": false
+      },
+      {
+        "method": "burn_per_agent_hour",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": false
+      },
+      {
+        "method": "cache_mix",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": true
+      },
+      {
+        "method": "company_history_burn",
+        "passed": 5,
+        "failed": 0,
+        "unavailable": 5,
+        "independentOfEffortEstimate": false
+      },
+      {
+        "method": "comparable_completed_projects",
+        "passed": 0,
+        "failed": 0,
+        "unavailable": 10,
+        "independentOfEffortEstimate": true
+      },
+      {
+        "method": "context_window_fit",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": true
+      },
+      {
+        "method": "cost_per_agent_hour",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": false
+      },
+      {
+        "method": "provider_rate_sanity",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": true
+      },
+      {
+        "method": "repository_scale",
+        "passed": 0,
+        "failed": 0,
+        "unavailable": 10,
+        "independentOfEffortEstimate": true
+      },
+      {
+        "method": "retry_modeled",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": true
+      },
+      {
+        "method": "token_partition",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": true
+      },
+      {
+        "method": "tokens_per_work_item",
+        "passed": 10,
+        "failed": 0,
+        "unavailable": 0,
+        "independentOfEffortEstimate": true
+      }
+    ],
+    "checkedAgainstRecordedHistory": 5,
+    "benchmarkOnly": 5,
+    "failed": 0,
+    "reconciledButScaleUnvalidated": 5,
+    "scalePassedWhileForecastMateriallyWrong": 3,
+    "statements": [
+      "Arithmetic reconciliation and scale credibility are DIFFERENT metrics. 10 of 10 forecasts reconcile arithmetically; 5 of those have no scale check backed by a recorded outcome. A reconciling price is not a validated scale, and no fixture is counted as an accuracy success for reconciling.",
+      "5 of 10 fixtures had their burn checked against same-company recorded history; 5 were checked only by benchmarks validating benchmarks; 0 failed a scale check.",
+      "3 of 10 fixtures passed EVERY scale check that could run while the forecast was still wrong by more than 50%. This is the finding the framework exists to make visible: the ratio-based methods are invariant under an error in the operating-hours driver, so \"all checks passed\" does not mean \"the forecast was right\"."
+    ]
+  },
+  "benchmarkLedger": [
+    {
+      "driver": "agentHoursPerEffortHour",
+      "benchmark": "2 operating hours per human-equivalent AI effort-hour (range 1.2-4)",
+      "corpusMeasured": "2 (median of 8 outcome(s))",
+      "measurementOrigin": "SYNTHETIC (synthetic_authored) — authored, not measured",
+      "status": "measurable_from_corpus",
+      "note": "The estimator's most load-bearing unevidenced constant. The whole forecast is proportional to it with gain 1.0, and no ratio-based scale check can see an error in it. No product surface records the two fields (agentHours, aiEffortHours) needed to measure it. CIRCULAR ON THIS CORPUS: the actuals were authored around the benchmark, so a corpus median that agrees with it confirms the fixture author, not the constant."
+    },
+    {
+      "driver": "tokensPerAgentHour (sustained burn)",
+      "benchmark": "derived from the per-loop model; Layer 3's independent anchor is 500k (band 300k-900k)",
+      "corpusMeasured": "676k (median of 8 outcome(s))",
+      "measurementOrigin": "SYNTHETIC (synthetic_authored) — authored, not measured",
+      "status": "measurable_from_corpus",
+      "note": "Recordable through the existing AI-usage actuals surface. 5 of 10 fixtures had enough same-company history for Layer 3 to run company_history_burn at all. Invariant under a mis-scaled effort estimate: it checks the per-hour token model, not the hours. CIRCULAR ON THIS CORPUS: the actuals were authored around the benchmark, so a corpus median that agrees with it confirms the fixture author, not the constant."
+    },
+    {
+      "driver": "tokensPerAiItem",
+      "benchmark": "order-of-magnitude envelope [100k, 1B] tokens per AI-assigned item",
+      "corpusMeasured": "51M (median of 8 outcome(s))",
+      "measurementOrigin": "SYNTHETIC (synthetic_authored) — authored, not measured",
+      "status": "measurable_from_corpus",
+      "note": "The only bound keyed on the customer's backlog rather than on an estimate, so it moves under an effort-scale error — but the band is deliberately order-of-magnitude wide, so a 10x error can still sit inside it. `aiItems` is not recorded by any product surface. CIRCULAR ON THIS CORPUS: the actuals were authored around the benchmark, so a corpus median that agrees with it confirms the fixture author, not the constant."
+    },
+    {
+      "driver": "repository scale (per-loop cached context)",
+      "benchmark": "50k cached-read tokens per loop, the largest single share of the forecast",
+      "corpusMeasured": "not measurable",
+      "measurementOrigin": "n/a",
+      "status": "not_measurable",
+      "note": "No repository signal exists anywhere in this system — no VCS integration, no lines-of-code, file-count or codebase-size input. A 5k-line service and a 5M-line monorepo produce identical per-loop cached reads. Fixtures cannot close this; a repository integration can."
+    },
+    {
+      "driver": "cache-read scaling under retries",
+      "benchmark": "retry x1.3 and review x1.12 scale the NON-cached components only",
+      "corpusMeasured": "not measurable",
+      "measurementOrigin": "n/a",
+      "status": "not_measurable",
+      "note": "An open modeling question worth ~27% of the token total. Settling it needs PER-REQUEST recorded usage (cache_read_input_tokens per call), which neither the fixtures nor the product's actuals surface carry — they record project totals."
+    }
+  ],
+  "limitations": [
+    "No recorded telemetry: every actual is authored, so every error figure is a property of the authoring. Headline accuracy claims are suppressed at every sample size.",
+    "Sample size: 10 completed projects across 3 companies. Coverage percentages are withheld below 20 outcomes and headline claims below 3.",
+    "Agent operating hours are forecast as a point, not a range, so prediction-range coverage cannot be computed for the one quantity the whole forecast is proportional to.",
+    "The corpus scores the forecast the product makes TODAY: scenario.ts passes neither `calibration` nor `evidence`, so no company history reaches Layer 3 in production. The company-history readings below come from evidence this framework assembles itself, to show the mechanism working.",
+    "Repository scale is unmeasurable from any input this system has. It is the largest single term in the forecast and no fixture can validate it.",
+    "Per-request usage is not recorded anywhere, so the cache-read-under-retry convention (worth about 27% of the token total) cannot be settled by this corpus."
+  ]
+}

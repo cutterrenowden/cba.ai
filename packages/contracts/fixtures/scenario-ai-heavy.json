@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.9.0",
+  "schemaVersion": "1.10.0",
   "plan": {
     "id": "ai_heavy@1",
     "templateId": "ai_heavy",
