@@ -19,12 +19,11 @@ import type { RecomputeOverrides } from "@cba/contracts";
  * both and never conflate them.
  */
 
-/** A minimal row shape — the analyses list and a full analysis both fit. */
-export interface VersionChainEntry {
-  id: string;
-  parentId?: string | null;
-  overrides?: RecomputeOverrides | null;
-}
+// The chain shape and the per-input source resolution live in
+// ./input-sources — this module imports `@cba/api`, which pulls `node:crypto`
+// into anything that bundles it, and the edit panel is a client component.
+export type { VersionChainEntry } from "./input-sources";
+import type { VersionChainEntry } from "./input-sources";
 
 export interface InheritedOverride {
   /** The same phrase `describeOverrides` prints for that setting. */
@@ -101,3 +100,4 @@ export function versionOverrideNote(input: {
 export function inheritedOverrideText(entry: InheritedOverride): string {
   return entry.fromVersionLabel ? `${entry.text} (from ${entry.fromVersionLabel})` : entry.text;
 }
+

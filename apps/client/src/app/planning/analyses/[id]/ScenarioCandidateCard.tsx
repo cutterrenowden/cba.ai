@@ -12,6 +12,7 @@ import {
   humanizeWeekMentions,
 } from "../format";
 import { formatTokenCount, roundBroadUsd } from "./AiOperatingPlan";
+import { humanOwnedByReason, humanOwnershipDetail } from "./human-ownership";
 import { itemLabel } from "./item-names";
 import { capacityWaitNotice } from "./scenario-notices";
 
@@ -202,6 +203,7 @@ export function ScenarioCandidateCard({
     ? deadlineRiskSentence(deadlineWeeks, plan.durationWeeks)
     : null;
   const overages = plan.withinTargets === false ? (plan.targetOverages ?? []) : [];
+  const policyOwned = humanOwnedByReason(plan).policy_restricted;
 
   return (
     <Panel>
@@ -311,14 +313,20 @@ export function ScenarioCandidateCard({
         </span>
       </div>
 
-      {(plan.policyReroutedPacketIds?.length ?? 0) > 0 ? (
+      {/* The governance disclosure, keyed off the ENGINE's canonical reason
+          rather than `policyReroutedPacketIds`. That list records only work
+          AI would OTHERWISE have executed, so it was empty — and this line
+          absent — on exactly the plan where agents do the most work: an
+          AI-heavy plan whose security-labeled items also score low on AI
+          suitability. The recommended card carried no policy disclosure
+          while the hero and the evidence section each claimed a different
+          reason for the same items (evaluator: VP). */}
+      {policyOwned.length > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Kept human-owned per company policy:{" "}
-          {plan.policyReroutedPacketIds!.slice(0, 4).map((id) => itemLabel(id, itemTitles)).join(", ")}
-          {plan.policyReroutedPacketIds!.length > 4
-            ? ` +${plan.policyReroutedPacketIds!.length - 4} more`
-            : ""}{" "}
-          — security-sensitive work is not assigned to AI.
+          Kept human-owned under the AI usage policy:{" "}
+          {policyOwned.slice(0, 4).map((id) => itemLabel(id, itemTitles)).join(", ")}
+          {policyOwned.length > 4 ? ` +${policyOwned.length - 4} more` : ""}{" "}
+          — {humanOwnershipDetail("policy_restricted")}.
         </p>
       ) : null}
 

@@ -280,10 +280,19 @@ test("edit inputs: actual values prefilled, diff-based override lineage", async 
   const panel = page.locator("#edit-inputs");
   await expect(panel.locator("#edit-budget")).toHaveValue("50000");
   await expect(panel.locator("#edit-deadline")).toHaveValue("12");
-  await expect(panel.getByText(/Source: your submission/).first()).toBeVisible();
-  // <option> elements are never "visible" to Playwright; assert presence.
-  expect(await panel.locator("option", { hasText: "(current)" }).count()).toBeGreaterThan(0);
+  await expect(
+    panel.getByText(/Used by this analysis — entered by you when you submitted it/).first(),
+  ).toBeVisible();
+  // "(current)" is GONE. It used to label the panel's own first option for
+  // scope and AI tooling whatever the analysis had run on — "Full scope
+  // (current)" on a 70%-scope analysis — so the mislabelled option was
+  // preselected and picking the right one read as no change (evaluator P1).
+  // <option> elements are never "visible" to Playwright; assert absence.
+  expect(await panel.locator("option", { hasText: "(current)" }).count()).toBe(0);
   await expect(panel.getByText("Unchanged")).toHaveCount(0);
+  // Every control instead holds the value this version actually used.
+  await expect(panel.locator("#edit-scope")).toHaveValue("1");
+  await expect(panel.locator("#edit-ai-tooling")).toHaveValue("true");
 
   // Change ONLY the budget; the lineage must not mention the deadline.
   await panel.locator("#edit-budget").fill("60000");

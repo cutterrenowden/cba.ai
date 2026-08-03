@@ -21,6 +21,10 @@ const HARD_CONSTRAINT_COPY: Record<
   PolicyRejection["code"],
   { title: string; action: string }
 > = {
+  AI_TOOLING_UNAVAILABLE: {
+    title: "AI tooling is set to unavailable for this analysis, so AI-assisted plans were removed.",
+    action: "Set AI tooling back to Available in Edit inputs to compare AI-assisted plans.",
+  },
   AI_ON_SECURITY_SENSITIVE: {
     title: "Company policy does not allow AI to implement security-sensitive work.",
     action:

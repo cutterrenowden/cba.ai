@@ -31,7 +31,7 @@ test("structured security label routes human-owned and the projected board says 
   // CANDIDATE card (not set aside), naming the item.
   const compare = page.locator("#scenario-routes");
   await expect(
-    compare.getByText(/Kept human-owned per company policy:.*Auth hardening/).first(),
+    compare.getByText(/Kept human-owned under the AI usage policy:.*Auth hardening/).first(),
   ).toBeVisible();
   // AI-assisted plans still exist as candidates.
   await expect(compare.getByText(/AI implementation with human review/).first()).toBeVisible();

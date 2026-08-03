@@ -18,14 +18,18 @@ function plan(id = "balanced_hybrid@0.7"): PublicExecutionPlan {
 }
 
 describe("securityLabeledIds", () => {
-  it("collects the profiler's findings and every plan's policy reroutes", () => {
+  /** The fixture with a profiler finding plus a plan-side policy reason. */
+  function withSignals(
+    planOverrides: Partial<PublicExecutionPlan>,
+    findingKey = "PORT-103",
+  ): AnalysisResponse {
     const base = analysis();
-    const withSignals: AnalysisResponse = {
+    return {
       ...base,
       sensitivityFindings: [
         {
-          key: "PORT-101",
-          title: "Auth migration",
+          key: findingKey,
+          title: "Usage dashboard",
           declared: "none",
           assessed: "medium",
           evidence: [],
@@ -35,13 +39,45 @@ describe("securityLabeledIds", () => {
       scenarioSet: {
         ...base.scenarioSet,
         candidates: base.scenarioSet.candidates.map((candidate) =>
-          candidate.id === "balanced_hybrid@1"
-            ? { ...candidate, policyReroutedPacketIds: ["PORT-102"] }
-            : candidate,
+          candidate.id === "ai_heavy@1" ? { ...candidate, ...planOverrides } : candidate,
         ),
       },
     };
-    expect([...securityLabeledIds(withSignals)].sort()).toEqual(["PORT-101", "PORT-102"]);
+  }
+
+  it("collects the profiler's findings and every plan's policy-owned work", () => {
+    // PORT-101 is the fixture's only entirely human-owned item — the shape a
+    // policy-restricted item actually has.
+    expect(
+      [
+        ...securityLabeledIds(
+          withSignals({ humanOwnershipReasons: { "PORT-101": "policy_restricted" } }),
+        ),
+      ].sort(),
+    ).toEqual(["PORT-101", "PORT-103"]);
+  });
+
+  it("sees policy-owned work that no reroute recorded", () => {
+    // `policyReroutedPacketIds` lists only work AI would OTHERWISE have
+    // built, so a restricted item that also scores low on AI suitability
+    // never appeared in it — and was invisible to every surface reading it.
+    const set = securityLabeledIds(
+      withSignals({
+        policyReroutedPacketIds: [],
+        humanOwnershipReasons: { "PORT-101": "policy_restricted" },
+      }),
+    );
+    expect(set.has("PORT-101")).toBe(true);
+  });
+
+  it("does not treat work kept human on suitability alone as security-labeled", () => {
+    const set = securityLabeledIds(
+      withSignals({
+        policyReroutedPacketIds: [],
+        humanOwnershipReasons: { "PORT-101": "low_ai_suitability" },
+      }),
+    );
+    expect(set.has("PORT-101")).toBe(false);
   });
 
   it("is empty when nothing was flagged", () => {

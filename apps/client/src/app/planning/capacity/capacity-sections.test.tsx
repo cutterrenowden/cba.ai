@@ -928,8 +928,13 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
           demandPerWeek: 7.6,
           capacityPerWeek: 12,
           capacityDeclared: true,
-          savedWeeks: 0.9,
-          savedShare: 0.284,
+          relief: {
+            hoursPerWeek: 18.4,
+            durationWeeks: 2.27,
+            savedWeeks: 0.9,
+            savedShare: 0.284,
+            isMinimumForDeadline: true,
+          },
           queuedItems: 2,
         }}
       />,
@@ -948,7 +953,17 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText(/2 items finish and then wait for a reviewer/)).toBeInTheDocument();
-    expect(screen.getByText(/would take about 1 week off this plan/)).toBeInTheDocument();
+    // ...and the saving is quoted AT a named capacity, with that capacity's
+    // own resulting duration beside it. A bare "would take about 1 week off
+    // this plan" is unactionable: it never says how much review capacity buys
+    // the week (and was measured against a figure the card never showed).
+    expect(
+      screen.getByText(
+        /Raising it to 18\.4 review h\/wk — the least that meets the deadline — finishes this plan in about 2 weeks and 1 working day, about 1 week off it\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Time 18.4 review h/wk would save")).toBeInTheDocument();
+    expect(screen.getByText("about 1 week")).toBeInTheDocument();
     // ...and the workspace-wide hypothetical stays, labeled as its own thing.
     expect(
       screen.getByText("Workspace-wide (all synced work) — not this plan"),
@@ -971,8 +986,13 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
           demandPerWeek: 10.3,
           capacityPerWeek: 200,
           capacityDeclared: true,
-          savedWeeks: 0.07,
-          savedShare: 0.028,
+          relief: {
+            hoursPerWeek: 800,
+            durationWeeks: 2.43,
+            savedWeeks: 0.07,
+            savedShare: 0.028,
+            isMinimumForDeadline: false,
+          },
           queuedItems: 0,
         }}
       />,
@@ -982,9 +1002,49 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
       screen.getByText(/More review capacity would not make it finish materially sooner\./),
     ).toBeInTheDocument();
     // A saving that rounds away to less than a working day is "None", never
-    // "about less than 1 working day".
+    // "about less than 1 working day" — and with nothing to save there is no
+    // capacity to attribute it to, so the label stays generic rather than
+    // naming a figure the card is not recommending.
     expect(screen.getByText("Time more review capacity would save")).toBeInTheDocument();
+    expect(screen.getAllByText("None").length).toBeGreaterThan(0);
     expect(document.body.textContent).not.toMatch(/about less than 1 working day/);
+    expect(document.body.textContent).not.toMatch(/800 review h\/wk/);
+    expectNoInternalVocabulary();
+  });
+
+  it("reports a real saving it cannot name a capacity for, instead of denying it", () => {
+    // An analysis that declares NO review capacity has no figure to state
+    // the scenario in — 4x of the workspace rotation need not be what the
+    // engine scheduled. The saving is still measured and must still be
+    // reported: dropping it would have the card say a larger rotation buys
+    // nothing on a plan where it buys weeks.
+    render(
+      <ReviewHeadroomCard
+        ceiling={spareCeiling}
+        scope="workspace"
+        planProjected
+        planVerdict={{
+          reviewerBound: true,
+          demandPerWeek: 7.6,
+          capacityPerWeek: 12,
+          capacityDeclared: false,
+          unnamedSavedWeeks: 0.9,
+          queuedItems: 2,
+        }}
+      />,
+    );
+    expect(
+      screen.getByText(
+        /More review time would take about 1 week off this plan; declare a review capacity in Edit inputs and recompute to see the figure that buys it\./,
+      ),
+    ).toBeInTheDocument();
+    expect(screen.getByText("about 1 week")).toBeInTheDocument();
+    // ...and it never claims a rotation would not help.
+    expect(document.body.textContent).not.toContain(
+      "A larger review rotation would not shorten this plan",
+    );
+    // No capacity is invented to attach it to.
+    expect(document.body.textContent).not.toMatch(/Time [\d.]+ review h\/wk would save/i);
     expectNoInternalVocabulary();
   });
 
@@ -1006,19 +1066,39 @@ describe("ReviewHeadroomCard (BL-17: no twice-printed ceiling prose)", () => {
 });
 
 describe("planReviewBottleneckLine (pass-7 P1: one verdict, both surfaces)", () => {
+  const relief = {
+    hoursPerWeek: 18.4,
+    durationWeeks: 2.27,
+    savedWeeks: 0.9,
+    savedShare: 0.284,
+    isMinimumForDeadline: true,
+  };
   const verdict = {
     reviewerBound: true,
     demandPerWeek: 7.6,
     capacityPerWeek: 12,
     capacityDeclared: true,
-    savedWeeks: 0.9,
-    savedShare: 0.284,
+    relief,
     queuedItems: 2,
   };
 
-  it("lists review capacity for a reviewer-bound plan, with what it costs", () => {
+  it("lists review capacity for a reviewer-bound plan, naming the capacity the saving belongs to", () => {
     expect(planReviewBottleneckLine(verdict)).toBe(
-      "Review capacity (this plan): reviewing this plan's work is what sets its schedule — more review time would finish it about 1 week sooner.",
+      "Review capacity (this plan): reviewing this plan's work is what sets its schedule — at 18.4 review h/wk (the least that meets the deadline) it finishes in about 2 weeks and 1 working day, about 1 week sooner.",
+    );
+  });
+
+  it("says the 4x point is a measurement, not a requirement, when that is what it is", () => {
+    // The same line for a plan with no reachable deadline minimum: the
+    // capacity is still named, and it is labeled as what it is — the point
+    // the engine measured — never as the amount the plan needs.
+    expect(
+      planReviewBottleneckLine({
+        ...verdict,
+        relief: { ...relief, hoursPerWeek: 48, isMinimumForDeadline: false },
+      }),
+    ).toBe(
+      "Review capacity (this plan): reviewing this plan's work is what sets its schedule — at 48 review h/wk (four times what this plan is scheduled at) it finishes in about 2 weeks and 1 working day, about 1 week sooner.",
     );
   });
 
@@ -1027,8 +1107,24 @@ describe("planReviewBottleneckLine (pass-7 P1: one verdict, both surfaces)", () 
   });
 
   it("omits an immaterial saving rather than printing a fraction of a day", () => {
-    expect(planReviewBottleneckLine({ ...verdict, savedWeeks: 0.07 })).toBe(
+    // ...and with no saving to quote, no capacity is named either: the line
+    // must not recommend a figure it is not attributing anything to.
+    expect(
+      planReviewBottleneckLine({ ...verdict, relief: { ...relief, savedWeeks: 0.07 } }),
+    ).toBe("Review capacity (this plan): reviewing this plan's work is what sets its schedule.");
+  });
+
+  it("omits the capacity entirely when the payload names no scenario", () => {
+    const { relief: _relief, ...withoutRelief } = verdict;
+    expect(planReviewBottleneckLine(withoutRelief)).toBe(
       "Review capacity (this plan): reviewing this plan's work is what sets its schedule.",
+    );
+  });
+
+  it("still reports a saving it cannot name a capacity for, with how to name it", () => {
+    const { relief: _relief, ...withoutRelief } = verdict;
+    expect(planReviewBottleneckLine({ ...withoutRelief, unnamedSavedWeeks: 0.9 })).toBe(
+      "Review capacity (this plan): reviewing this plan's work is what sets its schedule — more review time would finish it about 1 week sooner, and declaring a review capacity in Edit inputs is what names the figure that buys it.",
     );
   });
 });

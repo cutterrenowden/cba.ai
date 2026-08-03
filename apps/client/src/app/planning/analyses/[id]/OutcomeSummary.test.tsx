@@ -105,13 +105,28 @@ const ITEM_TITLES = {
   "PORT-103": "Usage dashboard",
 };
 
+/**
+ * The stored capacity context every analysis the current engine produces
+ * carries: the review capacity it was actually SCHEDULED against. The
+ * review-capacity lever may only name "4x the declared figure" when this is
+ * present — on a legacy row without it the hero falls back to the workspace
+ * ceiling, which need not be the number the engine ran.
+ */
+const CAPACITY_CONTEXT = {
+  reviewerHoursPerWeekAvailable: 3.2,
+  reviewCapacityDeclared: true,
+  mentorHoursPerWeekAvailable: 6.4,
+  maxSupportedInterns: 1,
+};
+
 function renderHero(
   planOverrides: Partial<PublicExecutionPlan> = {},
   heroProps: Partial<React.ComponentProps<typeof OutcomeSummary>> = {},
 ) {
+  const base = analysis();
   return render(
     <OutcomeSummary
-      analysis={analysis()}
+      analysis={{ ...base, capacityContext: base.capacityContext ?? CAPACITY_CONTEXT }}
       plan={{ ...plan(), ...planOverrides }}
       capacityReviewHoursPerWeek={null}
       itemTitles={ITEM_TITLES}
@@ -135,36 +150,39 @@ describe("OutcomeSummary recommended-approach hero", () => {
   });
 
   it("names human-led security when policy keeps items human-owned", () => {
-    renderHero({ policyReroutedPacketIds: ["PORT-102"] });
+    // PORT-101 is the fixture's only entirely human-owned item — the shape a
+    // policy-restricted item actually has (a partial AI share is not
+    // human-owned, so it can never carry this reason).
+    renderHero({ humanOwnershipReasons: { "PORT-101": "policy_restricted" } });
     expect(
       screen.getByRole("heading", {
         name: "Recommended approach: Human-led architecture and security with AI-assisted implementation",
       }),
     ).toBeInTheDocument();
     expect(
-      screen.getByText(/“Billing portal” — company policy keeps security-sensitive work human-owned/),
+      screen.getByText(/“Auth migration” — kept human-owned under the AI usage policy/),
     ).toBeInTheDocument();
   });
 
   it("names human-owned work even when no policy reroute took it from AI", () => {
     // An AI plan that leaves an item to engineers on suitability grounds must
     // still say WHICH item — the customer cannot otherwise tell what the
-    // engineers are for.
-    const base = plan();
-    const aiIds = new Set(
-      base.assignments
-        .filter((a) => a.executionMode === "ai_generation")
-        .map((a) => a.packetId),
-    );
-    const humanOnly = base.assignments.find((a) => !aiIds.has(a.packetId));
-    expect(humanOnly, "fixture has an entirely human-owned item").toBeDefined();
-    renderHero({ policyReroutedPacketIds: [] });
+    // engineers are for — and must not dress suitability up as policy.
+    renderHero({ humanOwnershipReasons: { "PORT-101": "low_ai_suitability" } });
     expect(
       screen.getByText(
-        new RegExp(
-          `“${ITEM_TITLES[humanOnly!.packetId as keyof typeof ITEM_TITLES]}”[^]*poor fit for AI generation`,
-        ),
+        /“Auth migration” — kept human-owned because it is a poor fit for AI generation/,
       ),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/under the AI usage policy/)).not.toBeInTheDocument();
+  });
+
+  it("falls back to the policy-reroute list on payloads stored before the reason existed", () => {
+    // Legacy analyses carry no canonical reason; the reroute list is what
+    // they were rendered with at the time, and it still means "policy".
+    renderHero({ humanOwnershipReasons: undefined, policyReroutedPacketIds: ["PORT-101"] });
+    expect(
+      screen.getByText(/“Auth migration” — kept human-owned under the AI usage policy/),
     ).toBeInTheDocument();
   });
 
@@ -395,13 +413,16 @@ describe("OutcomeSummary recommended-approach hero", () => {
       withinTargets: false,
       targetOverages: [DEADLINE_OVERAGE],
     });
+    // The requirement is 6.87 weeks. This previously named "6 weeks and 4
+    // working days" (6.8) — the nearest working day, but BELOW what is
+    // needed, so entering it left the plan over target. The lever now names
+    // the next whole working day at or above the requirement.
     expect(
-      screen.getByText(
-        /extend the deadline by about 4 working days \(to 6 weeks and 4 working days\)/,
-      ),
+      screen.getByText(/extend the deadline by about 1 week \(to 7 weeks\)/),
     ).toBeInTheDocument();
-    // Scope is still a real lever on a full-scope plan.
-    expect(screen.getByText(/reduce scope/)).toBeInTheDocument();
+    // Scope is still a real route on a full-scope plan — offered without a
+    // promise attached, because the payload cannot say how far it closes.
+    expect(screen.getByText(/Reducing scope is the other route/)).toBeInTheDocument();
   });
 
   it("does not offer 'reduce scope' on a plan whose scope is already reduced", () => {
@@ -415,9 +436,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
     });
     expect(screen.queryByText(/, or reduce scope,/)).not.toBeInTheDocument();
     expect(
-      screen.getByText(
-        /extend the deadline by about 4 working days \(to 6 weeks and 4 working days\)/,
-      ),
+      screen.getByText(/extend the deadline by about 1 week \(to 7 weeks\)/),
     ).toBeInTheDocument();
     expect(
       screen.getByText(
@@ -438,12 +457,59 @@ describe("OutcomeSummary recommended-approach hero", () => {
       },
       { capacityReviewHoursPerWeek: 3.2 },
     );
-    expect(screen.getByText(/add review capacity beyond the 3\.2 h\/week declared/)).toBeInTheDocument();
+    // ONE scenario: the capacity the engine re-ran at (4 × 3.2), never an
+    // open-ended "beyond the declared figure" scored against a hidden 4x.
+    expect(
+      screen.getByText(/raise review capacity from 3\.2 to 12\.8 h\/week/),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/add review capacity beyond/)).not.toBeInTheDocument();
     // The justification must be the WAIT, not a demand-vs-declared
     // comparison whose own numbers refute it ("review demand is ~2.9 h/week
     // against 8 h/week declared, and its schedule queues for it").
-    expect(screen.getByText(/items sit finished and waiting for a reviewer/)).toBeInTheDocument();
+    expect(
+      screen.getAllByText(/items sit finished and waiting for a reviewer/).length,
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/review demand is ~/)).not.toBeInTheDocument();
+  });
+
+  it("shows current, proposed, completion, deadline, cost and verdict for every lever", () => {
+    // The six fields the reader needs before acting, on each lever, from the
+    // ONE scenario that lever names.
+    renderHero(
+      {
+        scopePct: 0.7,
+        deferredPacketIds: ["PORT-103"],
+        withinTargets: false,
+        targetOverages: [DEADLINE_OVERAGE],
+        capacityWait: REVIEW_QUEUE,
+      },
+      { capacityReviewHoursPerWeek: 3.2 },
+    );
+    for (const label of [
+      "Now:",
+      "Change to:",
+      "Then finishes in:",
+      "Deadline:",
+      "Cost:",
+      "Meets every target:",
+    ]) {
+      expect(screen.getAllByText(label).length).toBeGreaterThanOrEqual(2);
+    }
+    expect(screen.getByText("Extend the deadline")).toBeInTheDocument();
+    expect(screen.getByText("Raise review capacity")).toBeInTheDocument();
+    expect(screen.getByText("3.2 h/week declared")).toBeInTheDocument();
+    expect(
+      screen.getByText("12.8 h/week — the capacity this plan was re-run at"),
+    ).toBeInTheDocument();
+    // The counterfactual's OWN duration (4 weeks), and what it does to the
+    // 6-week deadline — the two numbers the old sentence never printed.
+    expect(screen.getByText(/about 4 weeks, down from about/)).toBeInTheDocument();
+    expect(
+      screen.getByText("meets the 6-week deadline with 2 weeks to spare"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("Yes — every target met").length).toBeGreaterThanOrEqual(1);
+    // Durations stay in working days everywhere on the board.
+    expect(document.body.textContent).not.toMatch(/\d+\.\d+\s*(weeks?|w)\b/);
   });
 
   it("does not offer review capacity as a lever when raising it would not move the date", () => {
@@ -458,7 +524,8 @@ describe("OutcomeSummary recommended-approach hero", () => {
       { capacityReviewHoursPerWeek: 40 },
     );
     expect(screen.getByText(/extend the deadline by/)).toBeInTheDocument();
-    expect(screen.queryByText(/add review capacity/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/review capacity/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Raise review capacity")).not.toBeInTheDocument();
   });
 
   it("justifies the lever with what more capacity buys when nothing queues", () => {
@@ -471,16 +538,47 @@ describe("OutcomeSummary recommended-approach hero", () => {
         scopePct: 0.7,
         deferredPacketIds: ["PORT-103"],
         withinTargets: false,
-        targetOverages: [DEADLINE_OVERAGE],
-        capacityWait: REVIEW_ON_CRITICAL_PATH,
+        // A deadline far enough out of reach that even the measured
+        // capacity misses it — the case the lever must not overstate.
+        targetOverages: [{ ...DEADLINE_OVERAGE, limitValue: 3, overBy: 3.87, overPct: 1.29 }],
+        capacityWait: {
+          ...REVIEW_ON_CRITICAL_PATH,
+          // Consistent with a ~6.87-week plan: 4x review capacity takes 1.37
+          // weeks (20%) off it, which is reviewer-bound and still late.
+          moreReviewCapacity: {
+            multiplier: 4,
+            durationWeeks: 5.5,
+            savedWeeks: 1.37,
+            savedShare: 0.2,
+          },
+        },
       },
       { capacityReviewHoursPerWeek: 1 },
     );
-    expect(screen.getByText(/add review capacity beyond the 1 h\/week declared/)).toBeInTheDocument();
+    expect(screen.getByText(/raise review capacity from 1 to 4 h\/week/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/review time sits on the critical path here: enough of it would take/),
-    ).toBeInTheDocument();
+      screen.getAllByText(
+        /review sits on this plan's critical path, so the schedule waits on it however the hours average out/,
+      ).length,
+    ).toBeGreaterThanOrEqual(1);
     expect(screen.queryByText(/sit finished and waiting for a reviewer/)).not.toBeInTheDocument();
+    // 4 h/week is not enough here — said plainly, and paired with the
+    // deadline that capacity actually reaches rather than overstated.
+    expect(
+      screen.getByText(
+        /No review-capacity increase this plan measures meets the 3-week deadline on its own: at 4 h\/week it still finishes in about 5 weeks and 3 working days\./,
+      ),
+    ).toBeInTheDocument();
+    // ...and the pair is only named because it genuinely beats extending
+    // the deadline alone (7 weeks vs 5 weeks and 3 working days).
+    expect(
+      screen.getByText(
+        /Combined with a deadline of 5 weeks and 3 working days it holds together — about 1 week and 2 working days sooner than extending the deadline alone\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("No — still about 2 weeks and 3 working days late"),
+    ).toBeInTheDocument();
   });
 
   describe("estimate provenance", () => {
@@ -727,6 +825,42 @@ describe("OutcomeSummary recommended-approach hero", () => {
     it("stays silent on a full-scope plan", () => {
       renderHero({ scopePct: 1, deferredPacketIds: [] });
       expect(screen.queryByText(/deferred out of this plan/)).not.toBeInTheDocument();
+    });
+
+    /**
+     * The scope stat states what the plan DELIVERS, not the target it was
+     * generated at. Scope is met by deferring whole items, which almost
+     * never lands on the requested percentage: a plan generated at a 70%
+     * target that could only defer one small item delivers ~82%, and
+     * printing "Delivers ~70% of the backlog" next to a one-item deferral
+     * list was a claim the same panel disproved two lines below.
+     */
+    it("states the share actually delivered, not the scope target", () => {
+      renderHero({
+        scopePct: 0.7,
+        deferredPacketIds: ["PORT-103"],
+        deliveredEffortShare: 0.82,
+      });
+      const stat = screen.getByText(/of the backlog by effort/);
+      expect(stat).toHaveTextContent(/about 82% of the backlog by effort/);
+      expect(stat).toHaveTextContent(/Defers: Usage dashboard/);
+      expect(screen.queryByText(/about 70% of the backlog by effort/)).not.toBeInTheDocument();
+      // Item counts come from the same selection.
+      expect(stat).toHaveTextContent(/Delivers \d+ of \d+ items/);
+    });
+
+    it("falls back to the target on payloads stored before the share existed", () => {
+      renderHero({ scopePct: 0.7, deferredPacketIds: ["PORT-103"] });
+      expect(screen.getByText(/about 70% of the backlog by effort/)).toBeInTheDocument();
+    });
+
+    it("reads 'Full backlog' whenever nothing was actually deferred", () => {
+      // A declared target that no whole item could meet leaves the full
+      // backlog in the plan; the stat must not imply a cut that never
+      // happened just because the target was below 1.
+      renderHero({ scopePct: 0.9, deferredPacketIds: [], deliveredEffortShare: 1 });
+      expect(screen.getByText("Full backlog")).toBeInTheDocument();
+      expect(screen.queryByText(/of the backlog by effort/)).not.toBeInTheDocument();
     });
   });
 

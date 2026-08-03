@@ -57,6 +57,7 @@ const CATEGORY_BY_CODE: Record<PolicyRejection["code"], ConstraintCategory> = {
   TOO_MANY_INTERNS: "capacity",
   MENTOR_CAPACITY_EXCEEDED: "capacity",
   REVIEWER_CAPACITY_EXCEEDED: "capacity",
+  AI_TOOLING_UNAVAILABLE: "policy",
   AI_ON_SECURITY_SENSITIVE: "policy",
   INTERN_ON_HIGH_BLAST_RADIUS: "policy",
   INTERN_ON_SECURITY_SENSITIVE: "policy",
@@ -182,6 +183,22 @@ function presentReviewerCapacity(message: string): Presentation {
   };
 }
 
+/**
+ * The customer's own AI-availability setting removed this plan — a setting
+ * they can put back from Edit inputs, so the guidance says exactly that
+ * rather than sending them to company context.
+ */
+function presentAiToolingUnavailable(): Presentation {
+  return {
+    title: "AI tooling is turned off for this analysis",
+    detail:
+      "This plan staffs AI agents, and AI tooling is set to unavailable for this analysis version, so it was removed from the comparison.",
+    guidance: [
+      "Set AI tooling back to Available in Edit inputs and recompute to compare AI-assisted plans.",
+    ],
+  };
+}
+
 function presentAiOnSensitive(message: string): Presentation {
   const match = message.match(/Packet\s+(\S+)\s+is\s+(\w+)-sensitivity/i);
   const detail = match
@@ -244,6 +261,7 @@ const PRESENTERS: Record<PolicyRejection["code"], (message: string) => Presentat
   TOO_MANY_INTERNS: presentInterns,
   MENTOR_CAPACITY_EXCEEDED: presentMentorCapacity,
   REVIEWER_CAPACITY_EXCEEDED: presentReviewerCapacity,
+  AI_TOOLING_UNAVAILABLE: presentAiToolingUnavailable,
   AI_ON_SECURITY_SENSITIVE: presentAiOnSensitive,
   INTERN_ON_SECURITY_SENSITIVE: presentInternOnSensitive,
   INTERN_ON_HIGH_BLAST_RADIUS: presentInternOnBlastRadius,

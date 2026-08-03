@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { allocateWholeDollars } from "@cba/api";
 import type { PublicAiUsageEstimate, PublicExecutionPlan } from "@cba/contracts";
 
 import { Panel } from "@/components/planning/ui";
@@ -51,7 +52,14 @@ export function formatAgentHours(hours: number): string {
   return rounded.toLocaleString("en-US");
 }
 
-/** Broad-assumption dollar rounding: ≥$1,000 → nearest $100; ≥$100 → nearest $10. */
+/**
+ * Broad-assumption dollar rounding for the ESTIMATE figures quoted in prose
+ * (expected compute cost and its range, the per-token-type table): ≥$1,000 →
+ * nearest $100; ≥$100 → nearest $10.
+ *
+ * Not used for the delivery-cost table below — figures that have to re-add
+ * cannot each be rounded on their own (see the allocation there).
+ */
 export function roundBroadUsd(value: number): number {
   if (value >= 1000) return Math.round(value / 100) * 100;
   if (value >= 100) return Math.round(value / 10) * 10;
@@ -76,6 +84,179 @@ function SourceChip({ source }: { source: keyof typeof SOURCE_LABEL }) {
       {SOURCE_LABEL[source]}
     </span>
   );
+}
+
+/** "a, b, and c" */
+function joinList(parts: string[]): string {
+  if (parts.length <= 1) return parts[0] ?? "";
+  if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+}
+
+/**
+ * WHERE THE DOLLARS COME FROM, in the categories a buyer checks a bill
+ * against: a company contract, an internal inference rate, provider list
+ * price, something they typed, or a benchmark.
+ *
+ * The section already chipped the rate assumption "PRICING SNAPSHOT" — but
+ * "pricing snapshot" is ARCHITECT's word for the dated public price list,
+ * not a customer's, and the chip sat on one row of eight while the headline
+ * dollar figure above it carried no provenance at all. Worse, the chip is
+ * only true of TWO of the five billed token types: cache reads and cache
+ * writes are not in the snapshot, they are derived from the input rate
+ * (10% / 125%), and on the reproduced analysis those two priced 23% of the
+ * figure the headline prints.
+ *
+ * So this states the source of the number itself, names the derived part
+ * and how much of the bill it carries, and says whether an enterprise
+ * discount, an internal inference rate, a subscription or committed spend
+ * are in play — all from the estimate the engine already emits, so it
+ * cannot claim a provenance the values do not have.
+ */
+export function pricingSourceLine(aiUsage: PublicAiUsageEstimate): string {
+  const { assumptions, cost } = aiUsage;
+  const rate = assumptions.find((assumption) => /^Token rates /i.test(assumption.text));
+  const contractDiscount = rate ? /(\d+)% contract discount/i.exec(rate.text) : null;
+  const derivedCacheRates = assumptions.some((assumption) =>
+    /^Cache-read and cache-write rates/i.test(assumption.text),
+  );
+
+  function describeSource(): string {
+    // Stored before the engine recorded its rate assumption. Naming a
+    // category here would assert a provenance nothing in the payload
+    // supports — the one thing this line exists to prevent.
+    if (rate === undefined) return "not recorded on this estimate — recompute the analysis to capture it";
+    if (rate.source === "benchmark") {
+      return "benchmark fallback rates — no published price was available for this model";
+    }
+    if (rate.source === "customer_input") {
+      return contractDiscount
+        ? `your company's contract rates, including the ${contractDiscount[1]}% discount, from the AI cost profile`
+        : "rates you entered in the AI cost profile";
+    }
+    if (rate.source === "pricing_snapshot") {
+      return "provider list prices, from the dated model-pricing snapshot";
+    }
+    return "rates from your company's own history";
+  }
+
+  const parts = [`Pricing source: ${describeSource()}.`];
+
+  if (rate !== undefined && derivedCacheRates) {
+    const providerTotal = cost.providerTotal.expected;
+    const cacheUsd =
+      (cost.byType.cachedRead?.expected ?? 0) + (cost.byType.cacheWrite?.expected ?? 0);
+    const share = providerTotal > 0 ? Math.round((cacheUsd / providerTotal) * 100) : 0;
+    parts.push(
+      `Cache reads and cache writes are not priced there — those rates are derived from the input rate and carry ${share}% of this figure; enter them in the AI cost profile to replace the derivation.`,
+    );
+  }
+
+  const extras: string[] = [];
+  if (cost.internalComputeUsd.expected > 0) {
+    extras.push("the internal inference rate you provided");
+  }
+  if (cost.subscriptionAllocationUsd.expected > 0) {
+    extras.push("this project's allocated share of your subscription");
+  }
+  parts.push(
+    extras.length > 0
+      ? `It also includes ${joinList(extras)}.`
+      : "No internal inference rate and no subscription allocation are on file for this workspace, so neither is in the figure.",
+  );
+
+  parts.push(
+    cost.incrementalTotal.expected < cost.attributedTotal.expected
+      ? "Part of it rides committed spend you have already agreed, so not all of it is new money."
+      : "None of it rides committed spend, so all of it is new money this plan causes.",
+  );
+
+  return parts.join(" ");
+}
+
+/**
+ * Plain-language names for the engine's independent checks — the surface
+ * never prints a method id. The primary surface uses them only to say which
+ * checks could not run; the itemised list lives in the disclosure below.
+ * A method with no entry here falls back to its id in the disclosure and is
+ * counted, never named, on the primary surface.
+ */
+const SCALE_CHECK_NAMES: Record<string, string> = {
+  company_history_burn: "your own recorded AI usage",
+  comparable_completed_projects: "comparable completed projects",
+  repository_scale: "the size of the codebase agents read",
+  tokens_per_work_item: "consumption per work item in your backlog",
+  context_window_fit: "context carried per model request",
+  cache_mix: "the assumed cache hit rate",
+  retry_modeled: "retries and review rework",
+  provider_rate_sanity: "the token rates themselves",
+  token_partition: "the token categories adding up",
+  burn_per_agent_hour: "consumption per agent operating hour",
+  cost_per_agent_hour: "cost per agent operating hour",
+  bottom_up_vs_top_down: "a second, top-down consumption estimate",
+  agent_hours_proportionate: "operating hours against the size of the AI work",
+};
+
+/**
+ * THE HONESTY LEDGER, on the primary surface (accuracy standard §8).
+ *
+ * The dollar figure above reconciles exactly with the token table and the
+ * rates — and that fact says nothing about whether the token VOLUME is right.
+ * The volume is proportional to a benchmark for how long agents run per hour
+ * of work, and most of the checks behind it are ratios that cannot move when
+ * that benchmark is wrong: an order-of-magnitude error would pass every one
+ * of them. A reader deciding on a budget has to see that before they see a
+ * total, so this cannot live behind a disclosure.
+ *
+ * Three fragments, matching the standard: what is measured, what is assumed,
+ * and the specific data that would fix it. Everything here is read from the
+ * payload, so the section can never claim a validation the estimate does not
+ * carry — an estimate with no ledger says only what it can support.
+ */
+export function honestyLedger(aiUsage: PublicAiUsageEstimate): {
+  measured: string;
+  assumed: string;
+  toImprove: string;
+} {
+  const { evidence, validation, assumptions, reconciliation } = aiUsage;
+  // Fall back to the labeled assumption for payloads stored before the
+  // ledger existed: the source chip is the same fact, differently carried.
+  const calibrated =
+    evidence?.calibrationApplied ??
+    assumptions.some((assumption) => assumption.source === "company_history");
+  const samples = evidence?.recordedSampleSize ?? 0;
+
+  // The one claim this section makes about the FIGURE, so it is made only
+  // when the payload's own ledger says the parts re-add. An estimate whose
+  // categories stopped summing has nothing verified about it at all.
+  const arithmetic =
+    reconciliation !== undefined && !reconciliation.reconciles
+      ? "The token categories below do NOT re-add to the compute cost above, so even the arithmetic is unverified here — recompute this analysis."
+      : "The compute cost above re-adds exactly from the token table below and the rates that price it.";
+
+  const measured = calibrated
+    ? `${arithmetic} How many tokens an agent consumes per hour is calibrated to your own recorded usage${samples > 0 ? ` from ${samples} completed ${samples === 1 ? "analysis" : "analyses"}` : ""}.`
+    : `${arithmetic} That is an arithmetic check, and it is the only part of this estimate that has been verified.`;
+
+  const checks = validation.scaleChecks ?? [];
+  const unavailable = checks.filter((check) => check.status === "unavailable");
+  const named = unavailable
+    .map((check) => SCALE_CHECK_NAMES[check.method])
+    .filter((name): name is string => name !== undefined);
+  const coverage =
+    checks.length > 0
+      ? ` Of ${checks.length} independent checks behind this estimate, ${unavailable.length} could not run at all${named.length > 0 ? `, for lack of ${joinList(named.slice(0, 3))}` : ""}.`
+      : "";
+
+  const assumed = calibrated
+    ? `The token volume is assumed. How long agents run per hour of delivered work is still a benchmark, not something measured on your projects, and the forecast is directly proportional to it.${coverage}`
+    : `The token volume is assumed. It is built from benchmark constants — how long agents run per hour of delivered work, and how much context each loop re-reads — that have not been calibrated against work your team has delivered.${coverage}`;
+
+  const toImprove = calibrated
+    ? "Recording the AI-assigned effort-hours and item counts alongside the usage you already log would let the next forecast check how long agents run, not just how fast they consume."
+    : "Record the actual agent hours and provider token usage against a completed analysis. Three recorded analyses are enough for this forecast to be checked against your own delivery instead of a benchmark.";
+
+  return { measured, assumed, toImprove };
 }
 
 const TOKEN_TYPE_LABELS: Array<
@@ -164,6 +345,7 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
   if (!aiUsage) return null;
 
   const { workload, cost, modelMix, assumptions, validation } = aiUsage;
+  const ledger = honestyLedger(aiUsage);
   const computeExpected = cost.providerTotal.expected + cost.internalComputeUsd.expected;
   const computeLow = cost.providerTotal.optimistic + cost.internalComputeUsd.optimistic;
   const computeHigh = cost.providerTotal.pessimistic + cost.internalComputeUsd.pessimistic;
@@ -181,10 +363,10 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
   const supervision =
     supervisionRaw === null ? null : Math.min(supervisionRaw, plan.cost.labor.expected);
 
-  // Separated AI-related delivery cost lines, each rounded for display; the
-  // total is the sum of the DISPLAYED values so the lines visibly add up.
-  // `exact` carries the unrounded figure so the reconciliation sentence
-  // below compares real quantities, not display artifacts.
+  // Separated AI-related delivery cost lines. Each line carries only its
+  // EXACT figure here; every displayed dollar in this table comes from the
+  // single allocation below, so no two of them can be rounded against
+  // different rules.
   const aiItemIds = new Set(
     plan.assignments
       .filter((assignment) => assignment.executionMode === "ai_generation")
@@ -193,27 +375,24 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
   const humanBuiltCount = plan.packets.filter((packet) => !aiItemIds.has(packet.id)).length;
   const mixed = humanBuiltCount > 0;
 
-  const lines: Array<{ label: string; value: number; exact: number; note?: string }> = [
-    { label: "AI compute", value: roundBroadUsd(computeExpected), exact: computeExpected },
+  const lines: Array<{ label: string; exact: number; note?: string }> = [
+    { label: "AI compute", exact: computeExpected },
   ];
   if (cost.subscriptionAllocationUsd.expected > 0) {
     lines.push({
       label: "Subscriptions allocated",
-      value: roundBroadUsd(cost.subscriptionAllocationUsd.expected),
       exact: cost.subscriptionAllocationUsd.expected,
     });
   }
   if (supervision !== null && supervision > 0) {
     lines.push({
       label: "Human supervision (in engineering labor)",
-      value: roundBroadUsd(supervision),
       exact: supervision,
     });
   }
   if (plan.cost.reviewer.expected > 0) {
     lines.push({
       label: "Review and verification",
-      value: roundBroadUsd(plan.cost.reviewer.expected),
       exact: plan.cost.reviewer.expected,
       // Review and rework are the plan's WHOLE buckets. On a plan where
       // people build some items, part of each covers that human work — so
@@ -227,18 +406,41 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
   if (plan.cost.rework.expected > 0) {
     lines.push({
       label: "Expected rework",
-      value: roundBroadUsd(plan.cost.rework.expected),
       exact: plan.cost.rework.expected,
       note: mixed ? "All delivered work, AI-built and human-built." : undefined,
     });
   }
-  const linesTotal = lines.reduce((sum, line) => sum + line.value, 0);
+
+  // ONE rounding and reconciliation source for this table (evaluator panel
+  // P1). Rounding each line on its own let four lines print $26,950 above a
+  // sentence calling them part of a $26,905 plan total with $30 left over:
+  // a subtotal larger than its whole, and $26,950 + $30 ≠ $26,905. The
+  // largest-remainder allocation the phase table already uses
+  // (`allocateWholeDollars`) makes every displayed line a whole dollar
+  // within $1 of its exact figure while the displayed lines re-add EXACTLY
+  // to the displayed subtotal — and, since the remainder below is derived
+  // from that same displayed subtotal, subtotal + remainder re-adds exactly
+  // to the displayed plan total.
   const exactTotal = lines.reduce((sum, line) => sum + line.exact, 0);
-  const planTotal = plan.cost.total.expected;
-  // The claim "already included in the plan total" is only made when it is
-  // demonstrably true of the real figures.
-  const withinPlanTotal = planTotal > 0 && exactTotal <= planTotal + 0.5;
-  const sharePct = planTotal > 0 ? Math.round((exactTotal / planTotal) * 100) : null;
+  const lineValues = allocateWholeDollars(
+    lines.map((line) => line.exact),
+    exactTotal,
+  );
+  const linesTotal = lineValues.reduce((sum, value) => sum + value, 0);
+  const planTotal = Math.round(plan.cost.total.expected);
+  // The claim "part of the plan total" is only made when it is true of the
+  // figures actually printed, not of the unrounded ones behind them.
+  const withinPlanTotal = planTotal > 0 && linesTotal <= planTotal;
+  const remaining = planTotal - linesTotal;
+  const sharePct = Math.round((linesTotal / Math.max(1, planTotal)) * 100);
+  // A share that rounds to 100% while dollars remain outside would read as
+  // its own contradiction; say "nearly all" instead of printing 100%.
+  const sharePhrase =
+    remaining === 0
+      ? " — all of it"
+      : sharePct >= 100
+        ? " — nearly all of it"
+        : ` — about ${sharePct}% of it`;
 
   return (
     <Panel title="AI operating plan">
@@ -250,10 +452,37 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
         <span className="font-semibold">{usd(computeExpected)}</span> (range {usd(computeLow)}–
         {usd(computeHigh)}).
       </p>
+      <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+        {pricingSourceLine(aiUsage)}
+      </p>
+
+      {/* Deliberately NOT behind the disclosure below. The figure above is
+          exact arithmetic over an assumed token volume, and those are two
+          different claims; a reader sizing a budget has to see the second
+          one without opening anything. */}
+      <div className="mt-stack-sm max-w-3xl rounded-plan border border-outline-variant/70 p-3">
+        <p className="font-plan-sans text-body-sm text-on-surface-variant">
+          <span className="font-semibold text-on-surface">Measured:</span> {ledger.measured}
+        </p>
+        <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+          <span className="font-semibold text-on-surface">Assumed:</span> {ledger.assumed}
+        </p>
+        <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
+          <span className="font-semibold text-on-surface">To improve it:</span>{" "}
+          {ledger.toImprove}
+        </p>
+      </div>
 
       {validation.status === "revised" ? (
+        // Direction-neutral on purpose. Until this workspace's recorded
+        // usage reached the validator, the only revision it could make was
+        // upward (an implausibly small estimate). A measured company burn
+        // below the benchmark now revises the other way, and a sentence that
+        // names a direction it did not take is a false claim about the
+        // number beside it.
         <p className="mt-2 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-          Initial estimate was revised upward by an independent plausibility check.
+          The initial estimate was adjusted by an independent plausibility check
+          before this figure was published.
         </p>
       ) : null}
       {validation.status === "unresolved" ? (
@@ -281,19 +510,22 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
       </ul>
 
       {/* The unit, and the one thing a reader hand-checking the arithmetic
-          needs to know: the calendar term is a ceiling, not a bill. A
-          FinOps evaluator multiplied "agents × hours × days" by hand, so
-          this page must never leave that product looking like the charge. */}
+          needs to know: the hours come from the WORK. The engine states the
+          calendar comparison itself in its "Schedule check" assumption
+          above, in whichever direction it falls, so this line only orients
+          the reader rather than composing a second explanation. It must not
+          re-describe the retired min(calendar, work) rule: a FinOps
+          evaluator multiplied "agents × hours × days" by hand, and on a
+          compressed plan that product is now SMALLER than the figure shown. */}
       <p className="mt-stack-sm max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
         <span className="font-semibold text-on-surface">
           Agent operating hours — the time agents spend running, not
           human-equivalent effort.
         </span>{" "}
-        Agents run at that intensity only while there is AI work to do, so
-        the plan&apos;s calendar span is a ceiling on agent time, not a bill
-        for it: whichever of the two is smaller — the hours the schedule
-        could hold, or the hours the AI-assigned work needs — is the figure
-        used above. The{" "}
+        They come from the AI-assigned work itself: the plan&apos;s calendar
+        span is reported above as a check on whether the schedule can hold
+        them, not as a cap on them, so changing the schedule does not change
+        these tokens or their cost. The{" "}
         <Link href="/planning/capacity" className="text-gold underline underline-offset-4">
           capacity board
         </Link>{" "}
@@ -303,11 +535,11 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
       </p>
 
       <dl className="mt-stack-md max-w-md">
-        {lines.map((line) => (
+        {lines.map((line, index) => (
           <CostLine
             key={line.label}
             label={line.label}
-            value={formatUsd(line.value)}
+            value={formatUsd(lineValues[index])}
             note={line.note}
           />
         ))}
@@ -321,15 +553,17 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
         </div>
       </dl>
       <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-        {/* The reconciliation is stated, not asserted: the lines are a PART
-            of the plan total, and the sentence names which part and how big
-            it is. The old copy claimed inclusion without checking, and on a
-            two-item plan the "included" lines added to more than the whole
-            plan (pass-5 panel P1). */}
+        {/* The reconciliation is stated in the SAME dollars the table
+            prints: subtotal + remainder = plan total, exactly. The old copy
+            derived the remainder from unrounded figures, so the printed
+            lines, the printed subtotal and the printed remainder could all
+            disagree (pass-5 and evaluator panel P1). */}
         {withinPlanTotal
-          ? `These lines are part of the plan's ${formatUsd(planTotal)} expected total${
-              sharePct === null ? "" : ` — about ${sharePct}% of it`
-            }. The remaining ${formatUsd(planTotal - exactTotal)} sits in the plan's other cost lines; its cost breakdown has them all. Each line here is rounded for display, so it can differ by a few dollars from the breakdown's figure.`
+          ? `These lines are part of the plan's ${formatUsd(planTotal)} expected total${sharePhrase}.${
+              remaining > 0
+                ? ` The remaining ${formatUsd(remaining)} sits in the plan's other cost lines; its cost breakdown has them all.`
+                : " The plan's cost breakdown has the same figures line by line."
+            } Each line is rounded to whole dollars, so it can differ by a dollar from the plan's cost breakdown, and from the more broadly rounded estimate above.`
           : `Each figure is a line from this plan's cost breakdown: AI compute is the plan's whole AI-usage bucket, human supervision is the AI share of engineering labor, and review and expected rework are the plan's whole review and rework buckets. They overlap the plan's ${formatUsd(planTotal)} expected total rather than summing to a part of it, so read them line by line, not as a subtotal.`}{" "}
         <Link href="/planning/context" className="text-gold underline underline-offset-4">
           Provide measured burn or contract rates in company context
@@ -339,7 +573,7 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
 
       <details className="mt-stack-sm">
         <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-          How this was estimated (tokens by type)
+          How this was estimated — tokens by type, and what was checked
         </summary>
         <div className="mt-2 overflow-x-auto">
           <table className="w-full min-w-[24rem] max-w-2xl border-collapse font-plan-sans text-body-sm">
@@ -372,13 +606,14 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
           </table>
         </div>
         <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-          {/* The TOTAL leads and the calendar terms are marked as the
-              ceiling they are ("up to", "of schedule"): stating them as a
-              bare list invited multiplying them into a figure the engine
-              no longer produces, since agent time is the smaller of what
-              the schedule could hold and what the work needs. */}
+          {/* The TOTAL leads, and the calendar terms are marked as the
+              STAFFING they describe ("staffed at", "of schedule"): stating
+              them as a bare list invited multiplying them into a figure the
+              engine does not produce — the hours follow the work, so on a
+              compressed plan that product is smaller than the total shown
+              (the engine's "Schedule check" assumption says so above). */}
           {formatAgentHours(workload.agentHours)} agent operating hours in total ·{" "}
-          {workload.agents} agent{workload.agents === 1 ? "" : "s"} running up to{" "}
+          {workload.agents} agent{workload.agents === 1 ? "" : "s"} staffed at{" "}
           {workload.activeHoursPerDay} h/day · {workload.workingDays} working days of schedule
           ·{" "}
           {Math.round(workload.loops).toLocaleString("en-US")} execution loops. Validation:{" "}
@@ -389,6 +624,53 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
             ? ` New spend this plan causes: ${usd(cost.incrementalTotal.expected)} (the rest rides committed spend).`
             : ""}
         </p>
+        {/* Tool traffic is the category most at risk of being counted twice
+            (providers do not bill it separately), so the treatment is stated
+            beside the table it applies to rather than left to be inferred. */}
+        {aiUsage.reconciliation ? (
+          <p className="mt-2 max-w-2xl font-plan-sans text-body-sm text-on-surface-variant">
+            {aiUsage.reconciliation.toolTokenTreatment}{" "}
+            {aiUsage.reconciliation.reconciles
+              ? "These rows re-add to the totals above exactly."
+              : "These rows do NOT re-add to the totals above — treat the breakdown as indicative and recompute the analysis."}
+          </p>
+        ) : null}
+
+        {/* The full ledger, summarised on the primary surface and itemised
+            here: which independent checks ran, which could not, and what
+            each found. One disclosure, not two — the reader who opens "how
+            this was estimated" is asking exactly this question. */}
+        {validation.scaleChecks && validation.scaleChecks.length > 0 ? (
+          <>
+            <p className="mt-stack-sm max-w-3xl font-plan-sans text-body-sm font-semibold text-on-surface">
+              What was checked, and what could not be ({validation.scaleChecks.length} checks)
+            </p>
+            <ul className="mt-1 flex max-w-3xl flex-col gap-1">
+              {validation.scaleChecks.map((check) => (
+                <li
+                  key={check.method}
+                  className="flex items-start justify-between gap-stack-sm border-b border-outline-variant/40 pb-1"
+                >
+                  <span className="font-plan-sans text-body-sm text-on-surface-variant">
+                    <span className="text-on-surface">
+                      {SCALE_CHECK_NAMES[check.method] ?? check.method}
+                    </span>
+                    {" — "}
+                    {check.detail}
+                  </span>
+                  <span className="inline-flex shrink-0 items-center rounded-plan-xl border border-outline-variant px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                    {check.status === "unavailable" ? "No data" : check.status}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-2 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+              Checks marked &ldquo;no data&rdquo; were not approximated or skipped
+              quietly — the information they need does not exist in this
+              workspace yet.
+            </p>
+          </>
+        ) : null}
       </details>
     </Panel>
   );

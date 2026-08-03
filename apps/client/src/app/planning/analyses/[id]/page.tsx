@@ -36,9 +36,11 @@ import { DeleteAnalysisButton } from "./DeleteAnalysisButton";
 import { EditInputsPanel } from "./EditInputsPanel";
 import { terminalFailure } from "./error-state";
 import { ExportPanel } from "./ExportPanel";
+import { humanOwnershipEvidenceNote } from "./human-ownership";
 import { correctLegacyAssumption, humanizeEngineTerms, itemLabel, nameItemRefs } from "./item-names";
 import { NoPlanPanel, requiresBacklogEdit } from "./NoPlanPanel";
 import { deferredSecurityIds } from "./security-items";
+import { compoundedLaborRateMultiplier, inputSources, inputsUsedDelta } from "./input-sources";
 import { inheritedOverrideText, versionOverrideNote } from "./version-note";
 import { OtherOptionsConsidered } from "./OtherOptionsConsidered";
 import { OutcomeSummary } from "./OutcomeSummary";
@@ -59,6 +61,44 @@ import {
 } from "./scenario-notices";
 
 type SensitivityResult = z.infer<typeof SensitivityResultSchema>;
+
+/**
+ * Edit-inputs prefill: the values this version RAN ON, plus where each came
+ * from. Both branches that render the panel (nothing-plannable and the
+ * completed result) build it here, so a customer cannot be told one thing
+ * about "the value in force" on one page and another on the next.
+ *
+ * `submitted` answers "was this in the original composer submission?" for
+ * the keys the composer collects, which is what separates "entered by you"
+ * from "derived from company settings" once no version has overridden it.
+ */
+function editInputsProps(
+  analysis: AnalysisResponse,
+  chain: readonly AnalysisResponse[] | null,
+  versionLabels: Record<string, string | undefined>,
+) {
+  const rawConstraints = (analysis.rawInput as { constraints?: Record<string, unknown> } | null)
+    ?.constraints;
+  const sources = inputSources({
+    analysis,
+    chain: chain ?? [analysis],
+    versionLabels,
+    submitted: {
+      budgetUsd: rawConstraints?.budgetUsd != null,
+      deadlineWeeks: rawConstraints?.deadlineWeeks != null,
+      riskTolerance: rawConstraints?.riskTolerance != null,
+    },
+  });
+  return {
+    inputsUsed: analysis.inputsUsed ?? null,
+    sources,
+    laborRateMultiplierInForce: compoundedLaborRateMultiplier({
+      analysis,
+      chain: chain ?? [analysis],
+      versionLabels,
+    }).factor,
+  };
+}
 
 /**
  * Route title (audit BL-32): the analysis goal, suffixed by the root
@@ -199,10 +239,14 @@ export default async function AnalysisDetailPage({
     // Descendant count for the delete-cascade disclosure (deleting a
     // version also deletes everything derived from it — panel P0). A
     // failed analysis can still have recomputed children.
-    const listForDeletion = can(user, "deleteAnalyses") ? await dataSource.getAnalyses() : null;
-    const noPlanDescendants = listForDeletion?.ok
-      ? countDescendants(listForDeletion.data, analysis.id)
-      : 0;
+    // One list read serves both the delete-cascade count and the version
+    // chain the edit panel needs to say WHERE each value in force came from.
+    const noPlanList = await dataSource.getAnalyses();
+    const noPlanChain = noPlanList.ok ? noPlanList.data : null;
+    const noPlanDescendants =
+      noPlanChain && can(user, "deleteAnalyses")
+        ? countDescendants(noPlanChain, analysis.id)
+        : 0;
     return (
       <div className="bg-background text-on-surface">
         <PlanningPageHeader
@@ -233,9 +277,11 @@ export default async function AnalysisDetailPage({
           {canRecompute && !requiresBacklogEdit(analysis) ? (
             <EditInputsPanel
               analysisId={analysis.id}
-              constraints={analysis.constraints ?? null}
-              reviewCapacityDeclared={reviewCapacityDeclared}
-              capacityContext={analysis.capacityContext ?? null}
+              {...editInputsProps(
+                analysis,
+                noPlanChain,
+                noPlanChain ? recomputeVersionLabels(noPlanChain) : {},
+              )}
             />
           ) : null}
           {analysis.assumptions.length > 0 ? (
@@ -334,6 +380,12 @@ export default async function AnalysisDetailPage({
     versionLabels: versionLabelsById,
   });
   const overrideParts = overrideNote.changed;
+  // The honest before/after: what the parent RAN ON versus what this
+  // version ran on, never the stored override record (see inputsUsedDelta).
+  const inputsDelta = inputsUsedDelta(
+    parentResult?.ok ? parentResult.data.inputsUsed : null,
+    analysis.inputsUsed,
+  );
 
   const recommendedPlan =
     scenarioSet.candidates.find((plan) => plan.id === scenarioSet.recommendedPlanId) ?? null;
@@ -492,6 +544,18 @@ export default async function AnalysisDetailPage({
               {overrideParts.length > 0
                 ? `— changed in this version: ${overrideParts.join("; ")}.`
                 : "— nothing changed in this version (identical-input replay)."}
+              {/* Before → after, computed by comparing the values the two
+                  versions ACTUALLY RAN ON. The line above is derived from
+                  the stored override record; this one cannot be, so a
+                  version that recorded a change it did not make would show
+                  an empty diff instead of a claim (evaluator P0). */}
+              {inputsDelta.length > 0 ? (
+                <span className="mt-1 block">
+                  What moved, compared with{" "}
+                  {parentVersionLabel ?? "the parent version"}:{" "}
+                  {inputsDelta.join("; ")}.
+                </span>
+              ) : null}
               {overrideNote.inherited.length > 0 ? (
                 <span className="mt-1 block">
                   Inherited from an earlier version and still in force:{" "}
@@ -600,9 +664,14 @@ export default async function AnalysisDetailPage({
         {canRecompute ? (
           <EditInputsPanel
             analysisId={analysis.id}
-            constraints={analysis.constraints ?? null}
-            reviewCapacityDeclared={reviewCapacityDeclared}
-            capacityContext={analysis.capacityContext ?? null}
+            {...editInputsProps(
+              analysis,
+              analysesResult.ok ? analysesResult.data : null,
+              versionLabelsById,
+            )}
+            workspaceDefaults={{
+              reviewCapacityHoursPerWeek: ceiling?.reviewHoursPerWeekAvailable ?? null,
+            }}
           />
         ) : null}
 
@@ -753,13 +822,27 @@ export default async function AnalysisDetailPage({
                       ) : null}
                       <p className="mt-1 text-on-surface-variant">
                         {finding.rationale}
+                        {/* WHAT THE RECOMMENDED PLAN ACTUALLY DOES with the
+                            item, in the engine's own canonical wording
+                            (human-ownership.ts). The stored rationale
+                            describes the CLASSIFICATION; this describes the
+                            PLAN, and both the hero and the plan card print
+                            the identical phrase. Before this, the evidence
+                            section asserted "under the AI usage policy"
+                            while the hero said "a poor fit for AI
+                            generation" about the same two items. */}
                         {deferredSecurity.includes(finding.key) ? (
                           <span className="font-semibold text-gold">
                             {" "}
                             Deferred on the recommended plan: not delivered here, and not
                             assigned to anyone.
                           </span>
-                        ) : null}
+                        ) : (
+                          <>
+                            {" "}
+                            {humanOwnershipEvidenceNote(recommendedPlan, finding.key)}
+                          </>
+                        )}
                       </p>
                     </li>
                   ))}

@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  inheritedOverrideText,
-  versionOverrideNote,
+  compoundedLaborRateMultiplier,
+  inputSources,
+  inputSourceText,
+  inputsUsedDelta,
+  type InputsUsedSummary,
   type VersionChainEntry,
-} from "./version-note";
+} from "./input-sources";
+import { inheritedOverrideText, versionOverrideNote } from "./version-note";
 
 /**
  * Pass-5 panel P1 (Engineering Manager). The fixture chain that produced
@@ -137,5 +141,132 @@ describe("versionOverrideNote", () => {
     const y: VersionChainEntry = { id: "y", parentId: "x", overrides: { deadlineWeeks: 4 } };
     const note = versionOverrideNote({ analysis: x, chain: [x, y] });
     expect(note.inherited).toEqual([{ text: "Deadline 4 weeks", fromVersionLabel: null }]);
+  });
+});
+
+/**
+ * Evaluator P1: the edit panel labelled its own first option "(current)"
+ * for scope and AI tooling, so a 70%-scope analysis offered "Full scope
+ * (current)" preselected. The VALUE now comes from `inputsUsed`; this
+ * resolves its SOURCE from the same lineage the banner reads, so the two
+ * surfaces cannot tell different stories about where a value came from.
+ */
+describe("inputSources", () => {
+  const root: VersionChainEntry = { id: "a", parentId: null, overrides: null };
+  const scoped: VersionChainEntry = { id: "b", parentId: "a", overrides: { scopePct: 0.7 } };
+  const later: VersionChainEntry = {
+    id: "c",
+    parentId: "b",
+    overrides: { aiToolingAvailable: false },
+  };
+  const chain = [root, scoped, later];
+  const labels = { a: "v1", b: "v2", c: "v3" };
+
+  it("separates what this version changed from what it carried forward", () => {
+    const sources = inputSources({ analysis: later, chain, versionLabels: labels });
+    expect(sources.aiToolingAvailable).toEqual({ kind: "changed_here", fromVersionLabel: null });
+    expect(sources.scopePct).toEqual({ kind: "inherited", fromVersionLabel: "v2" });
+    expect(inputSourceText(sources.aiToolingAvailable)).toBe(
+      "Used by this analysis — changed on this version",
+    );
+    expect(inputSourceText(sources.scopePct)).toBe(
+      "Used by this analysis — carried forward from v2",
+    );
+  });
+
+  it("credits the customer's own submission when no version overrode it", () => {
+    const sources = inputSources({
+      analysis: later,
+      chain,
+      versionLabels: labels,
+      submitted: { budgetUsd: true, deadlineWeeks: false, riskTolerance: false },
+    });
+    expect(sources.budgetUsd.kind).toBe("entered_by_customer");
+    expect(inputSourceText(sources.budgetUsd)).toBe(
+      "Used by this analysis — entered by you when you submitted it",
+    );
+    // Nothing submitted and nothing overridden: say where it really came
+    // from rather than implying the customer chose it.
+    expect(sources.deadlineWeeks.kind).toBe("workspace_default");
+    expect(sources.riskTolerance.kind).toBe("company_settings");
+  });
+
+  it("never claims a source it cannot see (ancestor outside the fetched window)", () => {
+    const orphan: VersionChainEntry = { id: "o", parentId: "missing", overrides: null };
+    const sources = inputSources({ analysis: orphan, chain: [orphan] });
+    expect(sources.scopePct.kind).toBe("workspace_default");
+    expect(sources.aiToolingAvailable.kind).toBe("company_settings");
+  });
+
+  it("survives a cyclic chain", () => {
+    const x: VersionChainEntry = { id: "x", parentId: "y", overrides: { scopePct: 0.8 } };
+    const y: VersionChainEntry = { id: "y", parentId: "x", overrides: { budgetUsd: 1 } };
+    const sources = inputSources({ analysis: x, chain: [x, y] });
+    expect(sources.scopePct.kind).toBe("changed_here");
+    expect(sources.budgetUsd.kind).toBe("inherited");
+  });
+});
+
+describe("compoundedLaborRateMultiplier", () => {
+  it("multiplies every declaration in the chain — a nearest-declaration read understates it", () => {
+    const a: VersionChainEntry = { id: "a", parentId: null, overrides: null };
+    const b: VersionChainEntry = { id: "b", parentId: "a", overrides: { laborRateMultiplier: 0.9 } };
+    const c: VersionChainEntry = { id: "c", parentId: "b", overrides: { laborRateMultiplier: 1.1 } };
+    expect(
+      compoundedLaborRateMultiplier({ analysis: c, chain: [a, b, c], versionLabels: { b: "v2" } }),
+    ).toEqual({ factor: 0.99, fromVersionLabels: ["v2"] });
+  });
+
+  it("is 1 when nothing adjusted rates", () => {
+    const a: VersionChainEntry = { id: "a", parentId: null, overrides: null };
+    expect(compoundedLaborRateMultiplier({ analysis: a, chain: [a] }).factor).toBe(1);
+  });
+});
+
+/**
+ * The honest before/after. `describeOverrides` prints the stored override
+ * RECORD; this prints a diff of what two versions actually ran on, so a
+ * version that recorded a change it did not make shows nothing.
+ */
+describe("inputsUsedDelta", () => {
+  const used = (over: Partial<InputsUsedSummary> = {}): InputsUsedSummary => ({
+    budgetUsd: null,
+    deadlineWeeks: null,
+    riskTolerance: "medium",
+    scopePct: 1,
+    aiToolingAvailable: true,
+    reviewCapacityHoursPerWeek: 3.2,
+    ...over,
+  });
+
+  it("states each moved value as before → after", () => {
+    expect(
+      inputsUsedDelta(
+        used({ scopePct: 0.7, aiToolingAvailable: false, budgetUsd: 10_000 }),
+        used({ scopePct: 1, aiToolingAvailable: true, budgetUsd: 12_500 }),
+      ),
+    ).toEqual([
+      "Budget: $10,000 → $12,500",
+      "Scope target: 70% → 100%",
+      "AI tooling: unavailable → available",
+    ]);
+  });
+
+  it("prints NOTHING when a version claimed a change it did not make", () => {
+    expect(inputsUsedDelta(used({ aiToolingAvailable: false }), used({ aiToolingAvailable: false }))).toEqual([]);
+  });
+
+  it("says 'none' rather than inventing a value for an unset target", () => {
+    expect(inputsUsedDelta(used({ deadlineWeeks: 12 }), used({ deadlineWeeks: null }))).toEqual([
+      "Deadline: 12 weeks → none",
+    ]);
+    expect(
+      inputsUsedDelta(used({ reviewCapacityHoursPerWeek: null }), used({ reviewCapacityHoursPerWeek: 8 })),
+    ).toEqual(["Review capacity: not declared → 8 h/week"]);
+  });
+
+  it("degrades to nothing on legacy rows that carry no inputsUsed", () => {
+    expect(inputsUsedDelta(null, used())).toEqual([]);
+    expect(inputsUsedDelta(used(), undefined)).toEqual([]);
   });
 });

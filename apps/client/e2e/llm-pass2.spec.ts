@@ -35,7 +35,7 @@ test("hybrid routing: one AI-ineligible item reroutes instead of blocking the pl
   await expect(compare.getByText(/AI-heavy|AI implementation/).first()).toBeVisible();
 
   // Rerouting is disclosed and names the restricted item.
-  const reroute = compare.getByText(/Kept human-owned per company policy/).first();
+  const reroute = compare.getByText(/Kept human-owned under the AI usage policy/).first();
   await expect(reroute).toBeVisible();
   // The restricted item is named INSIDE the visible note (elsewhere the
   // title also appears in collapsed schedule tables, which are hidden).

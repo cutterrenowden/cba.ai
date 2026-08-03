@@ -9,8 +9,14 @@ import {
   formatWorkingDelta,
   formatWorkingDuration,
 } from "../format";
+import {
+  humanOwnedByReason,
+  humanOwnershipDetail,
+  humanOwnershipPhrase,
+} from "./human-ownership";
 import { laterPhaseSequence } from "./phase-sequence";
 import { securityLabeledIds } from "./security-items";
+import { overTargetAction, type LeverRow, type OverTargetAction } from "./target-levers";
 
 /**
  * Recommended-action hero (pass 3): the first screen answers, in plain
@@ -27,11 +33,11 @@ function eyebrowFor(basis: AnalysisResponse["scenarioSet"]["recommendationBasis"
 }
 
 /** Plain-language delivery approach, derived from the template family. */
-function approachFor(plan: PublicExecutionPlan, reroutedCount: number): string {
+function approachFor(plan: PublicExecutionPlan, policyOwnedCount: number): string {
   const { templateId } = parseScenarioId(plan.templateId);
   if (templateId === "engineer_only") return "Engineer-led delivery";
   if (templateId === "balanced_hybrid") {
-    return reroutedCount > 0
+    return policyOwnedCount > 0
       ? "Human-led architecture and security with AI-assisted implementation"
       : "Human-led delivery with AI-assisted implementation";
   }
@@ -91,21 +97,6 @@ function aiItemCount(plan: PublicExecutionPlan): number {
   return new Set(
     plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
   ).size;
-}
-
-/** Items with no AI assignment at all — work that stays entirely human. */
-function humanOnlyItemIds(plan: PublicExecutionPlan): string[] {
-  const aiIds = new Set(
-    plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
-  );
-  const ids: string[] = [];
-  const seen = new Set<string>();
-  for (const assignment of plan.assignments) {
-    if (aiIds.has(assignment.packetId) || seen.has(assignment.packetId)) continue;
-    seen.add(assignment.packetId);
-    ids.push(assignment.packetId);
-  }
-  return ids;
 }
 
 /** Up to three quoted item titles, then a count. */
@@ -291,75 +282,22 @@ function hours(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
-
 /**
- * The levers that are actually still available on an over-target plan.
- * "Reduce scope" is offered only when scope has NOT already been spent —
- * telling a customer to cut scope on a plan the engine already cut to 70%
- * offered a lever that does not exist (evaluator panel P1). Review capacity
- * is offered only when the schedule genuinely queues for it.
+ * What the plan ACTUALLY delivers, as a whole-percent share of the
+ * submitted backlog's effort.
+ *
+ * Not `scopePct`: that is the TARGET the plan was generated at, and scope
+ * is met by deferring whole items, which almost never lands on the
+ * requested percentage. Quoting the request back ("Delivers ~70% of the
+ * backlog") while the deferral list adds up to 79% is a claim the same
+ * panel disproves two lines below. `deliveredEffortShare` is absent on
+ * payloads stored before the engine reported it; those fall back to the
+ * target, which is what they were rendered with at the time.
  */
-function overTargetAction(
-  plan: PublicExecutionPlan,
-  overages: TargetOverage[],
-  context: {
-    reviewCapacityPerWeek: number | null;
-    reviewerBound: boolean;
-  },
-): string {
-  const ordered = [...overages].sort((a, b) => a.overPct - b.overPct);
-  const levers = ordered.map((overage) =>
-    overage.target === "deadline"
-      ? `extend the deadline by ${formatWorkingDelta(overage.overBy)} (to ${formatWorkingDuration(overage.actualValue)})`
-      : `raise the budget by ${formatUsd(overage.overBy)} (to ${formatUsd(overage.actualValue)})`,
-  );
-
-  const scopeSpent = plan.scopePct < 1;
-  if (!scopeSpent) levers.push("reduce scope");
-
-  // Only offered when raising review capacity would actually move the
-  // schedule, and justified by the WAIT the schedule contains rather than by
-  // a demand-vs-declared comparison. The old justification read "review
-  // demand is ~2.9 h/week against 8 h/week declared, and its schedule queues
-  // for it" — numbers that refute the sentence they sit in (evaluator panel:
-  // VP). The wait is the fact that makes the lever real.
-  if (context.reviewerBound) {
-    const waitWeeks = plan.capacityWait?.reviewWaitWeeks ?? 0;
-    const waited = plan.capacityWait?.reviewWaitingPacketCount ?? 0;
-    const saved = plan.capacityWait?.moreReviewCapacity?.savedWeeks ?? 0;
-    // formatWorkingDelta already says "about"; the plural verb follows the
-    // item count so a one-item plan does not read "1 items sit".
-    //
-    // Where the schedule queues, the queue IS the evidence and names the
-    // items. Where it does not — review on a dependency chain never
-    // queues — the counterfactual the signal is decided on is the evidence,
-    // so the lever is never offered with nothing behind it.
-    const evidence =
-      waitWeeks > 0 && waited > 0
-        ? ` — ${waited === 1 ? "one item sits" : `${waited} items sit`} finished and waiting for a reviewer, ${formatWorkingDelta(waitWeeks)} of waiting between them`
-        : saved > 0
-          ? ` — review time sits on the critical path here: enough of it would take ${formatWorkingDelta(saved)} off this plan`
-          : "";
-    levers.push(
-      context.reviewCapacityPerWeek !== null
-        ? `add review capacity beyond the ${hours(context.reviewCapacityPerWeek)} h/week declared${evidence}`
-        : `declare review capacity so the schedule stops queueing for it${evidence}`,
-    );
-  }
-
-  const deferred = (plan.deferredPacketIds ?? []).length;
-  const scopeNote = scopeSpent
-    ? ` Reducing scope is not on this list: this plan already delivers ~${Math.round(plan.scopePct * 100)}% of the backlog${
-        deferred > 0 ? ` (${deferred} ${deferred === 1 ? "item" : "items"} deferred)` : ""
-      }, so that lever is spent.`
-    : "";
-
-  const list =
-    levers.length === 1
-      ? levers[0]
-      : `${levers.slice(0, -1).join(", ")}, or ${levers[levers.length - 1]}`;
-  return `To bring this plan within targets: ${list}. Otherwise the honest option is to accept the overage and proceed with this plan as it stands.${scopeNote}`;
+function deliveredPct(plan: PublicExecutionPlan): number {
+  return Math.round((plan.deliveredEffortShare ?? plan.scopePct) * 100);
 }
+
 
 /**
  * The single next action, in priority order: unresolved AI-usage validation,
@@ -374,17 +312,32 @@ function nextActionFor(context: {
   canApprove: boolean;
   reviewCapacityPerWeek: number | null;
   reviewerBound: boolean;
-}): string {
+  reviewCapacityIsThisAnalysis: boolean;
+  deadlineWeeks: number | null;
+  budgetUsd: number | null;
+}): OverTargetAction {
   const { plan, analysis, unansweredNumberQuestions } = context;
+  const plain = (text: string): OverTargetAction => ({ text, levers: [] });
   if (plan.aiUsage?.validation.status === "unresolved") {
-    return "Confirm the AI usage inputs (agent count, working days, token rates) in company context so the AI estimate can be validated.";
+    return plain(
+      "Confirm the AI usage inputs (agent count, working days, token rates) in company context so the AI estimate can be validated.",
+    );
   }
   const overages = plan.targetOverages ?? [];
   if (overages.length > 0) {
-    return overTargetAction(plan, overages, context);
+    return overTargetAction(plan, overages, {
+      reviewCapacityPerWeek: context.reviewCapacityPerWeek,
+      reviewCapacityIsThisAnalysis: context.reviewCapacityIsThisAnalysis,
+      reviewerBound: context.reviewerBound,
+      deliveredPct: deliveredPct(plan),
+      deadlineWeeks: context.deadlineWeeks,
+      budgetUsd: context.budgetUsd,
+    });
   }
   if (unansweredNumberQuestions > 0) {
-    return `Answer the ${unansweredNumberQuestions === 1 ? "estimate question" : `${unansweredNumberQuestions} estimate questions`} below — the answers update cost and timeline directly.`;
+    return plain(
+      `Answer the ${unansweredNumberQuestions === 1 ? "estimate question" : `${unansweredNumberQuestions} estimate questions`} below — the answers update cost and timeline directly.`,
+    );
   }
   const awaitingReview =
     analysis.requiresHumanReview &&
@@ -394,11 +347,65 @@ function nextActionFor(context: {
     // to "approve or reject" while the panel below says only a reviewer or
     // admin can do that was the page contradicting itself (evaluator panel
     // P1). A viewer who cannot decide gets the action they CAN take.
-    return context.canApprove
-      ? "Approve or reject this plan in the review queue."
-      : "Send this to a reviewer or admin for approval — your role cannot approve or reject an analysis. The plan is already in the review queue; nothing else is blocking it.";
+    return plain(
+      context.canApprove
+        ? "Approve or reject this plan in the review queue."
+        : "Send this to a reviewer or admin for approval — your role cannot approve or reject an analysis. The plan is already in the review queue; nothing else is blocking it.",
+    );
   }
-  return "None blocking — this plan is ready to hand to the delivery team.";
+  return plain("None blocking — this plan is ready to hand to the delivery team.");
+}
+
+/** One labelled fact inside a lever card. */
+function LeverFact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-wrap gap-x-1.5">
+      <dt className="font-plan-sans text-body-sm text-on-surface-variant">{label}:</dt>
+      <dd className="font-plan-sans text-body-sm text-on-surface">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * Every lever the hero offers, with the six facts that make it actionable:
+ * the value in force, the value proposed, what the plan then costs and when
+ * it then finishes, what is left of the deadline, and whether the targets
+ * are met.
+ *
+ * THE DEFECT this exists for: the review-capacity lever said "add review
+ * capacity beyond the 3.2 h/week declared" and was scored against the
+ * engine's fixed 4x re-run — one sentence, two scenarios. Every row here
+ * names the scenario its own numbers come from, so the wording and the
+ * arithmetic cannot drift apart again.
+ */
+function LeverBoard({ levers }: { levers: LeverRow[] }) {
+  return (
+    <ul className="mt-stack-sm flex flex-col gap-stack-sm">
+      {levers.map((lever) => (
+        <li
+          key={lever.key}
+          className="rounded-plan border border-outline-variant/60 p-stack-sm"
+        >
+          <p className="font-plan-sans text-body-sm font-semibold text-on-surface">
+            {lever.title}
+          </p>
+          <dl className="mt-1 grid grid-cols-1 gap-x-stack-md gap-y-0.5 md:grid-cols-2">
+            <LeverFact label="Now">{lever.current}</LeverFact>
+            <LeverFact label="Change to">{lever.proposed}</LeverFact>
+            <LeverFact label="Then finishes in">{lever.completion}</LeverFact>
+            <LeverFact label="Deadline">{lever.deadline}</LeverFact>
+            <LeverFact label="Cost">{lever.cost}</LeverFact>
+            <LeverFact label="Meets every target">{lever.meets}</LeverFact>
+            {lever.evidence ? (
+              <div className="md:col-span-2">
+                <LeverFact label="Why it binds">{lever.evidence}</LeverFact>
+              </div>
+            ) : null}
+          </dl>
+        </li>
+      ))}
+    </ul>
+  );
 }
 
 function Sentence({ label, children }: { label: string; children: React.ReactNode }) {
@@ -451,14 +458,15 @@ export function OutcomeSummary({
   const reviewLoad = reviewLoadPerWeek(plan);
   const reviewOver =
     capacityReviewHoursPerWeek !== null && reviewLoad > capacityReviewHoursPerWeek;
-  const rerouted = plan.policyReroutedPacketIds ?? [];
   const phases = plan.phases ?? [];
   const aiItems = aiItemCount(plan);
-  // What stays human-owned. Policy reroutes carry their reason; the rest is
-  // work the profiler rated a poor fit for AI. A plan that keeps an item
-  // human must SAY which item, whichever of the two reasons applies — an
-  // all-human plan says so once in the AI's-role line instead.
-  const humanOwnedOther = humanOnlyItemIds(plan).filter((id) => !rerouted.includes(id));
+  // What stays human-owned, and WHY — one canonical reason per item, from
+  // the engine, printed with the same phrase the plan card and the evidence
+  // section print (human-ownership.ts). Deriving it here from
+  // `policyReroutedPacketIds` is what made the hero say "a poor fit for AI
+  // generation" about items the evidence section called policy-restricted.
+  // An all-human plan says so once in the AI's-role line instead.
+  const humanOwned = humanOwnedByReason(plan);
 
   const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
   const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id));
@@ -491,7 +499,14 @@ export function OutcomeSummary({
     unansweredNumberQuestions: unansweredNumbers,
     canApprove,
     reviewCapacityPerWeek: capacityReviewHoursPerWeek,
+    // A lever may name "4x the declared figure" only when the declared
+    // figure is the one the ENGINE scheduled against. A row stored before
+    // the engine recorded its capacity context falls back to the workspace
+    // ceiling, which need not be that number, so no capacity is named there.
+    reviewCapacityIsThisAnalysis: analysis.capacityContext?.reviewCapacityDeclared === true,
     reviewerBound,
+    deadlineWeeks: deadline,
+    budgetUsd: budget,
   });
 
   // Provenance of the item sizes these numbers rest on (evaluator panel P1:
@@ -512,7 +527,7 @@ export function OutcomeSummary({
   // item drop out of the plan without the hero saying so anywhere a reader
   // scanning sentences would see — "not mentioned" then reads as
   // "handled" (evaluator: "what stays human-owned" unanswerable).
-  const deferredIds = plan.scopePct < 1 ? (plan.deferredPacketIds ?? []) : [];
+  const deferredIds = plan.deferredPacketIds ?? [];
   const securityIds = securityLabeledIds(analysis);
   const deferredSecurityIds = deferredIds.filter((id) => securityIds.has(id));
 
@@ -545,7 +560,7 @@ export function OutcomeSummary({
         {eyebrowFor(basis)} — {scenarioDisplayName(plan.id)}
       </p>
       <h2 className="mt-1 font-display text-headline-lg text-on-surface">
-        Recommended approach: {approachFor(plan, rerouted.length)}
+        Recommended approach: {approachFor(plan, humanOwned.policy_restricted.length)}
       </h2>
       {basis === "reduced_scope" && bestFullScope ? (
         <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
@@ -574,18 +589,22 @@ export function OutcomeSummary({
         </Sentence>
         {aiItems > 0 ? (
           <Sentence label="Stays human">
-            {rerouted.length > 0 ? (
+            {humanOwned.policy_restricted.length > 0 || humanOwned.low_ai_suitability.length > 0 ? (
               <>
-                {nameList(rerouted, title)} — company policy keeps security-sensitive work
-                human-owned.
-                {humanOwnedOther.length > 0
-                  ? ` Engineers also own ${nameList(humanOwnedOther, title)} — a poor fit for AI generation.`
-                  : ""}
-              </>
-            ) : humanOwnedOther.length > 0 ? (
-              <>
-                {nameList(humanOwnedOther, title)} — engineers own work that is a poor fit for
-                AI generation.
+                {humanOwned.policy_restricted.length > 0 ? (
+                  <>
+                    {nameList(humanOwned.policy_restricted, title)} —{" "}
+                    {humanOwnershipPhrase("policy_restricted")} (
+                    {humanOwnershipDetail("policy_restricted")}).
+                  </>
+                ) : null}
+                {humanOwned.low_ai_suitability.length > 0 ? (
+                  <>
+                    {humanOwned.policy_restricted.length > 0 ? " Engineers also own " : ""}
+                    {nameList(humanOwned.low_ai_suitability, title)} —{" "}
+                    {humanOwnershipPhrase("low_ai_suitability")}.
+                  </>
+                ) : null}
               </>
             ) : (
               // Silence here read as "the sensitive work is handled by
@@ -681,7 +700,8 @@ export function OutcomeSummary({
           </Sentence>
         ) : null}
         {bottleneck ? <Sentence label="Main bottleneck">{bottleneck}</Sentence> : null}
-        <Sentence label="Next action">{nextAction}</Sentence>
+        <Sentence label="Next action">{nextAction.text}</Sentence>
+        {nextAction.levers.length > 0 ? <LeverBoard levers={nextAction.levers} /> : null}
       </div>
 
       <dl className="mt-stack-md grid grid-cols-1 gap-stack-md border-t border-outline-variant/60 pt-stack-sm sm:grid-cols-2 xl:grid-cols-3">
@@ -734,13 +754,16 @@ export function OutcomeSummary({
           )}
         </Stat>
         <Stat label="Scope">
-          {plan.scopePct >= 1 ? (
+          {/* Driven by what was actually deferred, and stating the share
+              that was actually kept — a plan whose declared target no whole
+              item could meet delivers the full backlog and must say so. */}
+          {deferredIds.length === 0 ? (
             "Full backlog"
           ) : (
             <span className="font-semibold text-gold">
-              Delivers ~{Math.round(plan.scopePct * 100)}% of the backlog — defers:{" "}
-              {(plan.deferredPacketIds ?? []).map((id) => title(id)).join(", ") ||
-                "the smallest deferrable items"}
+              Delivers {plan.packets.length} of {plan.packets.length + deferredIds.length} items —
+              about {deliveredPct(plan)}% of the backlog by effort. Defers:{" "}
+              {deferredIds.map((id) => title(id)).join(", ")}
             </span>
           )}
         </Stat>

@@ -1,15 +1,22 @@
 import type { AnalysisResponse, PublicExecutionPlan } from "@cba/contracts";
 
+import { humanOwnedByReason } from "./human-ownership";
+
 /**
  * Items this analysis treats as security-sensitive: the profiler's own
- * findings, plus anything a candidate plan's policy reroute kept
- * human-owned.
+ * findings, plus anything a candidate plan keeps human-owned under the AI
+ * usage policy.
+ *
+ * The policy set is read from the ENGINE's canonical reason, not from
+ * `policyReroutedPacketIds` alone: that list records only work AI would
+ * otherwise have built, so a restricted item that also scores low on AI
+ * suitability was invisible here.
  */
 export function securityLabeledIds(analysis: AnalysisResponse): Set<string> {
   const ids = new Set<string>();
   for (const finding of analysis.sensitivityFindings ?? []) ids.add(finding.key);
   for (const candidate of analysis.scenarioSet.candidates) {
-    for (const id of candidate.policyReroutedPacketIds ?? []) ids.add(id);
+    for (const id of humanOwnedByReason(candidate).policy_restricted) ids.add(id);
   }
   return ids;
 }

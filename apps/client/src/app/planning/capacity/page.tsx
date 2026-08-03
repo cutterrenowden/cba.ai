@@ -10,6 +10,7 @@ import {
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
 import { securityLabeledIds } from "../analyses/[id]/security-items";
+import { reviewCapacityScenario } from "../analyses/[id]/target-levers";
 import {
   AiAssistedWorkPanel,
   BottleneckList,
@@ -205,18 +206,34 @@ export default async function CapacityBoardPage({
   // reached its own conclusion from a workspace-wide numerator over a
   // plan-scoped denominator and contradicted the plan page (evaluator panel
   // P1).
+  //
+  // The saving this board quotes belongs to a NAMED capacity, resolved by
+  // the same shared rule the plan page's lever uses — the least capacity
+  // that meets the deadline where the engine measured one, the 4x re-run
+  // otherwise. Deriving it here rather than re-deciding on the board is what
+  // makes it impossible for the two surfaces to recommend different
+  // capacities for the same plan. It is resolved against the capacity the
+  // ENGINE scheduled at (this analysis's own declaration); with none
+  // declared, the board names no capacity rather than a wrong one.
+  const reliefScenario = recommendedPlan
+    ? reviewCapacityScenario(recommendedPlan, projectedReviewHours ?? null)
+    : null;
   const planVerdict: PlanReviewVerdict | undefined = recommendedPlan
     ? {
         reviewerBound: recommendedPlan.capacityWait?.reviewerBound === true,
         demandPerWeek: planReviewHoursPerWeek(recommendedPlan),
         capacityPerWeek: round2(projectedReviewHours ?? workspaceReviewHours),
         capacityDeclared: projectedReviewHours !== undefined,
-        ...(recommendedPlan.capacityWait?.moreReviewCapacity
-          ? {
-              savedWeeks: recommendedPlan.capacityWait.moreReviewCapacity.savedWeeks,
-              savedShare: recommendedPlan.capacityWait.moreReviewCapacity.savedShare,
-            }
-          : {}),
+        ...(reliefScenario
+          ? { relief: reliefScenario }
+          : // No declaration to state a capacity in — but the saving the
+            // engine measured is still real, and dropping it would have the
+            // card claim a larger rotation buys nothing on a plan where it
+            // buys weeks. It is reported unnamed, with the action that names
+            // it (capacity-sections.tsx: unnamedSavedWeeks).
+            recommendedPlan.capacityWait?.moreReviewCapacity
+            ? { unnamedSavedWeeks: recommendedPlan.capacityWait.moreReviewCapacity.savedWeeks }
+            : {}),
         queuedItems: recommendedPlan.capacityWait?.reviewWaitingPacketCount ?? 0,
       }
     : undefined;

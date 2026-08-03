@@ -8,7 +8,9 @@ import {
   WarningList,
   type DataTableColumn,
 } from "@/components/planning/ui";
-import { formatWorkingDelta, workingDaysFromWeeks } from "../analyses/format";
+import { formatWorkingDelta, formatWorkingDuration, workingDaysFromWeeks } from "../analyses/format";
+import { humanOwnedByReason } from "../analyses/[id]/human-ownership";
+import type { ReviewCapacityScenario } from "../analyses/[id]/target-levers";
 
 /**
  * One precision rule for every capacity figure on this board (audit BL-17 /
@@ -1031,10 +1033,30 @@ export type PlanReviewVerdict = {
    * what the workspace profiles derive (no declaration was made).
    */
   capacityDeclared: boolean;
-  /** Weeks a materially larger rotation would take off this plan. */
-  savedWeeks?: number;
-  /** That saving as a share of the plan's expected duration. */
-  savedShare?: number;
+  /**
+   * The ONE review-capacity scenario every saving on this card belongs to —
+   * the capacity, the duration that capacity produces, and the weeks it
+   * takes off — resolved by the SAME shared rule the plan page's lever uses
+   * (`reviewCapacityScenario`).
+   *
+   * THE DEFECT this replaces (the hero's, repeated here). The card carried a
+   * bare `savedWeeks` and said "Time more review capacity would save", "Enough
+   * review capacity would take 1 week off this plan", and "what the schedule
+   * would gain from a materially larger review rotation" — a saving quoted
+   * with no capacity attached to it, which is unactionable ("how much is
+   * enough?") and, worse, was measured against a capacity the customer was
+   * never shown. Absent when the payload names no scenario.
+   */
+  relief?: ReviewCapacityScenario;
+  /**
+   * The measured saving when no capacity can be NAMED for it: this analysis
+   * declares no review capacity, so there is no figure to state the scenario
+   * in and 4x-of-the-workspace-rotation need not be what the engine
+   * scheduled. Used only when `relief` is absent — the saving is real and
+   * must still be reported, with what to do to see the capacity behind it,
+   * never silently downgraded to "a larger rotation would not help".
+   */
+  unnamedSavedWeeks?: number;
   /** Items that finish and then wait for a reviewer to pick them up. */
   queuedItems?: number;
 };
@@ -1046,29 +1068,51 @@ function materialSaving(savedWeeks: number | undefined): string | null {
 }
 
 /**
+ * How the named capacity justifies itself in one clause: the minimum that
+ * meets the deadline is a REQUIREMENT, the 4x point is a measurement.
+ * Naming which is which is what stops "raise it to 12.8" reading as "you
+ * need 12.8" on a plan whose 10-week deadline 9.4 already meets.
+ */
+function reliefBasis(relief: ReviewCapacityScenario): string {
+  return relief.isMinimumForDeadline
+    ? "the least that meets the deadline"
+    : "four times what this plan is scheduled at";
+}
+
+/**
  * The plan-scoped bottleneck line for the board's bottleneck list, worded
  * from the same verdict the headroom card states. Null when review capacity
  * does not bind this plan.
  */
 export function planReviewBottleneckLine(verdict: PlanReviewVerdict): string | null {
   if (!verdict.reviewerBound) return null;
-  const saving = materialSaving(verdict.savedWeeks);
+  const { relief } = verdict;
+  const saving = materialSaving(relief?.savedWeeks ?? verdict.unnamedSavedWeeks);
+  if (!saving) {
+    return "Review capacity (this plan): reviewing this plan's work is what sets its schedule.";
+  }
   return `Review capacity (this plan): reviewing this plan's work is what sets its schedule${
-    saving ? ` — more review time would finish it ${saving} sooner` : ""
+    relief
+      ? ` — at ${formatCapacityHours(relief.hoursPerWeek)} review h/wk (${reliefBasis(relief)}) it finishes in about ${formatWorkingDuration(relief.durationWeeks)}, ${saving} sooner`
+      : // The saving is measured, the capacity behind it is not nameable: this
+        // analysis declares none. Say both rather than quote a bare number.
+        ` — more review time would finish it ${saving} sooner, and declaring a review capacity in Edit inputs is what names the figure that buys it`
   }.`;
 }
 
 /** The plan-scoped verdict block, above the workspace-wide hypothetical. */
 function PlanReviewVerdictBlock({ verdict }: { verdict: PlanReviewVerdict }) {
-  const {
-    reviewerBound,
-    demandPerWeek,
-    capacityPerWeek,
-    capacityDeclared,
-    savedShare = 0,
-    queuedItems = 0,
-  } = verdict;
-  const saving = materialSaving(verdict.savedWeeks);
+  const { reviewerBound, demandPerWeek, capacityPerWeek, capacityDeclared, relief, queuedItems = 0 } =
+    verdict;
+  const savedShare = relief?.savedShare ?? 0;
+  const saving = materialSaving(relief?.savedWeeks ?? verdict.unnamedSavedWeeks);
+  // Every saving on this card is quoted AT a capacity, with that capacity's
+  // own resulting duration beside it — one scenario, named, exactly as the
+  // plan page's lever states it. The only case that cannot be is an analysis
+  // that declares no review capacity: the saving is still reported, with the
+  // one action that makes it nameable.
+  const named = saving && relief ? relief : null;
+  const unnameable = Boolean(saving) && !named;
   const ledger = `Reviewing everything in it averages ${formatPlanReviewHours(demandPerWeek)} review h/wk against the ${formatCapacityHours(capacityPerWeek)} h/wk ${
     capacityDeclared ? "this analysis declares" : "the workspace review rotation sustains"
   }.`;
@@ -1094,7 +1138,13 @@ function PlanReviewVerdictBlock({ verdict }: { verdict: PlanReviewVerdict }) {
       <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
         {ledger}{" "}
         {reviewerBound
-          ? `${why}${saving ? ` Enough review capacity would take ${saving} off this plan.` : ""}`
+          ? `${why}${
+              named
+                ? ` Raising it to ${formatCapacityHours(named.hoursPerWeek)} review h/wk — ${reliefBasis(named)} — finishes this plan in about ${formatWorkingDuration(named.durationWeeks)}, ${saving} off it.`
+                : unnameable
+                  ? ` More review time would take ${saving} off this plan; declare a review capacity in Edit inputs and recompute to see the figure that buys it.`
+                  : ""
+            }`
           : "More review capacity would not make it finish materially sooner."}
       </p>
       <div className="mt-stack-sm grid gap-stack-sm md:grid-cols-3">
@@ -1113,14 +1163,26 @@ function PlanReviewVerdictBlock({ verdict }: { verdict: PlanReviewVerdict }) {
           hint="The review capacity this version was evaluated at, for the whole rotation."
         />
         <StatCard
-          label="Time more review capacity would save"
+          // The saving is quoted AT a capacity, in the label itself: "Time
+          // more review capacity would save" left the reader with a number
+          // and no way to buy it. The generic label stands only where there
+          // is no capacity to name — either nothing is saved (value "None")
+          // or this analysis declares no capacity to state it against, which
+          // the hint then says outright.
+          label={
+            named
+              ? `Time ${formatCapacityHours(named.hoursPerWeek)} review h/wk would save`
+              : "Time more review capacity would save"
+          }
           value={saving ?? "None"}
           hint={
-            !saving
-              ? "A larger review rotation would not shorten this plan."
-              : `What the schedule would gain from a materially larger review rotation${
-                  savedShare > 0 ? ` — ${Math.round(savedShare * 100)}% of this plan's expected duration` : ""
+            named
+              ? `At ${formatCapacityHours(named.hoursPerWeek)} review h/wk — ${reliefBasis(named)} — this plan finishes in about ${formatWorkingDuration(named.durationWeeks)}${
+                  savedShare > 0 ? `, ${Math.round(savedShare * 100)}% off its expected duration` : ""
                 }${reviewerBound ? "." : ", too little to be what limits this plan."}`
+              : unnameable
+                ? "This analysis declares no review capacity, so there is no figure to state this saving against — declare one in Edit inputs and recompute to see the capacity that buys it."
+                : "A larger review rotation would not shorten this plan."
           }
         />
       </div>
@@ -1300,7 +1362,12 @@ export function AiAssistedWorkPanel({
   // have built it. "0 policy reroutes" was literally true and read as a
   // flat denial of the security routing the plan's own timeline asserts.
   const humanOwned = plan.packets.filter((packet) => !aiWorkItemIds.has(packet.id));
-  const reroutedIds = plan.policyReroutedPacketIds ?? [];
+  // The ENGINE's canonical reason, not the reroute list: that list records
+  // only work AI would otherwise have built, so on an AI-heavy plan whose
+  // security-labeled items also score low on AI suitability it is empty —
+  // and this board then denied the very policy routing the analysis page
+  // asserts (the three-surface contradiction, on a fourth surface).
+  const reroutedIds = humanOwnedByReason(plan).policy_restricted;
   const nameOf = (id: string) => itemTitles[id] ?? id;
   const humanOwnedSecurity = humanOwned.filter(
     (packet) => packet.securitySensitivity !== "none",

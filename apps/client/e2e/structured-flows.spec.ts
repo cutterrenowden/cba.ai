@@ -81,6 +81,11 @@ test("edit inputs recomputes into a linked version", async ({ page }) => {
   const goal = `E2E edit ${Date.now()}`;
   await createStructuredAnalysis(page, { goal, items: ITEMS, budget: 250_000, deadline: 26 });
 
+  // Assert the prefill BEFORE typing. Two reasons, and both matter: the
+  // panel's promise is that every field holds the value this version
+  // actually used, and a controlled field that is still hydrating will
+  // reset whatever a test typed into it back to that value.
+  await expect(page.locator("#edit-budget")).toHaveValue("250000");
   await page.locator("#edit-budget").fill("50000");
   await page.getByRole("button", { name: "Recompute with these changes" }).click();
   await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
@@ -96,13 +101,19 @@ test("edit inputs recomputes into a linked version", async ({ page }) => {
 
   // v3 changes ONLY the deadline. The budget v2 declared is still what the
   // engine runs on, so the banner must say so instead of listing the
-  // deadline alone (the pass-5 finding, reproduced one hop later).
+  // deadline alone (the pass-5 finding, reproduced one hop later) — and the
+  // panel carries it forward as the value in force, not the workspace's.
+  await expect(page.locator("#edit-budget")).toHaveValue("50000");
+  await expect(page.locator("#edit-deadline")).toHaveValue("26");
   await page.locator("#edit-deadline").fill("20");
   await page.getByRole("button", { name: "Recompute with these changes" }).click();
   await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
   await expect(
     page.getByText(/changed in this version: Deadline 20 weeks/).first(),
   ).toBeVisible();
+  // The same claim again, this time as a diff of what the two versions
+  // actually ran on — a version cannot announce a change it did not make.
+  await expect(page.getByText(/Deadline: 26 weeks → 20 weeks/).first()).toBeVisible();
   await expect(
     page
       .getByText(
