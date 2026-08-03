@@ -39,11 +39,21 @@ function humanAssignment(packetId: string, share = 1): Assignment {
 }
 
 /**
- * The spec's scale-sanity anchor: ai_heavy, 4 agents × 8 active hours ×
- * 25 working days (5-week expected duration), all work AI-executed.
+ * The spec's scale-sanity anchor: ai_heavy, 4 agents, 25 working days
+ * (5-week expected duration), all work AI-executed, 800 agent operating
+ * hours.
+ *
+ * plan-engine-v8: the 800 comes from the WORK — 8 packets × 50
+ * human-equivalent effort-hours = 400 AI effort-hours × 2 operating hours
+ * each. It used to come from `4 agents × 8 active hours × 25 days`, which
+ * made the per-packet effort inert, so the fixture carried 100h packets
+ * (800 AI effort-hours) while being priced as if it carried 400. The
+ * anchor's scale claim — 800 agent-hours, 6,400 loops, 300–600M tokens,
+ * $700–$2,500 — is unchanged; the fixture now actually contains the work
+ * that produces it.
  */
 function anchorInputs(overrides: Partial<EstimateAiUsageInputs> = {}): EstimateAiUsageInputs {
-  const packets = Array.from({ length: 8 }, (_, i) => packet(`p${i + 1}`, 100));
+  const packets = Array.from({ length: 8 }, (_, i) => packet(`p${i + 1}`, 50));
   return {
     templateId: "ai_heavy",
     packets,
@@ -189,13 +199,27 @@ describe("estimateAiUsage — monotonicity", () => {
     expect(bumped.workload.totalTokens.expected).toBeGreaterThanOrEqual(base.workload.totalTokens.expected);
   });
 
-  it("more agent-hours (longer duration) never lower tokens", () => {
+  it("a longer OR shorter duration never lowers tokens — the same AI work bills the same", () => {
     const base = estimateAiUsage(anchorInputs())!;
     const longer = estimateAiUsage(
       anchorInputs({ durationWeeks: { optimistic: 6, expected: 7.5, pessimistic: 10 } }),
     )!;
-    expect(longer.workload.agentHours).toBeGreaterThan(base.workload.agentHours);
-    expect(longer.workload.totalTokens.expected).toBeGreaterThanOrEqual(base.workload.totalTokens.expected);
+    const shorter = estimateAiUsage(
+      anchorInputs({ durationWeeks: { optimistic: 0.8, expected: 1, pessimistic: 1.4 } }),
+    )!;
+    // plan-engine-v8: elapsed calendar is not an input to consumption in
+    // either direction, so both probes are EQUAL — which satisfies
+    // "never lower" and is the property the reported defect violated twice
+    // (inflating on a stretch, deflating on a compression).
+    for (const probe of [longer, shorter]) {
+      expect(probe.workload.agentHours).toBe(base.workload.agentHours);
+      expect(probe.workload.totalTokens.expected).toBe(base.workload.totalTokens.expected);
+      expect(probe.cost.providerTotal.expected).toBe(base.cost.providerTotal.expected);
+    }
+    // The compressed probe's calendar genuinely cannot hold those hours —
+    // reported as a note, never as a discount.
+    expect(shorter.workload.exceedsCalendarCapacity).toBe(true);
+    expect(longer.workload.exceedsCalendarCapacity).toBe(false);
   });
 
   it("more concurrency (below the cap) never lowers tokens", () => {
@@ -207,16 +231,21 @@ describe("estimateAiUsage — monotonicity", () => {
 
 describe("estimateAiUsage — Layer 3 validation and revision", () => {
   it("rejects and revises a Layer-1 output rigged to the retired ~45k tokens/effort-hour scale", () => {
-    // 1 agent, 10 working days (a multi-week sustained plan), calibrated to
-    // the OLD formula's burn: 80 agent-hours × 45k ⇒ 3.6M tokens ⇒ ~$7 of
-    // provider usage. Validation must fail this and revise upward.
+    // 1 agent on 40 AI effort-hours ⇒ 80 agent operating hours across a
+    // multi-week sustained plan, calibrated to the OLD formula's burn:
+    // 80 agent-hours × 45k ⇒ 3.6M tokens ⇒ ~$7 of provider usage.
+    // Validation must fail this and revise upward.
+    const rigged = Array.from({ length: 8 }, (_, i) => packet(`rig${i + 1}`, 5));
     const estimate = estimateAiUsage(
       anchorInputs({
+        packets: rigged,
+        assignments: rigged.map((p) => aiAssignment(p.id)),
         agentQuantity: 1,
         durationWeeks: { optimistic: 1.6, expected: 2, pessimistic: 3 },
         calibration: { tokensPerAgentHour: 45_000 },
       }),
     )!;
+    expect(estimate.workload.agentHours).toBe(80);
 
     const initialCodes = estimate.audit[0].failures.map((f) => f.code);
     expect(initialCodes).toContain("BURN_OUT_OF_RANGE");

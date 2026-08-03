@@ -30,7 +30,23 @@
  *   trade a labeled benchmark for garbage.
  * - Aggregation level: samples are workspace/analysis-level totals. This
  *   module has no concept of a person and must never gain one.
+ *
+ * `deriveAiScaleEvidence` additionally packages these medians as the
+ * MEASURED input to Layer 3's independent scale check (`AiScaleEvidence` in
+ * ai-usage.ts). That is the only route by which the AI-usage estimator can
+ * check its scale against something other than another benchmark — every
+ * other check it runs is a benchmark validating a benchmark.
+ *
+ * Two of the three measures it can produce need fields recorded actuals do
+ * not carry yet (`aiItems`, `aiEffortHours`). They are optional here so a
+ * workspace that starts recording them gets the check immediately, and so
+ * the gap is visible in the type rather than only in prose. In particular
+ * `agentHoursPerEffortHour` is the estimator's most load-bearing and least
+ * evidenced benchmark (expected 2.0, pure assumption): it sets how long
+ * agents run, and the whole forecast is proportional to it.
  */
+
+import type { AiScaleEvidence } from "./ai-usage";
 
 /** Qualifying samples required before any metric is derived. */
 export const AI_ACTUALS_MIN_SAMPLES = 3;
@@ -65,6 +81,19 @@ export interface AiActualsSample {
   loops?: number | null;
   retriesObserved?: number | null;
   providerSpendUsd?: number | null;
+  /**
+   * AI-assigned work items the recorded usage covered. Enables the measured
+   * form of Layer 3's tokens-per-item scale bound, which today runs against
+   * a labeled benchmark envelope. Not recorded by any current surface.
+   */
+  aiItems?: number | null;
+  /**
+   * Human-equivalent effort-hours of the AI-assigned work the recorded usage
+   * covered. Enables a MEASURED `agentHoursPerEffortHour` — the estimator's
+   * most load-bearing unevidenced benchmark. Not recorded by any current
+   * surface.
+   */
+  aiEffortHours?: number | null;
 }
 
 export interface AiCalibrationFromOutcomes {
@@ -196,5 +225,48 @@ export function deriveAiCalibrationFromOutcomes(
     sampleSize: burnRates.length,
     confidenceNote: notes.join(" "),
     companyCalibration: plausible ? { tokensPerAgentHour: tokensPerAgentHour as number } : null,
+  };
+}
+
+/**
+ * Package recorded actuals as MEASURED evidence for Layer 3's independent
+ * scale check (`estimateAiUsage({ evidence })`).
+ *
+ * Distinct from `deriveAiCalibrationFromOutcomes` on purpose. Calibration
+ * feeds Layer 1 — it CHANGES the estimate, so it is gated on plausibility
+ * (a mis-logged rate must never become the forecast). Evidence feeds Layer 3
+ * — it CHECKS the estimate, so an implausible measurement is still reported
+ * as what the records say. A validator that silently drops inconvenient
+ * measurements is not a validator.
+ *
+ * Every metric obeys the same minimum-sample gate and returns null below it:
+ * one recorded project is an anecdote, not a rate.
+ */
+export function deriveAiScaleEvidence(actuals: AiActualsSample[]): AiScaleEvidence {
+  const burnRates: number[] = [];
+  const perItem: number[] = [];
+  const hoursPerEffortHour: number[] = [];
+
+  for (const sample of actuals) {
+    const totalTokens = actualsTotalTokens(sample);
+    if (totalTokens !== null && finitePositive(sample.agentHours)) {
+      burnRates.push(totalTokens / sample.agentHours);
+    }
+    if (totalTokens !== null && finitePositive(sample.aiItems)) {
+      perItem.push(totalTokens / sample.aiItems);
+    }
+    if (finitePositive(sample.agentHours) && finitePositive(sample.aiEffortHours)) {
+      hoursPerEffortHour.push(sample.agentHours / sample.aiEffortHours);
+    }
+  }
+
+  const gated = (values: number[], round: (n: number) => number): number | null =>
+    values.length >= AI_ACTUALS_MIN_SAMPLES ? round(median(values)) : null;
+
+  return {
+    tokensPerAgentHour: gated(burnRates, Math.round),
+    tokensPerAiItem: gated(perItem, Math.round),
+    agentHoursPerEffortHour: gated(hoursPerEffortHour, (n) => Math.round(n * 100) / 100),
+    sampleSize: Math.max(burnRates.length, perItem.length, hoursPerEffortHour.length),
   };
 }
