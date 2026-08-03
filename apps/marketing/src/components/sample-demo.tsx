@@ -335,7 +335,7 @@ export function SampleDemo() {
               </button>
             </div>
             <StageProgress
-              label="Computing the absorption ceiling"
+              label="Computing review capacity"
               detail="Senior review hours sustained vs the review load each staffing mix creates."
               progress={stageProgress}
             />

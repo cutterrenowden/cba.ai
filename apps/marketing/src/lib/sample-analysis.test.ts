@@ -153,9 +153,9 @@ describe("flagship sample consistency", () => {
     expect(SAMPLE_ORG.name.toLowerCase()).toContain("fictional");
   });
 
-  it("pins the canonical absorption-ceiling sentence", () => {
+  it("pins the canonical review-capacity sentence", () => {
     expect(ABSORPTION_CEILING_DEFINITION).toBe(
-      "The absorption ceiling is the share of proposed AI output your review capacity can sustain.",
+      "Review capacity is the share of proposed AI output your reviewers can sustain.",
     );
   });
 

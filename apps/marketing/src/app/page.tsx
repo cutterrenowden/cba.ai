@@ -18,7 +18,7 @@ const scenarioRows = [
     scenario: "AI-heavy",
     cost: "$3.4M budgeted ($4.3M realistic)",
     lands: "Feb — stretched",
-    note: "Rejected — reviewer-bound",
+    note: "7 weeks past the deadline",
     recommended: false,
   },
   {
@@ -32,7 +32,7 @@ const scenarioRows = [
     scenario: "Engineer-led",
     cost: "$5.6M",
     lands: "Jan 30",
-    note: "Rejected — misses deadline",
+    note: "6 weeks past the deadline",
     recommended: false,
   },
 ];
