@@ -201,3 +201,126 @@ describe("a declared review-capacity override reaches the schedule", () => {
     ).toContain("REVIEWER_CAPACITY_EXCEEDED");
   });
 });
+
+/**
+ * plan-engine-v8 — declared review capacity moves the SCHEDULE and nothing
+ * about the AI bill.
+ *
+ * The evaluator's reproduction, end to end: holding scope, item set, AI
+ * staffing and every human cost line identical, raising declared review
+ * capacity from 3.2 to 80 h/week cut the AI forecast from 955M to 573M
+ * tokens and the AI bill from $1,200 to $750 — because the compressed
+ * schedule pushed `agents × activeHoursPerDay × workingDays` below the
+ * agent-hours the work needs, and Layer 1 was taking the smaller of the
+ * two. The mirror-image of the v5 defect (a STRETCHED schedule inflating
+ * the same bill), which is why both directions are pinned here.
+ */
+describe("AI consumption is invariant to declared review capacity", () => {
+  const BANDS = ["optimistic", "expected", "pessimistic"] as const;
+
+  /** Every plan id that carries an AI estimate, keyed for like-for-like. */
+  function aiPlans(set: ReturnType<typeof generateScenarios>) {
+    return new Map(
+      [...set.candidates, ...set.rejected]
+        .filter((e) => e.aiUsage !== undefined)
+        .map((e) => [e.plan.id, e] as const),
+    );
+  }
+
+  it("3.2 → 80 declared review h/week leaves every AI token and AI cost triplet identical", () => {
+    const tight = generateScenarios(withDeclaredReviewCapacity(inputs(), DECLARED_BASE));
+    const ample = generateScenarios(withDeclaredReviewCapacity(inputs(), 80));
+
+    const before = aiPlans(tight);
+    const after = aiPlans(ample);
+    expect(before.size).toBeGreaterThan(0);
+
+    let compared = 0;
+    let scheduleMoved = 0;
+    for (const [id, a] of before) {
+      const b = after.get(id);
+      if (!b) continue;
+      // Like-for-like: same scope, same items, same AI staffing, same
+      // assignments — so any change in the AI estimate is the schedule
+      // leaking into it.
+      expect(b.plan.scopePct).toBe(a.plan.scopePct);
+      expect(b.plan.packets.map((p) => p.id)).toEqual(a.plan.packets.map((p) => p.id));
+      expect(b.plan.assignments).toEqual(a.plan.assignments);
+      expect(b.plan.resources.map((r) => `${r.ref}:${r.quantity}`)).toEqual(
+        a.plan.resources.map((r) => `${r.ref}:${r.quantity}`),
+      );
+      compared += 1;
+      if (b.timeline.durationWeeks.expected < a.timeline.durationWeeks.expected - 1e-9) {
+        scheduleMoved += 1;
+      }
+
+      const workBefore = a.aiUsage!.workload;
+      const workAfter = b.aiUsage!.workload;
+      expect(workAfter.aiEffortHours, `${id} AI effort-hours`).toBeCloseTo(
+        workBefore.aiEffortHours,
+        9,
+      );
+      expect(workAfter.agentHours, `${id} agent-hours`).toBe(workBefore.agentHours);
+      expect(workAfter.loops, `${id} loops`).toBe(workBefore.loops);
+      for (const band of BANDS) {
+        expect(workAfter.totalTokens[band], `${id} tokens ${band}`).toBe(
+          workBefore.totalTokens[band],
+        );
+        expect(b.aiUsage!.cost.providerTotal[band], `${id} provider cost ${band}`).toBe(
+          a.aiUsage!.cost.providerTotal[band],
+        );
+        expect(b.aiUsage!.cost.attributedTotal[band], `${id} attributed AI cost ${band}`).toBe(
+          a.aiUsage!.cost.attributedTotal[band],
+        );
+        // …and the plan-level AI cost bucket that rides on it.
+        expect(b.cost.ai[band], `${id} cost.ai ${band}`).toBe(a.cost.ai[band]);
+      }
+      // The elapsed calendar still differs — only the estimate ignores it.
+      expect(workAfter.workingDays).not.toBe(workBefore.workingDays);
+    }
+    expect(compared).toBeGreaterThan(0);
+    // The property must not be vacuous: raising capacity really did
+    // compress at least one of these schedules.
+    expect(scheduleMoved).toBeGreaterThan(0);
+  });
+
+  it("the same holds in the stretch direction (3.2 → 1.6 h/week)", () => {
+    const roomy = inputs({ policy: { ...policy, deadlineWeeks: 400, budgetUsd: 50_000_000 } });
+    const base = aiPlans(generateScenarios(withDeclaredReviewCapacity(roomy, DECLARED_BASE)));
+    const starved = aiPlans(generateScenarios(withDeclaredReviewCapacity(roomy, 1.6)));
+
+    let compared = 0;
+    for (const [id, a] of base) {
+      const b = starved.get(id);
+      if (!b) continue;
+      expect(b.plan.assignments).toEqual(a.plan.assignments);
+      compared += 1;
+      expect(b.timeline.durationWeeks.expected).toBeGreaterThan(
+        a.timeline.durationWeeks.expected,
+      );
+      for (const band of BANDS) {
+        expect(b.aiUsage!.workload.totalTokens[band], `${id} tokens ${band}`).toBe(
+          a.aiUsage!.workload.totalTokens[band],
+        );
+        expect(b.aiUsage!.cost.attributedTotal[band], `${id} AI cost ${band}`).toBe(
+          a.aiUsage!.cost.attributedTotal[band],
+        );
+      }
+    }
+    expect(compared).toBeGreaterThan(0);
+  });
+
+  it("what DOES move the AI bill: more AI work, more retries — never the calendar", () => {
+    const base = generateScenarios(withDeclaredReviewCapacity(inputs(), DECLARED_BASE));
+    const bigger = generateScenarios(
+      withDeclaredReviewCapacity(
+        inputs({ packets: Array.from({ length: 12 }, (_, i) => packet(`W${i + 1}`)) }),
+        DECLARED_BASE,
+      ),
+    );
+    const tokensOf = (set: ReturnType<typeof generateScenarios>) =>
+      aiPlans(set).get("ai_heavy@1")?.aiUsage?.workload.totalTokens.expected ?? 0;
+    expect(tokensOf(base)).toBeGreaterThan(0);
+    expect(tokensOf(bigger)).toBeGreaterThan(tokensOf(base));
+  });
+});

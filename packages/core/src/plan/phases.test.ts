@@ -151,10 +151,11 @@ describe("derivePlanPhases — banding", () => {
     expect(phases[1].humanRoles).toEqual(["Engineers", "Senior engineers"]);
   });
 
-  it("derives risks from sensitivity, resource waits, and critical-path majority", () => {
+  it("derives risks from sensitivity, resource waits, and ANY critical-path work", () => {
     const phases = derivePlanPhases(chainInput());
     // Phase 0: A is security-sensitive; D waited for an EXECUTION resource;
-    // only 1 of 2 entries is on the critical path (not a majority).
+    // and A (1 of the 2 entries) is on the critical path — a MIXED phase,
+    // which is exactly the case the badge used to be withheld from.
     //
     // `waitedForResources` flags a packet whose START queued for a person or
     // agent. It was printed as "May queue for review capacity", which is a
@@ -165,10 +166,66 @@ describe("derivePlanPhases — banding", () => {
     expect(phases[0].risks).toEqual([
       "Security-sensitive work — human-owned, staff review required",
       "May wait for a free person or agent before starting",
+      "On the critical path — delays here move the end date",
     ]);
     // Phases 1 and 2 are fully on the critical path.
     expect(phases[1].risks).toEqual(["On the critical path — delays here move the end date"]);
     expect(phases[2].risks).toEqual(["On the critical path — delays here move the end date"]);
+  });
+
+  /**
+   * The reported defect: a phase containing a MIX of critical and
+   * non-critical items rendered as if it had slack, because the badge
+   * required a majority. On the reported run that silenced it on the plan's
+   * longest phase (8 weeks); on the fixture plan it silenced it on the
+   * 9-week "Foundation" phase while the hero named that same phase as the
+   * bottleneck, "it carries the critical path, so delays there move the end
+   * date". A phase with a single zero-slack item is critical-path work.
+   */
+  it("badges an 8-week phase carrying a minority of critical-path items", () => {
+    const packets = [
+      packet("CRIT", { category: "backend" }),
+      packet("SIDE-1", { category: "frontend" }),
+      packet("SIDE-2", { category: "frontend" }),
+      packet("SIDE-3", { category: "frontend" }),
+      packet("TAIL", { category: "testing", dependencies: ["CRIT"] }),
+    ];
+    const phases = derivePlanPhases({
+      plan: humanPlan(packets),
+      schedule: [
+        // One 8-week phase: CRIT drives the end date, three siblings have slack.
+        entry("CRIT", 0, 8),
+        entry("SIDE-1", 0, 3, { onCriticalPath: false, slackWeeks: 5 }),
+        entry("SIDE-2", 0.5, 3.5, { onCriticalPath: false, slackWeeks: 4.5 }),
+        entry("SIDE-3", 1, 4, { onCriticalPath: false, slackWeeks: 4 }),
+        entry("TAIL", 8, 10),
+      ],
+      packetCosts: {
+        CRIT: t(1, 1, 1), "SIDE-1": t(1, 1, 1), "SIDE-2": t(1, 1, 1),
+        "SIDE-3": t(1, 1, 1), TAIL: t(1, 1, 1),
+      },
+      overheads: { coordination: t(0, 0, 0), mentor: t(0, 0, 0) },
+    });
+
+    const mixed = phases.find((p) => p.packetIds.includes("CRIT"))!;
+    expect(mixed.packetIds).toContain("SIDE-1");
+    // The phase really is 8 weeks long and really is mixed (1 of 4 critical).
+    expect(mixed.finishWeek - mixed.startWeek).toBeCloseTo(8, 6);
+    expect(mixed.risks).toContain("On the critical path — delays here move the end date");
+
+    // …and a phase with NO critical-path item still says nothing.
+    const allSlack = derivePlanPhases({
+      plan: humanPlan([packet("S1"), packet("S2")]),
+      schedule: [
+        entry("S1", 0, 3, { onCriticalPath: false, slackWeeks: 2 }),
+        entry("S2", 0, 3, { onCriticalPath: false, slackWeeks: 2 }),
+      ],
+      packetCosts: { S1: t(1, 1, 1), S2: t(1, 1, 1) },
+      overheads: { coordination: t(0, 0, 0), mentor: t(0, 0, 0) },
+    });
+    for (const phase of allSlack) {
+      expect(phase.risks).not.toContain("On the critical path — delays here move the end date");
+    }
   });
 
   it("badges review capacity only on phases holding review-constrained items", () => {

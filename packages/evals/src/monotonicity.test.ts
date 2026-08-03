@@ -120,55 +120,74 @@ describe("monotonicity", () => {
   }
 
   /**
-   * plan-engine-v5, end to end: a schedule stretched by HUMAN review
-   * capacity must not bill more AI tokens for the same AI work. Halving
-   * reviewer capacity is the product's real stretch mechanism (the
-   * "timeline is reviewer-bound" regime), and for a plan whose agents are
-   * already work-bound the AI estimate must come out identical — the
-   * defect was that it scaled with elapsed calendar instead.
+   * plan-engine-v8, end to end: moving HUMAN review capacity must not
+   * change the AI bill for the same AI work — in EITHER direction.
+   * Reviewer capacity is the product's real schedule lever (the "timeline
+   * is reviewer-bound" regime): halving it stretches the plan, quadrupling
+   * it compresses the plan, and the AI estimate must come out identical
+   * both times.
    *
-   * Plans whose agents are calendar-bound (the AI work needs more
-   * agent-hours than the schedule can hold) are excluded by construction:
-   * for those, extra calendar genuinely buys extra agent execution.
+   * v5 fixed the stretch direction only, by capping agent-hours at
+   * `agents × activeHoursPerDay × workingDays`; this loop then had to
+   * exclude calendar-bound plans, and the exclusion is exactly where the
+   * compressed-schedule defect lived — raising declared review capacity
+   * from 3.2 to 80 h/week cut a 955M-token forecast to 573M. No plan is
+   * excluded now: the property holds for every plan whose AI work is
+   * unchanged.
    */
-  it("stretching the schedule via reviewer capacity leaves work-bound AI estimates unchanged", () => {
-    let compared = 0;
-    for (const { name, inputs } of meaningfulInputs()) {
-      const base = byPlanId(generateScenarios(inputs));
-      const stretched = byPlanId(
-        generateScenarios(applyMultiplier(inputs, "reviewer_capacity", 0.5)),
-      );
-      for (const [id, before] of base) {
-        const after = stretched.get(id);
-        if (!after || !before.aiUsage || !after.aiUsage) continue;
-        if (before.aiUsage.workload.agentHoursBasis !== "ai_work") continue;
-        // Same plan id, same assignments ⇒ same AI work; skip if routing moved.
-        if (
-          Math.abs(after.aiUsage.workload.aiEffortHours - before.aiUsage.workload.aiEffortHours) >
-          1e-6
-        ) {
-          continue;
-        }
-        compared += 1;
-        expect(
-          after.timeline.durationWeeks.expected,
-          `${name}/${id} schedule should not shorten`,
-        ).toBeGreaterThanOrEqual(before.timeline.durationWeeks.expected - ROUND_EPS);
-        expect(after.aiUsage.workload.agentHours, `${name}/${id} agent-hours`).toBeCloseTo(
-          before.aiUsage.workload.agentHours,
-          6,
+  for (const [label, factor] of [
+    ["stretching", 0.5],
+    ["compressing", 4],
+  ] as const) {
+    it(`${label} the schedule via reviewer capacity leaves AI estimates unchanged`, () => {
+      let compared = 0;
+      let scheduleMoved = 0;
+      for (const { name, inputs } of meaningfulInputs()) {
+        const base = byPlanId(generateScenarios(inputs));
+        const moved = byPlanId(
+          generateScenarios(applyMultiplier(inputs, "reviewer_capacity", factor)),
         );
-        expect(
-          after.aiUsage.workload.totalTokens.expected,
-          `${name}/${id} tokens`,
-        ).toBeCloseTo(before.aiUsage.workload.totalTokens.expected, 6);
-        expect(
-          after.aiUsage.cost.attributedTotal.expected,
-          `${name}/${id} attributed AI cost`,
-        ).toBeCloseTo(before.aiUsage.cost.attributedTotal.expected, 6);
+        for (const [id, before] of base) {
+          const after = moved.get(id);
+          if (!after || !before.aiUsage || !after.aiUsage) continue;
+          // Same plan id, same assignments ⇒ same AI work; skip if routing moved.
+          if (
+            Math.abs(after.aiUsage.workload.aiEffortHours - before.aiUsage.workload.aiEffortHours) >
+            1e-6
+          ) {
+            continue;
+          }
+          compared += 1;
+          const durationDelta =
+            after.timeline.durationWeeks.expected - before.timeline.durationWeeks.expected;
+          if (factor < 1) {
+            expect(durationDelta, `${name}/${id} schedule should not shorten`).toBeGreaterThanOrEqual(
+              -ROUND_EPS,
+            );
+          } else {
+            expect(durationDelta, `${name}/${id} schedule should not lengthen`).toBeLessThanOrEqual(
+              ROUND_EPS,
+            );
+          }
+          if (Math.abs(durationDelta) > ROUND_EPS) scheduleMoved += 1;
+          expect(after.aiUsage.workload.agentHours, `${name}/${id} agent-hours`).toBeCloseTo(
+            before.aiUsage.workload.agentHours,
+            6,
+          );
+          expect(
+            after.aiUsage.workload.totalTokens.expected,
+            `${name}/${id} tokens`,
+          ).toBeCloseTo(before.aiUsage.workload.totalTokens.expected, 6);
+          expect(
+            after.aiUsage.cost.attributedTotal.expected,
+            `${name}/${id} attributed AI cost`,
+          ).toBeCloseTo(before.aiUsage.cost.attributedTotal.expected, 6);
+        }
       }
-    }
-    // The property must actually be exercised, not vacuously satisfied.
-    expect(compared).toBeGreaterThan(0);
-  });
+      // The property must actually be exercised, not vacuously satisfied:
+      // some plan's schedule really did move while its AI bill did not.
+      expect(compared).toBeGreaterThan(0);
+      expect(scheduleMoved).toBeGreaterThan(0);
+    });
+  }
 });

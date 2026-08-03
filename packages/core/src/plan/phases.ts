@@ -493,8 +493,18 @@ function assemblePhases(
       // review capacity and used to be printed as if it were the same one.
       risks.push("May wait for a free person or agent before starting");
     }
+    // ANY critical-path item makes the phase critical-path work. The badge
+    // used to need a MAJORITY of the phase's items to be critical, which
+    // silenced it on every mixed phase — including, on the reported plan,
+    // the longest phase in the schedule (8 weeks) and, on the fixture plan,
+    // the 9-week "Foundation" phase the hero simultaneously named as the
+    // bottleneck ("it carries the critical path, so delays there move the
+    // end date"). Slack is a property of an ITEM, not of a majority vote:
+    // one zero-slack item in a phase means a delay there moves the end
+    // date, whatever its neighbours do, so a mixed phase that read as
+    // having slack was telling the customer the opposite of the truth.
     const criticalCount = band.entries.filter((e) => e.onCriticalPath).length;
-    if (criticalCount > band.entries.length / 2) {
+    if (criticalCount > 0) {
       risks.push("On the critical path — delays here move the end date");
     }
 

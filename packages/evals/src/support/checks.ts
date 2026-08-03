@@ -6,7 +6,7 @@
  */
 import type { Triplet } from "@cba/contracts";
 import type { EvaluatedPlan, ScenarioInputs, ScenarioSet } from "@cba/core";
-import { generateScenarios } from "@cba/core";
+import { generateScenarios, REVIEW_CAPACITY_SEARCH_CAP_HOURS_PER_WEEK } from "@cba/core";
 
 const EPS = 1e-6;
 /** Rounded-to-2dp quantities compare within a cent/percent tick. */
@@ -529,13 +529,58 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
         });
       }
     }
-    // Structural, always checked: the schedule is a CEILING on operating
-    // hours (agents cannot run more than the elapsed working days hold).
-    const capacity = workload.agents * workload.activeHoursPerDay * workload.workingDays;
-    if (workload.agentHours > capacity + 1e-6) {
+    // Structural, always checked (plan-engine-v8): agent operating hours
+    // are a function of the AI WORK — re-derived here from the plan's own
+    // packets and assignments — and NOT of the elapsed schedule in either
+    // direction. This slot used to enforce the calendar as a CEILING, which
+    // is how a compressed schedule came to cut the token bill for unchanged
+    // work. The corrected invariant is one-sided upward: a Layer-3 cap may
+    // lower agent-hours, nothing may raise them above the work.
+    const effortById = new Map(e.plan.packets.map((p) => [p.id, p.effortHours.expected]));
+    const aiEffort = e.plan.assignments
+      .filter((a) => a.executionMode === "ai_generation")
+      .reduce((sum, a) => sum + (effortById.get(a.packetId) ?? 0) * a.share, 0);
+    const aiItems = new Set(
+      e.plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
+    ).size;
+    // Benchmark constants restated rather than imported, so a change to
+    // them surfaces here instead of being silently ratified. Skipped when a
+    // case overrides the benchmarks — then the numbers are the case's, not
+    // the engine's defaults.
+    const workDriven = Math.max(aiEffort * 2, aiItems * 1);
+    if (
+      inputs.costConfig?.aiUsageBenchmarks === undefined &&
+      workload.agentHours > workDriven + 1e-6
+    ) {
       failures.push({
-        check: "ai_usage_calendar_ceiling",
-        detail: `${id}: ${workload.agentHours} agent-hours exceed the schedule's capacity ${capacity} (${workload.agents} agents × ${workload.activeHoursPerDay}h × ${workload.workingDays} days)`,
+        check: "ai_usage_work_driven_hours",
+        detail: `${id}: ${workload.agentHours} agent-hours exceed the ${workDriven} the AI work implies (${Math.round(aiEffort)} AI effort-hours across ${aiItems} items)`,
+      });
+    }
+
+    // Structural, always checked (plan-engine-v9): the plan may not report
+    // a completion date its own AI staffing cannot deliver. Agent-hours are
+    // work-bound (checked above) and MUST NOT follow the calendar; the
+    // corresponding obligation on the SCHEDULE is that the elapsed working
+    // days hold those hours at the staffed concurrency. Both true at once
+    // is the defect an evaluator reproduced on the rendered app: a
+    // completion date printed beside the engine's own "fewer agent-hours
+    // than the AI work needs" schedule check. Re-derived from the plan's
+    // resources and the reported duration, never from the engine's
+    // `exceedsCalendarCapacity` flag.
+    const staffedAgents = e.plan.resources
+      .filter((r) => r.profile.type === "ai_agent")
+      .reduce((sum, r) => sum + r.quantity, 0);
+    const agents = Math.max(1, Math.min(staffedAgents, 4));
+    const workingDays = Math.max(1, Math.ceil(e.timeline.durationWeeks.expected * 5));
+    const scheduleHolds = agents * 8 * workingDays;
+    if (
+      inputs.costConfig?.aiUsageBenchmarks === undefined &&
+      workload.agentHours > scheduleHolds + 1e-6
+    ) {
+      failures.push({
+        check: "ai_schedule_holds_agent_hours",
+        detail: `${id}: the reported ${e.timeline.durationWeeks.expected}-week schedule holds ${scheduleHolds} agent-hours (${agents} agents x 8 h/day x ${workingDays} working days) but the AI work needs ${Math.round(workload.agentHours)}`,
       });
     }
   }
@@ -853,6 +898,50 @@ export function checkEvaluatedPlan(inputs: ScenarioInputs, e: EvaluatedPlan): Ch
       check: "capacity_wait_consistency",
       detail: `${id} reports ${wait.waitingPacketCount} waiting items with no wait time`,
     });
+  }
+
+  // The MINIMUM review capacity that meets the deadline is a RECOMMENDATION
+  // the customer types into a form, so it has to survive being acted on:
+  // the run named must genuinely meet the deadline, the figure must be one
+  // the product accepts, and it may never sit below what the org already
+  // declares (raising review capacity is the lever this product offers;
+  // lowering it is not one, so a "minimum" under the declared figure would
+  // be an answer to a question nothing asks).
+  const minimum = wait.reviewCapacityToMeetDeadline;
+  if (minimum) {
+    if (policy.deadlineWeeks === null) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} names ${minimum.hoursPerWeek} review h/wk as meeting a deadline with no deadline target set`,
+      });
+    } else if (minimum.durationWeeks > policy.deadlineWeeks + ROUND_EPS) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} names ${minimum.hoursPerWeek} review h/wk as meeting a ${policy.deadlineWeeks}-week deadline, but that run finishes in ${minimum.durationWeeks}`,
+      });
+    }
+    if (minimum.hoursPerWeek > REVIEW_CAPACITY_SEARCH_CAP_HOURS_PER_WEEK + ROUND_EPS) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} names ${minimum.hoursPerWeek} review h/wk, above the ${REVIEW_CAPACITY_SEARCH_CAP_HOURS_PER_WEEK} the product accepts`,
+      });
+    }
+    // Reported figures are rounded to 2dp; only a clear shortfall is a bug.
+    if (minimum.hoursPerWeek < policy.reviewerHoursPerWeekAvailable - 0.011) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} names ${minimum.hoursPerWeek} review h/wk, below the ${policy.reviewerHoursPerWeekAvailable} already declared`,
+      });
+    }
+    // ...and a plan already inside its deadline is never told to raise it.
+    const insideDeadline =
+      policy.deadlineWeeks !== null && e.timeline.durationWeeks.expected <= policy.deadlineWeeks;
+    if (insideDeadline && minimum.hoursPerWeek > policy.reviewerHoursPerWeekAvailable + 0.011) {
+      failures.push({
+        check: "capacity_wait_consistency",
+        detail: `${id} meets its ${policy.deadlineWeeks}-week deadline at ${policy.reviewerHoursPerWeekAvailable} review h/wk but names ${minimum.hoursPerWeek} as the minimum`,
+      });
+    }
   }
 
   // --- Sanity ceiling on durations: nothing the engine reports should be
