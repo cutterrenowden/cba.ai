@@ -517,12 +517,13 @@ describe("estimates out of scale against their own backlog fail loudly", () => {
 // ---------------------------------------------------------------------------
 
 describe("what Layer 3 can and cannot see when the effort estimate is wrong", () => {
-  it("a 10x error in AI effort-hours leaves every ratio-based validator unmoved", () => {
+  it("every RATIO-based validator is still blind to a 10x effort error — and the backlog route is not", () => {
     const base = estimateAiUsage(plan(5, 104))!;
     const inflated = estimateAiUsage(plan(5, 1_040))!;
 
-    // The error propagates with a gain of exactly 1: ten times the effort,
-    // ten times the agent-hours, ten times the tokens, ten times the bill.
+    // The error still propagates with a gain of exactly 1: ten times the
+    // effort, ten times the agent-hours, ten times the tokens, ten times the
+    // bill. Nothing here rescales the forecast to hide it.
     expect(inflated.workload.aiEffortHours / base.workload.aiEffortHours).toBeCloseTo(10, 6);
     expect(inflated.workload.agentHours / base.workload.agentHours).toBeCloseTo(10, 6);
     expect(
@@ -532,9 +533,10 @@ describe("what Layer 3 can and cannot see when the effort estimate is wrong", ()
       inflated.cost.providerTotal.expected / base.cost.providerTotal.expected,
     ).toBeCloseTo(10, 6);
 
-    // …and the quantities Layer 3 bounds are IDENTICAL, because each of them
-    // divides the error out. This is why arithmetic reconciliation and
-    // per-hour plausibility cannot answer the scale question.
+    // …and every quantity that is a RATIO with agent-hours on both sides is
+    // still IDENTICAL, because the error divides out of all of them. This is
+    // unchanged and must stay pinned: it is the reason a ledger of passing
+    // ratio checks proves nothing about scale.
     const burn = (e: typeof base) => e.workload.totalTokens.expected / e.workload.agentHours;
     const perEffortHour = (e: typeof base) => e.workload.agentHours / e.workload.aiEffortHours;
     const costPerHour = (e: typeof base) =>
@@ -550,12 +552,86 @@ describe("what Layer 3 can and cannot see when the effort estimate is wrong", ()
       base.workload.cacheHitShareOfInput,
       6,
     );
+    for (const method of [
+      "burn_per_agent_hour",
+      "cost_per_agent_hour",
+      "bottom_up_vs_top_down",
+      "agent_hours_proportionate",
+    ] as const) {
+      const of = (e: typeof base) =>
+        e.validation.scaleChecks.find((c) => c.method === method)!;
+      expect(of(inflated).status).toBe(of(base).status);
+      expect(of(inflated).independentOfEffortEstimate).toBe(false);
+    }
 
-    // Exactly one check reacts: the one keyed on the BACKLOG's item count.
+    // THE CHANGE. `backlog_operating_hours` is keyed on the item count and the
+    // profiled complexity, both of which come from the customer's own work
+    // tracker, so the effort error moves the forecast without moving the
+    // bound — and the estimate is refused rather than published.
     expect(base.validation.status).toBe("passed");
-    expect(inflated.validation.failures.map((f) => f.code)).toEqual([
-      "TOKENS_PER_ITEM_OUT_OF_RANGE",
-    ]);
+    const backlogRoute = (e: typeof base) =>
+      e.validation.topDown.routes.find((r) => r.method === "backlog_operating_hours")!;
+    expect(backlogRoute(base).status).toBe("passed");
+    expect(backlogRoute(inflated).status).toBe("failed");
+    expect(backlogRoute(inflated).direction).toBe("over");
+    expect(backlogRoute(inflated).independentOfEffortEstimate).toBe(true);
+
+    expect(inflated.validation.status).toBe("unresolved");
+    expect(inflated.validation.failures.map((f) => f.code)).toContain(
+      "INDEPENDENT_SCALE_MISMATCH",
+    );
+
+    // And it is REPORTED, never silently repaired: an estimate out of scale
+    // against its own backlog is an input problem, and capping the hours to
+    // the nearest bound would publish a number chosen to quiet a validator.
+    const failure = inflated.validation.failures.find(
+      (f) => f.code === "INDEPENDENT_SCALE_MISMATCH",
+    )!;
+    expect(failure.revisionHint).toBeUndefined();
+    expect(inflated.validation.revisions).toBe(0);
+  });
+
+  it("keys on item SIZE, not project size: a large well-decomposed programme passes", () => {
+    // The guard against the obvious way this check could have gone wrong —
+    // flagging every big project. 500 ordinary items consume 50,000 agent
+    // operating hours in total and 100 apiece, and 100 is what the bound sees.
+    const large = estimateAiUsage(plan(500, 50))!;
+    expect(large.workload.agentHours).toBe(50_000);
+    expect(large.workload.agentHours / large.workload.aiItemCount).toBe(100);
+    expect(
+      large.validation.topDown.routes.find((r) => r.method === "backlog_operating_hours")!.status,
+    ).toBe("passed");
+    expect(large.validation.status).toBe("passed");
+
+    // The same total work in 25 epic-sized items does NOT pass — 2,000 hours
+    // on one tracked item is the decomposition talking, not the token model.
+    const epics = estimateAiUsage(plan(25, 1_000))!;
+    expect(epics.workload.agentHours / epics.workload.aiItemCount).toBe(2_000);
+    expect(epics.validation.status).toBe("unresolved");
+  });
+
+  it("cannot catch a 10x UNDER-estimate from the backlog alone, and says so", () => {
+    // The honest limit. Five items at 10 hours each is an ordinary small
+    // project; five at 104 is an ordinary larger one. Nothing about the item
+    // COUNT distinguishes an under-estimate from small work, so this passes —
+    // correctly, on the evidence available.
+    const deflated = estimateAiUsage(plan(5, 10.4))!;
+    expect(deflated.workload.agentHours / deflated.workload.aiItemCount).toBeCloseTo(20.8, 6);
+    expect(deflated.validation.status).toBe("passed");
+
+    // Only a MEASURED size signal closes it. With this company's own recorded
+    // tokens-per-item, the same under-estimate is caught.
+    const withHistory = estimateAiUsage(
+      plan(5, 10.4, {
+        evidence: { tokensPerAiItem: 138_000_000, sampleSize: 4 },
+      }),
+    )!;
+    const route = withHistory.validation.topDown.routes.find(
+      (r) => r.method === "company_history_per_item",
+    )!;
+    expect(route.status).toBe("failed");
+    expect(route.direction).toBe("under");
+    expect(route.independentOfEffortEstimate).toBe(true);
   });
 
   it("reports per-method which scale checks ran, which passed, and which could not run", () => {
@@ -563,20 +639,29 @@ describe("what Layer 3 can and cannot see when the effort estimate is wrong", ()
     const checks = estimate.validation.scaleChecks;
     const by = (method: string) => checks.find((c) => c.method === method)!;
 
-    // The three independent routes the standard asks for that this system
-    // cannot run today are reported as unavailable — never as passed.
+    // The independent routes that still cannot run on a bare workspace are
+    // reported as unavailable — never as passed.
     expect(by("repository_scale").status).toBe("unavailable");
-    expect(by("repository_scale").detail).toContain("no repository is measured");
+    expect(by("repository_scale").detail).toContain("No repository is connected");
     expect(by("company_history_burn").status).toBe("unavailable");
+    expect(by("company_history_per_item").status).toBe("unavailable");
     expect(by("comparable_completed_projects").status).toBe("unavailable");
 
-    // The top-down check is marked as NOT independent of the effort estimate,
-    // because both of its sides multiply the same agent-hours.
+    // The per-agent-hour top-down check is marked as NOT independent of the
+    // effort estimate, because both of its sides multiply the same hours.
     expect(by("bottom_up_vs_top_down").status).toBe("passed");
     expect(by("bottom_up_vs_top_down").independentOfEffortEstimate).toBe(false);
     expect(by("burn_per_agent_hour").independentOfEffortEstimate).toBe(false);
     expect(by("agent_hours_proportionate").independentOfEffortEstimate).toBe(false);
-    expect(by("tokens_per_work_item").independentOfEffortEstimate).toBe(true);
+    expect(by("schedule_capacity").independentOfEffortEstimate).toBe(false);
+
+    // …and the one that IS, on a workspace with nothing recorded and no
+    // repository connected, is the backlog route.
+    expect(by("backlog_operating_hours").status).toBe("passed");
+    expect(by("backlog_operating_hours").independentOfEffortEstimate).toBe(true);
+    expect(
+      checks.filter((c) => c.independentOfEffortEstimate && c.status === "passed").length,
+    ).toBeGreaterThan(0);
 
     // "passed" is never claimed for a check that did not run.
     for (const check of checks) {

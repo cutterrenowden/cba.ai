@@ -60,6 +60,18 @@ export interface PlanPhase {
   risks: string[];
 }
 
+/**
+ * A phase before any cost or presentation is attached: which work items fall
+ * in it, and the schedule window they occupy. The shared partition behind both
+ * `PlanPhase` and the AI estimate's per-phase workload.
+ */
+export interface PhaseBand {
+  index: number;
+  packetIds: string[];
+  startWeek: number;
+  finishWeek: number;
+}
+
 export interface DerivePlanPhasesInput {
   plan: ExecutionPlanInput;
   /** Expected-pass schedule (timeline.schedule). */
@@ -161,13 +173,46 @@ interface Band {
 }
 
 export function derivePlanPhases(input: DerivePlanPhasesInput): PlanPhase[] {
-  const { plan } = input;
+  const { bands, depthOf } = computeBands(input.plan, input.schedule);
+  if (bands.length === 0) return [];
+  return assemblePhases(bands, input, depthOf);
+}
+
+/**
+ * The schedule-ordered bands, WITHOUT the cost allocation and presentation
+ * that `derivePlanPhases` layers on top.
+ *
+ * Extracted because the AI-usage estimate needs the same partition and cannot
+ * wait for `derivePlanPhases`: costs depend on the AI estimate, and phases
+ * depend on costs, so a phase-aware Layer 1 that consumed `PlanPhase[]` would
+ * close a cycle. Banding needs only the plan and its schedule, so both
+ * callers derive from one function and the AI phases can never disagree with
+ * the timeline the customer reads beside them.
+ */
+export function derivePhaseBands(
+  plan: ExecutionPlanInput,
+  schedule: PacketSchedule[],
+): PhaseBand[] {
+  const { bands } = computeBands(plan, schedule);
+  return bands.map((band, index) => ({
+    index,
+    packetIds: band.entries.map((e) => e.packetId),
+    startWeek: Math.min(...band.entries.map((e) => e.startWeek)),
+    finishWeek: Math.max(...band.entries.map((e) => e.finishWeek)),
+  }));
+}
+
+function computeBands(
+  plan: ExecutionPlanInput,
+  schedule: PacketSchedule[],
+): { bands: Band[]; depthOf: (id: string) => number } {
   const packetById = new Map(plan.packets.map((p) => [p.id, p]));
+  const depthOf = buildDepthIndex(plan);
 
   // Only the plan's own packets: deferred packets are absent from
   // plan.packets and must never appear, even if a caller hands a schedule
   // containing strays.
-  const scheduled = input.schedule.filter((s) => packetById.has(s.packetId));
+  const scheduled = schedule.filter((s) => packetById.has(s.packetId));
   const scheduledIds = new Set(scheduled.map((s) => s.packetId));
   // Defensive completeness: a plan packet missing from the schedule (the
   // engine never produces this) is appended at the end so the phase
@@ -188,14 +233,13 @@ export function derivePlanPhases(input: DerivePlanPhasesInput): PlanPhase[] {
   const entries = [...scheduled, ...missing].sort(
     (a, b) => a.startWeek - b.startWeek || a.packetId.localeCompare(b.packetId),
   );
-  if (entries.length === 0) return [];
+  if (entries.length === 0) return { bands: [], depthOf };
 
-  const depthOf = buildDepthIndex(plan);
   let bands = bandEntries(entries, depthOf);
   // A single band over a materially long or large plan hides the sequence
   // the customer needs; re-cut it on the schedule's own completion order.
   if (bands.length === 1) bands = splitFlatBand(bands[0], depthOf);
-  return assemblePhases(bands, input, depthOf);
+  return { bands, depthOf };
 }
 
 /** Longest dependency chain per packet over the plan's own packets. */

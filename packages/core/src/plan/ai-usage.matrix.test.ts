@@ -213,9 +213,40 @@ describe("AI-usage scenario matrix — size and duration (S1, S2, S4, S5)", () =
     }
     // Real money at this scale — thousands of dollars, not $17.
     expect(cost.providerTotal.expected).toBeGreaterThan(1000);
-    // Validation passes (or would have resolved) — here it passes outright.
-    expect(validation.status).toBe("passed");
-    expect(validation.unresolved).toEqual([]);
+
+    // plan-engine-v12: this fixture's items are 400 human-equivalent hours
+    // EACH — ten person-weeks on one tracked backlog entry — so the
+    // independent backlog route refuses to bless it at 800 agent operating
+    // hours per item, and the estimate publishes as `unresolved` with the
+    // reason attached. That is the intended behaviour and not a regression:
+    // the same 16,000 hours decomposed into ordinarily-sized items passes
+    // cleanly (see S4b), so the bound keys on item size, not on programme
+    // size. The arithmetic this scenario exists to protect — billions of
+    // tokens, finite, Number-safe — is asserted above and is unchanged.
+    expect(validation.status).toBe("unresolved");
+    expect(validation.failures.map((f) => f.code)).toContain("INDEPENDENT_SCALE_MISMATCH");
+    expect(validation.unresolved.join(" ")).toContain("agent operating hours per work item");
+  });
+
+  it("S4b: the same 16,000 AI effort-hours in ordinarily-sized items validates cleanly", () => {
+    // The control for S4. Identical total work, decomposed into 320 items of
+    // 50 hours instead of 40 items of 400, so operating hours per item land at
+    // 100 rather than 800.
+    const packets = Array.from({ length: 320 }, (_, i) => packet(`ok${i + 1}`, 50));
+    const estimate = estimateAiUsage(
+      anchorInputs({
+        packets,
+        assignments: packets.map((p) => aiAssignment(p.id)),
+        durationWeeks: { optimistic: 32, expected: 40, pessimistic: 52 },
+        agentQuantity: 500,
+      }),
+    )!;
+    expect(estimate.workload.aiEffortHours).toBe(16_000);
+    expect(estimate.workload.agentHours).toBe(32_000);
+    expect(estimate.workload.agentHours / estimate.workload.aiItemCount).toBe(100);
+    expect(estimate.workload.totalTokens.expected).toBeGreaterThan(1e9);
+    expect(estimate.validation.status).toBe("passed");
+    expect(estimate.validation.unresolved).toEqual([]);
   });
 
   it("S5: very long duration (78 weeks) — no overflow, and identical to 40 weeks for the same work", () => {
@@ -240,7 +271,13 @@ describe("AI-usage scenario matrix — size and duration (S1, S2, S4, S5)", () =
     // No overflow: inside the 2^50 guard, so no TOKEN_OVERFLOW failure fires.
     expect(long.workload.totalTokens.pessimistic).toBeLessThan(2 ** 50);
     expect(long.validation.failures.map((f) => f.code)).not.toContain("TOKEN_OVERFLOW");
-    expect(long.validation.status).toBe("passed");
+    // Inherits S4's epic-sized items, so the backlog route refuses both runs
+    // identically — which is itself the point of this scenario: the verdict,
+    // like the tokens, is a function of the WORK and not of the calendar.
+    expect(long.validation.status).toBe(base.validation.status);
+    expect(long.validation.failures.map((f) => f.code)).toEqual(
+      base.validation.failures.map((f) => f.code),
+    );
   });
 });
 

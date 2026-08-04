@@ -185,5 +185,41 @@
  * payload and a v10 payload are distinguishable, and the surfaces treat
  * `undefined` (not measured) and `null` (measured, none exists) differently.
  * No pinned NUMBER moved, so the golden corpus is unchanged.
+ *
+ * plan-engine-v12 — Layer 1 becomes phase-structured and repository-aware, and
+ * Layer 3 gains a route that a mis-scaled effort estimate cannot divide out:
+ *
+ *  - `workload.phases` is a new output: per-phase AI effort, item count,
+ *    concurrency, complexity, operating hours, loops and tokens, over the SAME
+ *    bands `derivePlanPhases` draws the customer's timeline from
+ *    (`derivePhaseBands`, extracted from phases.ts so the two cannot diverge).
+ *    The phase table sums to the plan headline exactly, per category and per
+ *    band, with the residue landing on the last phase.
+ *  - `workload.driverSet` is a new output: the nineteen workload drivers Layer
+ *    1 infers, each with a range, an origin from a closed union, why this
+ *    value for this project, whether it is company-specific, and the factor
+ *    most likely to move it. `driverProblems` reports structural defects and
+ *    is raised by Layer 3 as `DRIVER_INTEGRITY`.
+ *  - `workload.repository` is a new output, and `ScenarioInputs.repositorySignals`
+ *    a new input. When a repository is known, its size sets the per-loop
+ *    codebase context — the largest single term in the forecast, previously a
+ *    constant no project attribute varied. The mapping is logarithmic and
+ *    bounded, and is a labeled benchmark; the codebase SIZE is a measurement.
+ *  - `validation.topDown` is a new output: independent top-down routes and
+ *    their consensus band. `backlog_operating_hours` bounds operating hours
+ *    per AI-assigned item against a complexity envelope keyed on the backlog,
+ *    so a 10x effort error now fails validation instead of passing every
+ *    check. New failure codes `INDEPENDENT_SCALE_MISMATCH` and
+ *    `DRIVER_INTEGRITY`; new ledger methods `backlog_operating_hours`,
+ *    `company_history_per_item`, `schedule_capacity`, and a `repository_scale`
+ *    row that can now report something other than `unavailable`.
+ *
+ * Why this bumps: output for identical ScenarioInputs carries four new fields
+ * and can reach `unresolved` where v11 reached `passed`. NO pinned number
+ * moved — the plan's operating hours, loops, tokens and cost are computed
+ * exactly as in v11 and the phases decompose those totals rather than
+ * determining them, deliberately, so that bands derived from the SCHEDULE can
+ * never move what agents consume (the v5/v7 defect, in both its directions).
+ * The golden corpus is unchanged apart from the additive fields.
  */
-export const PLAN_ENGINE_VERSION = "plan-engine-v11";
+export const PLAN_ENGINE_VERSION = "plan-engine-v12";

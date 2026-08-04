@@ -90,6 +90,45 @@ function workload(): AiWorkload {
     modelMix: [{ modelId: "anthropic/claude-sonnet-5", share: 1 }],
     assumptions: [],
     drivers: [],
+    // This fixture is the STORED payload of a rendered analysis, reproduced
+    // verbatim to prove the arithmetic. It predates per-phase inference, so
+    // the phase view is the whole plan as one band and the repository was
+    // (as on every workspace at the time) unknown. Neither field participates
+    // in the pricing this file exists to check.
+    phases: [
+      {
+        index: 0,
+        name: "Whole plan",
+        startWeek: 0,
+        finishWeek: 20.6,
+        workingDays: 103,
+        aiItemCount: 5,
+        aiEffortHours: 520,
+        humanOwnedEffortHours: 0,
+        concurrentAgents: 4,
+        agentHours: 1_040,
+        complexityBand: "medium",
+        loopsPerHour: 8,
+        loops: 8_320,
+        tokensByType: {
+          uncachedInput: t(40_185_600, 72_683_520, 161_200_000),
+          cachedRead: t(249_600_000, 416_000_000, 665_600_000),
+          cacheWrite: t(29_952_000, 49_920_000, 79_872_000),
+          tool: t(60_278_400, 121_139_200, 290_160_000),
+          output: t(15_069_600, 30_284_800, 64_480_000),
+        },
+        totalTokens: t(395_085_600, 690_027_520, 1_261_312_000),
+        drivers: [],
+      },
+    ],
+    driverSet: [],
+    driverProblems: [],
+    repository: {
+      scale: "unknown",
+      linesOfCode: null,
+      sizedTheContext: false,
+      basis: "No repository was connected when this analysis ran.",
+    },
   };
 }
 

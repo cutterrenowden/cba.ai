@@ -172,6 +172,23 @@ import type { Triplet } from "@cba/contracts";
 import { T } from "./triplet";
 import type { Assignment, WorkPacket } from "./types";
 import type { AiModelPricing } from "./cost";
+import {
+  assertDriverIntegrity,
+  driver,
+  point,
+  type AiDriver,
+  type DriverOrigin,
+} from "./ai-drivers";
+import {
+  repositoryContextPerLoop,
+  repositoryScaleClass,
+  type RepositorySignals,
+} from "./repo-signals";
+import {
+  computeTopDown,
+  OPERATING_HOURS_PER_ITEM,
+  type TopDownResult,
+} from "./ai-topdown";
 
 // ---------------------------------------------------------------------------
 // Benchmarks (Layer 1 defaults — labeled, overridable, never "history")
@@ -501,6 +518,24 @@ export interface AiWorkloadInputs {
   agentQuantity: number;
   modelId?: string;
   benchmarks?: AiUsageBenchmarks;
+  /**
+   * The plan's execution phases, from `derivePhaseBands(plan, schedule)` —
+   * the SAME partition the customer's timeline is drawn from, so the
+   * per-phase workload and the per-phase costs beside it can never describe
+   * different phases.
+   *
+   * Optional. With none supplied the whole plan is treated as a single band,
+   * which reproduces the pre-phase arithmetic exactly — that is what keeps
+   * direct callers and the existing scale anchors bit-identical.
+   */
+  phases?: AiPhaseBandInput[];
+  /**
+   * Aggregate repository metadata (`repo-signals.ts`). Sizes the codebase
+   * context an agent re-reads each loop — the single largest term in the
+   * forecast, and until now a constant. Absent means no repository is known,
+   * and the benchmark is kept and labeled as one.
+   */
+  repositorySignals?: RepositorySignals;
   /** Company-history calibration: measured sustained burn per agent-hour. */
   calibration?: { tokensPerAgentHour: number };
   /** Layer-3 revision knobs; never set by callers directly. */
@@ -514,6 +549,61 @@ export interface AiWorkloadInputs {
     /** Floor on the effective retry × review iteration multiplier. */
     minIterationMultiplier?: number;
   };
+}
+
+/**
+ * A phase as Layer 1 receives it: which work items, and the schedule window.
+ * Structurally `PhaseBand` from phases.ts, restated here so ai-usage.ts does
+ * not import the presentation module it is upstream of.
+ */
+export interface AiPhaseBandInput {
+  index: number;
+  /** Display name, when the caller already has one. */
+  name?: string;
+  packetIds: string[];
+  startWeek: number;
+  finishWeek: number;
+}
+
+/**
+ * The workload Layer 1 infers FOR ONE PHASE. Plan totals are the sum of these
+ * by construction — every quantity below `loops` is linear in `loops`, so the
+ * parts reconcile to the whole exactly, in all three bands, with no allocation
+ * step and no rounding to reconcile.
+ */
+export interface AiPhaseWorkload {
+  index: number;
+  name: string;
+  startWeek: number;
+  finishWeek: number;
+  /** Elapsed working days of THIS phase's window. */
+  workingDays: number;
+  /** Work items in this phase that AI executes. */
+  aiItemCount: number;
+  /** Human-equivalent effort-hours of this phase's AI-assigned work. */
+  aiEffortHours: number;
+  /** Human-equivalent effort-hours this phase keeps with people. */
+  humanOwnedEffortHours: number;
+  /**
+   * Agents that can run concurrently in this phase: never more than the plan
+   * staffs, and never more than there are items to work on — one agent cannot
+   * be two agents, and two agents cannot both own one tracked item.
+   */
+  concurrentAgents: number;
+  agentHours: number;
+  complexityBand: "simple" | "medium" | "complex";
+  loopsPerHour: number;
+  loops: number;
+  tokensByType: {
+    uncachedInput: Triplet;
+    cachedRead: Triplet;
+    cacheWrite: Triplet;
+    tool: Triplet;
+    output: Triplet;
+  };
+  totalTokens: Triplet;
+  /** The phase-level drivers, each with its own range and provenance. */
+  drivers: AiDriver[];
 }
 
 export interface AiWorkload {
@@ -596,6 +686,33 @@ export interface AiWorkload {
   modelMix: Array<{ modelId: string; share: number }>;
   assumptions: AssumptionWithSource[];
   drivers: string[];
+  /**
+   * Per-phase workload. Always at least one entry; a plan with no phase bands
+   * supplied gets a single band covering the whole plan, which is why the
+   * pre-phase arithmetic is preserved exactly for direct callers.
+   *
+   * `sum(phases[i].totalTokens) === totalTokens` in all three bands, and the
+   * same holds per token category and for agentHours and loops. Pinned by
+   * test rather than asserted here.
+   */
+  phases: AiPhaseWorkload[];
+  /**
+   * The structured drivers this workload was inferred FROM, each carrying a
+   * range, an origin, a reason, whether it is company-specific, and the factor
+   * most likely to move it. This is what Layer 1 emits; the token totals above
+   * are what Layer 2 multiplies out of it.
+   */
+  driverSet: AiDriver[];
+  /** Structural defects in `driverSet`. Non-empty is a Layer-1 bug. */
+  driverProblems: string[];
+  /** What the repository said, and whether it was known at all. */
+  repository: {
+    scale: ReturnType<typeof repositoryScaleClass>;
+    linesOfCode: number | null;
+    /** True when repository metadata sized the per-loop codebase context. */
+    sizedTheContext: boolean;
+    basis: string;
+  };
 }
 
 function meanComplexityBand(
@@ -654,6 +771,138 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   const sustained = inputs.templateId === "ai_heavy";
   const workingDays = Math.max(1, Math.ceil(inputs.durationWeeks.expected * 5));
 
+  // -------------------------------------------------------------------------
+  // PHASE DECOMPOSITION
+  //
+  // Layer 1 emits a per-phase workload, and the phases sum to the plan totals
+  // EXACTLY, in all three bands and per token category.
+  //
+  // WHY THE PHASES DECOMPOSE THE TOTAL RATHER THAN DETERMINE IT. The first
+  // build of this computed each phase's loop rate from its own items and made
+  // the plan total the sum. It was better modeling and it was wrong, for a
+  // reason worth recording: phase bands come from the SCHEDULE, so a plan
+  // stretched by review waits re-bands into different phases, with a different
+  // complexity mix, and the token forecast moves. That is the calendar driving
+  // consumption — the defect v5 shipped, v7 half-fixed in one direction, and
+  // v8 finally closed. It was caught here by the pinned duration-independence
+  // test, which is exactly what that test is for.
+  //
+  // So the plan's operating hours and loop rate are computed from the WHOLE
+  // AI-assigned work, precisely as before, and each phase takes the share its
+  // own work earns. Per-phase complexity is still measured and reported —
+  // it tells a reader which phase is the demanding one — but it does not set
+  // that phase's rate, because nothing derived from the schedule may.
+  //
+  // With no bands supplied the whole plan is one phase and every line below
+  // reduces to the pre-phase arithmetic, which is what keeps direct callers
+  // and the scale anchors bit-identical.
+  // -------------------------------------------------------------------------
+  const bands: AiPhaseBandInput[] =
+    inputs.phases && inputs.phases.length > 0
+      ? inputs.phases
+      : [
+          {
+            index: 0,
+            name: "Whole plan",
+            packetIds: [...aiPacketIds],
+            startWeek: 0,
+            finishWeek: inputs.durationWeeks.expected,
+          },
+        ];
+
+  const effortByPacket = new Map<string, { ai: number; human: number }>();
+  for (const assignment of inputs.assignments) {
+    const packet = packetById.get(assignment.packetId);
+    if (!packet) continue;
+    const hours = packet.effortHours.expected * assignment.share;
+    const entry = effortByPacket.get(assignment.packetId) ?? { ai: 0, human: 0 };
+    if (assignment.executionMode === "ai_generation") entry.ai += hours;
+    else entry.human += hours;
+    effortByPacket.set(assignment.packetId, entry);
+  }
+
+  interface PhaseShape {
+    band: AiPhaseBandInput;
+    aiItemCount: number;
+    aiEffortHours: number;
+    humanOwnedEffortHours: number;
+    workingDays: number;
+    concurrentAgents: number;
+    complexityBand: "simple" | "medium" | "complex";
+    /** This phase's share of the plan's operating hours, before normalising. */
+    weight: number;
+    loopsPerHour: number;
+    agentHours: number;
+    loops: number;
+  }
+
+  // Every AI-assigned item must land in exactly one phase. Bands come from
+  // the plan's own schedule so they already partition the packets; an item a
+  // caller left out (never produced by the engine) is folded into the last
+  // band rather than silently dropped from the bill.
+  const assignedToBand = new Set<string>();
+  const shapes: PhaseShape[] = bands.map((band, position) => {
+    const ids = band.packetIds.filter((id) => aiPacketIds.has(id));
+    for (const id of ids) assignedToBand.add(id);
+    return buildPhaseShape(band, ids, position);
+  });
+  const orphans = [...aiPacketIds].filter((id) => !assignedToBand.has(id));
+  if (orphans.length > 0 && shapes.length > 0) {
+    const last = shapes[shapes.length - 1];
+    const merged = buildPhaseShape(
+      last.band,
+      [...last.band.packetIds.filter((id) => aiPacketIds.has(id)), ...orphans],
+      shapes.length - 1,
+    );
+    shapes[shapes.length - 1] = merged;
+  }
+
+  function buildPhaseShape(
+    band: AiPhaseBandInput,
+    ids: string[],
+    position: number,
+  ): PhaseShape {
+    const idSet = new Set(ids);
+    let phaseAiEffort = 0;
+    let phaseHumanEffort = 0;
+    for (const id of band.packetIds) {
+      const entry = effortByPacket.get(id);
+      if (!entry) continue;
+      if (idSet.has(id)) phaseAiEffort += entry.ai;
+      phaseHumanEffort += entry.human;
+    }
+    for (const id of ids) {
+      if (band.packetIds.includes(id)) continue;
+      phaseAiEffort += effortByPacket.get(id)?.ai ?? 0;
+    }
+    const spanWeeks = Math.max(0, band.finishWeek - band.startWeek);
+    const phaseWorkingDays = Math.max(1, Math.ceil(spanWeeks * 5));
+    // Concurrency is bounded by the work as well as the staffing: an agent
+    // cannot be two agents, and two agents cannot both own one tracked item.
+    const concurrentAgents = Math.max(1, Math.min(agents, Math.max(1, idSet.size)));
+    // Measured and reported so a reader can see which phase is the demanding
+    // one. Deliberately NOT this phase's loop rate — see the header above.
+    const complexityBand = meanComplexityBand(inputs.packets, idSet);
+    // The share of the plan's operating hours this phase's work earns.
+    const phaseWeight = Math.max(
+      phaseAiEffort * benchmarks.agentHoursPerEffortHour.expected,
+      idSet.size * MIN_AGENT_HOURS_PER_AI_ITEM,
+    );
+    return {
+      band: { ...band, index: position },
+      aiItemCount: idSet.size,
+      aiEffortHours: phaseAiEffort,
+      humanOwnedEffortHours: phaseHumanEffort,
+      workingDays: phaseWorkingDays,
+      concurrentAgents,
+      complexityBand,
+      weight: phaseWeight,
+      loopsPerHour: 0,
+      agentHours: 0,
+      loops: 0,
+    };
+  }
+
   // Agent operating hours come from the WORK, in both directions.
   //
   // Only the work term enters the billed figure. The calendar term is
@@ -679,15 +928,65 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   const minLoops = inputs.revision?.minLoops ?? 0;
   const loops = Math.max(rawLoops, minLoops);
 
+  // Each phase takes the share of the plan's hours and loops that its own
+  // work earns. The last phase absorbs the rounding residue so the parts sum
+  // to the whole EXACTLY rather than to within a float — the same
+  // largest-remainder discipline `allocatePhaseCosts` uses for money.
+  const totalWeight = shapes.reduce((sum, s) => sum + s.weight, 0);
+  let hoursAssigned = 0;
+  let loopsAssigned = 0;
+  shapes.forEach((shape, index) => {
+    shape.loopsPerHour = loopsPerHour;
+    if (index === shapes.length - 1) {
+      shape.agentHours = agentHours - hoursAssigned;
+      shape.loops = loops - loopsAssigned;
+      return;
+    }
+    const share = totalWeight > 0 ? shape.weight / totalWeight : 1 / shapes.length;
+    shape.agentHours = agentHours * share;
+    shape.loops = loops * share;
+    hoursAssigned += shape.agentHours;
+    loopsAssigned += shape.loops;
+  });
+
   const assumptions: AssumptionWithSource[] = [];
+
+  // -------------------------------------------------------------------------
+  // REPOSITORY-SIZED CODEBASE CONTEXT
+  //
+  // `cachedRead` is documented as the repository context re-read each loop and
+  // carries the largest share of every forecast. When repository metadata
+  // exists it SIZES that term; when it does not, the benchmark stands and is
+  // labeled as a benchmark. Nothing is defaulted: an unknown repository
+  // produces the constant it always produced, and says so.
+  // -------------------------------------------------------------------------
+  const repositoryContext = repositoryContextPerLoop(inputs.repositorySignals);
+  const benchmarkPerLoop = benchmarks.perLoopTokens;
+  const per = repositoryContext
+    ? { ...benchmarkPerLoop, cachedRead: repositoryContext.perLoopCachedRead }
+    : benchmarkPerLoop;
+  if (repositoryContext) {
+    assumptions.push({
+      text: `${repositoryContext.basis} Codebase size comes from the connected repository; how that size maps to context per loop is still a benchmark.`,
+      source: "derived",
+    });
+  }
 
   // Company-history calibration scales the per-loop token components
   // uniformly so the FINAL expected burn (multipliers included) matches
   // the measured rate; labeled accordingly. A Layer-3 revision multiplies
   // on top (its factor is computed from the calibrated burn).
+  //
+  // Deliberate ordering with the repository term above: the repository sets
+  // the SHAPE of a loop (how much of it is codebase context rather than fresh
+  // input or tool traffic) and a measured burn sets its LEVEL. Calibrating
+  // first and sizing after would have thrown away the measurement; sizing
+  // first and calibrating after keeps both, and the baseline burn below is
+  // computed from the repository-adjusted sizes so the measured rate is still
+  // reproduced exactly.
   let scale = 1;
   if (inputs.calibration?.tokensPerAgentHour !== undefined) {
-    const baselineBurn = expectedPerLoopTokens(benchmarks) * loopsPerHour;
+    const baselineBurn = expectedPerLoopTokens({ ...benchmarks, perLoopTokens: per }) * loopsPerHour;
     if (baselineBurn > 0 && inputs.calibration.tokensPerAgentHour > 0) {
       scale = inputs.calibration.tokensPerAgentHour / baselineBurn;
       assumptions.push({
@@ -698,7 +997,6 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   }
   scale *= inputs.revision?.burnScale ?? 1;
 
-  const per = benchmarks.perLoopTokens;
   const retry = benchmarks.retryDebugMultiplier;
   const review = benchmarks.reviewIterationMultiplier;
   let iterations = T.mul(retry, review);
@@ -726,14 +1024,53 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   const perLoopTool = T.scale(per.tool, scale);
   const perLoopOutput = T.scale(per.output, scale);
 
-  const cachedRead = T.scale(perLoopCachedRead, loops);
-  const cacheWrite = T.scale(perLoopCacheWrite, loops);
-  const uncachedInput = T.mul(T.scale(perLoopUncachedInput, loops), iterations);
-  const tool = T.mul(T.scale(perLoopTool, loops), iterations);
-  const output = T.mul(T.scale(perLoopOutput, loops), iterations);
+  /**
+   * Tokens for a given loop count. Every category is LINEAR in loops, which is
+   * what makes the phase parts sum to the plan whole exactly rather than
+   * approximately — there is no allocation step to round.
+   */
+  const tokensForLoops = (loopCount: number) => {
+    const cachedRead = T.scale(perLoopCachedRead, loopCount);
+    const cacheWrite = T.scale(perLoopCacheWrite, loopCount);
+    const uncachedInput = T.mul(T.scale(perLoopUncachedInput, loopCount), iterations);
+    const tool = T.mul(T.scale(perLoopTool, loopCount), iterations);
+    const output = T.mul(T.scale(perLoopOutput, loopCount), iterations);
+    return {
+      byType: { uncachedInput, cachedRead, cacheWrite, tool, output },
+      total: T.sum([uncachedInput, cachedRead, cacheWrite, tool, output]),
+    };
+  };
 
-  const tokensByType = { uncachedInput, cachedRead, cacheWrite, tool, output };
-  const totalTokens = T.sum([uncachedInput, cachedRead, cacheWrite, tool, output]);
+  const plan = tokensForLoops(loops);
+  const tokensByType = plan.byType;
+  const { uncachedInput, cachedRead, cacheWrite, tool, output } = tokensByType;
+  const totalTokens = plan.total;
+
+  // Phase tokens follow each phase's loops, with the last phase taking the
+  // residue so the five categories sum to the plan's categories exactly in
+  // every band. Computing the plan total as a sum of phases instead would
+  // have left a float's worth of disagreement between the phase table and the
+  // headline it is supposed to add up to.
+  const phaseTokens = shapes.map((shape, index) => {
+    if (index < shapes.length - 1) return tokensForLoops(shape.loops);
+    const others = shapes.slice(0, -1).map((s) => tokensForLoops(s.loops));
+    const remainder = (key: keyof typeof tokensByType): Triplet => ({
+      optimistic:
+        tokensByType[key].optimistic - others.reduce((s, o) => s + o.byType[key].optimistic, 0),
+      expected:
+        tokensByType[key].expected - others.reduce((s, o) => s + o.byType[key].expected, 0),
+      pessimistic:
+        tokensByType[key].pessimistic - others.reduce((s, o) => s + o.byType[key].pessimistic, 0),
+    });
+    const byType = {
+      uncachedInput: remainder("uncachedInput"),
+      cachedRead: remainder("cachedRead"),
+      cacheWrite: remainder("cacheWrite"),
+      tool: remainder("tool"),
+      output: remainder("output"),
+    };
+    return { byType, total: T.sum(Object.values(byType)) };
+  });
 
   // Input-side facts derived once, from the outputs, so Layer 3 never has to
   // re-enter Layer 1's formula to check the cache mix or the per-request
@@ -765,7 +1102,7 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
       source: "benchmark",
     },
     {
-      text: `${loopsPerHour} execution loops per active hour, ~${Math.round(totalTokens.expected / Math.max(1, loops) / 1000)}k tokens per loop across context re-reads, tool traffic, and output.`,
+      text: `${round1(loopsPerHour)} execution loops per active hour, ~${Math.round(totalTokens.expected / Math.max(1, loops) / 1000)}k tokens per loop across context re-reads, tool traffic, and output.`,
       source: "benchmark",
     },
     {
@@ -815,6 +1152,337 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
     });
   }
 
+  // -------------------------------------------------------------------------
+  // STRUCTURED DRIVERS
+  //
+  // What Layer 1 actually emits. The token totals above are what Layer 2
+  // multiplies out of these; the drivers are the claim, the totals are the
+  // arithmetic. Every one carries a range, an origin, why this value for this
+  // project, whether it says anything about THIS company, and the one factor
+  // most likely to move it.
+  // -------------------------------------------------------------------------
+  const effectiveLoopsPerHour = agentHours > 0 ? loops / agentHours : loopsPerHour;
+  const contextOrigin: DriverOrigin = repositoryContext
+    ? "connected_repository"
+    : "generic_benchmark";
+  const calibrated = scale !== (inputs.revision?.burnScale ?? 1);
+  const tokenSizeOrigin: DriverOrigin = calibrated ? "calibrated_benchmark" : "generic_benchmark";
+  const tokenSizeSource = calibrated
+    ? "engine benchmark, rescaled to this company's measured burn per agent-hour"
+    : "engine benchmark (DEFAULT_AI_USAGE_BENCHMARKS)";
+
+  const driverSet: AiDriver[] = [
+    driver({
+      key: "aiEligibleEffortHours",
+      label: "Work assigned to AI",
+      unit: "human-equivalent hours",
+      range: T.round(T.scale({ optimistic: 0.85, expected: 1, pessimistic: 1.25 }, aiEffortHours), 1),
+      origin: "customer_input",
+      source: "your backlog, after the plan decided what AI executes",
+      reason: `${round1(aiEffortHours).toLocaleString("en-US")} of the plan's ${round1(totalEffortHours).toLocaleString("en-US")} estimated hours are assigned to AI across ${aiPacketIds.size} item${aiPacketIds.size === 1 ? "" : "s"}.`,
+      swingFactor: "the effort estimates on your backlog items — this is the quantity the whole forecast is proportional to",
+    }),
+    driver({
+      key: "humanOwnedEffortHours",
+      label: "Work that stays with people",
+      unit: "human-equivalent hours",
+      range: point(Math.round((totalEffortHours - aiEffortHours) * 10) / 10),
+      origin: "customer_input",
+      source: "your backlog, after policy and suitability routing",
+      reason: `${round1(totalEffortHours - aiEffortHours).toLocaleString("en-US")} hours stay human-owned, either because policy requires it or because the work is a poor fit for an agent.`,
+      swingFactor: "security-sensitive or restricted items, which move work back to people",
+    }),
+    driver({
+      key: "aiAssignedItems",
+      label: "Work items AI executes",
+      unit: "items",
+      range: point(aiPacketIds.size),
+      origin: "customer_input",
+      source: "your backlog",
+      reason: `${aiPacketIds.size} tracked item${aiPacketIds.size === 1 ? " is" : "s are"} assigned to AI. A count from your own backlog, not an estimate.`,
+      swingFactor: "how finely the backlog is decomposed — the same work in twice as many items reads as twice as many items",
+    }),
+    driver({
+      key: "assignedAgents",
+      label: "Agents staffed",
+      unit: "agents",
+      range: point(inputs.agentQuantity),
+      origin: "workspace_configuration",
+      source: "the AI resource profile on this plan",
+      reason: `${inputs.agentQuantity} agent${inputs.agentQuantity === 1 ? "" : "s"} staffed on the plan.`,
+      swingFactor: "your team profile — staffing more agents shortens the schedule but does not change the work",
+    }),
+    driver({
+      key: "concurrentAgents",
+      label: "Agents running at once",
+      unit: "agents",
+      range: point(agents),
+      origin: agents < inputs.agentQuantity ? "generic_benchmark" : "workspace_configuration",
+      source:
+        agents < inputs.agentQuantity
+          ? `engine concurrency cap of ${benchmarks.maxConcurrentAgents}`
+          : "the AI resource profile on this plan",
+      reason: `${agents} agent${agents === 1 ? "" : "s"} can run concurrently${agents < inputs.agentQuantity ? `, capped below the ${inputs.agentQuantity} staffed because coordination overhead outweighs added parallelism past ${benchmarks.maxConcurrentAgents}` : ""}. Concurrency changes the calendar, not the consumption.`,
+      swingFactor: "how much of the backlog can genuinely proceed in parallel",
+    }),
+    driver({
+      key: "activeAgentHoursPerDay",
+      label: "Active hours per agent per working day",
+      unit: "hours",
+      range: point(benchmarks.activeHoursPerDay),
+      origin: "generic_benchmark",
+      source: "engine benchmark (DEFAULT_AI_USAGE_BENCHMARKS)",
+      reason: `Sustained execution is modeled at ${benchmarks.activeHoursPerDay} active hours per agent per working day. Used to check whether the schedule can hold the work, never to bill for it.`,
+      swingFactor: "whether agents run unattended overnight or only alongside their reviewers",
+    }),
+    driver({
+      key: "workingDays",
+      label: "Project working days",
+      unit: "days",
+      range: point(workingDays),
+      origin: "workspace_configuration",
+      source: "the computed schedule",
+      reason: `${workingDays} elapsed working days across ${shapes.length} phase${shapes.length === 1 ? "" : "s"}. Elapsed time does not change token consumption in either direction.`,
+      swingFactor: "review capacity and dependencies, which stretch the calendar without changing the work",
+    }),
+    driver({
+      key: "loopsPerAgentHour",
+      label: "Execution loops per agent operating hour",
+      unit: "loops per hour",
+      // The EFFECTIVE rate — loops actually forecast per operating hour — not
+      // the benchmark that was looked up. A Layer-3 loop floor moves the two
+      // apart, and the driver has to report what the estimate used. The band
+      // widens to contain it, because a range that excludes its own expected
+      // value is not a range. Unrounded, for the same reason: rounding an
+      // expected value of 0.001 to one decimal place put it below its own
+      // lower bound.
+      range: {
+        optimistic: Math.min(benchmarks.loopsPerHourByComplexity.complex, effectiveLoopsPerHour),
+        expected: effectiveLoopsPerHour,
+        pessimistic: Math.max(benchmarks.loopsPerHourByComplexity.simple, effectiveLoopsPerHour),
+      },
+      origin: "generic_benchmark",
+      source: "engine benchmark, selected by profiled review intensity",
+      reason: `Work reads as "${band}" complexity, giving ${round1(effectiveLoopsPerHour)} edit/test/inspect cycles per operating hour.`,
+      swingFactor: "how much of the work is exploratory — complex work runs fewer, longer loops",
+    }),
+    driver({
+      key: "freshContextPerLoop",
+      label: "Fresh input per loop",
+      unit: "tokens",
+      range: T.round(perLoopUncachedInput, 0),
+      origin: tokenSizeOrigin,
+      source: tokenSizeSource,
+      reason: "The part of each turn's prompt that is not served from cache — the instruction, the diff, newly-read content.",
+      swingFactor: "how much new material each turn introduces before caching catches up",
+    }),
+    driver({
+      key: "cachedContextPerLoop",
+      label: "Codebase context re-read per loop",
+      unit: "tokens",
+      range: T.round(perLoopCachedRead, 0),
+      origin: contextOrigin,
+      source: repositoryContext
+        ? "the connected repository's measured size, mapped by an engine benchmark"
+        : tokenSizeSource,
+      reason: repositoryContext
+        ? repositoryContext.basis
+        : "No repository is connected, so this is the engine's flat benchmark — the same value a five-thousand-line service and a five-million-line monorepo would both get. It is the largest single term in this forecast.",
+      swingFactor: "the size of the codebase agents work in, and how much of it each change touches",
+      ...(repositoryContext === null
+        ? {}
+        : { asOf: inputs.repositorySignals?.capturedAt }),
+    }),
+    driver({
+      key: "cacheWritePerLoop",
+      label: "Cache writes per loop",
+      unit: "tokens",
+      range: T.round(perLoopCacheWrite, 0),
+      origin: "generic_benchmark",
+      source: "engine benchmark, as a fraction of what is read back",
+      reason: `New context entering the cache, modeled at ${Math.round(benchmarks.cacheWriteFractionOfCachedRead * 100)}% of what is read back from it. Writes price at a premium over reads.`,
+      swingFactor: "how often the cached prefix is invalidated and rewritten",
+    }),
+    driver({
+      key: "toolAndTestOutputPerLoop",
+      label: "Tool calls, tool results and test output per loop",
+      unit: "tokens",
+      range: T.round(perLoopTool, 0),
+      origin: tokenSizeOrigin,
+      source: tokenSizeSource,
+      reason:
+        "Tool definitions, tool results and ingested test output, measured together. They are not split further because nothing this system records distinguishes them — a provider bills them on one line, and inventing a split would be a number with no source.",
+      swingFactor: "how verbose the test suite is — a failing suite that prints thousands of lines is read back in full",
+    }),
+    driver({
+      key: "generatedOutputPerLoop",
+      label: "Generated output per loop",
+      unit: "tokens",
+      range: T.round(perLoopOutput, 0),
+      origin: tokenSizeOrigin,
+      source: tokenSizeSource,
+      reason: "Completion tokens the model produces each loop, including reasoning where a model bills it inside output.",
+      swingFactor: "how much code each loop writes before stopping to run it",
+    }),
+    driver({
+      key: "reasoningTokensPerLoop",
+      label: "Reasoning tokens billed separately",
+      unit: "tokens",
+      range: point(0),
+      origin: "unresolved",
+      source: "no provider usage has been recorded for this workspace",
+      reason: "",
+      unresolvedReason:
+        "Every model in this project's pricing snapshot bills reasoning inside its output tokens, so reasoning is already inside the output line above and is not separable from it. A model that billed reasoning on its own line would need its own rate and its own measurement, and neither exists here.",
+      swingFactor: "adopting a model that prices reasoning separately",
+    }),
+    driver({
+      key: "retryRate",
+      label: "Retries and failed attempts",
+      unit: "multiplier on non-cached tokens",
+      range: retry,
+      origin: "generic_benchmark",
+      source: "engine benchmark (DEFAULT_AI_USAGE_BENCHMARKS)",
+      reason: `Failed attempts, debugging turns and discarded work add ×${retry.expected} to the tokens that are not served from cache.`,
+      swingFactor: "first-pass success rate, which falls sharply on unfamiliar or poorly-specified work",
+    }),
+    driver({
+      key: "reviewIterationRate",
+      label: "Review-response iterations",
+      unit: "multiplier on non-cached tokens",
+      range: review,
+      origin: "generic_benchmark",
+      source: "engine benchmark (DEFAULT_AI_USAGE_BENCHMARKS)",
+      reason: `Addressing human review feedback adds ×${review.expected}. Every AI-written change in this plan is reviewed by a person.`,
+      swingFactor: "how demanding your review standard is — stricter review costs more agent turns, not fewer",
+    }),
+    driver({
+      key: "expectedReworkShare",
+      label: "Expected rework",
+      unit: "share of AI work redone",
+      // Read off the EFFECTIVE multiplier, not the raw benchmarks: when Layer
+      // 3 floors an estimate that modeled no rework at all, the floored value
+      // is what this project will actually spend, and quoting the raw
+      // benchmark spread beside it would put the expected value outside its
+      // own range.
+      range: T.round(
+        {
+          optimistic: iterations.optimistic - 1,
+          expected: iterations.expected - 1,
+          pessimistic: iterations.pessimistic - 1,
+        },
+        3,
+      ),
+      origin: "generic_benchmark",
+      source: "derived from the retry and review-response multipliers",
+      reason: `The combined effect of retries and review responses is ×${iterations.expected.toFixed(2)}, i.e. about ${Math.round((iterations.expected - 1) * 100)}% of the non-cached work is done more than once.`,
+      swingFactor: "the same factors that move retries and review iterations",
+    }),
+    driver({
+      key: "cacheHitShare",
+      label: "Share of input served from cache",
+      unit: "fraction",
+      range: point(Math.round(cacheHitShareOfInput * 1000) / 1000),
+      origin: "generic_benchmark",
+      source: "derived from the per-loop token sizes",
+      reason: `${Math.round(cacheHitShareOfInput * 100)}% of input-side tokens are re-reads of an already-cached prefix, priced at roughly a tenth of fresh input.`,
+      swingFactor: "whether prompt caching is enabled at all — without it this share is zero and the bill is several times higher",
+    }),
+    driver({
+      key: "modelMix",
+      label: "Model and provider mix",
+      unit: "share",
+      range: point(1),
+      origin: inputs.modelId ? "workspace_configuration" : "unresolved",
+      source: inputs.modelId ? "the AI resource profile on this plan" : "no model is configured",
+      reason: inputs.modelId
+        ? `All AI work in this plan runs on ${inputs.modelId}. A genuine multi-model mix is not expressible in this plan's inputs today.`
+        : "",
+      ...(inputs.modelId
+        ? {}
+        : {
+            unresolvedReason:
+              "No model is configured on this plan's AI resource, so rates fall back to published defaults.",
+          }),
+      swingFactor: "routing cheaper work to a smaller model, which this plan cannot yet express",
+    }),
+  ];
+
+  const driverProblems = assertDriverIntegrity(driverSet);
+  const driverByKey = new Map(driverSet.map((d) => [d.key, d]));
+
+  const phases: AiPhaseWorkload[] = shapes.map((shape, index) => {
+    const tokens = phaseTokens[index];
+    return {
+      index,
+      name: shape.band.name ?? `Phase ${index + 1}`,
+      startWeek: shape.band.startWeek,
+      finishWeek: shape.band.finishWeek,
+      workingDays: shape.workingDays,
+      aiItemCount: shape.aiItemCount,
+      aiEffortHours: Math.round(shape.aiEffortHours * 100) / 100,
+      humanOwnedEffortHours: Math.round(shape.humanOwnedEffortHours * 100) / 100,
+      concurrentAgents: shape.concurrentAgents,
+      agentHours: shape.agentHours,
+      complexityBand: shape.complexityBand,
+      loopsPerHour: shape.loopsPerHour,
+      loops: shape.loops,
+      tokensByType: tokens.byType,
+      totalTokens: tokens.total,
+      // Phase drivers restate the plan drivers that genuinely vary by phase
+      // and inherit the rest, so a reader comparing two phases sees exactly
+      // what differs between them rather than nineteen repeated rows.
+      drivers: [
+        driver({
+          key: "aiEligibleEffortHours",
+          label: "Work assigned to AI in this phase",
+          unit: "human-equivalent hours",
+          range: T.round(
+            T.scale({ optimistic: 0.85, expected: 1, pessimistic: 1.25 }, shape.aiEffortHours),
+            1,
+          ),
+          origin: "customer_input",
+          source: "your backlog",
+          reason: `${round1(shape.aiEffortHours).toLocaleString("en-US")} hours across ${shape.aiItemCount} item${shape.aiItemCount === 1 ? "" : "s"} in this phase.`,
+          swingFactor: "the effort estimates on this phase's items",
+        }),
+        driver({
+          key: "aiAssignedItems",
+          label: "Work items AI executes in this phase",
+          unit: "items",
+          range: point(shape.aiItemCount),
+          origin: "customer_input",
+          source: "your backlog",
+          reason: `${shape.aiItemCount} item${shape.aiItemCount === 1 ? "" : "s"} in this phase.`,
+          swingFactor: "how the backlog is decomposed",
+        }),
+        driver({
+          key: "concurrentAgents",
+          label: "Agents running at once in this phase",
+          unit: "agents",
+          range: point(shape.concurrentAgents),
+          origin: "workspace_configuration",
+          source: "staffing, bounded by this phase's item count",
+          reason: `${shape.concurrentAgents} of the ${agents} staffed agents can work this phase at once — no more than there are items to work on.`,
+          swingFactor: "how many of this phase's items can proceed independently",
+        }),
+        driver({
+          key: "loopsPerAgentHour",
+          label: "Execution loops per agent operating hour in this phase",
+          unit: "loops per hour",
+          range: point(shape.loopsPerHour),
+          origin: "generic_benchmark",
+          source: "engine benchmark, selected by this phase's profiled review intensity",
+          reason: `This phase's work reads as "${shape.complexityBand}" complexity.`,
+          swingFactor: "how exploratory this phase's work is",
+        }),
+        driverByKey.get("cachedContextPerLoop")!,
+        driverByKey.get("retryRate")!,
+        driverByKey.get("reviewIterationRate")!,
+      ],
+    };
+  });
+
   return {
     strategy: sustained ? "sustained" : "scaled",
     agents,
@@ -847,11 +1515,24 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
     modelMix: [{ modelId: inputs.modelId ?? "unknown-model", share: 1 }],
     assumptions,
     drivers: [
-      "repository context re-read per loop (largest share, cache-priced)",
+      repositoryContext
+        ? "codebase context re-read per loop (largest share, cache-priced, sized from the connected repository)"
+        : "codebase context re-read per loop (largest share, cache-priced, benchmark — no repository connected)",
       "execution loops per active agent-hour",
       "retry, debugging, and review-response iterations",
       "human-equivalent effort of the AI-assigned work (agent-hours are work-bound, not calendar-bound)",
     ],
+    phases,
+    driverSet,
+    driverProblems,
+    repository: {
+      scale: repositoryScaleClass(inputs.repositorySignals),
+      linesOfCode: repositoryContext?.linesOfCode ?? null,
+      sizedTheContext: repositoryContext !== null,
+      basis:
+        repositoryContext?.basis ??
+        "No repository is connected and no codebase size was declared, so the largest term in this forecast is a flat benchmark that no project attribute varies.",
+    },
   };
 }
 
@@ -1066,7 +1747,15 @@ export type AiValidationCode =
   /** Tokens per AI-assigned BACKLOG ITEM outside the plausible envelope. */
   | "TOKENS_PER_ITEM_OUT_OF_RANGE"
   /** The forecast contradicts this company's own MEASURED burn. */
-  | "COMPANY_HISTORY_MISMATCH";
+  | "COMPANY_HISTORY_MISMATCH"
+  /**
+   * An INDEPENDENT top-down route disagrees with the bottom-up forecast.
+   * The code that can fire on a mis-scaled effort estimate; every other scale
+   * code here is a ratio that the error divides out of.
+   */
+  | "INDEPENDENT_SCALE_MISMATCH"
+  /** A Layer-1 driver is missing, duplicated, unexplained, or mis-labeled. */
+  | "DRIVER_INTEGRITY";
 
 export interface AiValidationFailure {
   layer: 1 | 2;
@@ -1118,7 +1807,13 @@ export interface AiScaleCheck {
     | "token_partition"
     | "company_history_burn"
     | "comparable_completed_projects"
-    | "repository_scale";
+    | "repository_scale"
+    /** Operating hours per backlog item against a complexity envelope. */
+    | "backlog_operating_hours"
+    /** Forecast tokens per item against this company's measured tokens per item. */
+    | "company_history_per_item"
+    /** Operating hours against what the schedule can physically hold. */
+    | "schedule_capacity";
   status: "passed" | "failed" | "unavailable";
   /**
    * Whether this method can move when the upstream AI effort estimate is
@@ -1148,6 +1843,14 @@ export interface AiValidationResult {
    * independently confirmed. It usually was not.
    */
   scaleChecks: AiScaleCheck[];
+  /**
+   * The independent top-down forecast and the routes behind it
+   * (`ai-topdown.ts`). Carried separately from `scaleChecks` because a reader
+   * needs the NUMBER the independent method arrived at, not only whether it
+   * agreed: "two independent routes put this between 200M and 900M" is
+   * evidence, and "check passed" is not.
+   */
+  topDown: TopDownResult;
 }
 
 function burnHint(tokensPerAgentHour: number): AiRevisionHint {
@@ -1170,8 +1873,22 @@ export function validateAiEstimate(
   profile: AiCostProfileResolved,
   benchmarks: AiUsageBenchmarks = DEFAULT_AI_USAGE_BENCHMARKS,
   evidence?: AiScaleEvidence,
+  repositorySignals?: RepositorySignals,
 ): AiValidationFailure[] {
   const failures: AiValidationFailure[] = [];
+  const topDown = computeTopDown({
+    bottomUpTokens: workload.totalTokens,
+    agentHours: workload.agentHours,
+    aiItemCount: workload.aiItemCount,
+    complexityBand: topDownComplexity(workload),
+    perLoopCachedRead: workload.perLoopTokens.cachedRead.expected,
+    burnPerAgentHour: benchmarks.topDownBurnPerAgentHour,
+    calendarCapacityHours: workload.calendarCapacityHours,
+    repositorySignals,
+    ...(evidence
+      ? { measured: { tokensPerAiItem: evidence.tokensPerAiItem, sampleSize: evidence.sampleSize } }
+      : {}),
+  });
   const tokens = workload.totalTokens;
   const allNumbers = [
     ...Object.values(workload.tokensByType).flatMap((t) => [t.optimistic, t.expected, t.pessimistic]),
@@ -1250,14 +1967,20 @@ export function validateAiEstimate(
     });
   }
 
-  // Bottom-up vs top-down: recompute the total from agent-hours × the
-  // INDEPENDENT sustained-burn anchor and require agreement within 5×.
-  const topDown = workload.agentHours * benchmarks.topDownBurnPerAgentHour.expected;
-  if (tokens.expected < topDown / TOP_DOWN_BAND || tokens.expected > topDown * TOP_DOWN_BAND) {
+  // Per-agent-hour top-down: recompute the total from agent-hours × the
+  // sustained-burn anchor and require agreement within 5×. Validates the
+  // per-hour TOKEN MODEL only — both sides multiply the same `agentHours`, so
+  // it is blind to an error in the hours themselves. The genuinely
+  // independent routes are in `topDown.routes`, above.
+  const burnAnchoredTokens = workload.agentHours * benchmarks.topDownBurnPerAgentHour.expected;
+  if (
+    tokens.expected < burnAnchoredTokens / TOP_DOWN_BAND ||
+    tokens.expected > burnAnchoredTokens * TOP_DOWN_BAND
+  ) {
     failures.push({
       layer: 1,
       code: "TOP_DOWN_MISMATCH",
-      detail: `Bottom-up ${Math.round(tokens.expected / 1e6)}M tokens vs top-down ${Math.round(topDown / 1e6)}M (agent-hours × sustained burn) differ by more than ${TOP_DOWN_BAND}×.`,
+      detail: `Bottom-up ${Math.round(tokens.expected / 1e6)}M tokens vs ${Math.round(burnAnchoredTokens / 1e6)}M (agent-hours × sustained burn) differ by more than ${TOP_DOWN_BAND}×.`,
       revisionHint: burnHint(benchmarks.topDownBurnPerAgentHour.expected),
     });
   }
@@ -1489,7 +2212,94 @@ export function validateAiEstimate(
     }
   }
 
+  // -------------------------------------------------------------------------
+  // A Layer-1 driver set that is internally broken is a Layer-1 bug, not a
+  // scale question. Surfaced as a failure so it cannot ship silently.
+  // -------------------------------------------------------------------------
+  if (workload.driverProblems.length > 0) {
+    failures.push({
+      layer: 1,
+      code: "DRIVER_INTEGRITY",
+      detail: `The inferred workload drivers are structurally invalid: ${workload.driverProblems.join(" ")}`,
+    });
+  }
+
+  // -------------------------------------------------------------------------
+  // THE INDEPENDENT SCALE QUESTION (ai-topdown.ts).
+  //
+  // Everything above this point is a ratio with `agentHours` on both sides, so
+  // a tenfold error in the effort estimate divides out of all of it. These
+  // routes are keyed on quantities the effort estimate cannot move: the
+  // backlog's item count, its profiled complexity, the size of the codebase,
+  // and this company's own measured consumption.
+  // -------------------------------------------------------------------------
+  for (const route of topDown.routes) {
+    if (route.status !== "failed") continue;
+    // `schedule_capacity` is REPORTED, never a rejection. Since v8 the rule
+    // has been that elapsed calendar time does not change what agents
+    // consume, in either direction; letting a schedule the work outgrows
+    // reject the estimate would be the same mistake wearing a validator's
+    // hat. It is a fact about the staffing, it is in the ledger, and the
+    // workload's own assumptions already state it in words.
+    if (route.method === "schedule_capacity") continue;
+
+    // WHICH FAILURES CARRY A REPAIR, AND WHY ONLY ONE OF THEM DOES.
+    //
+    // The rule: repair only when the route MEASURED THE SAME QUANTITY the
+    // repair would change. Anything looser reaches a plausible total by an
+    // implausible route.
+    //
+    // `repository_context` qualifies. It measures the codebase context carried
+    // per loop, which is exactly what a burn revision rescales, so moving the
+    // estimate toward it corrects the term that was wrong.
+    //
+    // `company_history_per_item` does NOT, even though it is the
+    // better-evidenced check of the two. A forecast at a tenth of this
+    // company's measured tokens-per-item could be a tenfold effort
+    // under-estimate or a tenfold burn under-estimate, and this route cannot
+    // tell which. Rescaling burn to close the gap was tried and reached the
+    // right total with a per-loop context ten times too large — the correct
+    // headline resting on a fabricated interior.
+    //
+    // `backlog_operating_hours` does not qualify either, on the rule
+    // `TOKENS_PER_ITEM_OUT_OF_RANGE` already follows: it has measured nothing.
+    // It has noticed that the effort estimate and the item count cannot both
+    // be right, and capping hours to the nearest bound would publish a number
+    // chosen by a benchmark to quiet a validator.
+    //
+    // Both therefore end `unresolved`, with the range widened, the reason
+    // stated, and the input that would settle it named.
+    const revisionHint =
+      route.method === "repository_context"
+        ? burnHint(
+            (route.impliedTokens?.expected ?? tokens.expected) /
+              Math.max(1, workload.agentHours),
+          )
+        : undefined;
+
+    failures.push({
+      layer: 1,
+      code: "INDEPENDENT_SCALE_MISMATCH",
+      detail: route.detail,
+      ...(revisionHint ? { revisionHint } : {}),
+    });
+  }
+
   return failures;
+}
+
+/**
+ * The complexity band the top-down envelope is read at. Re-derived from the
+ * workload's own loop rate rather than taken from Layer 1's band field, so a
+ * plan whose phases were banded separately is checked against the envelope its
+ * actual loop rate corresponds to.
+ */
+function topDownComplexity(workload: AiWorkload): "simple" | "medium" | "complex" {
+  const rate = workload.loopsPerHour;
+  const bands = DEFAULT_AI_USAGE_BENCHMARKS.loopsPerHourByComplexity;
+  if (rate >= (bands.simple + bands.medium) / 2) return "simple";
+  if (rate >= (bands.medium + bands.complex) / 2) return "medium";
+  return "complex";
 }
 
 /**
@@ -1502,6 +2312,7 @@ function buildScaleChecks(
   workload: AiWorkload,
   failures: AiValidationFailure[],
   evidence: AiScaleEvidence | undefined,
+  topDown: TopDownResult,
 ): AiScaleCheck[] {
   const failed = new Set(failures.map((f) => f.code));
   const outcome = (code: AiValidationCode): "passed" | "failed" =>
@@ -1541,7 +2352,7 @@ function buildScaleChecks(
       independentOfEffortEstimate: true,
       detail:
         workload.aiItemCount > 0
-          ? `${(perItem / 1e6).toFixed(1)}M tokens per AI-assigned item across ${workload.aiItemCount} item(s), against the [${TOKENS_PER_AI_ITEM_FLOOR / 1000}k, ${TOKENS_PER_AI_ITEM_CEIL / 1e6}M] envelope (benchmark, order-of-magnitude). Keyed on the backlog's item count, so it moves when the effort estimate is wrong by an order of magnitude.`
+          ? `${(perItem / 1e6).toFixed(1)}M tokens per AI-assigned item across ${workload.aiItemCount} item(s), against the [${TOKENS_PER_AI_ITEM_FLOOR / 1000}k, ${TOKENS_PER_AI_ITEM_CEIL / 1e6}M] envelope (benchmark). Keyed on the backlog's item count, but the envelope spans four orders of magnitude, so it only catches gross unit errors — it stayed silent across a 3,000x sweep of the effort estimate when it was the only backlog-keyed bound. Use \`backlog_operating_hours\` for the scale question; this one is the unit-error backstop it was always good at.`
           : "No AI-assigned items to key on.",
     },
     {
@@ -1594,24 +2405,35 @@ function buildScaleChecks(
     });
   }
 
-  checks.push(
-    {
-      method: "comparable_completed_projects",
-      status: "unavailable",
-      independentOfEffortEstimate: true,
-      detail:
-        (evidence?.tokensPerAiItem ?? null) !== null
-          ? `Measured tokens per AI item exist (${evidence?.sampleSize ?? 0} outcome(s)) but no comparable-project corpus is assembled yet, so no like-for-like comparison was run.`
-          : "No corpus of completed projects with recorded AI usage exists, so the estimate could not be compared with a comparable delivered project.",
-    },
-    {
-      method: "repository_scale",
-      status: "unavailable",
-      independentOfEffortEstimate: true,
-      detail:
-        "No repository signal exists anywhere in this system (no VCS integration, no lines-of-code, file-count or codebase-size input). The per-loop cached-read benchmark is described as repository context and carries the largest share of the tokens, but no repository is measured — the largest unvalidated term in the estimate.",
-    },
-  );
+  // The INDEPENDENT routes (ai-topdown.ts). Listed with the rest so a reader
+  // sees one ledger, but these are the only rows that can move when the
+  // effort estimate is wrong by an order of magnitude — which is why each
+  // states in its own words what it is keyed on.
+  const routeByMethod = new Map(topDown.routes.map((route) => [route.method, route]));
+  const fromRoute = (
+    method: Parameters<typeof routeByMethod.get>[0],
+    ledgerMethod: AiScaleCheck["method"],
+  ): AiScaleCheck | null => {
+    const route = routeByMethod.get(method);
+    if (!route) return null;
+    return {
+      method: ledgerMethod,
+      status: route.status,
+      independentOfEffortEstimate: route.independentOfEffortEstimate,
+      detail: route.detail,
+    };
+  };
+
+  for (const [routeMethod, ledgerMethod] of [
+    ["backlog_operating_hours", "backlog_operating_hours"],
+    ["repository_context", "repository_scale"],
+    ["company_history_per_item", "company_history_per_item"],
+    ["schedule_capacity", "schedule_capacity"],
+    ["comparable_completed_projects", "comparable_completed_projects"],
+  ] as const) {
+    const check = fromRoute(routeMethod, ledgerMethod);
+    if (check) checks.push(check);
+  }
 
   return checks;
 }
@@ -1756,7 +2578,14 @@ export function estimateAiUsage(inputs: EstimateAiUsageInputs): AiUsageEstimate 
 
   for (let step = 0; step <= MAX_REVISIONS; step += 1) {
     failures = [
-      ...validateAiEstimate(workload, cost, profile, benchmarks, inputs.evidence),
+      ...validateAiEstimate(
+        workload,
+        cost,
+        profile,
+        benchmarks,
+        inputs.evidence,
+        inputs.repositorySignals,
+      ),
       ...validateLoopCoverage(workload, aiPacketCount),
     ];
     if (step === 0) {
@@ -1867,12 +2696,32 @@ export function estimateAiUsage(inputs: EstimateAiUsageInputs): AiUsageEstimate 
   const unresolved = failures.map(
     (f) => `${f.code}: ${f.detail} Provide measured provider usage or an AI cost profile to resolve.`,
   );
+  const finalTopDown = computeTopDown({
+    bottomUpTokens: workload.totalTokens,
+    agentHours: workload.agentHours,
+    aiItemCount: workload.aiItemCount,
+    complexityBand: topDownComplexity(workload),
+    perLoopCachedRead: workload.perLoopTokens.cachedRead.expected,
+    burnPerAgentHour: benchmarks.topDownBurnPerAgentHour,
+    calendarCapacityHours: workload.calendarCapacityHours,
+    repositorySignals: inputs.repositorySignals,
+    ...(inputs.evidence
+      ? {
+          measured: {
+            tokensPerAiItem: inputs.evidence.tokensPerAiItem,
+            sampleSize: inputs.evidence.sampleSize,
+          },
+        }
+      : {}),
+  });
+
   const validation: AiValidationResult = {
     status: failures.length === 0 ? (revisions > 0 ? "revised" : "passed") : "unresolved",
     revisions,
     failures,
     unresolved,
-    scaleChecks: buildScaleChecks(workload, failures, inputs.evidence),
+    scaleChecks: buildScaleChecks(workload, failures, inputs.evidence, finalTopDown),
+    topDown: finalTopDown,
   };
 
   return {

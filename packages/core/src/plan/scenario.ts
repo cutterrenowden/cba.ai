@@ -36,7 +36,8 @@ import {
   DEFAULT_TIMELINE_CONFIG,
   type TimelineResult,
 } from "./timeline";
-import { derivePlanPhases, type PlanPhase } from "./phases";
+import { derivePhaseBands, derivePlanPhases, type PhaseBand, type PlanPhase } from "./phases";
+import type { RepositorySignals } from "./repo-signals";
 import { evaluatePlanPolicy, type PolicyContext, type PolicyEvaluation } from "./policy";
 import { declaredReviewHoursPerWeek, isInternSuitable } from "./capacity";
 import { T } from "./triplet";
@@ -75,6 +76,22 @@ export interface ScenarioInputs {
    * and every scale check that does run is a benchmark checking a benchmark.
    */
   aiActuals?: AiActualsSample[];
+  /**
+   * Aggregate repository metadata for the codebase this work lands in
+   * (`repo-signals.ts`). Sizes the codebase context an agent re-reads each
+   * loop — the largest single term in the AI forecast, and a flat benchmark
+   * whenever this is absent.
+   *
+   * Absent means no repository is connected and none was declared, which is
+   * the state of every workspace that has not connected one. The forecast then
+   * keeps its labeled benchmark and Layer 3 reports `repository_scale` as
+   * unavailable rather than passing it unbacked.
+   *
+   * Only aggregate counts cross this boundary: no path, no identifier, no
+   * source line. A company whose policy forbids source code leaving its
+   * network can supply these numbers without breaking it.
+   */
+  repositorySignals?: RepositorySignals;
   /**
    * Scope rungs to generate candidates at (default `DEFAULT_SCOPE_LADDER`).
    *
@@ -1072,6 +1089,7 @@ function aiActualsRoutes(actuals: AiActualsSample[] | undefined): {
 function estimatePlanAiUsage(
   plan: ExecutionPlanInput,
   durationWeeks: Triplet,
+  phaseBands: PhaseBand[],
   inputs: ScenarioInputs,
   costConfig: PlanCostConfig,
 ): { estimate: AiUsageEstimate; ledger: NonNullable<EvaluatedPlan["aiUsageLedger"]> } | undefined {
@@ -1090,11 +1108,15 @@ function estimatePlanAiUsage(
     packets: plan.packets,
     assignments: plan.assignments,
     durationWeeks,
+    // The SAME bands the execution timeline is drawn from, so the per-phase
+    // workload and the per-phase costs beside it describe one partition.
+    phases: phaseBands,
     agentQuantity: aiResources.reduce((sum, r) => sum + r.quantity, 0),
     modelId: aiResources[0].profile.aiModel?.id ?? plan.aiModelId,
     benchmarks: costConfig.aiUsageBenchmarks,
     costProfile: inputs.aiCostProfile,
     aiPricing: inputs.aiPricing,
+    ...(inputs.repositorySignals ? { repositorySignals: inputs.repositorySignals } : {}),
     ...(routes.calibration !== null ? { calibration: routes.calibration } : {}),
     ...(routes.evidence !== null ? { evidence: routes.evidence } : {}),
   });
@@ -1147,7 +1169,19 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
           : inputs.policy.reviewerHoursPerWeekAvailable,
     },
   );
-  const aiUsageResult = estimatePlanAiUsage(plan, timeline.durationWeeks, inputs, costConfig);
+  // Banding runs BEFORE the AI estimate and before costs, because the AI
+  // estimate is phase-aware and costs depend on the AI estimate. Both this
+  // call and `derivePlanPhases` below go through the same function, so the
+  // phases the customer reads and the phases the forecast was built from are
+  // one partition and cannot drift.
+  const phaseBands = derivePhaseBands(plan, timeline.schedule);
+  const aiUsageResult = estimatePlanAiUsage(
+    plan,
+    timeline.durationWeeks,
+    phaseBands,
+    inputs,
+    costConfig,
+  );
   const aiUsage = aiUsageResult?.estimate;
   const cost = computePlanCost(
     plan,
