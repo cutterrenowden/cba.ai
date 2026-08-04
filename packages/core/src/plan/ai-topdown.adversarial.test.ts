@@ -355,7 +355,7 @@ describe("the schedule is reported, never allowed to reject the estimate", () =>
     )!;
     expect(squeezed.workload.exceedsCalendarCapacity).toBe(true);
     expect(route(squeezed, "schedule_capacity").status).toBe("failed");
-    expect(route(squeezed, "schedule_capacity").independentOfEffortEstimate).toBe(false);
+    expect(route(squeezed, "schedule_capacity").independentOfEffortEstimate).toBe(true);
     // …and it contributes no failure of its own.
     const scheduleFailures = squeezed.validation.failures.filter((f) =>
       f.detail.includes("this schedule can hold"),

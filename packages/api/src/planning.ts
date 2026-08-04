@@ -1001,6 +1001,23 @@ export async function recomputePlanningAnalysis(
     aiPricing,
     policy: { ...stored.policy },
     costConfig,
+    // The company's AI economics — contract rates, enterprise discount,
+    // internal inference, subscription allocation, committed spend.
+    //
+    // This was MISSING and it silently repriced every recompute at list.
+    // `createPlanningAnalysis` passes it, `NormalizedInputs` does not carry
+    // it, and nothing here restored it, so a customer who entered negotiated
+    // rates lost them the moment they changed any input: v1 priced at their
+    // discount, v2 at the published one, with no warning and no diff line
+    // saying so. Found by an agent whose fixture carried a 15% discount —
+    // the create side read 105.7457664 and the replay 124.406784, exactly
+    // 1/0.85 apart.
+    //
+    // Read from `context`, which is the PINNED `contextSnapshotJson`, not the
+    // company's live record — so this replays what the analysis was created
+    // with, on the same rule as pricing and cost config. Editing the cost
+    // profile today must not silently reprice an analysis from last month.
+    ...(context.org.aiCostProfile ? { aiCostProfile: context.org.aiCostProfile } : {}),
     // Recorded AI history is REPLAYED, not re-read. It calibrates the AI
     // estimate, so re-reading it here would make a recompute that changed
     // nothing else return different AI numbers whenever someone logged an

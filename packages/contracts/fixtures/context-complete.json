@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.10.0",
+  "schemaVersion": "1.11.0",
   "org": {
     "goals": [
       "Ship the v2 customer portal before the fall conference",
@@ -53,6 +53,20 @@
         "credentials"
       ],
       "allowRatesInPrompts": false
+    },
+    "aiCostProfile": {
+      "source": "customer_input",
+      "rates": {
+        "inputPer1M": 3,
+        "outputPer1M": 15,
+        "cacheReadPer1M": 0.3,
+        "cacheWritePer1M": 3.75
+      },
+      "discountPct": 0.15,
+      "internalComputePerAgentHourUsd": 0,
+      "subscriptionMonthlyUsd": 0,
+      "subscriptionAttributionPct": 1,
+      "committedSpend": false
     },
     "techStack": [
       "TypeScript",

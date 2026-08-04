@@ -194,10 +194,17 @@ none of which this framework owns:
    gap is visible in the type. Without them,
    `agentHoursPerEffortHour` — the estimator's most load-bearing
    constant — stays unmeasurable.
-3. `scenario.ts` passing `evidence` (and, separately, `calibration`) into
-   `estimateAiUsage`. It passes neither today, so **no scale check in
-   production is backed by measurement**. This framework assembles evidence
-   itself, leave-one-out per company, to show the mechanism working.
+3. ~~`scenario.ts` passing `evidence` (and, separately, `calibration`) into
+   `estimateAiUsage`. It passes neither today.~~ **Corrected 2026-08-03 —
+   this was already stale when written.** `scenario.ts:1088-1100` passes
+   both, on the two deliberately separate routes documented at `:59-76`
+   (calibration is plausibility-gated because it CHANGES the estimate;
+   evidence is ungated because it only CHECKS it), and since the Layer-1
+   pass it also passes `repositorySignals` and the plan's phase bands. So a
+   workspace with at least three qualifying recorded outcomes IS backed by
+   measurement in production. This framework still assembles evidence
+   itself, leave-one-out per company, because its fixtures are synthetic and
+   have no workspace to read from.
 
 ### Leave-one-out company history
 
@@ -328,10 +335,26 @@ Rendered in every report; reproduced here with the current values.
 | repository scale (per-loop cached context) | benchmark 50k tokens/loop, largest single share of the forecast | **no** | `not_measurable` — no VCS integration, no LOC / file-count / codebase-size input anywhere |
 | cache-read scaling under retries | stated convention (retry ×1.3, review ×1.12 on non-cached only) | **no** | `not_measurable` — needs per-request usage; ~27% of the token total rides on it |
 
-**Calibrated from company history today: nothing.** `scenario.ts` passes
-neither `calibration` nor `evidence` to `estimateAiUsage`, so recorded
-actuals reach the calibration *report* and stop there. Every number the
-product currently shows is benchmark-derived.
+**Calibrated from company history today: nothing, because nothing has been
+recorded** — not, as this section previously claimed, because the wiring is
+missing. `scenario.ts` passes both `calibration` and `evidence`, so a
+workspace with three qualifying recorded outcomes is calibrated and checked
+against its own history. None has any. Every number the product currently
+shows is benchmark-derived, for want of data rather than for want of a path.
+
+**Superseded 2026-08-03 by the Layer-1 pass**, which closes two rows of the
+table above:
+
+- *repository scale* is no longer `not_measurable`. `repo-signals.ts` sizes
+  the per-loop codebase context from aggregate repository metadata, so the
+  largest term in the forecast now varies with the project. The MAPPING from
+  codebase size to context remains a benchmark; the SIZE is a measurement.
+- *the 10x effort error* is no longer invisible. `backlog_operating_hours`
+  in `ai-topdown.ts` bounds operating hours per AI-assigned item against a
+  complexity envelope keyed on the customer's own backlog, so a tenfold
+  over-estimate now fails validation instead of passing every check. A
+  tenfold UNDER-estimate is still invisible without a measured size signal,
+  and that asymmetry is pinned by test rather than smoothed over.
 
 **Still missing, in priority order:**
 

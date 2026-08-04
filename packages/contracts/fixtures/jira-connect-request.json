@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.10.0",
+  "schemaVersion": "1.11.0",
   "baseUrl": "https://acme-pilot.atlassian.net",
   "email": "cba-service-account@acme.test",
   "apiToken": "REPLACE_WITH_JIRA_API_TOKEN"

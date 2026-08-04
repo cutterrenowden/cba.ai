@@ -653,7 +653,10 @@ describe("what Layer 3 can and cannot see when the effort estimate is wrong", ()
     expect(by("bottom_up_vs_top_down").independentOfEffortEstimate).toBe(false);
     expect(by("burn_per_agent_hour").independentOfEffortEstimate).toBe(false);
     expect(by("agent_hours_proportionate").independentOfEffortEstimate).toBe(false);
-    expect(by("schedule_capacity").independentOfEffortEstimate).toBe(false);
+    // Corrected after the accuracy framework caught the contradiction: this
+    // route DOES move under an effort-only injection, so declaring it blind
+    // under-sold a working check.
+    expect(by("schedule_capacity").independentOfEffortEstimate).toBe(true);
 
     // …and the one that IS, on a workspace with nothing recorded and no
     // repository connected, is the backlog route.

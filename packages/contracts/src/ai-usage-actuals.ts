@@ -77,6 +77,27 @@ const aiUsageActualsFields = {
   retriesObserved: z.number().finite().nonnegative().optional(),
   /** Billed provider spend attributable to the delivery, USD. */
   providerSpendUsd: z.number().finite().nonnegative().optional(),
+  /**
+   * Human-equivalent effort-hours of the AI-assigned work these actuals
+   * cover, and how many tracked items that was.
+   *
+   * These two are the reason the schema is worth extending. Everything else
+   * here measures what the agents CONSUMED; these measure what they were
+   * given to do, and the ratio between them is `agentHoursPerEffortHour` —
+   * the benchmark the entire token forecast is directly proportional to,
+   * with a gain of exactly 1.0, and which no product surface has ever been
+   * able to record. `deriveAiScaleEvidence` in @cba/core has declared both
+   * optional since it was written, precisely so this gap would be visible in
+   * the type rather than buried.
+   *
+   * `aiItems` additionally keys the one Layer-3 route that catches an
+   * UNDER-estimate: a forecast well below what this company's own completed
+   * work consumed per item. Nothing derived from the backlog alone can see
+   * that direction (an item count cannot tell small work from a low
+   * estimate), so without this field that failure mode stays invisible.
+   */
+  aiEffortHours: z.number().finite().nonnegative().optional(),
+  aiItems: z.number().int().nonnegative().optional(),
   notes: z.string().max(2000).optional(),
 };
 

@@ -9,11 +9,20 @@
  * - The origin banner is the first thing on the page, and every fixture row
  *   carries its own origin. A reader who skims cannot miss that the corpus
  *   is synthetic.
- * - A metric is never printed without its N.
+ * - A metric is never printed without its N. Where a statistic's N differs
+ *   from the fixture count (MdAPE drops zero actuals, the band statistics
+ *   drop point forecasts), the statistic's OWN N is the one printed.
  * - A withheld number prints the reason it was withheld, never a zero and
  *   never a dash.
- * - Question A (reconciliation) and question B (scale) get separate
- *   sections and are never combined into one score.
+ * - The report is organised as FIVE READINGS that are never summed:
+ *     1. arithmetic correctness
+ *     2. structural validation coverage
+ *     3. synthetic performance
+ *     4. historical backtest performance
+ *     5. unresolved predictive uncertainty
+ *   Reading 4 is currently empty and says so in those words. A reader must
+ *   not be able to assemble "the arithmetic reconciles" and "the errors look
+ *   small on fixtures" into a claim that the product forecasts accurately.
  */
 import type {
   AiAccuracyReport,
@@ -22,6 +31,7 @@ import type {
   MetricFamily,
 } from "./metrics";
 import { METRIC_FAMILY_LABELS, METRIC_FAMILIES } from "./metrics";
+import type { GatedStatistic } from "./skew-metrics";
 
 function pct(value: number | null): string {
   if (value === null) return "n/a";
@@ -31,6 +41,20 @@ function pct(value: number | null): string {
 
 function absPct(value: number | null): string {
   return value === null ? "n/a" : `${(value * 100).toFixed(1)}%`;
+}
+
+/** A gated statistic as a percentage, with its own N or its withheld marker. */
+function gatedPct(stat: GatedStatistic): string {
+  return stat.value === null ? "withheld" : `${(stat.value * 100).toFixed(1)}%`;
+}
+
+/** A gated statistic as a plain number (log-ratios, folds, band widths). */
+function gatedNum(stat: GatedStatistic, digits: number, suffix = ""): string {
+  return stat.value === null ? "withheld" : `${stat.value.toFixed(digits)}${suffix}`;
+}
+
+function tokensM(value: number): string {
+  return `${Math.round(value / 1e6).toLocaleString("en-US")}M`;
 }
 
 function coverageCell(summary: ErrorSummary): string {
@@ -50,7 +74,7 @@ function headlineLine(summary: ErrorSummary, family: MetricFamily): string {
 
 function groupTable(grouped: GroupedErrors): string[] {
   const lines: string[] = [
-    `### Error by ${grouped.dimension}`,
+    `#### Error by ${grouped.dimension}`,
     "",
     `*${grouped.question}*`,
     "",
@@ -62,10 +86,13 @@ function groupTable(grouped: GroupedErrors): string[] {
         "bias (cost)",
         "range coverage (cost)",
         "median abs err (tokens)",
+        "MdAPE (tokens)",
+        "WAPE (tokens)",
+        "fold err (tokens)",
         "bias (agent-hours)",
       ].join(" | ") +
       " |",
-    "|---|---:|---:|---:|---|---:|---:|",
+    "|---|---:|---:|---:|---|---:|---:|---:|---:|---:|",
   ];
   for (const group of grouped.groups) {
     lines.push(
@@ -77,6 +104,9 @@ function groupTable(grouped: GroupedErrors): string[] {
           pct(group.metrics.cost.medianSignedError),
           coverageCell(group.metrics.cost),
           absPct(group.metrics.tokens.medianAbsError),
+          gatedPct(group.metrics.tokens.skew.mdape),
+          gatedPct(group.metrics.tokens.skew.wape),
+          gatedNum(group.metrics.tokens.skew.foldError, 2, "x"),
           pct(group.metrics.agentHours.medianSignedError),
         ].join(" | ") +
         " |",
@@ -120,7 +150,29 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
       report.corpus.byOrigin.map((o) => `\`${o.origin}\` × ${o.count}`).join(", ") +
       ".",
     "",
+    "Dataset categories: " +
+      report.corpus.byCategory.map((c) => `\`${c.category}\` × ${c.count}`).join(", ") +
+      ".",
+    "",
   );
+
+  // ---- The five readings, named up front so none can be mistaken for a total. ----
+  lines.push(
+    "## How to read this report — five readings, never summed",
+    "",
+    "Five different questions, answered with five different kinds of evidence. " +
+      "They are reported separately and are **never combined into a single score**: " +
+      "a perfect multiplication check does not offset an absent backtest, and small errors on authored fixtures are not evidence about anything.",
+    "",
+    "| # | reading | question | why it is never summed with the others |",
+    "|---:|---|---|---|",
+  );
+  for (const section of report.sections) {
+    lines.push(
+      `| ${section.index} | **${section.title}** | ${section.question} | ${section.neverSummedBecause} |`,
+    );
+  }
+  lines.push("");
 
   // ---- Headline gate ----
   lines.push("## Headline", "");
@@ -129,9 +181,145 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
   }
   lines.push("");
 
-  // ---- Overall metrics ----
+  // ---- Dataset separation ----
+  const sep = report.datasetSeparation;
   lines.push(
-    "## Overall forecast error",
+    "## Dataset separation — what each record may be used for",
+    "",
+    "| category | count | may be evidence? | purpose |",
+    "|---|---:|---|---|",
+  );
+  for (const row of sep.byCategory) {
+    // "yes" against a count of zero would read as though evidence existed.
+    const eligibility = row.evidenceEligible
+      ? row.count === 0
+        ? "yes — but **none exist**"
+        : "yes"
+      : "**no**";
+    lines.push(`| \`${row.category}\` | ${row.count} | ${eligibility} | ${row.purpose} |`);
+  }
+  lines.push("");
+  for (const statement of sep.statements) {
+    lines.push(`- ${statement}`);
+  }
+  lines.push(
+    "",
+    "### Dataset contract coverage",
+    "",
+    "What the standard asks a completed-project record to carry, and how much of it the corpus actually carries. " +
+      "An absent field is absent — it is never defaulted to a benchmark, because a defaulted benchmark reads as a measurement two files later.",
+    "",
+    "| contract field | records carrying it | what stays unmeasurable without it |",
+    "|---|---|---|",
+  );
+  for (const row of sep.contractCoverage) {
+    lines.push(`| \`${row.field}\` | ${row.present} of ${row.n} | ${row.note} |`);
+  }
+  lines.push("");
+
+  // ---- Reading 1 ----
+  const section = (key: string) => report.sections.find((s) => s.key === key);
+  const s1 = section("arithmetic_correctness");
+  if (s1) {
+    lines.push(`## Reading ${s1.index} — ${s1.title.toLowerCase()}`, "", `*${s1.question}*`, "");
+    for (const statement of s1.statements) lines.push(`- ${statement}`);
+    lines.push("");
+  }
+
+  // ---- Reading 2 ----
+  const s2 = section("structural_validation_coverage");
+  if (s2) {
+    lines.push(`## Reading ${s2.index} — ${s2.title.toLowerCase()}`, "", `*${s2.question}*`, "");
+    for (const statement of s2.statements) lines.push(`- ${statement}`);
+    lines.push("");
+    for (const statement of report.scaleCredibility.statements) {
+      lines.push(`- ${statement}`);
+    }
+    lines.push(
+      "",
+      "| scale method | passed | failed | unavailable | moves under a 10× effort error? |",
+      "|---|---:|---:|---:|---|",
+    );
+    for (const row of report.scaleCredibility.byMethod) {
+      lines.push(
+        `| \`${row.method}\` | ${row.passed} | ${row.failed} | ${row.unavailable} | ${row.independentOfEffortEstimate ? "yes" : "**no**"} |`,
+      );
+    }
+    lines.push("");
+
+    // Detectability: measured by injection, not asserted.
+    const probes = report.defectDetectability.probes;
+    if (probes.length > 0) {
+      lines.push(
+        "### Which defects Layer 3 can actually catch",
+        "",
+        `Measured by injecting a known effort defect into \`${report.defectDetectability.baselineFixtureId}\` and re-running Layer 3. ` +
+          "A ledger of checks that all report `passed` means nothing unless something could have reported otherwise.",
+        "",
+      );
+      for (const statement of report.defectDetectability.statements) {
+        lines.push(`- ${statement}`);
+      }
+      lines.push(
+        "",
+        "| injected defect | resulting error | Layer 3 status | blocked publication? | revisions | caught by | caught without company evidence | still passed |",
+        "|---|---:|---|---|---:|---|---|---:|",
+      );
+      for (const probe of probes) {
+        lines.push(
+          "| " +
+            [
+              probe.label,
+              `${(probe.maxAbsError * 100).toFixed(0)}%`,
+              probe.publicationBlocked
+                ? `**${probe.validationStatus}**`
+                : probe.validationStatus,
+              probe.publicationBlocked ? "yes" : "**no**",
+              String(probe.revisions),
+              probe.caughtBy.length > 0
+                ? probe.caughtBy.map((m) => `\`${m}\``).join(", ")
+                : "**nothing**",
+              probe.caughtWithoutCompanyEvidence.length > 0
+                ? probe.caughtWithoutCompanyEvidence.map((m) => `\`${m}\``).join(", ")
+                : "**nothing**",
+              String(probe.blindTo.length),
+            ].join(" | ") +
+            " |",
+        );
+      }
+      lines.push("");
+      for (const probe of probes) lines.push(`- ${probe.statement}`);
+      lines.push("");
+    }
+
+    const blind = report.evaluations.filter((e) => e.scalePassedWhileForecastMateriallyWrong);
+    if (blind.length > 0) {
+      lines.push(
+        "### Forecasts that passed every runnable scale check and were still materially wrong",
+        "",
+      );
+      for (const e of blind) {
+        lines.push(
+          `- \`${e.fixtureId}\` — cost error ${pct(e.errors.cost.signedError)}, agent-hours error ` +
+            `${pct(e.errors.agentHours.signedError)}, scale standing \`${e.scale.standing}\`, ` +
+            `${e.scale.passed} check(s) passed / ${e.scale.unavailable} unavailable / 0 failed.`,
+        );
+      }
+      lines.push("");
+    }
+  }
+
+  // ---- Reading 3 ----
+  const s3 = section("synthetic_performance");
+  if (s3) {
+    lines.push(`## Reading ${s3.index} — ${s3.title.toLowerCase()}`, "", `*${s3.question}*`, "");
+    lines.push(`> ${s3.neverSummedBecause}`, "");
+    for (const statement of s3.statements) lines.push(`- ${statement}`);
+    lines.push("");
+  }
+
+  lines.push(
+    "### Central error and range coverage",
     "",
     "Signed error is `(forecast expected − actual) / actual`; positive means the forecast ran HIGH.",
     "",
@@ -163,53 +351,155 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
   }
   lines.push("");
 
+  // ---- Skew-aware metrics ----
+  lines.push(
+    "### Error on a positive, heavily skewed quantity",
+    "",
+    "Token consumption is strictly positive and spans orders of magnitude, so one central number cannot describe it. " +
+      "**MdAPE** weights every project equally. **WAPE** (`Σ|forecast−actual| / Σactual`) weights every token equally, so a large project cannot hide inside a favourable median. " +
+      "The **log-ratio** error is symmetric under inversion — 2× too high and 2× too low are the same size of mistake — and its exponential is the **fold error**, the number an engineering leader actually reasons in.",
+    "",
+    "Each statistic carries its OWN N, which is not always the fixture count: MdAPE and WAPE drop points with a non-positive actual, the log-ratio drops points where either side is non-positive, and the band width drops point forecasts.",
+    "",
+    "MdAPE and the median absolute error above are the same statistic when every actual is positive; they can differ in the last displayed digit because MdAPE is taken over unrounded ratios and the median absolute error over per-fixture values already rounded to four places. MdAPE additionally states how many points it dropped, which the median absolute error does not.",
+    "",
+    "| metric | N (MdAPE) | MdAPE | WAPE | median &#124;ln(forecast/actual)&#124; | fold error | median band width (high/low) |",
+    "|---|---:|---:|---:|---:|---:|---:|",
+  );
+  for (const family of METRIC_FAMILIES) {
+    const k = report.overall[family].skew;
+    lines.push(
+      "| " +
+        [
+          METRIC_FAMILY_LABELS[family],
+          String(k.mdape.n),
+          gatedPct(k.mdape),
+          gatedPct(k.wape),
+          gatedNum(k.medianAbsLogRatioError, 3),
+          gatedNum(k.foldError, 2, "×"),
+          k.medianIntervalWidthRatio.value === null
+            ? "withheld"
+            : `${k.medianIntervalWidthRatio.value.toFixed(2)}× (N=${k.medianIntervalWidthRatio.n})`,
+        ].join(" | ") +
+        " |",
+    );
+  }
+  lines.push("");
+  for (const family of METRIC_FAMILIES) {
+    const k = report.overall[family].skew;
+    const reasons = [
+      k.mdape.withheldReason ? `MdAPE — ${k.mdape.withheldReason}` : null,
+      k.wape.withheldReason ? `WAPE — ${k.wape.withheldReason}` : null,
+      k.medianAbsLogRatioError.withheldReason
+        ? `log-ratio — ${k.medianAbsLogRatioError.withheldReason}`
+        : null,
+      k.medianIntervalWidthRatio.withheldReason
+        ? `band width — ${k.medianIntervalWidthRatio.withheldReason}`
+        : null,
+    ].filter((r): r is string => r !== null);
+    for (const reason of reasons) {
+      lines.push(`- ${METRIC_FAMILY_LABELS[family]}: ${reason}`);
+    }
+    if (k.excludedZeroActual > 0) {
+      lines.push(
+        `- ${METRIC_FAMILY_LABELS[family]}: ${k.excludedZeroActual} point(s) excluded from MdAPE/WAPE for having no positive recorded actual.`,
+      );
+    }
+  }
+  lines.push("");
+
+  // ---- Fold bands ----
+  lines.push(
+    "### How often the forecast landed within a fold of the actual",
+    "",
+    "Counts, always. Percentages only above the 20-outcome gate — a \"7 of 10\" observation is an honest count and a dishonest rate.",
+    "",
+    "| metric | " +
+      (report.overall.tokens.skew.withinFold.map((b) => `within ${b.fold}×`).join(" | ") || "—") +
+      " |",
+    "|---|" + report.overall.tokens.skew.withinFold.map(() => "---|").join(""),
+  );
+  for (const family of METRIC_FAMILIES) {
+    const bands = report.overall[family].skew.withinFold;
+    lines.push(
+      "| " +
+        [
+          METRIC_FAMILY_LABELS[family],
+          ...bands.map((b) =>
+            b.percentage !== null
+              ? `${b.within}/${b.n} (${(b.percentage * 100).toFixed(0)}%)`
+              : `${b.within}/${b.n} (% withheld, N<20)`,
+          ),
+        ].join(" | ") +
+        " |",
+    );
+  }
+  lines.push("");
+
+  // ---- Large-project guard ----
+  lines.push(
+    "### Large-project guard — WAPE against MdAPE",
+    "",
+    "The check that a favourable median is not hiding badly forecast large projects. " +
+      "Its summary sentences are the last bullets of this reading, above; the detail follows.",
+    "",
+    "| metric | MdAPE (per project) | WAPE (per token) | excess | verdict |",
+    "|---|---:|---:|---:|---|",
+  );
+  for (const row of report.largeProjectGuard.byFamily) {
+    lines.push(
+      "| " +
+        [
+          METRIC_FAMILY_LABELS[row.family],
+          absPct(row.mdape),
+          absPct(row.wape),
+          row.excess === null ? "n/a" : pct(row.excess),
+          row.materialDivergence
+            ? "**LARGE PROJECTS FORECAST WORSE**"
+            : "no material divergence",
+        ].join(" | ") +
+        " |",
+    );
+  }
+  lines.push("");
+  for (const row of report.largeProjectGuard.byFamily) {
+    lines.push(`- ${row.statement}`);
+  }
+  lines.push(
+    "",
+    "The largest-actual fixtures, named individually so the verdict above can be checked against the rows rather than taken on trust:",
+    "",
+    "| fixture | recorded tokens | scale band | tokens err | cost err | agent-hours err |",
+    "|---|---:|---|---:|---:|---:|",
+  );
+  for (const row of report.largeProjectGuard.largest) {
+    lines.push(
+      "| " +
+        [
+          `\`${row.fixtureId}\``,
+          tokensM(row.actualTotalTokens),
+          row.tokenScale,
+          pct(row.signedErrors.tokens),
+          pct(row.signedErrors.cost),
+          pct(row.signedErrors.agentHours),
+        ].join(" | ") +
+        " |",
+    );
+  }
+  lines.push("");
+
   // ---- Groupings ----
-  lines.push("## Error breakdowns", "");
+  lines.push("### Error breakdowns", "");
   for (const grouped of report.grouped) {
     lines.push(...groupTable(grouped));
   }
 
-  // ---- Question A ----
-  lines.push(
-    "## Question A — does the price reconcile? (arithmetic)",
-    "",
-    report.arithmeticReconciliation.statement,
-    "",
-    `Reconciled: **${report.arithmeticReconciliation.passed} of ${report.arithmeticReconciliation.n}**.`,
-    "",
-  );
-
-  // ---- Question B ----
-  lines.push("## Question B — is the scale defensible? (independent methods)", "");
-  for (const statement of report.scaleCredibility.statements) {
-    lines.push(`- ${statement}`);
-  }
-  lines.push(
-    "",
-    "| scale method | passed | failed | unavailable | moves under a 10× effort error? |",
-    "|---|---:|---:|---:|---|",
-  );
-  for (const row of report.scaleCredibility.byMethod) {
-    lines.push(
-      `| \`${row.method}\` | ${row.passed} | ${row.failed} | ${row.unavailable} | ${row.independentOfEffortEstimate ? "yes" : "**no**"} |`,
-    );
-  }
-  lines.push(
-    "",
-    `Fixtures checked against same-company recorded history: **${report.scaleCredibility.checkedAgainstRecordedHistory}**. ` +
-      `Benchmark-only: **${report.scaleCredibility.benchmarkOnly}**. Failed a scale check: **${report.scaleCredibility.failed}**.`,
-    "",
-    `Reconciled but scale unvalidated: **${report.scaleCredibility.reconciledButScaleUnvalidated}**. ` +
-      `Passed every runnable scale check while materially mis-forecast: **${report.scaleCredibility.scalePassedWhileForecastMateriallyWrong}**.`,
-    "",
-  );
-
   // ---- Per-fixture ledger ----
   lines.push(
-    "## Per-fixture ledger",
+    "### Per-fixture ledger",
     "",
-    "| fixture | origin | company | type | strategy | model | familiarity | cost err | tokens err | agent-hours err | in range (cost) | reconciles | scale standing |",
-    "|---|---|---|---|---|---|---|---:|---:|---:|---|---|---|",
+    "| fixture | origin | category | company | type | strategy | model | familiarity | scale band | cost err | tokens err | agent-hours err | in range (cost) | reconciles | scale standing |",
+    "|---|---|---|---|---|---|---|---|---|---:|---:|---:|---|---|---|",
   );
   for (const e of report.evaluations) {
     lines.push(
@@ -217,11 +507,13 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
         [
           `\`${e.fixtureId}\``,
           e.synthetic ? `**SYNTHETIC** (\`${e.origin}\`)` : `\`${e.origin}\``,
+          `\`${e.category}\``,
           e.companyId,
           e.projectType,
           e.strategy,
           e.modelId,
           e.familiarity + (e.holdout ? " (hold-out)" : ""),
+          e.tokenScale,
           pct(e.errors.cost.signedError),
           pct(e.errors.tokens.signedError),
           pct(e.errors.agentHours.signedError),
@@ -234,25 +526,25 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
   }
   lines.push("");
 
-  const blind = report.evaluations.filter((e) => e.scalePassedWhileForecastMateriallyWrong);
-  if (blind.length > 0) {
-    lines.push(
-      "### Forecasts that passed every runnable scale check and were still materially wrong",
-      "",
-    );
-    for (const e of blind) {
-      lines.push(
-        `- \`${e.fixtureId}\` — cost error ${pct(e.errors.cost.signedError)}, agent-hours error ` +
-          `${pct(e.errors.agentHours.signedError)}, scale standing \`${e.scale.standing}\`, ` +
-          `${e.scale.passed} check(s) passed / ${e.scale.unavailable} unavailable / 0 failed.`,
-      );
-    }
+  // ---- Reading 4 ----
+  const s4 = section("historical_backtest_performance");
+  if (s4) {
+    lines.push(`## Reading ${s4.index} — ${s4.title.toLowerCase()}`, "", `*${s4.question}*`, "");
+    for (const statement of s4.statements) lines.push(`- ${statement}`);
+    lines.push("");
+  }
+
+  // ---- Reading 5 ----
+  const s5 = section("unresolved_predictive_uncertainty");
+  if (s5) {
+    lines.push(`## Reading ${s5.index} — ${s5.title.toLowerCase()}`, "", `*${s5.question}*`, "");
+    for (const statement of s5.statements) lines.push(`- ${statement}`);
     lines.push("");
   }
 
   // ---- Honesty ledger ----
   lines.push(
-    "## Honesty ledger — benchmark vs measured vs missing",
+    "### Honesty ledger — benchmark vs measured vs missing",
     "",
     "| driver | benchmark today | measured from this corpus | measurement origin | status |",
     "|---|---|---|---|---|",
@@ -269,7 +561,7 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
   lines.push("");
 
   // ---- Limitations ----
-  lines.push("## What these numbers do NOT prove", "");
+  lines.push("### What these numbers do NOT prove", "");
   for (const limitation of report.limitations) {
     lines.push(`- ${limitation}`);
   }
@@ -279,7 +571,10 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
   lines.push("## Fixture provenance", "");
   for (const e of report.evaluations) {
     lines.push(
-      `- \`${e.fixtureId}\` — origin \`${e.origin}\`${e.synthetic ? " (SYNTHETIC — authored, not measured)" : ""}. ${e.provenance}`,
+      `- \`${e.fixtureId}\` — origin \`${e.origin}\`${e.synthetic ? " (SYNTHETIC — authored, not measured)" : ""}, category \`${e.category}\`. ${e.provenance}` +
+        (e.contractFieldsPresent.length > 0
+          ? ` Carries: ${e.contractFieldsPresent.map((f) => `\`${f}\``).join(", ")}.`
+          : " Carries no optional dataset-contract block."),
     );
   }
   lines.push("");

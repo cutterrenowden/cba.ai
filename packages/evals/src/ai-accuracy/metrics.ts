@@ -50,6 +50,24 @@
  * from a hold-out fixture ever reaches any forecast. Company-history
  * evidence is built leave-one-out from the REFERENCE fixtures of the same
  * company only.
+ *
+ * ---------------------------------------------------------------------------
+ * METRICS FOR A POSITIVE, HEAVILY SKEWED QUANTITY
+ * ---------------------------------------------------------------------------
+ *
+ * Token consumption is strictly positive and spans orders of magnitude, so a
+ * single central-tendency number cannot describe it honestly. Alongside the
+ * median absolute/signed error and range coverage, every `ErrorSummary`
+ * carries a `skew` block (see skew-metrics.ts) with MdAPE, WAPE, the median
+ * absolute log-ratio error and its fold equivalent, within-1.25x/1.5x/2x
+ * counts, and the median forecast-band width.
+ *
+ * The pair that matters most is WAPE against MdAPE. MdAPE weights every
+ * PROJECT equally; WAPE weights every TOKEN equally. WAPE materially above
+ * MdAPE means the large projects are being forecast worse than the small
+ * ones — a failure a median hides by construction — so `largeProjectGuard`
+ * compares them explicitly, names the largest-actual fixtures with their
+ * individual errors, and states the conclusion in words.
  */
 import {
   DEFAULT_AI_USAGE_BENCHMARKS,
@@ -66,12 +84,24 @@ import type { Triplet } from "@cba/contracts";
 import {
   AI_ACCURACY_FIXTURES_VERSION,
   COMPLETED_PROJECT_FIXTURES,
+  DATASET_CATEGORY_PURPOSE,
+  countByCategory,
   fixtureAssignments,
   fixturePackets,
+  isMarketAccuracyEvidence,
+  isMarketAccuracyEvidenceCategory,
   isSyntheticOrigin,
+  withEffortScaled,
   type ActualOrigin,
   type CompletedProjectFixture,
+  type DatasetCategory,
 } from "./fixtures";
+import {
+  computeSkewMetrics,
+  wapeMateriallyExceedsMdape,
+  MATERIAL_WAPE_EXCESS,
+  type SkewMetrics,
+} from "./skew-metrics";
 
 /**
  * Qualifying samples required before ANY headline accuracy claim is emitted.
@@ -91,6 +121,33 @@ export const MIN_SAMPLES_FOR_COVERAGE_PERCENTAGE = 20;
 
 /** |signed error| above which a forecast counts as materially wrong. */
 export const MATERIAL_ERROR_THRESHOLD = 0.5;
+
+/**
+ * TOKEN-SCALE BUCKETS, keyed on the RECORDED actual, never on the forecast.
+ *
+ * Bucketing on the forecast would be circular: a forecast that is 10x too
+ * high would move itself into a larger bucket and then be compared against
+ * other over-forecasts. The actual is the only scale axis the estimate
+ * cannot move.
+ *
+ * Boundaries are [0, 100M), [100M, 1B], (1B, infinity) — an order of
+ * magnitude apart, because that is the granularity at which the failure this
+ * framework exists to expose (large projects forecast worse than small ones)
+ * becomes visible. Buckets with no fixture are ABSENT from the grouping
+ * rather than rendered as zero: an empty bucket is a gap in the corpus, and
+ * "0 projects, 0% error" is not a reading.
+ */
+export const TOKEN_SCALE_BUCKETS = ["<100M", "100M-1B", ">1B"] as const;
+export type TokenScaleBucket = (typeof TOKEN_SCALE_BUCKETS)[number];
+
+export function tokenScaleBucket(actualTokens: number): TokenScaleBucket {
+  if (!Number.isFinite(actualTokens) || actualTokens < 100_000_000) return "<100M";
+  if (actualTokens <= 1_000_000_000) return "100M-1B";
+  return ">1B";
+}
+
+/** How many of the largest-actual fixtures the guard section names by id. */
+export const LARGEST_FIXTURES_NAMED = 3;
 
 /** Metric families scored per fixture. */
 export const METRIC_FAMILIES = ["tokens", "cost", "agentHours"] as const;
@@ -137,8 +194,39 @@ export interface FixtureScaleReading {
   standing: "checked_against_recorded_history" | "benchmark_only" | "failed";
 }
 
+/**
+ * Layer 3's INDEPENDENT top-down reading, carried through to the report.
+ *
+ * Kept separate from `scale.checks` for the reason core states: a reader needs
+ * the NUMBER an independent method arrived at, not only whether it agreed.
+ * "Two independent routes put this between 200M and 900M" is evidence;
+ * "check passed" is not.
+ */
+export interface FixtureTopDownReading {
+  /** Routes that are genuinely independent of the effort estimate AND ran. */
+  independentRouteCount: number;
+  /** Does the bottom-up expected fall inside the independent consensus band? */
+  agrees: boolean | null;
+  independentBand: Triplet | null;
+  routes: Array<{
+    method: string;
+    status: "passed" | "failed" | "unavailable";
+    independentOfEffortEstimate: boolean;
+    /** Present only on a failure: which way the disagreement runs. */
+    direction: "over" | "under" | null;
+    ratio: number | null;
+  }>;
+}
+
 export interface FixtureEvaluation {
   fixtureId: string;
+  /** What this record may be used for. Separate axis from `origin`. */
+  category: DatasetCategory;
+  /**
+   * True only when the category permits evidence AND the origin is recorded.
+   * False on every fixture in this repository.
+   */
+  marketAccuracyEvidence: boolean;
   companyId: string;
   projectType: string;
   strategy: string;
@@ -151,9 +239,19 @@ export interface FixtureEvaluation {
   holdout: boolean;
   /** Derived, never declared: is this shape in the reference corpus? */
   familiarity: "familiar" | "unfamiliar";
+  /** Recorded total tokens — the scale axis the forecast cannot move. */
+  actualTotalTokens: number;
+  /** Order-of-magnitude band of the RECORDED total. */
+  tokenScale: TokenScaleBucket;
+  /** Which optional dataset-contract blocks this record actually carries. */
+  contractFieldsPresent: string[];
   /** Layer-3 status of the forecast itself. */
   validationStatus: "passed" | "revised" | "unresolved";
   revisions: number;
+  /** Layer-3 failure CODES raised on this forecast. Empty when it passed. */
+  validationFailureCodes: string[];
+  /** The independent top-down reading, with its number, not only its verdict. */
+  topDown: FixtureTopDownReading;
   errors: Record<MetricFamily, ErrorPoint>;
   /** QUESTION A — the multiplication check. */
   reconciles: boolean;
@@ -198,6 +296,12 @@ export interface ErrorSummary {
   over: number;
   under: number;
   coverage: CoverageReading;
+  /**
+   * Metrics appropriate to a positive, heavily skewed quantity: MdAPE, WAPE,
+   * median absolute log-ratio error and its fold equivalent, within-fold
+   * counts, and median forecast-band width. See skew-metrics.ts.
+   */
+  skew: SkewMetrics;
   headline: HeadlineStatus;
 }
 
@@ -226,6 +330,86 @@ export interface BenchmarkLedgerEntry {
   note: string;
 }
 
+/**
+ * One of the five readings the report keeps apart. They answer five different
+ * questions with five different kinds of evidence and are NEVER summed into a
+ * a single score — a system that adds "the arithmetic reconciles" to "the
+ * forecast was close on synthetic data" produces a number that means nothing.
+ */
+export type ReportSectionKey =
+  | "arithmetic_correctness"
+  | "structural_validation_coverage"
+  | "synthetic_performance"
+  | "historical_backtest_performance"
+  | "unresolved_predictive_uncertainty";
+
+export interface ReportSection {
+  /** 1-5, fixed. The rendered headings carry the number. */
+  index: number;
+  key: ReportSectionKey;
+  title: string;
+  /** The question this reading answers, and nothing else. */
+  question: string;
+  /** Why it may not be combined with the others. */
+  neverSummedBecause: string;
+  /** The reading itself, in sentences a reader can quote. */
+  statements: string[];
+}
+
+/** How many records carry one optional block of the dataset contract. */
+export interface DatasetContractCoverage {
+  field: string;
+  present: number;
+  n: number;
+  /** What stays unmeasurable while this field is absent. */
+  note: string;
+}
+
+export interface DatasetSeparation {
+  byCategory: Array<{
+    category: DatasetCategory;
+    count: number;
+    /** May figures from this category be presented as evidence? */
+    evidenceEligible: boolean;
+    purpose: string;
+  }>;
+  /** Records that may be counted as evidence about real-world accuracy. */
+  marketAccuracyEvidence: number;
+  realHistorical: number;
+  contractCoverage: DatasetContractCoverage[];
+  statements: string[];
+}
+
+/**
+ * The guard against a favourable median hiding bad large-project forecasts.
+ * WAPE weights every token equally, MdAPE weights every project equally; the
+ * gap between them IS the large-project effect.
+ */
+export interface LargeProjectGuardFamily {
+  family: MetricFamily;
+  mdape: number | null;
+  wape: number | null;
+  /** wape − mdape, in error-percentage points. Null when either is withheld. */
+  excess: number | null;
+  materialDivergence: boolean;
+  statement: string;
+}
+
+export interface LargeProjectGuard {
+  /** Fixtures ranked by RECORDED total tokens, largest first. */
+  largest: Array<{
+    fixtureId: string;
+    actualTotalTokens: number;
+    tokenScale: TokenScaleBucket;
+    signedErrors: Record<MetricFamily, number>;
+    absErrors: Record<MetricFamily, number>;
+  }>;
+  byFamily: LargeProjectGuardFamily[];
+  /** True when ANY family shows a material WAPE-over-MdAPE excess. */
+  anyMaterialDivergence: boolean;
+  statements: string[];
+}
+
 export interface AiAccuracyReport {
   fixturesVersion: string;
   corpus: {
@@ -234,10 +418,15 @@ export interface AiAccuracyReport {
     holdout: number;
     scored: number;
     byOrigin: Array<{ origin: ActualOrigin; count: number }>;
+    byCategory: Array<{ category: DatasetCategory; count: number }>;
     allSynthetic: boolean;
     /** The banner. Rendered first, everywhere, unmissable. */
     originStatement: string;
   };
+  /** The five readings, kept apart. Rendered as five sections. */
+  sections: ReportSection[];
+  /** Category separation and dataset-contract coverage. */
+  datasetSeparation: DatasetSeparation;
   evaluations: FixtureEvaluation[];
   overall: Record<MetricFamily, ErrorSummary>;
   grouped: GroupedErrors[];
@@ -263,6 +452,10 @@ export interface AiAccuracyReport {
     scalePassedWhileForecastMateriallyWrong: number;
     statements: string[];
   };
+  /** WAPE vs MdAPE, plus the largest-actual fixtures named individually. */
+  largeProjectGuard: LargeProjectGuard;
+  /** Which defects Layer 3 can actually catch, measured by injection. */
+  defectDetectability: DefectDetectability;
   benchmarkLedger: BenchmarkLedgerEntry[];
   /** Everything the corpus cannot currently answer, and why. */
   limitations: string[];
@@ -359,16 +552,58 @@ function estimateFor(fixture: CompletedProjectFixture, evidence?: AiScaleEvidenc
     modelId: fixture.modelId,
     aiPricing: fixture.aiPricing,
     costProfile: fixture.costProfile,
+    // Absent on every committed fixture, so every scored forecast uses
+    // DEFAULT_AI_USAGE_BENCHMARKS. Threaded only so a test can inject a
+    // mis-stated uncertainty band (`withForecastBandScaled`).
+    benchmarks: fixture.benchmarks,
     evidence,
   });
+}
+
+/**
+ * Which optional dataset-contract blocks this record actually carries.
+ *
+ * Presence, not plausibility: the point is to count what is genuinely
+ * recorded, so that a report reader can see how much of the standard's
+ * completed-project contract is still empty. Nothing here is defaulted.
+ */
+function contractFieldsPresent(fixture: CompletedProjectFixture): string[] {
+  const a = fixture.actual;
+  const present: string[] = [];
+  if (fixture.preExecutionContext) present.push("preExecutionContext");
+  if (fixture.aiEnvironment) present.push("aiEnvironment");
+  if (fixture.backlog) present.push("backlog");
+  if (fixture.repositorySignals) present.push("repositorySignals");
+  if (a.tokensByType) present.push("actual.tokensByType");
+  if (a.tokensByModel && a.tokensByModel.length > 0) present.push("actual.tokensByModel");
+  if (a.internalComputeUsd !== undefined && a.internalComputeUsd !== null) {
+    present.push("actual.internalComputeUsd");
+  }
+  if (a.durationWeeksActual !== undefined && a.durationWeeksActual !== null) {
+    present.push("actual.durationWeeksActual");
+  }
+  if (a.toolUsage) present.push("actual.toolUsage");
+  if (a.reviewHours !== undefined && a.reviewHours !== null) present.push("actual.reviewHours");
+  if (a.reworkHours !== undefined && a.reworkHours !== null) present.push("actual.reworkHours");
+  if (a.scopeChanges && a.scopeChanges.length > 0) present.push("actual.scopeChanges");
+  if (a.dataProvenance) present.push("actual.dataProvenance");
+  return present;
 }
 
 export function evaluateFixture(
   fixture: CompletedProjectFixture,
   corpus: CompletedProjectFixture[],
 ): FixtureEvaluation {
-  // The SCORED forecast is the one the product produces today: scenario.ts
-  // passes no evidence, so no company history reaches Layer 3 in production.
+  // The SCORED forecast is deliberately the BARE one — no company evidence
+  // attached. Not because `scenario.ts` withholds it (since plan-engine-v11 it
+  // supplies calibration, evidence and repository signals whenever a workspace
+  // has them) but because no workspace has them: qualifying recorded outcomes
+  // are what is missing, not the wiring. Scoring the bare estimate is
+  // therefore scoring what a real customer receives today.
+  //
+  // The scale LEDGER below is read from the with-evidence run instead, so the
+  // report can show the company-history mechanism working. The two are only
+  // combined when `evidenceChangedForecast` is false, which the suite asserts.
   const scored = estimateFor(fixture);
   if (!scored) {
     throw new Error(
@@ -442,6 +677,8 @@ export function evaluateFixture(
 
   return {
     fixtureId: fixture.id,
+    category: fixture.category,
+    marketAccuracyEvidence: isMarketAccuracyEvidence(fixture),
     companyId: fixture.companyId,
     projectType: fixture.projectType,
     strategy: fixture.strategy,
@@ -452,7 +689,23 @@ export function evaluateFixture(
     synthetic: isSyntheticOrigin(fixture.actual.origin),
     holdout: fixture.holdout,
     familiarity: familiarTypes.has(fixture.projectType) ? "familiar" : "unfamiliar",
+    actualTotalTokens: fixture.actual.totalTokens,
+    tokenScale: tokenScaleBucket(fixture.actual.totalTokens),
+    contractFieldsPresent: contractFieldsPresent(fixture),
     validationStatus: scored.validation.status,
+    validationFailureCodes: scored.validation.failures.map((f) => f.code).sort(),
+    topDown: {
+      independentRouteCount: scored.validation.topDown.independentRouteCount,
+      agrees: scored.validation.topDown.agrees,
+      independentBand: scored.validation.topDown.independentBand,
+      routes: scored.validation.topDown.routes.map((r) => ({
+        method: r.method,
+        status: r.status,
+        independentOfEffortEstimate: r.independentOfEffortEstimate,
+        direction: r.direction ?? null,
+        ratio: r.ratio === null || r.ratio === undefined ? null : round4(r.ratio),
+      })),
+    },
     revisions: scored.validation.revisions,
     errors,
     reconciles: reconciliation.reconciles,
@@ -495,6 +748,19 @@ function summarize(
   const medianAbs = n > 0 ? round4(median(points.map((p) => p.absError))) : null;
   const medianSigned = n > 0 ? round4(median(signed)) : null;
 
+  // Skew-aware statistics. The rate-style ones (within-fold percentages) obey
+  // the SAME gate the coverage percentage obeys — they are the same kind of
+  // statistic, a proportion of binary outcomes at a tiny N.
+  const skew = computeSkewMetrics(
+    points.map((p) => ({
+      forecast: p.forecast,
+      actual: p.actual,
+      low: p.range ? Math.min(p.range.optimistic, p.range.pessimistic) : null,
+      high: p.range ? Math.max(p.range.optimistic, p.range.pessimistic) : null,
+    })),
+    { ratePercentageGate: MIN_SAMPLES_FOR_COVERAGE_PERCENTAGE },
+  );
+
   let headline: HeadlineStatus;
   if (!corpusHasRecordedOutcomes) {
     headline = {
@@ -523,6 +789,7 @@ function summarize(
     over: signed.filter((s) => s > 0).length,
     under: signed.filter((s) => s < 0).length,
     coverage,
+    skew,
     headline,
   };
 }
@@ -550,6 +817,14 @@ function groupBy(
   question: string,
   key: (e: FixtureEvaluation) => string,
   corpusHasRecordedOutcomes: boolean,
+  /**
+   * Explicit key order, for dimensions whose keys are ORDINAL rather than
+   * nominal. Token-scale buckets read as "<100M, 100M-1B, >1B"; sorting them
+   * as strings would print ">1B" first and invite exactly the misreading the
+   * bucketing exists to prevent. Keys absent from this list sort after the
+   * listed ones, alphabetically.
+   */
+  order?: readonly string[],
 ): GroupedErrors {
   const buckets = new Map<string, FixtureEvaluation[]>();
   for (const evaluation of evaluations) {
@@ -558,14 +833,460 @@ function groupBy(
     if (existing) existing.push(evaluation);
     else buckets.set(k, [evaluation]);
   }
+  const rank = (k: string): number => {
+    const index = order ? order.indexOf(k) : -1;
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+  };
   const groups: GroupSummary[] = [...buckets.entries()]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+    .sort(([a], [b]) =>
+      rank(a) !== rank(b) ? rank(a) - rank(b) : a < b ? -1 : a > b ? 1 : 0,
+    )
     .map(([k, rows]) => ({
       key: k,
       n: rows.length,
       metrics: summarizeAll(rows, `${dimension} = ${k}`, corpusHasRecordedOutcomes),
     }));
   return { dimension, question, groups };
+}
+
+// ---------------------------------------------------------------------------
+// Large-project guard: WAPE vs MdAPE, and the biggest fixtures by name
+// ---------------------------------------------------------------------------
+
+/**
+ * A median hides the tail. That is what a median is FOR, and it is exactly
+ * wrong when the tail is where the money is: on a corpus of many small
+ * projects and a few large ones, a forecast can be excellent on the small
+ * ones, catastrophic on the large ones, and still report a small MdAPE.
+ *
+ * WAPE (Σ|forecast−actual| / Σactual) weights every token equally instead of
+ * every project equally, so a large project cannot hide inside a favourable
+ * median. Reporting both and NAMING the gap is the guard:
+ *
+ * - WAPE materially above MdAPE => large projects are forecast worse.
+ * - WAPE below MdAPE => the small projects are the noisy ones.
+ * - WAPE ≈ MdAPE => the error does not depend on scale, on this corpus.
+ *
+ * The largest-actual fixtures are then named with their individual errors, so
+ * a reader can check the conclusion against the rows rather than trusting the
+ * summary sentence.
+ */
+function buildLargeProjectGuard(
+  evaluations: FixtureEvaluation[],
+  overall: Record<MetricFamily, ErrorSummary>,
+): LargeProjectGuard {
+  const largest = [...evaluations]
+    .sort((a, b) =>
+      b.actualTotalTokens !== a.actualTotalTokens
+        ? b.actualTotalTokens - a.actualTotalTokens
+        : a.fixtureId < b.fixtureId
+          ? -1
+          : 1,
+    )
+    .slice(0, LARGEST_FIXTURES_NAMED)
+    .map((e) => ({
+      fixtureId: e.fixtureId,
+      actualTotalTokens: e.actualTotalTokens,
+      tokenScale: e.tokenScale,
+      signedErrors: {
+        tokens: e.errors.tokens.signedError,
+        cost: e.errors.cost.signedError,
+        agentHours: e.errors.agentHours.signedError,
+      },
+      absErrors: {
+        tokens: e.errors.tokens.absError,
+        cost: e.errors.cost.absError,
+        agentHours: e.errors.agentHours.absError,
+      },
+    }));
+
+  const byFamily: LargeProjectGuardFamily[] = METRIC_FAMILIES.map((family) => {
+    const mdape = overall[family].skew.mdape.value;
+    const wape = overall[family].skew.wape.value;
+    const excess = mdape !== null && wape !== null ? round4(wape - mdape) : null;
+    const material = wapeMateriallyExceedsMdape(wape, mdape);
+    let statement: string;
+    if (mdape === null || wape === null) {
+      statement = `${METRIC_FAMILY_LABELS[family]}: comparison withheld — ${
+        overall[family].skew.mdape.withheldReason ??
+        overall[family].skew.wape.withheldReason ??
+        "one of the two statistics could not be computed."
+      }`;
+    } else if (material) {
+      statement =
+        `${METRIC_FAMILY_LABELS[family]}: WAPE ${(wape * 100).toFixed(1)}% EXCEEDS MdAPE ${(mdape * 100).toFixed(1)}% by ` +
+        `${((excess as number) * 100).toFixed(1)} points across N=${overall[family].skew.wape.n}. ` +
+        "Weighting every token equally is worse than weighting every project equally, which is the signature of LARGE PROJECTS BEING FORECAST WORSE THAN SMALL ONES. " +
+        "The per-project median is therefore an over-favourable reading of this corpus and must not be quoted on its own.";
+    } else if (wape < mdape) {
+      statement =
+        `${METRIC_FAMILY_LABELS[family]}: WAPE ${(wape * 100).toFixed(1)}% is BELOW MdAPE ${(mdape * 100).toFixed(1)}% across N=${overall[family].skew.wape.n} — ` +
+        "the token-weighted error is smaller than the per-project median, i.e. the larger projects were forecast comparatively better and the smaller ones carry the median. " +
+        "This is not a licence to quote the smaller number.";
+    } else {
+      statement =
+        `${METRIC_FAMILY_LABELS[family]}: WAPE ${(wape * 100).toFixed(1)}% and MdAPE ${(mdape * 100).toFixed(1)}% agree within ` +
+        `${MATERIAL_WAPE_EXCESS * 100} points across N=${overall[family].skew.wape.n} — no scale-dependent error is visible ON THIS CORPUS. ` +
+        "With every actual authored, that is a statement about the fixtures, not about the estimator.";
+    }
+    return { family, mdape, wape, excess, materialDivergence: material, statement };
+  });
+
+  const anyMaterialDivergence = byFamily.some((f) => f.materialDivergence);
+  const scaleBuckets = new Map<TokenScaleBucket, number>();
+  for (const evaluation of evaluations) {
+    scaleBuckets.set(evaluation.tokenScale, (scaleBuckets.get(evaluation.tokenScale) ?? 0) + 1);
+  }
+  const emptyBuckets = TOKEN_SCALE_BUCKETS.filter((b) => !scaleBuckets.has(b));
+
+  const statements = [
+    "MdAPE weights every PROJECT equally; WAPE weights every TOKEN equally. Quoting only the median lets a badly forecast large project hide behind many well forecast small ones, so both are reported and the gap between them is named.",
+    anyMaterialDivergence
+      ? `WAPE materially exceeds MdAPE on ${byFamily.filter((f) => f.materialDivergence).length} of ${byFamily.length} metric families. Large projects ARE being forecast worse than small ones on this corpus.`
+      : `WAPE does not materially exceed MdAPE on any metric family (threshold: ${MATERIAL_WAPE_EXCESS * 100} error-percentage points). No large-project blind spot is visible on this corpus — which, with every actual authored, says nothing about the world.`,
+    emptyBuckets.length > 0
+      ? `Token-scale coverage is INCOMPLETE: no fixture falls in ${emptyBuckets.map((b) => `\`${b}\``).join(", ")}. The largest recorded total in this corpus is ${Math.round(Math.max(...evaluations.map((e) => e.actualTotalTokens)) / 1e6)}M tokens, so the largest scale band is untested and any statement about it would be extrapolation.`
+      : "Every token-scale band contains at least one fixture.",
+  ];
+
+  return { largest, byFamily, anyMaterialDivergence, statements };
+}
+
+// ---------------------------------------------------------------------------
+// Defect detectability: which defects can Layer 3 catch with today's data?
+// ---------------------------------------------------------------------------
+
+/**
+ * The framework's own capability report, MEASURED rather than asserted.
+ *
+ * A validator ledger that says "14 passed" is worth nothing unless something
+ * could have failed, so the framework injects a known defect into a reference
+ * fixture and records what Layer 3 does about it. This is the same discipline
+ * the corpus applies to the estimator, turned on the validator.
+ *
+ * The two directions are injected separately because they are NOT symmetric.
+ * A backlog-keyed bound (operating hours per work item) has an upper edge that
+ * an over-estimate crosses and a lower edge an under-estimate must fall below
+ * — and an item-count floor sits in the way of the second. Reporting the two
+ * directions together would hide whichever one is undetectable.
+ */
+export interface DefectProbe {
+  label: string;
+  /** Effort multiplier injected into every packet of the probe fixture. */
+  factor: number;
+  fixtureId: string;
+  /** Largest absolute error the injection produced across the three families. */
+  maxAbsError: number;
+  validationStatus: "passed" | "revised" | "unresolved";
+  revisions: number;
+  failureCodes: string[];
+  /** Methods that went from `passed` on the truthful forecast to `failed`. */
+  caughtBy: string[];
+  /** Methods that stayed `passed` while the forecast was this wrong. */
+  blindTo: string[];
+  /**
+   * Methods that catch it WITHOUT any company evidence attached — i.e. on a
+   * workspace with no qualifying recorded outcomes, which is every workspace
+   * today, and on any workspace whose outcomes lack the `aiItems` field no
+   * product surface records.
+   */
+  caughtWithoutCompanyEvidence: string[];
+  /**
+   * Did the defect actually stop the estimate being published as clean?
+   * A scale method can report `failed` while the overall validation status
+   * stays `passed` — the ledger says something is wrong and the headline does
+   * not. That gap is worth naming, not averaging.
+   */
+  publicationBlocked: boolean;
+  /** Direction each catching route reported, when it reported one. */
+  directions: Array<{ method: string; direction: "over" | "under" | null }>;
+  /**
+   * Methods that CHANGED STATUS under an effort-only defect while declaring
+   * `independentOfEffortEstimate: false`.
+   *
+   * The declaration is the ledger's central promise — it is what tells a
+   * reader which "passed" rows could ever have said otherwise. A method that
+   * moves while declaring it cannot is mislabeled, and the mislabel runs in
+   * the direction that under-sells the check. Measured here rather than
+   * assumed, because the declaration lives in another package.
+   */
+  movedDespiteDeclaredInvariant: string[];
+  detected: boolean;
+  statement: string;
+}
+
+export interface DefectDetectability {
+  /** Baseline: the same fixture, undamaged. */
+  baselineFixtureId: string;
+  probes: DefectProbe[];
+  statements: string[];
+}
+
+/** Effort multipliers injected. Over-estimate first, then its mirror. */
+export const DEFECT_PROBE_FACTORS = [10, 0.1] as const;
+
+function buildDefectDetectability(
+  corpus: CompletedProjectFixture[],
+  evaluations: FixtureEvaluation[],
+): DefectDetectability {
+  const reference = corpus.find((f) => !f.holdout);
+  if (!reference) {
+    return {
+      baselineFixtureId: "",
+      probes: [],
+      statements: [
+        "No reference fixture exists, so no defect could be injected and NOTHING is known about whether Layer 3 can catch one.",
+      ],
+    };
+  }
+  const baseline = evaluations.find((e) => e.fixtureId === reference.id);
+  if (!baseline) {
+    return {
+      baselineFixtureId: reference.id,
+      probes: [],
+      statements: ["The reference fixture produced no evaluation; detectability is unknown."],
+    };
+  }
+  const passedBefore = new Set(
+    baseline.scale.checks.filter((c) => c.status === "passed").map((c) => c.method),
+  );
+  const statusBefore = new Map(baseline.scale.checks.map((c) => [c.method, c.status]));
+  const declaredInvariant = new Set(
+    baseline.scale.checks.filter((c) => !c.independentOfEffortEstimate).map((c) => c.method),
+  );
+  // The same baseline WITHOUT company evidence: the ledger a workspace with no
+  // qualifying recorded outcomes gets, which is every workspace today.
+  const bareBaseline = estimateFor(reference);
+  const barePassedBefore = new Set(
+    (bareBaseline?.validation.scaleChecks ?? [])
+      .filter((c) => c.status === "passed")
+      .map((c) => c.method),
+  );
+
+  const probes: DefectProbe[] = DEFECT_PROBE_FACTORS.map((factor) => {
+    const injected = withEffortScaled(reference, factor);
+    const probeCorpus = corpus.map((f) => (f.id === reference.id ? injected : f));
+    const evaluation = evaluateFixture(injected, probeCorpus);
+    const caughtBy = evaluation.scale.checks
+      .filter((c) => c.status === "failed" && passedBefore.has(c.method))
+      .map((c) => c.method);
+    const blindTo = evaluation.scale.checks
+      .filter((c) => c.status === "passed" && passedBefore.has(c.method))
+      .map((c) => c.method);
+    const bare = estimateFor(injected);
+    const caughtWithoutCompanyEvidence = (bare?.validation.scaleChecks ?? [])
+      .filter((c) => c.status === "failed" && barePassedBefore.has(c.method))
+      .map((c) => c.method);
+    const maxAbsError = Math.max(...METRIC_FAMILIES.map((f) => evaluation.errors[f].absError));
+    const detected = caughtBy.length > 0;
+    const publicationBlocked = evaluation.validationStatus !== "passed";
+    const label =
+      factor >= 1
+        ? `AI effort OVER-estimated ${factor}x`
+        : `AI effort UNDER-estimated ${Math.round(1 / factor)}x`;
+    const directions = evaluation.topDown.routes
+      .filter((r) => r.status === "failed")
+      .map((r) => ({ method: r.method, direction: r.direction }));
+    const movedDespiteDeclaredInvariant = evaluation.scale.checks
+      .filter(
+        (c) => declaredInvariant.has(c.method) && statusBefore.get(c.method) !== c.status,
+      )
+      .map((c) => c.method);
+
+    let statement: string;
+    if (!detected) {
+      statement =
+        `${label}: forecast wrong by ${(maxAbsError * 100).toFixed(0)}% and NOT CAUGHT — every one of the ${blindTo.length} runnable method(s) still reported \`passed\` and Layer 3 status is \`${evaluation.validationStatus}\`. ` +
+        "Only the forecast-vs-actual metrics in this report saw it, and those need a recorded outcome that production does not have.";
+    } else if (!publicationBlocked) {
+      statement =
+        `${label}: forecast wrong by ${(maxAbsError * 100).toFixed(0)}% — ${caughtBy.map((m) => `\`${m}\``).join(", ")} reported \`failed\`, but the overall validation status is STILL \`${evaluation.validationStatus}\` and no failure code was raised. ` +
+        "The ledger says something is wrong and the headline does not. A reader who looks only at the status sees a clean estimate.";
+    } else {
+      statement =
+        `${label}: forecast wrong by ${(maxAbsError * 100).toFixed(0)}% and CAUGHT — ${caughtBy.map((m) => `\`${m}\``).join(", ")} failed, Layer 3 status \`${evaluation.validationStatus}\`, codes ${evaluation.validationFailureCodes.map((c) => `\`${c}\``).join(", ") || "none"}, revisions ${evaluation.revisions}. ` +
+        `${blindTo.length} other method(s) still reported \`passed\` on the same forecast, so "all checks passed" would still have been the wrong summary.`;
+    }
+    if (caughtWithoutCompanyEvidence.length < caughtBy.length) {
+      const evidenceOnly = caughtBy.filter((m) => !caughtWithoutCompanyEvidence.includes(m));
+      statement +=
+        ` ${evidenceOnly.map((m) => `\`${m}\``).join(", ")} needs MEASURED company evidence and disappears without it — with no evidence attached, ${caughtWithoutCompanyEvidence.length === 0 ? "NOTHING catches this defect" : `what remains is ${caughtWithoutCompanyEvidence.map((m) => `\`${m}\``).join(", ")}`}.`;
+    }
+    if (movedDespiteDeclaredInvariant.length > 0) {
+      statement += ` MISLABELED DECLARATION: ${movedDespiteDeclaredInvariant.map((m) => `\`${m}\``).join(", ")} changed status under an effort-only defect while declaring \`independentOfEffortEstimate: false\`.`;
+    }
+
+    return {
+      label,
+      factor,
+      fixtureId: injected.id,
+      maxAbsError,
+      validationStatus: evaluation.validationStatus,
+      revisions: evaluation.revisions,
+      failureCodes: evaluation.validationFailureCodes,
+      caughtBy,
+      blindTo,
+      caughtWithoutCompanyEvidence,
+      publicationBlocked,
+      directions,
+      movedDespiteDeclaredInvariant,
+      detected,
+      statement,
+    };
+  });
+
+  const caught = probes.filter((p) => p.detected);
+  const blocked = probes.filter((p) => p.publicationBlocked);
+  const bareBlind = probes.filter((p) => p.caughtWithoutCompanyEvidence.length === 0);
+  const statements = [
+    `Measured on \`${reference.id}\` by injecting a known effort defect and re-running Layer 3, rather than asserting what the validator can do: ${caught.length} of ${probes.length} injected defects were flagged by at least one scale method, and ${blocked.length} of ${probes.length} actually stopped the estimate being published as clean.`,
+    caught.length > blocked.length
+      ? "A FAILED SCALE METHOD IS NOT ALWAYS A FAILED ESTIMATE. At least one probe has a method reporting `failed` while the overall validation status stays `passed` and no failure code is raised — the detailed ledger disagrees with the headline it sits under."
+      : "Every flagged defect also changed the published verdict; the ledger and the headline agree on these probes.",
+    bareBlind.length > 0
+      ? `DETECTION IS ASYMMETRIC, and the asymmetry is about DATA, not about logic. ${bareBlind.map((p) => p.label).join("; ")} — nothing catches this without measured company evidence. A backlog-keyed bound on operating hours per item has an upper edge a runaway forecast crosses, but a per-item floor sits between a collapsed forecast and the lower edge, so only a method keyed on MEASURED tokens-per-item can see that direction. That method needs \`aiItems\` on recorded outcomes, and no product surface captures it.`
+      : "Both directions are caught even with no company evidence attached.",
+    probes.every((p) => p.revisions === 0)
+      ? "No injected defect was silently repaired: `revisions` stayed 0 on every probe. A forecast out of scale against its own backlog is an INPUT problem, and capping the hours to the nearest bound would publish a number chosen to quiet a validator rather than one anybody believes."
+      : `WARNING: ${probes.filter((p) => p.revisions > 0).length} probe(s) were revised rather than reported. Check whether the revision moved a number to satisfy a validator.`,
+    ...(() => {
+      const mislabeled = [
+        ...new Set(probes.flatMap((p) => p.movedDespiteDeclaredInvariant)),
+      ].sort();
+      return mislabeled.length === 0
+        ? [
+            "Every method's `independentOfEffortEstimate` declaration matched its measured behaviour under both injections: nothing declaring invariance moved, and the ledger's central promise holds.",
+          ]
+        : [
+            `DECLARATION DOES NOT MATCH BEHAVIOUR: ${mislabeled.map((m) => `\`${m}\``).join(", ")} changed status under an effort-only defect while declaring \`independentOfEffortEstimate: false\`. ` +
+              "That flag is what tells a reader which `passed` rows could ever have said otherwise, so a wrong one is not cosmetic — here it UNDER-sells a check that works. The declaration lives in `@cba/core`; this framework can only measure the contradiction, not fix it.",
+          ];
+    })(),
+  ];
+
+  return { baselineFixtureId: reference.id, probes, statements };
+}
+
+// ---------------------------------------------------------------------------
+// Dataset separation: what each record may be used for
+// ---------------------------------------------------------------------------
+
+function buildDatasetSeparation(corpus: CompletedProjectFixture[]): DatasetSeparation {
+  const n = corpus.length;
+  const byCategory = countByCategory(corpus).map((row) => ({
+    ...row,
+    evidenceEligible: isMarketAccuracyEvidenceCategory(row.category),
+    purpose: DATASET_CATEGORY_PURPOSE[row.category],
+  }));
+  const marketEvidence = corpus.filter(isMarketAccuracyEvidence).length;
+  const realHistorical = corpus.filter((f) => f.category === "real_historical").length;
+
+  const count = (predicate: (f: CompletedProjectFixture) => boolean): number =>
+    corpus.filter(predicate).length;
+
+  const contractCoverage: DatasetContractCoverage[] = [
+    {
+      field: "preExecutionContext",
+      present: count((f) => Boolean(f.preExecutionContext)),
+      n,
+      note: "What was known BEFORE execution. Without it there is no way to tell a forecast from hindsight, because nothing separates an input that existed at forecast time from one that did not.",
+    },
+    {
+      field: "aiEnvironment",
+      present: count((f) => Boolean(f.aiEnvironment)),
+      n,
+      note: "The company's approved tools, models, providers, policies and concurrency limits, by reference. No editable surface exists for this in the product today (`aiCostProfile` appears in zero client files).",
+    },
+    {
+      field: "backlog",
+      present: count((f) => Boolean(f.backlog)),
+      n,
+      note: "Item count and complexity mix. Item count is the ONE scale axis a mis-scaled effort estimate cannot move, and it is the input `tokens_per_work_item` is keyed on.",
+    },
+    {
+      field: "repositorySignals",
+      present: count((f) => Boolean(f.repositorySignals)),
+      n,
+      note: "The codebase the agents read. Per-loop cached context is the largest single term in the forecast and is a CONSTANT; no signal in this system varies it. Every value carried here is authored, never scanned.",
+    },
+    {
+      field: "actual.tokensByType",
+      present: count((f) => Boolean(f.actual.tokensByType)),
+      n,
+      note: "Tokens split the way an invoice splits them. Needed to check the estimator's category PARTITION against reality rather than against itself.",
+    },
+    {
+      field: "actual.tokensByModel",
+      present: count((f) => Boolean(f.actual.tokensByModel?.length)),
+      n,
+      note: "Tokens by model. Layer 1 hard-codes `modelMix: [{ modelId, share: 1 }]`, so any record with more than one model is UN-FORECASTABLE as delivered — the estimate prices all tokens at one rate.",
+    },
+    {
+      field: "actual.internalComputeUsd",
+      present: count(
+        (f) => f.actual.internalComputeUsd !== undefined && f.actual.internalComputeUsd !== null,
+      ),
+      n,
+      note: "Self-hosted or committed-capacity compute. Layer 2 forecasts it from `agentHours x rate`; without the actual, that term is never checked.",
+    },
+    {
+      field: "actual.durationWeeksActual",
+      present: count(
+        (f) => f.actual.durationWeeksActual !== undefined && f.actual.durationWeeksActual !== null,
+      ),
+      n,
+      note: "Elapsed duration as delivered. Duration is one of the standard's independent top-down scale methods and is not currently used as one.",
+    },
+    {
+      field: "actual.toolUsage",
+      present: count((f) => Boolean(f.actual.toolUsage)),
+      n,
+      note: "Tool and test-output ingestion. It is a disjoint billed category worth ~18% of the forecast, and nothing measures it.",
+    },
+    {
+      field: "actual.reviewHours",
+      present: count((f) => f.actual.reviewHours !== undefined && f.actual.reviewHours !== null),
+      n,
+      note: "Human review hours. The standard requires human review cost in Layer 2's output; the corpus can only check it where the actual exists.",
+    },
+    {
+      field: "actual.reworkHours",
+      present: count((f) => f.actual.reworkHours !== undefined && f.actual.reworkHours !== null),
+      n,
+      note: "Human rework hours after AI output was accepted. Distinct from review: it is the cost of output that looked right.",
+    },
+    {
+      field: "actual.scopeChanges",
+      present: count((f) => Boolean(f.actual.scopeChanges?.length)),
+      n,
+      note: "Scope that moved after the forecast. A forecast may not be judged against a project whose scope changed without the change being visible — this field makes it visible; it does not excuse the error.",
+    },
+    {
+      field: "actual.dataProvenance",
+      present: count((f) => Boolean(f.actual.dataProvenance)),
+      n,
+      note: "Machine-gateable provenance (method, capture, completeness, caveats) alongside the provenance SENTENCE, which every record carries and the report always prints.",
+    },
+  ];
+
+  const statements = [
+    `Four dataset categories are declared and enforced by the suite, not by convention: ${byCategory
+      .map((c) => `\`${c.category}\` x ${c.count}`)
+      .join(", ")}.`,
+    realHistorical === 0
+      ? "REAL HISTORICAL RECORDS: ZERO. This repository contains no company telemetry, so no fixture may be counted as evidence about real-world forecast accuracy. The suite asserts this count is zero rather than leaving it to a reader to check."
+      : `${realHistorical} record(s) are labeled \`real_historical\`; ${marketEvidence} of them also carry a recorded outcome origin and are therefore evidence-eligible.`,
+    "Categories do NOT replace `actual.origin`. Origin says where a number came from and is the only field the metric code branches on; category says what the number may be used for. A `real_historical` label on an authored outcome is a labelling mistake, and `isMarketAccuracyEvidence` requires both axes to agree before anything counts as evidence.",
+    "Hold-out records are excluded from the reference corpus on BOTH axes: `category = holdout_evaluation` and `holdout = true` are asserted equivalent, so setting one and forgetting the other fails the suite instead of silently leaking a hold-out outcome into company-history evidence.",
+  ];
+
+  return {
+    byCategory,
+    marketAccuracyEvidence: marketEvidence,
+    realHistorical,
+    contractCoverage,
+    statements,
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -734,6 +1455,14 @@ export function computeAiAccuracyReport(
     ),
     groupBy(
       evaluations,
+      "token scale",
+      "Are LARGE projects forecast worse than small ones? Bucketed on the RECORDED total, which the forecast cannot move.",
+      (e) => e.tokenScale,
+      corpusHasRecordedOutcomes,
+      TOKEN_SCALE_BUCKETS,
+    ),
+    groupBy(
+      evaluations,
       "familiarity",
       "How does the forecast behave on a project shape the corpus has never seen?",
       (e) => e.familiarity,
@@ -785,9 +1514,180 @@ export function computeAiAccuracyReport(
       : "Mixed corpus: read the origin column before quoting a figure.",
     `Sample size: ${evaluations.length} completed projects across ${new Set(evaluations.map((e) => e.companyId)).size} companies. Coverage percentages are withheld below ${MIN_SAMPLES_FOR_COVERAGE_PERCENTAGE} outcomes and headline claims below ${MIN_SAMPLES_FOR_HEADLINE}.`,
     "Agent operating hours are forecast as a point, not a range, so prediction-range coverage cannot be computed for the one quantity the whole forecast is proportional to.",
-    "The corpus scores the forecast the product makes TODAY: scenario.ts passes neither `calibration` nor `evidence`, so no company history reaches Layer 3 in production. The company-history readings below come from evidence this framework assembles itself, to show the mechanism working.",
+    "The corpus scores the BARE forecast — the one a workspace with no qualifying recorded outcomes and no connected repository receives, which is every workspace today. `scenario.ts` does supply `calibration`, `evidence` and `repositorySignals` to Layer 1 when a workspace has them; what is missing is the data, not the wiring. The company-history readings in this report come from evidence the framework assembles leave-one-out, to show the mechanism working on a corpus that has enough peers.",
     "Repository scale is unmeasurable from any input this system has. It is the largest single term in the forecast and no fixture can validate it.",
     "Per-request usage is not recorded anywhere, so the cache-read-under-retry convention (worth about 27% of the token total) cannot be settled by this corpus.",
+    `Token-scale coverage: the corpus spans ${Math.round(Math.min(...evaluations.map((e) => e.actualTotalTokens)) / 1e6)}M to ${Math.round(Math.max(...evaluations.map((e) => e.actualTotalTokens)) / 1e6)}M recorded tokens. Bands with no fixture are reported as absent, and nothing is claimed about them — an untested order of magnitude is not a passing one.`,
+    "Model mix is not forecastable: Layer 1 hard-codes a single-model mix, so a completed project that ran two models (the fixture contract can now record one) is priced entirely at one rate. Per-model error figures in this report are confounded with company, project type and provider at this sample size and cannot be attributed to a model.",
+    "MdAPE and WAPE are reported side by side precisely because either alone can be quoted misleadingly. Neither is a headline claim, and both are suppressed as headlines while the corpus is synthetic.",
+  ];
+
+  const largeProjectGuard = buildLargeProjectGuard(evaluations, overall);
+  const datasetSeparation = buildDatasetSeparation(corpus);
+  const defectDetectability = buildDefectDetectability(corpus, evaluations);
+
+  const arithmeticReconciliation = {
+    passed: reconciled,
+    n: evaluations.length,
+    statement: `QUESTION A (multiplication): ${reconciled} of ${evaluations.length} forecasts have token categories and prices that sum exactly to the reported totals. This says nothing about whether the token volume itself is right.`,
+  };
+
+  const scaleRan = evaluations.reduce((sum, e) => sum + e.scale.passed + e.scale.failed, 0);
+  const scaleUnavailable = evaluations.reduce((sum, e) => sum + e.scale.unavailable, 0);
+
+  /**
+   * How many DISTINCT forecast-band widths the corpus produced.
+   *
+   * Reported because the answer is the finding. If every project — regardless
+   * of size, company, shape or strategy — receives the same relative
+   * uncertainty, the band is a property of the benchmark constants and
+   * carries no information about the project it is attached to. A reader who
+   * sees a low-high range naturally assumes the opposite.
+   */
+  const tokenBandRatios = [
+    ...new Set(
+      evaluations
+        .map((e) => e.errors.tokens.range)
+        .filter((r): r is Triplet => r !== null)
+        .filter((r) => r.optimistic > 0)
+        .map(
+          (r) =>
+            Math.round(
+              (Math.max(r.optimistic, r.pessimistic) / Math.min(r.optimistic, r.pessimistic)) *
+                10_000,
+            ) / 10_000,
+        ),
+    ),
+  ].sort((a, b) => a - b);
+  const bandWidthStatement =
+    tokenBandRatios.length === 0
+      ? "No fixture carries a token forecast range, so band width cannot be read."
+      : tokenBandRatios.length === 1
+        ? `The token forecast band is ${tokenBandRatios[0].toFixed(2)}x wide (high/low) on ALL ${evaluations.length} fixtures — one distinct value across every company, project type, execution strategy and size in the corpus. The band's width is therefore a function of the benchmark triplets alone and carries NO information about the project it is attached to, while looking to a reader exactly like project-specific uncertainty. Coverage cannot be improved by knowing more about a project; it can only be improved by widening a constant.`
+        : `The token forecast band takes ${tokenBandRatios.length} distinct widths across ${evaluations.length} fixtures (${tokenBandRatios.map((r) => `${r.toFixed(2)}x`).join(", ")}). Band width varies, but check what it varies WITH before reading it as project-specific uncertainty.`;
+
+  /**
+   * THE FIVE READINGS, KEPT APART.
+   *
+   * Each answers a different question with a different kind of evidence, and
+   * none of them is a component of a total. Summing them would produce a
+   * score in which a perfect multiplication check offsets the complete
+   * absence of a backtest, which is precisely the confusion the standard's
+   * section 0 exists to forbid.
+   */
+  const sections: ReportSection[] = [
+    {
+      index: 1,
+      key: "arithmetic_correctness",
+      title: "Arithmetic correctness",
+      question:
+        "Do the five token categories and their rates sum exactly to the totals the product displays?",
+      neverSummedBecause:
+        "A multiplication that reconciles is a property of the calculator, not of the forecast. It can be perfect on a number that is wrong by three orders of magnitude.",
+      statements: [
+        arithmeticReconciliation.statement,
+        `Reconciled: ${reconciled} of ${evaluations.length}.`,
+      ],
+    },
+    {
+      index: 2,
+      key: "structural_validation_coverage",
+      title: "Structural validation coverage",
+      question:
+        "How many independent scale methods could actually RUN, and what did they say? Coverage of the checks — not a pass rate to be celebrated.",
+      neverSummedBecause:
+        "`unavailable` is a first-class outcome here. Folding a check that could not run into a pass rate would convert missing data into evidence.",
+      statements: [
+        `Across ${evaluations.length} fixtures and ${evaluations.length > 0 ? evaluations[0].scale.checks.length : 0} declared scale methods each, ${scaleRan} method-runs produced a verdict and ${scaleUnavailable} were UNAVAILABLE for want of data.`,
+        `Checked against same-company recorded history: ${checkedAgainstHistory}. Benchmark-only (a benchmark checking a benchmark): ${benchmarkOnly}. Failed a scale check: ${scaleFailed}.`,
+        `Reconciled but scale unvalidated: ${reconciledButScaleUnvalidated}. Passed every runnable scale check while materially mis-forecast: ${blindPasses}.`,
+        "Coverage of a check is not accuracy of a forecast. A method that reports `unavailable` is printed as unavailable, not omitted, and never counted toward a pass rate.",
+        // The detectability probes are the measured form of this reading. They
+        // live in `defectDetectability` and are rendered in full below rather
+        // than duplicated into this list.
+        `Detectability was MEASURED, not asserted: ${defectDetectability.probes.length} known defect(s) were injected into \`${defectDetectability.baselineFixtureId}\` and Layer 3 re-run. ${defectDetectability.probes.filter((p) => p.detected).length} were flagged by at least one method and ${defectDetectability.probes.filter((p) => p.publicationBlocked).length} changed the published verdict. See "Which defects Layer 3 can actually catch".`,
+      ],
+    },
+    {
+      index: 3,
+      key: "synthetic_performance",
+      title: "Synthetic performance",
+      question:
+        "On the authored corpus, how far is the forecast from the authored outcome — by median, by token weight, by fold, and by band?",
+      neverSummedBecause:
+        "Every actual here was chosen by a fixture author. These figures describe the AUTHORING and the metric code; they are not a measurement of the estimator and may never be averaged with anything that is.",
+      statements: [
+        allSynthetic
+          ? `All ${evaluations.length} outcomes are synthetic. Every figure in this reading measures the framework, and every headline claim derived from it is suppressed at every sample size.`
+          : `${recordedCount} of ${evaluations.length} outcomes are recorded; the rest are synthetic. Read the origin column before quoting any figure in this reading.`,
+        ...METRIC_FAMILIES.map((family) => {
+          const s = overall[family];
+          const fold = s.skew.foldError.value;
+          return (
+            `${METRIC_FAMILY_LABELS[family]} (N=${s.n}): MdAPE ${s.skew.mdape.value === null ? "withheld" : `${(s.skew.mdape.value * 100).toFixed(1)}%`}, ` +
+            `WAPE ${s.skew.wape.value === null ? "withheld" : `${(s.skew.wape.value * 100).toFixed(1)}%`}, ` +
+            `typical fold error ${fold === null ? "withheld" : `${fold.toFixed(2)}x`}, ` +
+            `range coverage ${s.coverage.n === 0 ? "no range forecast" : `${s.coverage.inside} of ${s.coverage.n}`}.`
+          );
+        }),
+        ...largeProjectGuard.statements,
+      ],
+    },
+    {
+      index: 4,
+      key: "historical_backtest_performance",
+      title: "Historical backtest performance",
+      question:
+        "Against completed projects with RECORDED telemetry, how accurate were the forecasts?",
+      neverSummedBecause:
+        "This is the only reading that could ever support a claim about real-world accuracy, which is exactly why nothing else may be counted toward it.",
+      statements:
+        datasetSeparation.marketAccuracyEvidence === 0
+          ? [
+              "NO HISTORICAL BACKTEST EXISTS. There are zero `real_historical` records in this repository, so this reading is EMPTY — not zero, not passing, not pending: empty.",
+              "Nothing in readings 1-3 substitutes for it. Arithmetic that reconciles, scale checks that ran, and small errors on authored fixtures are, in combination, still no evidence that any ARCHITECT AI-cost forecast has ever been close to a real bill.",
+              `What would populate it: a completed analysis with recorded AI-usage actuals, added as a fixture with \`category: "real_historical"\` and a recorded \`actual.origin\`. At ${MIN_SAMPLES_FOR_HEADLINE} such records a headline is emitted; below that it stays withheld with the count in the reason.`,
+              "Until then this section will keep saying exactly this, at any corpus size.",
+            ]
+          : [
+              `${datasetSeparation.marketAccuracyEvidence} of ${evaluations.length} records are evidence-eligible (category \`real_historical\` AND a recorded origin).`,
+              `Headline claims require ${MIN_SAMPLES_FOR_HEADLINE} recorded outcomes; coverage percentages require ${MIN_SAMPLES_FOR_COVERAGE_PERCENTAGE}.`,
+            ],
+    },
+    {
+      index: 5,
+      key: "unresolved_predictive_uncertainty",
+      title: "Unresolved predictive uncertainty",
+      question:
+        "What does the system still not know, and what would it take to know it?",
+      neverSummedBecause:
+        "These are open questions, not results. A count of unresolved items cannot offset a measurement, and a measurement cannot close an unresolved item.",
+      statements: [
+        "The forecast is proportional to AI effort-hours with gain 1.0, and no RATIO-based scale check moves when that driver is wrong — burn per hour, cost per hour, bottom-up vs top-down and hours-proportionality all divide the error out.",
+        ...defectDetectability.probes
+          .filter((p) => p.caughtWithoutCompanyEvidence.length === 0)
+          .map(
+            (p) =>
+              `UNDETECTABLE ON A WORKSPACE WITH NO RECORDED OUTCOMES — ${p.label} on \`${defectDetectability.baselineFixtureId}\` produced a ${(p.maxAbsError * 100).toFixed(0)}% error that no scale method rejects without measured company evidence` +
+              (p.detected
+                ? `; only ${p.caughtBy.map((m) => `\`${m}\``).join(", ")} sees it, and that needs \`aiItems\` on recorded outcomes, which no product surface captures.`
+                : "; nothing sees it at all."),
+          ),
+        ...defectDetectability.probes
+          .filter((p) => p.detected && !p.publicationBlocked)
+          .map(
+            (p) =>
+              `LEDGER DISAGREES WITH HEADLINE — ${p.label}: ${p.caughtBy.map((m) => `\`${m}\``).join(", ")} reported \`failed\` while the estimate's overall status stayed \`${p.validationStatus}\` with no failure code. Whether a failing scale method should block publication is an open decision, not a settled one.`,
+          ),
+        `Forecast agent-hours have NO prediction interval, so the one quantity the whole forecast is proportional to has no coverage reading at all (N=${overall.agentHours.coverage.n} for coverage).`,
+        bandWidthStatement,
+        "Repository scale — the largest single term in the forecast — is unmeasurable from any input this system has. No fixture can close it.",
+        "The cache-read-under-retry convention, worth about 27% of the token total, needs per-request usage records that neither the fixtures nor the product's actuals surface carry.",
+        ...largeProjectGuard.byFamily
+          .filter((f) => f.materialDivergence)
+          .map((f) => `UNRESOLVED SCALE DEPENDENCE — ${f.statement}`),
+      ],
+    },
   ];
 
   return {
@@ -798,17 +1698,16 @@ export function computeAiAccuracyReport(
       holdout: corpus.filter((f) => f.holdout).length,
       scored: evaluations.length,
       byOrigin,
+      byCategory: countByCategory(corpus),
       allSynthetic,
       originStatement,
     },
+    sections,
+    datasetSeparation,
     evaluations,
     overall,
     grouped,
-    arithmeticReconciliation: {
-      passed: reconciled,
-      n: evaluations.length,
-      statement: `QUESTION A (multiplication): ${reconciled} of ${evaluations.length} forecasts have token categories and prices that sum exactly to the reported totals. This says nothing about whether the token volume itself is right.`,
-    },
+    arithmeticReconciliation,
     scaleCredibility: {
       byMethod: [...methods.entries()]
         .sort(([a], [b]) => (a < b ? -1 : 1))
@@ -820,6 +1719,8 @@ export function computeAiAccuracyReport(
       scalePassedWhileForecastMateriallyWrong: blindPasses,
       statements: scaleStatements,
     },
+    largeProjectGuard,
+    defectDetectability,
     benchmarkLedger: buildBenchmarkLedger(corpus, evaluations),
     limitations,
   };

@@ -187,6 +187,29 @@ function toPublicAiUsage(
     modelMix: workload.modelMix,
     assumptions: estimate.assumptions,
     workloadDrivers: toPublicWorkloadDrivers(estimate, calibrationApplied),
+    // Layer 1's own structured output, crossing whole rather than being
+    // re-derived here. `workloadDrivers` above is the flattened 1.10.0 view
+    // and is now a projection of this rather than an independent computation,
+    // so the two cannot disagree about the same number.
+    inferredDrivers: workload.driverSet,
+    phaseWorkloads: workload.phases.map((phase) => ({
+      index: phase.index,
+      name: phase.name,
+      startWeek: phase.startWeek,
+      finishWeek: phase.finishWeek,
+      workingDays: phase.workingDays,
+      aiItemCount: phase.aiItemCount,
+      aiEffortHours: phase.aiEffortHours,
+      humanOwnedEffortHours: phase.humanOwnedEffortHours,
+      concurrentAgents: phase.concurrentAgents,
+      agentHours: phase.agentHours,
+      complexityBand: phase.complexityBand,
+      loopsPerHour: phase.loopsPerHour,
+      loops: phase.loops,
+      totalTokens: phase.totalTokens,
+      drivers: phase.drivers,
+    })),
+    repository: workload.repository,
     ...(ledger ? { reconciliation: ledger.reconciliation } : {}),
     ...(ledger
       ? {
@@ -202,6 +225,24 @@ function toPublicAiUsage(
       revisions: validation.revisions,
       unresolved: validation.unresolved,
       scaleChecks: validation.scaleChecks,
+      // The independent routes and the band they arrived at. Crossing the
+      // NUMBER, not only the verdict: a reader weighing a budget can do
+      // something with "two independent methods put this between 200M and
+      // 900M" and nothing with "check passed".
+      topDown: {
+        routes: validation.topDown.routes.map((route) => ({
+          method: route.method,
+          status: route.status,
+          independentOfEffortEstimate: route.independentOfEffortEstimate,
+          impliedTokens: route.impliedTokens,
+          ratio: route.ratio,
+          detail: route.detail,
+          ...(route.direction ? { direction: route.direction } : {}),
+        })),
+        independentBand: validation.topDown.independentBand,
+        independentRouteCount: validation.topDown.independentRouteCount,
+        agrees: validation.topDown.agrees,
+      },
     },
   };
 }

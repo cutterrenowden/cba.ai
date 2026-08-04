@@ -60,9 +60,30 @@ function main(): void {
   );
   for (const family of ["tokens", "cost", "agentHours"] as const) {
     const summary = report.overall[family];
+    const skew = summary.skew;
     console.log(
       `  ${family}: N=${summary.n} medianAbsError=${summary.medianAbsError} bias=${summary.medianSignedError} ` +
+        `MdAPE=${skew.mdape.value} WAPE=${skew.wape.value} fold=${skew.foldError.value} ` +
         `coverage=${summary.coverage.inside}/${summary.coverage.n} headline=${summary.headline.emitted ? "emitted" : "WITHHELD"}`,
+    );
+  }
+  console.log("");
+
+  // The two readings a caller most needs to see without opening the file: is a
+  // favourable median hiding bad large-project forecasts, and is there any
+  // historical backtest behind any of this?
+  for (const row of report.largeProjectGuard.byFamily) {
+    if (row.materialDivergence) console.log(`  LARGE-PROJECT GUARD — ${row.statement}`);
+  }
+  console.log(
+    `  Historical backtest records: ${report.datasetSeparation.marketAccuracyEvidence} ` +
+      `(categories: ${report.corpus.byCategory.map((c) => `${c.category}=${c.count}`).join(", ")})`,
+  );
+  for (const probe of report.defectDetectability.probes) {
+    console.log(
+      `  DEFECT PROBE — ${probe.label}: error ${(probe.maxAbsError * 100).toFixed(0)}%, ` +
+        `caught by ${probe.caughtBy.length > 0 ? probe.caughtBy.join(", ") : "NOTHING"}, ` +
+        `blocked publication: ${probe.publicationBlocked ? "yes" : "NO"}`,
     );
   }
   console.log("");

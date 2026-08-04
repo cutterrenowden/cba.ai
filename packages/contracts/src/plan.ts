@@ -188,6 +188,122 @@ export const AiWorkloadDriverSchema = z.object({
 });
 export type PublicAiWorkloadDriver = z.infer<typeof AiWorkloadDriverSchema>;
 
+/**
+ * Where an inferred value came from, ordered strongest evidence first (added
+ * within 1.11.0).
+ *
+ * Distinct from `AiUsageAssumptionSourceSchema`, which labels the prose
+ * assumptions and has five broad values. This one is finer because the
+ * distinctions matter to a reader deciding whether to trust a number:
+ * "measured from our provider bill" and "a benchmark our own outcomes have
+ * adjusted" are both company-specific and are not remotely the same claim.
+ */
+export const DriverOriginSchema = z.enum([
+  "measured_provider_data",
+  "company_history",
+  "connected_repository",
+  "customer_input",
+  "workspace_configuration",
+  "calibrated_benchmark",
+  "generic_benchmark",
+  "unresolved",
+]);
+export type PublicDriverOrigin = z.infer<typeof DriverOriginSchema>;
+
+/**
+ * A Layer-1 driver with its full provenance (added within 1.11.0).
+ *
+ * `AiWorkloadDriverSchema` above carries a scalar and a one-line reason and is
+ * kept for readers written against 1.10.0. This carries what the standard
+ * actually requires of an inferred value: a RANGE rather than a point, the
+ * source and its date, whether the value says anything about this company in
+ * particular, and the one factor most likely to move it.
+ *
+ * `companySpecific` is derived from `origin` at the engine, never set
+ * independently, so a benchmark cannot be presented as company history.
+ */
+export const AiInferredDriverSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  unit: z.string(),
+  range: TripletSchema,
+  origin: DriverOriginSchema,
+  /** What produced it: the benchmark's name, the export, the repository. */
+  source: z.string(),
+  /** Why this value for this project. Empty only when unresolved. */
+  reason: z.string(),
+  /** Date or version of the source, where one exists. */
+  asOf: z.string().optional(),
+  companySpecific: z.boolean(),
+  /** The single factor most likely to move this value, in plain words. */
+  swingFactor: z.string(),
+  /** Present when the value could not be inferred; render this, not the number. */
+  unresolvedReason: z.string().optional(),
+});
+export type PublicAiInferredDriver = z.infer<typeof AiInferredDriverSchema>;
+
+/**
+ * The AI workload for ONE execution phase (added within 1.11.0), over the same
+ * phase partition `phases` is drawn from — so the AI table and the cost table
+ * beside it always describe the same phases.
+ *
+ * These sum to the plan-level workload EXACTLY, per token category and per
+ * band. They decompose the plan total rather than determining it: phase bands
+ * come from the schedule, and nothing derived from the schedule may change
+ * what agents consume.
+ */
+export const AiPhaseWorkloadSchema = z.object({
+  index: z.number().int().min(0),
+  name: z.string(),
+  startWeek: z.number(),
+  finishWeek: z.number(),
+  workingDays: z.number(),
+  aiItemCount: z.number(),
+  aiEffortHours: z.number(),
+  humanOwnedEffortHours: z.number(),
+  concurrentAgents: z.number(),
+  agentHours: z.number(),
+  complexityBand: z.enum(["simple", "medium", "complex"]),
+  loopsPerHour: z.number(),
+  loops: z.number(),
+  totalTokens: TripletSchema,
+  /** Only the drivers that genuinely differ between phases. */
+  drivers: z.array(AiInferredDriverSchema),
+});
+export type PublicAiPhaseWorkload = z.infer<typeof AiPhaseWorkloadSchema>;
+
+/**
+ * One INDEPENDENT top-down route and what it concluded (added within 1.11.0).
+ *
+ * The difference between this and `AiScaleCheckSchema` is that a scale check
+ * reports a verdict and this reports a NUMBER. "Two independent methods put
+ * this between 200M and 900M tokens" is evidence a reader can weigh; "check
+ * passed" is not.
+ */
+export const AiTopDownRouteSchema = z.object({
+  method: z.string(),
+  status: z.enum(["passed", "failed", "unavailable"]),
+  independentOfEffortEstimate: z.boolean(),
+  /** The token band this route implies on its own. Null when it could not run. */
+  impliedTokens: TripletSchema.nullable(),
+  /** How far the bottom-up forecast sits from this route. */
+  ratio: z.number().nullable(),
+  detail: z.string(),
+  /** `over` means the bottom-up forecast is larger than this route supports. */
+  direction: z.enum(["over", "under"]).optional(),
+});
+export type PublicAiTopDownRoute = z.infer<typeof AiTopDownRouteSchema>;
+
+/** What the repository said about the codebase agents work in (1.11.0). */
+export const AiRepositoryReadingSchema = z.object({
+  scale: z.enum(["unknown", "small", "medium", "large", "very_large"]),
+  linesOfCode: z.number().nullable(),
+  /** True when repository metadata sized the per-loop codebase context. */
+  sizedTheContext: z.boolean(),
+  basis: z.string(),
+});
+export type PublicAiRepositoryReading = z.infer<typeof AiRepositoryReadingSchema>;
+
 export const AiUsageEstimateSchema = z.object({
   /** Layer 1 — inferred agent operating workload. */
   workload: z.object({
@@ -261,6 +377,30 @@ export const AiUsageEstimateSchema = z.object({
    */
   workloadDrivers: z.array(AiWorkloadDriverSchema).optional(),
   /**
+   * The same drivers with their full provenance — range, source, date,
+   * company-specificity, and the factor that would move them (added within
+   * 1.11.0). This is what Layer 1 emits; `workloadDrivers` above is the
+   * flattened 1.10.0 view of it, kept for readers written against that shape.
+   *
+   * Belongs in structured evidence, not on the primary surface: nineteen rows
+   * is a reference table, and a customer needs the two or three that matter.
+   */
+  inferredDrivers: z.array(AiInferredDriverSchema).optional(),
+  /**
+   * Per-phase AI workload over the same phase partition as `phases` (added
+   * within 1.11.0). Sums to the plan workload exactly, per category and per
+   * band.
+   */
+  phaseWorkloads: z.array(AiPhaseWorkloadSchema).optional(),
+  /**
+   * What the repository said about the codebase this work lands in (added
+   * within 1.11.0). `sizedTheContext: false` means the largest single term in
+   * the forecast is a flat benchmark that no project attribute varied — the
+   * normal state until a repository is connected, and one the surfaces are
+   * required to state rather than leave a reader to assume otherwise.
+   */
+  repository: AiRepositoryReadingSchema.optional(),
+  /**
    * The arithmetic ledger: price partitioned into billed token categories
    * (added within 1.10.0). Optional for the same reason.
    */
@@ -293,6 +433,23 @@ export const AiUsageEstimateSchema = z.object({
      * on the arithmetic never implied a validated scale.
      */
     scaleChecks: z.array(AiScaleCheckSchema).optional(),
+    /**
+     * The independent top-down forecast (added within 1.11.0): the routes that
+     * arrived at a token band WITHOUT going through Layer 1's operating-hours
+     * estimate, and whether the published figure agrees with them.
+     *
+     * `independentRouteCount: 0` with `agrees: null` is the honest state of a
+     * workspace with no repository connected and nothing recorded, and must be
+     * rendered as "nothing could check this" rather than omitted.
+     */
+    topDown: z
+      .object({
+        routes: z.array(AiTopDownRouteSchema),
+        independentBand: TripletSchema.nullable(),
+        independentRouteCount: z.number().int().min(0),
+        agrees: z.boolean().nullable(),
+      })
+      .optional(),
   }),
 });
 export type PublicAiUsageEstimate = z.infer<typeof AiUsageEstimateSchema>;

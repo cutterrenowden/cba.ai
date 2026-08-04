@@ -341,24 +341,43 @@ function companyHistoryPerItemRoute(inputs: TopDownInputs): TopDownRoute {
 }
 
 /**
- * Partially independent, and labeled as such. The schedule is computed from
- * the same effort estimate, so a tenfold error usually stretches the calendar
- * with it and this ratio survives. It still catches the case that matters
- * most in practice: a plan whose schedule is pinned by a customer's deadline,
- * where the work claims to need more agent time than the calendar can
- * physically hold.
+ * Agent-hours against what the schedule can physically hold.
+ *
+ * MARKED INDEPENDENT, after being marked otherwise and corrected. The first
+ * version reasoned that the schedule is computed from the same effort
+ * estimate, so a tenfold error stretches the calendar with it and the ratio
+ * survives. That is true of the DIRECTION but not of the magnitude, and the
+ * accuracy framework caught the contradiction generically: under an
+ * effort-only injection this route goes passed -> failed, which a route
+ * declaring `independentOfEffortEstimate: false` is not supposed to be able
+ * to do.
+ *
+ * The flag's documented meaning is "can this move when the effort estimate is
+ * wrong by an order of magnitude", not "does it always move". It can, so it
+ * says so. Under-selling a working check is the worse error here: the flag
+ * exists so a reader knows which `passed` rows could have said otherwise, and
+ * a check wrongly marked blind makes the independent-route count read lower
+ * than it is.
+ *
+ * What it genuinely cannot do is stand alone. The schedule stretches with the
+ * work, sub-proportionally and bounded by dependencies, staffing and review
+ * capacity, so this fires reliably only when the calendar is pinned by
+ * something external — a customer's deadline, most often. It contributes no
+ * token band for that reason, and the detail line says so rather than leaving
+ * a reader to assume a clean independent confirmation.
  *
  * It changes no number. `exceedsCalendarCapacity` has always been reported as
  * information, on the correct reasoning that a short calendar must never
  * discount the bill; this only says when the size of that gap stops being a
- * staffing note.
+ * staffing note. It is deliberately excluded from producing validation
+ * failures for the same reason.
  */
 function scheduleCapacityRoute(inputs: TopDownInputs): TopDownRoute {
   if (inputs.calendarCapacityHours <= 0) {
     return {
       method: "schedule_capacity",
       status: "unavailable",
-      independentOfEffortEstimate: false,
+      independentOfEffortEstimate: true,
       impliedTokens: null,
       ratio: null,
       detail: "This plan has no scheduled working days to compare against.",
@@ -369,12 +388,12 @@ function scheduleCapacityRoute(inputs: TopDownInputs): TopDownRoute {
   return {
     method: "schedule_capacity",
     status: failed ? "failed" : "passed",
-    independentOfEffortEstimate: false,
+    independentOfEffortEstimate: true,
     impliedTokens: null,
     ratio,
     detail: failed
-      ? `The AI work needs ${Math.round(inputs.agentHours).toLocaleString("en-US")} agent operating hours, ${ratio.toFixed(1)}x what this schedule can hold at the staffed concurrency (${Math.round(inputs.calendarCapacityHours).toLocaleString("en-US")} hours). Being somewhat over is a staffing note; being ${ratio.toFixed(1)}x over means the effort estimate and the schedule cannot both be right.`
-      : `${Math.round(inputs.agentHours).toLocaleString("en-US")} agent operating hours against the ${Math.round(inputs.calendarCapacityHours).toLocaleString("en-US")} this schedule can hold at the staffed concurrency. The schedule is itself computed from the effort estimate, so this is only partly independent of it.`,
+      ? `The AI work needs ${Math.round(inputs.agentHours).toLocaleString("en-US")} agent operating hours, ${ratio.toFixed(1)}x what this schedule can hold at the staffed concurrency (${Math.round(inputs.calendarCapacityHours).toLocaleString("en-US")} hours). Being somewhat over is a staffing note; being ${ratio.toFixed(1)}x over means the effort estimate and the schedule cannot both be right. Reported, not treated as a fault in the estimate: elapsed calendar time never changes what agents consume.`
+      : `${Math.round(inputs.agentHours).toLocaleString("en-US")} agent operating hours against the ${Math.round(inputs.calendarCapacityHours).toLocaleString("en-US")} this schedule can hold at the staffed concurrency. The schedule stretches with the work, so this only exposes a contradiction when the calendar is pinned by something external, such as a deadline.`,
     ...(failed ? { direction: "over" as const } : {}),
   };
 }
