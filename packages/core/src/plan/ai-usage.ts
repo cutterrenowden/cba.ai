@@ -184,6 +184,7 @@ import {
   repositoryScaleClass,
   type RepositorySignals,
 } from "./repo-signals";
+import { combineIndependentSpreads, relativeSpread } from "./ai-conditioning";
 import {
   computeTopDown,
   OPERATING_HOURS_PER_ITEM,
@@ -692,6 +693,8 @@ export interface AiWorkload {
     output: Triplet;
   };
   totalTokens: Triplet;
+  /** Headline band plus scope/operating-hours uncertainty. Evidence only. */
+  totalTokensWithScopeUncertainty: Triplet;
   modelMix: Array<{ modelId: string; share: number }>;
   assumptions: AssumptionWithSource[];
   drivers: string[];
@@ -966,14 +969,21 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   // MORE tokens, so the optimistic end takes the low operating-hours
   // multiplier and the slow (complex-work) loop rate, and the pessimistic end
   // takes the high multiplier and the fast (simple-work) rate.
+  // The POPULATION band. Project-specific conditioning of this value was
+  // implemented, measured once against the evaluation corpus, and did NOT
+  // reduce forecast error — see the report. It is not applied.
   const ahpeh = benchmarks.agentHoursPerEffortHour;
   const loopRates = benchmarks.loopsPerHourByComplexity;
   const perItemFloor = aiPacketIds.size * MIN_AGENT_HOURS_PER_AI_ITEM;
   const cap = inputs.revision?.maxAgentHours ?? Infinity;
+  // Same rule as the token band: the backlog's effort uncertainty and the
+  // operating-hours multiplier are independent, so their spreads combine in
+  // quadrature rather than by chaining extremes.
+  const hoursSpread = combineIndependentSpreads([relativeSpread(aiEffort), relativeSpread(ahpeh)]);
   const agentHoursRange: Triplet = {
-    optimistic: Math.min(cap, Math.max(aiEffort.optimistic * ahpeh.optimistic, perItemFloor)),
+    optimistic: Math.min(cap, Math.max(agentHours * hoursSpread.low, perItemFloor)),
     expected: agentHours,
-    pessimistic: Math.min(cap, Math.max(aiEffort.pessimistic * ahpeh.pessimistic, perItemFloor)),
+    pessimistic: Math.min(cap, Math.max(agentHours * hoursSpread.high, perItemFloor)),
   };
   const loopsRange: Triplet = {
     optimistic: Math.max(agentHoursRange.optimistic * loopRates.complex, minLoops),
@@ -1091,13 +1101,61 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
       ? T.scale(loopsRange, loopCount / loops)
       : { optimistic: loopCount, expected: loopCount, pessimistic: loopCount };
 
+  // The spread on the loop count, once (it is the same relative spread for
+  // every phase because each phase takes a share of the plan's loops).
+  const loopSpread = relativeSpread(loopsRange);
+  // The wider, internal-only spread: the published per-loop band plus the
+  // loop-count uncertainty (backlog effort x operating-hours population).
+  const scopeSpread = combineIndependentSpreads([loopSpread]);
+  const iterationSpread = relativeSpread(iterations);
+
+  /**
+   * Expected tokens times a band combined IN QUADRATURE, not by chaining
+   * triplet endpoints. See `combineIndependentSpreads`: the loop count, the
+   * per-loop context and the retry multiplier are independent, and
+   * multiplying their extremes together compounds a worst case that does not
+   * occur. Expected values are unchanged.
+   */
+  // WHAT THE PUBLISHED BAND CONTAINS, AND WHAT IT DELIBERATELY DOES NOT.
+  //
+  // The headline band is the PER-LOOP model's own uncertainty: how much
+  // context a loop carries and how much rework it takes. It does NOT carry
+  // the uncertainty in how many loops there are, which is the backlog's own
+  // effort spread multiplied by the operating-hours population band.
+  //
+  // Including those was tried and published, and it is wrong to ship: end to
+  // end they give a band around 9x wide on a real backlog and 35x when
+  // chained at their extremes. A planning range that spans an order of
+  // magnitude is not a planning range, and the effort spread is already
+  // reported — the plan's own cost range carries it — so putting it here
+  // shows the same uncertainty twice and calls the second one AI risk.
+  //
+  // The wider figure is kept, as `totalTokensWithScopeUncertainty`, for the
+  // evidence view and for Layer 3. Broad bounds stay internal; the headline
+  // stays usable. Neither number is pinned to a target width: the published
+  // one narrows when a repository is connected (a measured codebase has a
+  // tighter context spread than a benchmark), and the internal one narrows
+  // further when a backlog carries tighter estimates.
+  const banded = (perLoop: Triplet, loopCount: number, withIterations: boolean): Triplet => {
+    const expected =
+      perLoop.expected * loopCount * (withIterations ? iterations.expected : 1);
+    const spread = combineIndependentSpreads([
+      relativeSpread(perLoop),
+      ...(withIterations ? [iterationSpread] : []),
+    ]);
+    return {
+      optimistic: expected * spread.low,
+      expected,
+      pessimistic: expected * spread.high,
+    };
+  };
+
   const tokensForLoops = (loopCount: number) => {
-    const loopBand = loopBandFor(loopCount);
-    const cachedRead = T.mul(perLoopCachedRead, loopBand);
-    const cacheWrite = T.mul(perLoopCacheWrite, loopBand);
-    const uncachedInput = T.mul(T.mul(perLoopUncachedInput, loopBand), iterations);
-    const tool = T.mul(T.mul(perLoopTool, loopBand), iterations);
-    const output = T.mul(T.mul(perLoopOutput, loopBand), iterations);
+    const cachedRead = banded(perLoopCachedRead, loopCount, false);
+    const cacheWrite = banded(perLoopCacheWrite, loopCount, false);
+    const uncachedInput = banded(perLoopUncachedInput, loopCount, true);
+    const tool = banded(perLoopTool, loopCount, true);
+    const output = banded(perLoopOutput, loopCount, true);
     return {
       byType: { uncachedInput, cachedRead, cacheWrite, tool, output },
       total: T.sum([uncachedInput, cachedRead, cacheWrite, tool, output]),
@@ -1578,6 +1636,14 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
     cacheHitShareOfInput,
     tokensByType,
     totalTokens,
+    // The same figure with the backlog`s effort spread and the operating-hours
+    // population band folded in, combined in quadrature. Evidence and Layer 3
+    // only — never the headline. See the comment on `banded`.
+    totalTokensWithScopeUncertainty: {
+      optimistic: totalTokens.expected * scopeSpread.low,
+      expected: totalTokens.expected,
+      pessimistic: totalTokens.expected * scopeSpread.high,
+    },
     modelMix: [{ modelId: inputs.modelId ?? "unknown-model", share: 1 }],
     assumptions,
     drivers: [

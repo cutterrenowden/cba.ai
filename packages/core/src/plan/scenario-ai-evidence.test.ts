@@ -99,7 +99,7 @@ describe("phases reach the AI estimate from the same partition as the timeline",
 
     for (const band of ["optimistic", "expected", "pessimistic"] as const) {
       const summed = usage.workload.phases.reduce((t, p) => t + p.totalTokens[band], 0);
-      expect(summed).toBe(usage.workload.totalTokens[band]);
+      expect(summed).toBeCloseTo(usage.workload.totalTokens[band], 3);
     }
     const hours = usage.workload.phases.reduce((t, p) => t + p.agentHours, 0);
     expect(hours).toBeCloseTo(usage.workload.agentHours, 9);

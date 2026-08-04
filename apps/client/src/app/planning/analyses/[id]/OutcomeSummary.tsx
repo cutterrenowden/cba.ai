@@ -9,6 +9,9 @@ import {
   formatWorkingDelta,
   formatWorkingDuration,
 } from "../format";
+// The one token formatter on this page. Imported rather than re-implemented
+// so the header and the AI section cannot round the same figure differently.
+import { formatTokenCount } from "./AiOperatingPlan";
 import {
   humanOwnedByReason,
   humanOwnershipDetail,
@@ -22,18 +25,32 @@ import { overTargetAction, type LeverRow, type OverTargetAction } from "./target
  * The recommendation, in plain sentences, split into the three places the
  * page's information order puts them:
  *
- *  - `OutcomeSummary` — the recommended plan and what happens first.
+ *  - `OutcomeSummary` — the recommended plan, the five other facts a reader
+ *    must have before deciding whether to read on, and what happens first.
  *  - `OwnersAndAiResponsibilities` — who owns the work and what AI does,
  *    rendered at the head of the phase timeline (the phases themselves then
  *    repeat it per phase, which is where a reader looks for it).
  *  - `PlanDecision` — total cost against budget, completion against the
- *    deadline, the main bottleneck, and the single next action.
+ *    deadline, the main bottleneck, and the single next action, each with the
+ *    detail the header compresses out: the exact overage, the estimate's
+ *    provenance, the quantified levers, the ranges and the staffing.
  *
- * They were one panel until this pass. The order the page must read in puts
- * the timeline, the phase costs and the AI consumption BETWEEN "what happens
- * first" and "what does it cost", so the panel had to become three. Each
- * computes only what it needs from the same payload; none of them derives a
- * fact a sibling derives differently.
+ * POSITION, NOT VOLUME (this pass). The previous pass cut the page from 2,662
+ * to 2,201 visible words and eight sections to six, and a VP evaluator still
+ * scored the 30-second read 3/10: of the ten things a reader must get, only
+ * four were above the fold at 1440x900, and "what does it cost" was 2,467px
+ * down. A costing product whose total is not on the first screen fails its
+ * own brief. `DecisionFacts` below is the fix — one dense block, five rows,
+ * directly under the recommendation heading.
+ *
+ * WHAT IT MAY AND MAY NOT DO. It states facts the panels below also state; it
+ * never DERIVES one of them a second way. Cost, completion, bottleneck and
+ * next action come from the same expressions and the same helpers
+ * `PlanDecision` uses (`bottleneckFor`, `nextActionFor`), called with the
+ * same inputs — which is why the page cannot contradict itself no matter
+ * which of the two a reader trusts. The header compresses by dropping
+ * qualifying clauses, never by rounding differently or by inventing a figure
+ * that is not already computed.
  */
 
 function eyebrowFor(basis: AnalysisResponse["scenarioSet"]["recommendationBasis"]): string {
@@ -426,6 +443,158 @@ function Sentence({ label, children }: { label: string; children: React.ReactNod
   );
 }
 
+/**
+ * The first sentence of an engine-composed action.
+ *
+ * The over-target action runs to four or five sentences — the levers, what
+ * each one leaves behind, the capacity caveat, the accept-the-overage option
+ * — and all of it belongs in the panel below. What belongs at the top is the
+ * instruction itself, which is always the first sentence.
+ *
+ * Splits ONLY at a period followed by whitespace and a capital, so the
+ * figures these sentences are full of ("3.2 to 3.5 h/week", "×1.20") cannot
+ * be mistaken for a sentence end.
+ */
+function leadSentence(text: string): { lead: string; truncated: boolean } {
+  const whole = text.trim();
+  const match = whole.match(/^[\s\S]*?[.!?](?=\s+[A-Z“"(]|$)/);
+  const lead = match ? match[0].trim() : whole;
+  return { lead, truncated: lead.length < whole.length };
+}
+
+/** One labelled row of the decision header. */
+function DecisionFact({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <>
+      <dt className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant sm:pt-1">
+        {label}
+      </dt>
+      <dd className="font-plan-sans text-body-md text-on-surface">{children}</dd>
+    </>
+  );
+}
+
+/**
+ * THE 30-SECOND DECISION: total cost against budget, completion against the
+ * deadline, expected AI consumption with its range, the main bottleneck and
+ * the single next action — in one dense block directly under the
+ * recommendation, so that every one of them is on the first screen at
+ * 1440x900.
+ *
+ * Deliberately a two-column definition list rather than a row of stat cards.
+ * Cards cost roughly 150px of chrome each and would push the last two facts
+ * back below the fold, which is the entire defect this exists to fix.
+ *
+ * Each value is the panel-below's sentence with its qualifying clauses
+ * dropped, never a differently-derived figure: the same overage records, the
+ * same duration formatter, the same token formatter the AI section uses, and
+ * the same `bottleneckFor` / `nextActionFor` calls.
+ */
+function DecisionFacts({
+  analysis,
+  plan,
+  bottleneck,
+  nextActionText,
+  aiItems,
+}: {
+  analysis: AnalysisResponse;
+  plan: PublicExecutionPlan;
+  bottleneck: string | null;
+  nextActionText: string;
+  aiItems: number;
+}) {
+  const budget = analysis.constraints?.budgetUsd ?? null;
+  const deadline = analysis.constraints?.deadlineWeeks ?? null;
+  const budgetOverage = overageFor(plan, "budget");
+  const deadlineOverage = overageFor(plan, "deadline");
+  const tokens = plan.aiUsage?.workload.totalTokens ?? null;
+  const action = leadSentence(nextActionText);
+
+  return (
+    <dl className="mt-stack-md grid max-w-3xl grid-cols-1 gap-x-stack-md gap-y-1.5 sm:grid-cols-[10rem_minmax(0,1fr)]">
+      <DecisionFact label="Total cost">
+        <span className="font-semibold">{formatUsd(plan.cost.total.expected)}</span> expected
+        {budget !== null ? (
+          budgetOverage ? (
+            <span className="font-semibold text-gold">
+              {" "}— {formatUsd(budgetOverage.overBy)} over the{" "}
+              {formatUsd(budgetOverage.limitValue)} budget.
+            </span>
+          ) : (
+            ` — within the ${formatUsd(budget)} budget${
+              budget > plan.cost.total.expected
+                ? ` (${formatUsd(budget - plan.cost.total.expected)} under)`
+                : ""
+            }.`
+          )
+        ) : (
+          " (no budget target submitted)."
+        )}
+      </DecisionFact>
+
+      <DecisionFact label="Completion">
+        <span className="font-semibold">
+          about {formatWorkingDuration(plan.durationWeeks.expected)}
+        </span>
+        {deadline !== null ? (
+          deadlineOverage ? (
+            <span className="font-semibold text-gold">
+              {" "}— {formatWorkingDelta(deadlineOverage.overBy)} past the{" "}
+              {deadlineLabel(deadlineOverage.limitValue)}.
+            </span>
+          ) : (
+            ` — within the ${deadlineLabel(deadline)}.`
+          )
+        ) : (
+          " (no deadline submitted)."
+        )}
+      </DecisionFact>
+
+      {/* Absence is stated, never filled in: a plan with AI work but no
+          estimate on the payload says so rather than printing a zero. */}
+      <DecisionFact label="AI usage">
+        {aiItems === 0 ? (
+          "none — implementation in this plan is all-human."
+        ) : tokens ? (
+          <>
+            <span className="font-semibold">
+              {formatTokenCount(tokens.expected)} tokens
+            </span>{" "}
+            expected ({formatTokenCount(tokens.optimistic)}–
+            {formatTokenCount(tokens.pessimistic)}), across {aiItems}{" "}
+            {aiItems === 1 ? "item" : "items"}.
+          </>
+        ) : (
+          `implementation and tests for ${aiItems} ${
+            aiItems === 1 ? "item" : "items"
+          } — no token estimate was produced for this plan.`
+        )}
+      </DecisionFact>
+
+      {bottleneck ? (
+        <DecisionFact label="Main bottleneck">{bottleneck}</DecisionFact>
+      ) : null}
+
+      {action.lead ? (
+        <DecisionFact label="Next action">
+          {action.lead}
+          {action.truncated ? (
+            <>
+              {" "}
+              <Link
+                href="#cost-and-next-action"
+                className="text-gold underline underline-offset-4"
+              >
+                What else this affects
+              </Link>
+            </>
+          ) : null}
+        </DecisionFact>
+      ) : null}
+    </dl>
+  );
+}
+
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
@@ -710,6 +879,8 @@ export function PlanDecision({
 export function OutcomeSummary({
   analysis,
   plan,
+  capacityReviewHoursPerWeek,
+  canApprove = false,
   itemTitles = {},
 }: OutcomeProps) {
   const basis = analysis.scenarioSet.recommendationBasis ?? "within_targets";
@@ -765,6 +936,27 @@ export function OutcomeSummary({
     return { plan: best, short };
   })();
 
+  // The two decision facts the page derives rather than reads straight off
+  // the payload. Called here with the SAME inputs `PlanDecision` calls them
+  // with, so the header and the panel below cannot disagree — the header
+  // prints the first sentence of the action, the panel the whole of it.
+  const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
+  const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id));
+  const bottleneck = bottleneckFor(plan, analysis, aiItems > 0);
+  const nextAction = nextActionFor({
+    plan,
+    analysis,
+    unansweredNumberQuestions: unanswered.filter(
+      (q) => q.kind === "estimates" || q.kind === "review_capacity" || q.kind === "dependency",
+    ).length,
+    canApprove,
+    reviewCapacityPerWeek: capacityReviewHoursPerWeek,
+    reviewCapacityIsThisAnalysis: analysis.capacityContext?.reviewCapacityDeclared === true,
+    reviewerBound: isReviewerBound(plan),
+    deadlineWeeks: analysis.constraints?.deadlineWeeks ?? null,
+    budgetUsd: analysis.constraints?.budgetUsd ?? null,
+  });
+
   return (
     <Panel>
       <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
@@ -781,7 +973,17 @@ export function OutcomeSummary({
         </p>
       ) : null}
 
-      <div className="mt-stack-md flex max-w-3xl flex-col gap-1.5">
+      <DecisionFacts
+        analysis={analysis}
+        plan={plan}
+        bottleneck={bottleneck}
+        nextActionText={nextAction.text}
+        aiItems={aiItems}
+      />
+
+      {/* Everything below this line was already here and keeps its order.
+          The five facts above are what moved. */}
+      <div className="mt-stack-md flex max-w-3xl flex-col gap-1.5 border-t border-outline-variant/60 pt-stack-sm">
         {rationale ? <Sentence label="Why this plan">{rationale}</Sentence> : null}
         {firstPhase ? (
           <Sentence label="Start with">

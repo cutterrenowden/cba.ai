@@ -52,9 +52,9 @@
     {
       "id": "ai_heavy@1",
       "costTotal": {
-        "optimistic": 24577,
+        "optimistic": 24642.95,
         "expected": 41191.56,
-        "pessimistic": 69789.93
+        "pessimistic": 68925.13
       },
       "durationWeeks": {
         "optimistic": 10.88,
@@ -62,7 +62,7 @@
         "pessimistic": 21.33
       },
       "risk": 0.109,
-      "confidence": 0.703,
+      "confidence": 0.706,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -99,9 +99,9 @@
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 26188.64,
+        "optimistic": 26221.62,
         "expected": 43938.44,
-        "pessimistic": 74098.86
+        "pessimistic": 73666.46
       },
       "durationWeeks": {
         "optimistic": 5.44,
@@ -109,7 +109,7 @@
         "pessimistic": 10.66
       },
       "risk": 0.084,
-      "confidence": 0.704,
+      "confidence": 0.706,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -179,9 +179,9 @@
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 17079.55,
+        "optimistic": 17145.5,
         "expected": 28596.56,
-        "pessimistic": 48630.33
+        "pessimistic": 47765.53
       },
       "durationWeeks": {
         "optimistic": 8.09,
@@ -189,7 +189,7 @@
         "pessimistic": 15.86
       },
       "risk": 0.127,
-      "confidence": 0.702,
+      "confidence": 0.707,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -224,9 +224,9 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 18683.55,
+        "optimistic": 18716.53,
         "expected": 31332.66,
-        "pessimistic": 52924.24
+        "pessimistic": 52491.84
       },
       "durationWeeks": {
         "optimistic": 4.05,
@@ -234,7 +234,7 @@
         "pessimistic": 7.93
       },
       "risk": 0.093,
-      "confidence": 0.704,
+      "confidence": 0.706,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],

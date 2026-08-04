@@ -66,8 +66,8 @@
       "neverSummedBecause": "Every actual here was chosen by a fixture author. These figures describe the AUTHORING and the metric code; they are not a measurement of the estimator and may never be averaged with anything that is.",
       "statements": [
         "All 10 outcomes are synthetic. Every figure in this reading measures the framework, and every headline claim derived from it is suppressed at every sample size.",
-        "Total tokens (N=10): MdAPE 24.3%, WAPE 37.2%, typical fold error 1.29x, range coverage 10 of 10.",
-        "Provider spend (USD) (N=10): MdAPE 26.6%, WAPE 30.0%, typical fold error 1.31x, range coverage 10 of 10.",
+        "Total tokens (N=10): MdAPE 24.3%, WAPE 37.2%, typical fold error 1.29x, range coverage 7 of 10.",
+        "Provider spend (USD) (N=10): MdAPE 26.6%, WAPE 30.0%, typical fold error 1.31x, range coverage 7 of 10.",
         "Agent operating hours (N=10): MdAPE 22.7%, WAPE 35.9%, typical fold error 1.26x, range coverage no range forecast.",
         "MdAPE weights every PROJECT equally; WAPE weights every TOKEN equally. Quoting only the median lets a badly forecast large project hide behind many well forecast small ones, so both are reported and the gap between them is named.",
         "WAPE materially exceeds MdAPE on 2 of 3 metric families. Large projects ARE being forecast worse than small ones on this corpus.",
@@ -97,7 +97,7 @@
         "The forecast is proportional to AI effort-hours with gain 1.0, and no RATIO-based scale check moves when that driver is wrong — burn per hour, cost per hour, bottom-up vs top-down and hours-proportionality all divide the error out.",
         "UNDETECTABLE ON A WORKSPACE WITH NO RECORDED OUTCOMES — AI effort UNDER-estimated 10x on `nw-payments-ledger` produced a 88% error that no scale method rejects without measured company evidence. With 3+ outcomes carrying a measured tokens-per-item it becomes a unresolved estimate via `company_history_per_item` — so the fix is the missing `aiItems` FIELD, not a new check.",
         "Forecast agent-hours have NO prediction interval, so the one quantity the whole forecast is proportional to has no coverage reading at all (N=0 for coverage).",
-        "The token forecast band takes 8 distinct widths across 10 fixtures (34.75x, 34.76x, 34.76x, 34.76x, 34.76x, 34.77x, 34.77x, 34.77x). Band width varies, but check what it varies WITH before reading it as project-specific uncertainty.",
+        "The token forecast band is 2.81x wide (high/low) on ALL 10 fixtures — one distinct value across every company, project type, execution strategy and size in the corpus. The band's width is therefore a function of the benchmark triplets alone and carries NO information about the project it is attached to, while looking to a reader exactly like project-specific uncertainty. Coverage cannot be improved by knowing more about a project; it can only be improved by widening a constant.",
         "Repository scale — the largest single term in the forecast — is unmeasurable from any input this system has. No fixture can close it.",
         "The cache-read-under-retry convention, worth about 27% of the token total, needs per-request usage records that neither the fixtures nor the product's actuals surface carry.",
         "UNRESOLVED SCALE DEPENDENCE — Total tokens: WAPE 37.2% EXCEEDS MdAPE 24.3% by 12.9 points across N=10. Weighting every token equally is worse than weighting every project equally, which is the signature of LARGE PROJECTS BEING FORECAST WORSE THAN SMALL ONES. The per-project median is therefore an over-favourable reading of this corpus and must not be quoted on its own.",
@@ -305,9 +305,9 @@
         "tokens": {
           "forecast": 318474240,
           "range": {
-            "optimistic": 58608669.42,
+            "optimistic": 191051011.3566,
             "expected": 318474240,
-            "pessimistic": 2037504000
+            "pessimistic": 536003349.6622
           },
           "actual": 268000000,
           "signedError": 0.1883,
@@ -317,9 +317,9 @@
         "cost": {
           "forecast": 622.0339,
           "range": {
-            "optimistic": 106.0121,
+            "optimistic": 369.8333,
             "expected": 622.0339,
-            "pessimistic": 4556.16
+            "pessimistic": 1096.9469
           },
           "actual": 524,
           "signedError": 0.1871,
@@ -526,9 +526,9 @@
         "tokens": {
           "forecast": 159237120,
           "range": {
-            "optimistic": 29300915.7,
+            "optimistic": 95525505.6783,
             "expected": 159237120,
-            "pessimistic": 1018752000
+            "pessimistic": 268001674.8311
           },
           "actual": 214000000,
           "signedError": -0.2559,
@@ -538,9 +538,9 @@
         "cost": {
           "forecast": 311.017,
           "range": {
-            "optimistic": 52.9999,
+            "optimistic": 184.9167,
             "expected": 311.017,
-            "pessimistic": 2278.08
+            "pessimistic": 548.4734
           },
           "actual": 418,
           "signedError": -0.2559,
@@ -749,9 +749,9 @@
         "tokens": {
           "forecast": 537425280,
           "range": {
-            "optimistic": 131884891.74,
+            "optimistic": 322398581.6642,
             "expected": 537425280,
-            "pessimistic": 4584384000
+            "pessimistic": 904505652.5549
           },
           "actual": 520000000,
           "signedError": 0.0335,
@@ -761,9 +761,9 @@
         "cost": {
           "forecast": 5248.4112,
           "range": {
-            "optimistic": 1192.7756,
+            "optimistic": 3120.4689,
             "expected": 5248.4112,
-            "pessimistic": 51256.8
+            "pessimistic": 9255.4892
           },
           "actual": 5120,
           "signedError": 0.0251,
@@ -965,9 +965,9 @@
         "tokens": {
           "forecast": 159237120,
           "range": {
-            "optimistic": 29307753.72,
+            "optimistic": 95525505.6783,
             "expected": 159237120,
-            "pessimistic": 1018752000
+            "pessimistic": 268001674.8311
           },
           "actual": 130000000,
           "signedError": 0.2249,
@@ -977,9 +977,9 @@
         "cost": {
           "forecast": 311.017,
           "range": {
-            "optimistic": 53.0122,
+            "optimistic": 184.9167,
             "expected": 311.017,
-            "pessimistic": 2278.08
+            "pessimistic": 548.4734
           },
           "actual": 254,
           "signedError": 0.2245,
@@ -1194,26 +1194,26 @@
         "tokens": {
           "forecast": 417997440,
           "range": {
-            "optimistic": 76920886.98,
+            "optimistic": 250754452.4055,
             "expected": 417997440,
-            "pessimistic": 2674224000
+            "pessimistic": 703504396.4316
           },
           "actual": 880000000,
           "signedError": -0.525,
           "absError": 0.525,
-          "withinRange": true
+          "withinRange": false
         },
         "cost": {
           "forecast": 634.4856,
           "range": {
-            "optimistic": 108.6113,
+            "optimistic": 377.8855,
             "expected": 634.4856,
-            "pessimistic": 4641.525
+            "pessimistic": 1120.2895
           },
           "actual": 1460,
           "signedError": -0.5654,
           "absError": 0.5654,
-          "withinRange": true
+          "withinRange": false
         },
         "agentHours": {
           "forecast": 630,
@@ -1410,9 +1410,9 @@
         "tokens": {
           "forecast": 238855680,
           "range": {
-            "optimistic": 43951373.55,
+            "optimistic": 143288258.5174,
             "expected": 238855680,
-            "pessimistic": 1528128000
+            "pessimistic": 402002512.2466
           },
           "actual": 310000000,
           "signedError": -0.2295,
@@ -1422,9 +1422,9 @@
         "cost": {
           "forecast": 362.5632,
           "range": {
-            "optimistic": 62.0588,
+            "optimistic": 215.9345,
             "expected": 362.5632,
-            "pessimistic": 2652.3
+            "pessimistic": 640.1654
           },
           "actual": 515,
           "signedError": -0.296,
@@ -1626,9 +1626,9 @@
         "tokens": {
           "forecast": 132697600,
           "range": {
-            "optimistic": 19543061.16,
+            "optimistic": 79604588.0652,
             "expected": 132697600,
-            "pessimistic": 679168000
+            "pessimistic": 223334729.0259
           },
           "actual": 104000000,
           "signedError": 0.2759,
@@ -1638,9 +1638,9 @@
         "cost": {
           "forecast": 259.1808,
           "range": {
-            "optimistic": 35.3497,
+            "optimistic": 154.0972,
             "expected": 259.1808,
-            "pessimistic": 1518.72
+            "pessimistic": 457.0612
           },
           "actual": 203,
           "signedError": 0.2768,
@@ -1842,9 +1842,9 @@
         "tokens": {
           "forecast": 530790400,
           "range": {
-            "optimistic": 97674277.68,
+            "optimistic": 318418352.2609,
             "expected": 530790400,
-            "pessimistic": 3395840000
+            "pessimistic": 893338916.1036
           },
           "actual": 574000000,
           "signedError": -0.0753,
@@ -1854,9 +1854,9 @@
         "cost": {
           "forecast": 1036.7232,
           "range": {
-            "optimistic": 176.6745,
+            "optimistic": 616.3889,
             "expected": 1036.7232,
-            "pessimistic": 7593.6
+            "pessimistic": 1828.2448
           },
           "actual": 1120,
           "signedError": -0.0744,
@@ -2068,26 +2068,26 @@
         "tokens": {
           "forecast": 328426560,
           "range": {
-            "optimistic": 80599741.74,
+            "optimistic": 197021355.4614,
             "expected": 328426560,
-            "pessimistic": 2801568000
+            "pessimistic": 552753454.3391
           },
           "actual": 980000000,
           "signedError": -0.6649,
           "absError": 0.6649,
-          "withinRange": true
+          "withinRange": false
         },
         "cost": {
           "forecast": 498.5244,
           "range": {
-            "optimistic": 113.8058,
+            "optimistic": 296.91,
             "expected": 498.5244,
-            "pessimistic": 4862.55
+            "pessimistic": 880.2274
           },
           "actual": 1630,
           "signedError": -0.6942,
           "absError": 0.6942,
-          "withinRange": true
+          "withinRange": false
         },
         "agentHours": {
           "forecast": 660,
@@ -2284,26 +2284,26 @@
         "tokens": {
           "forecast": 185776640,
           "range": {
-            "optimistic": 34190100,
+            "optimistic": 111446423.2913,
             "expected": 185776640,
-            "pessimistic": 1188544000
+            "pessimistic": 312668620.6363
           },
           "actual": 84000000,
           "signedError": 1.2116,
           "absError": 1.2116,
-          "withinRange": true
+          "withinRange": false
         },
         "cost": {
           "forecast": 1814.2656,
           "range": {
-            "optimistic": 309.2175,
+            "optimistic": 1078.6806,
             "expected": 1814.2656,
-            "pessimistic": 13288.8
+            "pessimistic": 3199.4284
           },
           "actual": 830,
           "signedError": 1.1859,
           "absError": 1.1859,
-          "withinRange": true
+          "withinRange": false
         },
         "agentHours": {
           "forecast": 280,
@@ -2441,7 +2441,7 @@
       "over": 5,
       "under": 5,
       "coverage": {
-        "inside": 10,
+        "inside": 7,
         "n": 10,
         "percentage": null,
         "withheldReason": "10 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -2495,7 +2495,7 @@
           }
         ],
         "medianIntervalWidthRatio": {
-          "value": 34.7637,
+          "value": 2.8056,
           "n": 10,
           "withheldReason": null
         },
@@ -2515,7 +2515,7 @@
       "over": 5,
       "under": 5,
       "coverage": {
-        "inside": 10,
+        "inside": 7,
         "n": 10,
         "percentage": null,
         "withheldReason": "10 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -2569,7 +2569,7 @@
           }
         ],
         "medianIntervalWidthRatio": {
-          "value": 42.9727,
+          "value": 2.9661,
           "n": 10,
           "withheldReason": null
         },
@@ -2673,7 +2673,7 @@
               "over": 0,
               "under": 2,
               "coverage": {
-                "inside": 2,
+                "inside": 1,
                 "n": 2,
                 "percentage": null,
                 "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -2727,7 +2727,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.763,
+                  "value": 2.8056,
                   "n": 2,
                   "withheldReason": null
                 },
@@ -2747,7 +2747,7 @@
               "over": 0,
               "under": 2,
               "coverage": {
-                "inside": 2,
+                "inside": 1,
                 "n": 2,
                 "percentage": null,
                 "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -2801,7 +2801,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.8537,
+                  "value": 2.9653,
                   "n": 2,
                   "withheldReason": null
                 },
@@ -2901,7 +2901,7 @@
               "over": 2,
               "under": 2,
               "coverage": {
-                "inside": 4,
+                "inside": 2,
                 "n": 4,
                 "percentage": null,
                 "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -2955,7 +2955,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7644,
+                  "value": 2.8056,
                   "n": 4,
                   "withheldReason": null
                 },
@@ -2975,7 +2975,7 @@
               "over": 2,
               "under": 2,
               "coverage": {
-                "inside": 4,
+                "inside": 2,
                 "n": 4,
                 "percentage": null,
                 "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -3029,7 +3029,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.8506,
+                  "value": 2.9653,
                   "n": 4,
                   "withheldReason": null
                 },
@@ -3183,7 +3183,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7625,
+                  "value": 2.8056,
                   "n": 4,
                   "withheldReason": null
                 },
@@ -3257,7 +3257,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9752,
+                  "value": 2.9661,
                   "n": 4,
                   "withheldReason": null
                 },
@@ -3363,7 +3363,7 @@
               "over": 1,
               "under": 0,
               "coverage": {
-                "inside": 1,
+                "inside": 0,
                 "n": 1,
                 "percentage": null,
                 "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -3417,7 +3417,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7628,
+                  "value": 2.8056,
                   "n": 1,
                   "withheldReason": null
                 },
@@ -3437,7 +3437,7 @@
               "over": 1,
               "under": 0,
               "coverage": {
-                "inside": 1,
+                "inside": 0,
                 "n": 1,
                 "percentage": null,
                 "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -3491,7 +3491,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9756,
+                  "value": 2.9661,
                   "n": 1,
                   "withheldReason": null
                 },
@@ -3645,7 +3645,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7605,
+                  "value": 2.8056,
                   "n": 2,
                   "withheldReason": null
                 },
@@ -3719,7 +3719,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9727,
+                  "value": 2.9661,
                   "n": 2,
                   "withheldReason": null
                 },
@@ -3873,7 +3873,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.767,
+                  "value": 2.8056,
                   "n": 3,
                   "withheldReason": null
                 },
@@ -3947,7 +3947,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9727,
+                  "value": 2.9661,
                   "n": 3,
                   "withheldReason": null
                 },
@@ -4047,7 +4047,7 @@
               "over": 0,
               "under": 1,
               "coverage": {
-                "inside": 1,
+                "inside": 0,
                 "n": 1,
                 "percentage": null,
                 "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -4101,7 +4101,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.759,
+                  "value": 2.8056,
                   "n": 1,
                   "withheldReason": null
                 },
@@ -4121,7 +4121,7 @@
               "over": 0,
               "under": 1,
               "coverage": {
-                "inside": 1,
+                "inside": 0,
                 "n": 1,
                 "percentage": null,
                 "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -4175,7 +4175,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.7267,
+                  "value": 2.9646,
                   "n": 1,
                   "withheldReason": null
                 },
@@ -4275,7 +4275,7 @@
               "over": 2,
               "under": 1,
               "coverage": {
-                "inside": 3,
+                "inside": 2,
                 "n": 3,
                 "percentage": null,
                 "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -4329,7 +4329,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7645,
+                  "value": 2.8056,
                   "n": 3,
                   "withheldReason": null
                 },
@@ -4349,7 +4349,7 @@
               "over": 2,
               "under": 1,
               "coverage": {
-                "inside": 3,
+                "inside": 2,
                 "n": 3,
                 "percentage": null,
                 "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -4403,7 +4403,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9727,
+                  "value": 2.9661,
                   "n": 3,
                   "withheldReason": null
                 },
@@ -4509,7 +4509,7 @@
               "over": 2,
               "under": 3,
               "coverage": {
-                "inside": 5,
+                "inside": 3,
                 "n": 5,
                 "percentage": null,
                 "withheldReason": "5 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -4563,7 +4563,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7645,
+                  "value": 2.8056,
                   "n": 5,
                   "withheldReason": null
                 },
@@ -4583,7 +4583,7 @@
               "over": 2,
               "under": 3,
               "coverage": {
-                "inside": 5,
+                "inside": 3,
                 "n": 5,
                 "percentage": null,
                 "withheldReason": "5 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -4637,7 +4637,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9727,
+                  "value": 2.9661,
                   "n": 5,
                   "withheldReason": null
                 },
@@ -4737,7 +4737,7 @@
               "over": 3,
               "under": 1,
               "coverage": {
-                "inside": 4,
+                "inside": 3,
                 "n": 4,
                 "percentage": null,
                 "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -4791,7 +4791,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7617,
+                  "value": 2.8056,
                   "n": 4,
                   "withheldReason": null
                 },
@@ -4811,7 +4811,7 @@
               "over": 3,
               "under": 1,
               "coverage": {
-                "inside": 4,
+                "inside": 3,
                 "n": 4,
                 "percentage": null,
                 "withheldReason": "4 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -4865,7 +4865,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9742,
+                  "value": 2.9661,
                   "n": 4,
                   "withheldReason": null
                 },
@@ -5019,7 +5019,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7686,
+                  "value": 2.8056,
                   "n": 1,
                   "withheldReason": null
                 },
@@ -5093,7 +5093,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.7385,
+                  "value": 2.9646,
                   "n": 1,
                   "withheldReason": null
                 },
@@ -5199,7 +5199,7 @@
               "over": 2,
               "under": 0,
               "coverage": {
-                "inside": 2,
+                "inside": 1,
                 "n": 2,
                 "percentage": null,
                 "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -5253,7 +5253,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7617,
+                  "value": 2.8056,
                   "n": 2,
                   "withheldReason": null
                 },
@@ -5273,7 +5273,7 @@
               "over": 2,
               "under": 0,
               "coverage": {
-                "inside": 2,
+                "inside": 1,
                 "n": 2,
                 "percentage": null,
                 "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -5327,7 +5327,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9741,
+                  "value": 2.9661,
                   "n": 2,
                   "withheldReason": null
                 },
@@ -5481,7 +5481,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7645,
+                  "value": 2.8056,
                   "n": 5,
                   "withheldReason": null
                 },
@@ -5555,7 +5555,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9777,
+                  "value": 2.9661,
                   "n": 5,
                   "withheldReason": null
                 },
@@ -5655,7 +5655,7 @@
               "over": 0,
               "under": 3,
               "coverage": {
-                "inside": 3,
+                "inside": 1,
                 "n": 3,
                 "percentage": null,
                 "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -5709,7 +5709,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7659,
+                  "value": 2.8056,
                   "n": 3,
                   "withheldReason": null
                 },
@@ -5729,7 +5729,7 @@
               "over": 0,
               "under": 3,
               "coverage": {
-                "inside": 3,
+                "inside": 1,
                 "n": 3,
                 "percentage": null,
                 "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -5783,7 +5783,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.7352,
+                  "value": 2.9646,
                   "n": 3,
                   "withheldReason": null
                 },
@@ -5889,7 +5889,7 @@
               "over": 5,
               "under": 2,
               "coverage": {
-                "inside": 7,
+                "inside": 6,
                 "n": 7,
                 "percentage": null,
                 "withheldReason": "7 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -5943,7 +5943,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7628,
+                  "value": 2.8056,
                   "n": 7,
                   "withheldReason": null
                 },
@@ -5963,7 +5963,7 @@
               "over": 5,
               "under": 2,
               "coverage": {
-                "inside": 7,
+                "inside": 6,
                 "n": 7,
                 "percentage": null,
                 "withheldReason": "7 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6017,7 +6017,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9756,
+                  "value": 2.9661,
                   "n": 7,
                   "withheldReason": null
                 },
@@ -6117,7 +6117,7 @@
               "over": 0,
               "under": 3,
               "coverage": {
-                "inside": 3,
+                "inside": 1,
                 "n": 3,
                 "percentage": null,
                 "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6171,7 +6171,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7659,
+                  "value": 2.8056,
                   "n": 3,
                   "withheldReason": null
                 },
@@ -6191,7 +6191,7 @@
               "over": 0,
               "under": 3,
               "coverage": {
-                "inside": 3,
+                "inside": 1,
                 "n": 3,
                 "percentage": null,
                 "withheldReason": "3 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6245,7 +6245,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.7352,
+                  "value": 2.9646,
                   "n": 3,
                   "withheldReason": null
                 },
@@ -6351,7 +6351,7 @@
               "over": 1,
               "under": 0,
               "coverage": {
-                "inside": 1,
+                "inside": 0,
                 "n": 1,
                 "percentage": null,
                 "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6405,7 +6405,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7628,
+                  "value": 2.8056,
                   "n": 1,
                   "withheldReason": null
                 },
@@ -6425,7 +6425,7 @@
               "over": 1,
               "under": 0,
               "coverage": {
-                "inside": 1,
+                "inside": 0,
                 "n": 1,
                 "percentage": null,
                 "withheldReason": "1 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6479,7 +6479,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9756,
+                  "value": 2.9661,
                   "n": 1,
                   "withheldReason": null
                 },
@@ -6579,7 +6579,7 @@
               "over": 4,
               "under": 5,
               "coverage": {
-                "inside": 9,
+                "inside": 7,
                 "n": 9,
                 "percentage": null,
                 "withheldReason": "9 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6633,7 +6633,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7645,
+                  "value": 2.8056,
                   "n": 9,
                   "withheldReason": null
                 },
@@ -6653,7 +6653,7 @@
               "over": 4,
               "under": 5,
               "coverage": {
-                "inside": 9,
+                "inside": 7,
                 "n": 9,
                 "percentage": null,
                 "withheldReason": "9 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6707,7 +6707,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9727,
+                  "value": 2.9661,
                   "n": 9,
                   "withheldReason": null
                 },
@@ -6813,7 +6813,7 @@
               "over": 4,
               "under": 4,
               "coverage": {
-                "inside": 8,
+                "inside": 7,
                 "n": 8,
                 "percentage": null,
                 "withheldReason": "8 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6867,7 +6867,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7652,
+                  "value": 2.8056,
                   "n": 8,
                   "withheldReason": null
                 },
@@ -6887,7 +6887,7 @@
               "over": 4,
               "under": 4,
               "coverage": {
-                "inside": 8,
+                "inside": 7,
                 "n": 8,
                 "percentage": null,
                 "withheldReason": "8 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -6941,7 +6941,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.9727,
+                  "value": 2.9661,
                   "n": 8,
                   "withheldReason": null
                 },
@@ -7041,7 +7041,7 @@
               "over": 1,
               "under": 1,
               "coverage": {
-                "inside": 2,
+                "inside": 0,
                 "n": 2,
                 "percentage": null,
                 "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -7095,7 +7095,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 34.7609,
+                  "value": 2.8056,
                   "n": 2,
                   "withheldReason": null
                 },
@@ -7115,7 +7115,7 @@
               "over": 1,
               "under": 1,
               "coverage": {
-                "inside": 2,
+                "inside": 0,
                 "n": 2,
                 "percentage": null,
                 "withheldReason": "2 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE."
@@ -7169,7 +7169,7 @@
                   }
                 ],
                 "medianIntervalWidthRatio": {
-                  "value": 42.8512,
+                  "value": 2.9653,
                   "n": 2,
                   "withheldReason": null
                 },

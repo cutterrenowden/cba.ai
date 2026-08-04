@@ -92,6 +92,7 @@ function workload(): AiWorkload {
       output: t(15_069_600, 30_284_800, 64_480_000),
     },
     totalTokens: t(395_085_600, 690_027_520, 1_261_312_000),
+    totalTokensWithScopeUncertainty: t(276_559_920, 690_027_520, 1_766_836_800),
     modelMix: [{ modelId: "anthropic/claude-sonnet-5", share: 1 }],
     assumptions: [],
     drivers: [],

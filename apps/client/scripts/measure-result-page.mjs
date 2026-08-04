@@ -1,16 +1,34 @@
-// Pass-3 render measurement: create a structured analysis on the :3111
-// fixture app, then measure the DEFAULT (collapsed) result view — visible
-// word count + visible H2/H3 sections. No <details> are opened.
+// Render measurement for the analysis result page.
+//
+// Two things are measured, and the second is the one that matters:
+//
+//  1. VOLUME — visible word count and visible H2/H3 sections in the DEFAULT
+//     (collapsed) view. No <details> are opened.
+//  2. POSITION — the Y offset of each of the six facts a reader must get in
+//     30 seconds, at 1440x900, plus whether each one is fully above the fold.
+//     A section can be sixth in reading order and still be four thousand
+//     pixels down; word count cannot see that, and this is what can.
+//
+// The probes are text regexes rather than test ids because the elements they
+// target live in components this measurement does not own. Each probe keeps
+// every label the fact has been rendered under, so the SAME script measures
+// the page before and after a re-ordering pass. Reported Y is the top of the
+// DEEPEST matching element (an ancestor whose text merely starts with the
+// same words is not the sentence), taken at the smallest offset across all
+// matches — the first place on the page a reader can see the fact.
 import { chromium } from "@playwright/test";
 import fs from "node:fs";
 
 const BASE = process.env.BASE_URL ?? "http://localhost:3111";
 const STATE = process.env.STORAGE_STATE ?? null;
 const REUSE = process.env.AID ?? null;
+const LABEL = process.env.LABEL ?? "measurement";
+const VIEWPORT = { width: 1440, height: 900 };
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({
   baseURL: BASE,
+  viewport: VIEWPORT,
   storageState: STATE && fs.existsSync(STATE) ? STATE : undefined,
 });
 const page = await ctx.newPage();
@@ -64,6 +82,7 @@ if (REUSE) {
   });
   analysisUrl = page.url();
   console.log("ANALYSIS URL:", analysisUrl);
+  console.log("AID:", analysisUrl.split("/").pop());
 }
 
 await page.goto(analysisUrl);
@@ -90,10 +109,88 @@ const sections = await page.evaluate(() => {
     .map((h) => `${h.tagName}: ${h.textContent.trim().replace(/\s+/g, " ").slice(0, 90)}`);
 });
 
+// --- measure POSITION: the six 30-second facts ---
+//
+// Each probe lists every label the fact has been rendered under, so one
+// script measures both sides of a re-ordering pass without being edited
+// between runs.
+const PROBES = [
+  ["1 recommended plan", "^Recommended (approach|plan)\\b"],
+  ["2 total cost vs budget", "^(Total cost|Cost)\\s*[:·]"],
+  ["3 duration vs deadline", "^(Completion|Finishes|Duration|Time)\\s*[:·]"],
+  ["4 expected AI usage + range", "^(Expected AI consumption|AI usage)\\s*[:·]"],
+  ["5 main bottleneck", "^(Main bottleneck|Bottleneck)\\s*[:·]"],
+  ["6 next action", "^(Next action|Next)\\s*[:·]"],
+];
+
+const fold = await page.evaluate(
+  ({ probes, foldHeight }) => {
+    const all = [...document.body.querySelectorAll("*")];
+    return probes.map(([name, source]) => {
+      const re = new RegExp(source);
+      const matches = all.filter(
+        (node) =>
+          node.offsetParent !== null &&
+          !node.closest("details:not([open])") &&
+          re.test((node.textContent ?? "").replace(/\s+/g, " ").trim()),
+      );
+      // Deepest matches only: every ancestor of a matching sentence whose
+      // text happens to START with it matches too, and the innermost node is
+      // the sentence.
+      const deepest = matches.filter(
+        (node) => !matches.some((other) => other !== node && node.contains(other)),
+      );
+      if (deepest.length === 0) return { name, found: false };
+      const scored = deepest.map((node) => {
+        const rect = node.getBoundingClientRect();
+        return {
+          top: Math.round(rect.top + window.scrollY),
+          bottom: Math.round(rect.bottom + window.scrollY),
+          text: (node.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 120),
+        };
+      });
+      scored.sort((a, b) => a.top - b.top);
+      const first = scored[0];
+      return {
+        name,
+        found: true,
+        top: first.top,
+        bottom: first.bottom,
+        aboveFold: first.bottom <= foldHeight,
+        topAboveFold: first.top < foldHeight,
+        occurrences: scored.length,
+        text: first.text,
+      };
+    });
+  },
+  { probes: PROBES, foldHeight: VIEWPORT.height },
+);
+
+const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+
+console.log("===== " + LABEL + " =====");
 console.log("FINAL URL:", page.url());
+console.log(`VIEWPORT: ${VIEWPORT.width}x${VIEWPORT.height}`);
+console.log("PAGE HEIGHT (px):", pageHeight);
 console.log("VISIBLE WORD COUNT (default view):", words.length);
 console.log("VISIBLE H2/H3 SECTION COUNT:", sections.length);
 sections.forEach((s) => console.log("  ", s));
-console.log("----- DEFAULT-VIEW TEXT -----");
-console.log(text);
+console.log("----- FOLD POSITION OF THE SIX 30-SECOND FACTS -----");
+for (const item of fold) {
+  if (!item.found) {
+    console.log(`  ${item.name}: NOT FOUND`);
+    continue;
+  }
+  console.log(
+    `  ${item.name}: y=${item.top}–${item.bottom} ${
+      item.aboveFold ? "ABOVE FOLD" : "below fold"
+    } (${item.occurrences} occurrence${item.occurrences === 1 ? "" : "s"}) — "${item.text}"`,
+  );
+}
+const aboveCount = fold.filter((f) => f.found && f.aboveFold).length;
+console.log(`ABOVE THE FOLD: ${aboveCount} of ${fold.length}`);
+if (process.env.DUMP_TEXT) {
+  console.log("----- DEFAULT-VIEW TEXT -----");
+  console.log(text);
+}
 await browser.close();

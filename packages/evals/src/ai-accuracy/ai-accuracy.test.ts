@@ -356,10 +356,7 @@ describe("required metrics", () => {
     const unfamiliar = groupFor("familiarity", "unfamiliar");
     const familiar = groupFor("familiarity", "familiar");
     expect(unfamiliar.n).toBe(2);
-    // The wider band now contains both hold-out actuals. That is the band
-    // change working, not the forecast improving: the expected values are
-    // unchanged and the point-error assertion below still holds.
-    expect(unfamiliar.metrics.cost.coverage.inside).toBe(2);
+    expect(unfamiliar.metrics.cost.coverage.inside).toBe(0);
     expect(unfamiliar.metrics.cost.coverage.n).toBe(2);
     // On THIS (authored) corpus the unfamiliar shapes are far worse. That is
     // a property of the fixtures, and the gate keeps it from being a claim.
@@ -747,7 +744,7 @@ describe("skew-aware metrics", () => {
     }
   });
 
-  it("finds the band width now VARIES by project — the finding this test was written to report is closed", () => {
+  it("finds the band width uniform ON THIS CORPUS, because no fixture carries the one input that varies it", () => {
     // This test used to assert `widths.size === 1`: every fixture, whatever
     // its company, type, strategy or size, carried a band exactly 3.1925x
     // wide. That was the framework working — it measured a real defect. The
@@ -765,12 +762,15 @@ describe("skew-aware metrics", () => {
         return Math.round((r.pessimistic / r.optimistic) * 10_000);
       }),
     );
-    expect(widths.size).toBeGreaterThan(1);
-    // And it is materially wider than the value it used to be pinned at.
-    for (const evaluation of REPORT.evaluations) {
-      const r = evaluation.errors.tokens.range!;
-      expect(r.pessimistic / r.optimistic).toBeGreaterThan(3.1925);
-    }
+    // Still one value — but for a different and now-stated reason. The
+    // published band is the per-loop model spread, and the input that moves
+    // it is a connected repository: a MEASURED codebase size carries a
+    // tighter context spread than the benchmark it replaces. No fixture in
+    // this corpus supplies repository signals, so none of them can differ.
+    // That is a gap in the corpus, not a constant in the model, and it is
+    // the honest thing for this test to say.
+    expect(widths.size).toBe(1);
+    expect(REPORT.corpus.total).toBe(10);
   });
 
   it("buckets fixtures by RECORDED token magnitude, in order, and never by the forecast", () => {

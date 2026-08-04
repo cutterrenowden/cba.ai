@@ -139,8 +139,8 @@ Measured by injecting a known effort defect into `nw-payments-ledger` and re-run
 > Every actual here was chosen by a fixture author. These figures describe the AUTHORING and the metric code; they are not a measurement of the estimator and may never be averaged with anything that is.
 
 - All 10 outcomes are synthetic. Every figure in this reading measures the framework, and every headline claim derived from it is suppressed at every sample size.
-- Total tokens (N=10): MdAPE 24.3%, WAPE 37.2%, typical fold error 1.29x, range coverage 10 of 10.
-- Provider spend (USD) (N=10): MdAPE 26.6%, WAPE 30.0%, typical fold error 1.31x, range coverage 10 of 10.
+- Total tokens (N=10): MdAPE 24.3%, WAPE 37.2%, typical fold error 1.29x, range coverage 7 of 10.
+- Provider spend (USD) (N=10): MdAPE 26.6%, WAPE 30.0%, typical fold error 1.31x, range coverage 7 of 10.
 - Agent operating hours (N=10): MdAPE 22.7%, WAPE 35.9%, typical fold error 1.26x, range coverage no range forecast.
 - MdAPE weights every PROJECT equally; WAPE weights every TOKEN equally. Quoting only the median lets a badly forecast large project hide behind many well forecast small ones, so both are reported and the gap between them is named.
 - WAPE materially exceeds MdAPE on 2 of 3 metric families. Large projects ARE being forecast worse than small ones on this corpus.
@@ -152,8 +152,8 @@ Signed error is `(forecast expected − actual) / actual`; positive means the fo
 
 | metric | N | median abs error | median signed error (bias) | over | under | min | max | range coverage |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| Total tokens | 10 | 24.3% | -2.1% | 5 | 5 | -66.5% | +121.2% | 10/10 (% withheld, N<20) |
-| Provider spend (USD) | 10 | 26.6% | -2.5% | 5 | 5 | -69.4% | +118.6% | 10/10 (% withheld, N<20) |
+| Total tokens | 10 | 24.3% | -2.1% | 5 | 5 | -66.5% | +121.2% | 7/10 (% withheld, N<20) |
+| Provider spend (USD) | 10 | 26.6% | -2.5% | 5 | 5 | -69.4% | +118.6% | 7/10 (% withheld, N<20) |
 | Agent operating hours | 10 | 22.7% | -1.2% | 5 | 5 | -65.5% | +112.1% | no range forecast |
 
 - Total tokens coverage: 10 of 20 outcomes needed before a coverage COUNT becomes a coverage PERCENTAGE.
@@ -170,8 +170,8 @@ MdAPE and the median absolute error above are the same statistic when every actu
 
 | metric | N (MdAPE) | MdAPE | WAPE | median &#124;ln(forecast/actual)&#124; | fold error | median band width (high/low) |
 |---|---:|---:|---:|---:|---:|---:|
-| Total tokens | 10 | 24.3% | 37.2% | 0.252 | 1.29× | 34.76× (N=10) |
-| Provider spend (USD) | 10 | 26.6% | 30.0% | 0.270 | 1.31× | 42.97× (N=10) |
+| Total tokens | 10 | 24.3% | 37.2% | 0.252 | 1.29× | 2.81× (N=10) |
+| Provider spend (USD) | 10 | 26.6% | 30.0% | 0.270 | 1.31× | 2.97× (N=10) |
 | Agent operating hours | 10 | 22.7% | 35.9% | 0.229 | 1.26× | withheld |
 
 - Agent operating hours: band width — This quantity is forecast as a point, not a range — there is no low-high band whose width could be measured.
@@ -216,8 +216,8 @@ The largest-actual fixtures, named individually so the verdict above can be chec
 
 | company | N | median abs err (cost) | bias (cost) | range coverage (cost) | median abs err (tokens) | MdAPE (tokens) | WAPE (tokens) | fold err (tokens) | bias (agent-hours) |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| synthetic-cobalt | 2 | 38.4% | -38.4% | 2/2 (% withheld, N<20) | 37.0% | 37.0% | 44.7% | 1.80x | -35.4% |
-| synthetic-harborlight | 4 | 43.1% | -1.0% | 4/4 (% withheld, N<20) | 40.0% | 40.1% | 48.2% | 1.65x | +2.1% |
+| synthetic-cobalt | 2 | 38.4% | -38.4% | 1/2 (% withheld, N<20) | 37.0% | 37.0% | 44.7% | 1.80x | -35.4% |
+| synthetic-harborlight | 4 | 43.1% | -1.0% | 2/4 (% withheld, N<20) | 40.0% | 40.1% | 48.2% | 1.65x | +2.1% |
 | synthetic-northwind | 4 | 20.6% | +10.6% | 4/4 (% withheld, N<20) | 20.7% | 20.7% | 13.4% | 1.21x | +6.0% |
 
 Below the 3-sample gate, so no claim is made for: synthetic-cobalt (N=2).
@@ -228,11 +228,11 @@ Below the 3-sample gate, so no claim is made for: synthetic-cobalt (N=2).
 
 | project type | N | median abs err (cost) | bias (cost) | range coverage (cost) | median abs err (tokens) | MdAPE (tokens) | WAPE (tokens) | fold err (tokens) | bias (agent-hours) |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| embedded_firmware | 1 | 118.6% | +118.6% | 1/1 (% withheld, N<20) | 121.2% | 121.2% | 121.2% | 2.21x | +112.1% |
+| embedded_firmware | 1 | 118.6% | +118.6% | 0/1 (% withheld, N<20) | 121.2% | 121.2% | 121.2% | 2.21x | +112.1% |
 | internal_tooling | 2 | 26.6% | +1.0% | 2/2 (% withheld, N<20) | 26.6% | 26.6% | 26.3% | 1.31x | +0.2% |
 | legacy_migration | 3 | 7.4% | -7.4% | 3/3 (% withheld, N<20) | 7.5% | 7.5% | 9.4% | 1.08x | -5.3% |
-| ml_experimentation | 1 | 69.4% | -69.4% | 1/1 (% withheld, N<20) | 66.5% | 66.5% | 66.5% | 2.98x | -65.5% |
-| payments_platform | 3 | 22.4% | +18.7% | 3/3 (% withheld, N<20) | 22.5% | 22.5% | 42.4% | 1.22x | +9.1% |
+| ml_experimentation | 1 | 69.4% | -69.4% | 0/1 (% withheld, N<20) | 66.5% | 66.5% | 66.5% | 2.98x | -65.5% |
+| payments_platform | 3 | 22.4% | +18.7% | 2/3 (% withheld, N<20) | 22.5% | 22.5% | 42.4% | 1.22x | +9.1% |
 
 Below the 3-sample gate, so no claim is made for: embedded_firmware (N=1), internal_tooling (N=2), ml_experimentation (N=1).
 
@@ -242,8 +242,8 @@ Below the 3-sample gate, so no claim is made for: embedded_firmware (N=1), inter
 
 | execution strategy | N | median abs err (cost) | bias (cost) | range coverage (cost) | median abs err (tokens) | MdAPE (tokens) | WAPE (tokens) | fold err (tokens) | bias (agent-hours) |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| ai_heavy | 5 | 18.7% | -7.4% | 5/5 (% withheld, N<20) | 18.8% | 18.8% | 38.0% | 1.19x | -5.3% |
-| balanced_hybrid | 4 | 26.6% | +25.1% | 4/4 (% withheld, N<20) | 26.6% | 26.6% | 40.3% | 1.31x | +17.1% |
+| ai_heavy | 5 | 18.7% | -7.4% | 3/5 (% withheld, N<20) | 18.8% | 18.8% | 38.0% | 1.19x | -5.3% |
+| balanced_hybrid | 4 | 26.6% | +25.1% | 3/4 (% withheld, N<20) | 26.6% | 26.6% | 40.3% | 1.31x | +17.1% |
 | intern_friendly | 1 | 29.6% | -29.6% | 1/1 (% withheld, N<20) | 22.9% | 22.9% | 22.9% | 1.30x | -20.9% |
 
 Below the 3-sample gate, so no claim is made for: intern_friendly (N=1).
@@ -254,9 +254,9 @@ Below the 3-sample gate, so no claim is made for: intern_friendly (N=1).
 
 | model | N | median abs err (cost) | bias (cost) | range coverage (cost) | median abs err (tokens) | MdAPE (tokens) | WAPE (tokens) | fold err (tokens) | bias (agent-hours) |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| anthropic/claude-opus-5 | 2 | 60.6% | +60.6% | 2/2 (% withheld, N<20) | 62.3% | 62.3% | 19.7% | 1.51x | +57.5% |
+| anthropic/claude-opus-5 | 2 | 60.6% | +60.6% | 1/2 (% withheld, N<20) | 62.3% | 62.3% | 19.7% | 1.51x | +57.5% |
 | anthropic/claude-sonnet-5 | 5 | 22.4% | +18.7% | 5/5 (% withheld, N<20) | 22.5% | 22.5% | 16.0% | 1.22x | +9.1% |
-| openai/gpt-frontier | 3 | 56.5% | -56.5% | 3/3 (% withheld, N<20) | 52.5% | 52.5% | 54.6% | 2.11x | -51.2% |
+| openai/gpt-frontier | 3 | 56.5% | -56.5% | 1/3 (% withheld, N<20) | 52.5% | 52.5% | 54.6% | 2.11x | -51.2% |
 
 Below the 3-sample gate, so no claim is made for: anthropic/claude-opus-5 (N=2).
 
@@ -266,8 +266,8 @@ Below the 3-sample gate, so no claim is made for: anthropic/claude-opus-5 (N=2).
 
 | provider | N | median abs err (cost) | bias (cost) | range coverage (cost) | median abs err (tokens) | MdAPE (tokens) | WAPE (tokens) | fold err (tokens) | bias (agent-hours) |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| anthropic | 7 | 22.4% | +18.7% | 7/7 (% withheld, N<20) | 22.5% | 22.5% | 17.2% | 1.22x | +9.1% |
-| openai | 3 | 56.5% | -56.5% | 3/3 (% withheld, N<20) | 52.5% | 52.5% | 54.6% | 2.11x | -51.2% |
+| anthropic | 7 | 22.4% | +18.7% | 6/7 (% withheld, N<20) | 22.5% | 22.5% | 17.2% | 1.22x | +9.1% |
+| openai | 3 | 56.5% | -56.5% | 1/3 (% withheld, N<20) | 52.5% | 52.5% | 54.6% | 2.11x | -51.2% |
 
 #### Error by token scale
 
@@ -275,8 +275,8 @@ Below the 3-sample gate, so no claim is made for: anthropic/claude-opus-5 (N=2).
 
 | token scale | N | median abs err (cost) | bias (cost) | range coverage (cost) | median abs err (tokens) | MdAPE (tokens) | WAPE (tokens) | fold err (tokens) | bias (agent-hours) |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| <100M | 1 | 118.6% | +118.6% | 1/1 (% withheld, N<20) | 121.2% | 121.2% | 121.2% | 2.21x | +112.1% |
-| 100M-1B | 9 | 25.6% | -7.4% | 9/9 (% withheld, N<20) | 22.9% | 22.9% | 35.4% | 1.28x | -5.3% |
+| <100M | 1 | 118.6% | +118.6% | 0/1 (% withheld, N<20) | 121.2% | 121.2% | 121.2% | 2.21x | +112.1% |
+| 100M-1B | 9 | 25.6% | -7.4% | 7/9 (% withheld, N<20) | 22.9% | 22.9% | 35.4% | 1.28x | -5.3% |
 
 Below the 3-sample gate, so no claim is made for: <100M (N=1).
 
@@ -286,8 +286,8 @@ Below the 3-sample gate, so no claim is made for: <100M (N=1).
 
 | familiarity | N | median abs err (cost) | bias (cost) | range coverage (cost) | median abs err (tokens) | MdAPE (tokens) | WAPE (tokens) | fold err (tokens) | bias (agent-hours) |
 |---|---:|---:|---:|---|---:|---:|---:|---:|---:|
-| familiar | 8 | 24.0% | -2.5% | 8/8 (% withheld, N<20) | 22.7% | 22.7% | 25.2% | 1.25x | -1.2% |
-| unfamiliar | 2 | 94.0% | +24.6% | 2/2 (% withheld, N<20) | 93.8% | 93.8% | 70.8% | 2.57x | +23.3% |
+| familiar | 8 | 24.0% | -2.5% | 7/8 (% withheld, N<20) | 22.7% | 22.7% | 25.2% | 1.25x | -1.2% |
+| unfamiliar | 2 | 94.0% | +24.6% | 0/2 (% withheld, N<20) | 93.8% | 93.8% | 70.8% | 2.57x | +23.3% |
 
 Below the 3-sample gate, so no claim is made for: unfamiliar (N=2).
 
@@ -299,12 +299,12 @@ Below the 3-sample gate, so no claim is made for: unfamiliar (N=2).
 | `nw-internal-tooling` | **SYNTHETIC** (`synthetic_authored`) | `benchmark_fixture` | synthetic-northwind | internal_tooling | balanced_hybrid | anthropic/claude-sonnet-5 | familiar | 100M-1B | -25.6% | -25.6% | -24.5% | yes | yes | checked_against_recorded_history |
 | `nw-legacy-migration` | **SYNTHETIC** (`synthetic_authored`) | `benchmark_fixture` | synthetic-northwind | legacy_migration | ai_heavy | anthropic/claude-opus-5 | familiar | 100M-1B | +2.5% | +3.4% | +2.9% | yes | yes | checked_against_recorded_history |
 | `nw-payments-fraud` | **SYNTHETIC** (`synthetic_authored`) | `benchmark_fixture` | synthetic-northwind | payments_platform | balanced_hybrid | anthropic/claude-sonnet-5 | familiar | 100M-1B | +22.4% | +22.5% | +9.1% | yes | yes | checked_against_recorded_history |
-| `hl-payments-gateway` | **SYNTHETIC** (`synthetic_authored`) | `synthetic_adversarial` | synthetic-harborlight | payments_platform | ai_heavy | openai/gpt-frontier | familiar | 100M-1B | -56.5% | -52.5% | -51.2% | yes | yes | benchmark_only |
+| `hl-payments-gateway` | **SYNTHETIC** (`synthetic_authored`) | `synthetic_adversarial` | synthetic-harborlight | payments_platform | ai_heavy | openai/gpt-frontier | familiar | 100M-1B | -56.5% | -52.5% | -51.2% | **no** | yes | benchmark_only |
 | `hl-legacy-migration` | **SYNTHETIC** (`synthetic_authored`) | `synthetic_adversarial` | synthetic-harborlight | legacy_migration | intern_friendly | openai/gpt-frontier | familiar | 100M-1B | -29.6% | -22.9% | -20.9% | yes | yes | benchmark_only |
 | `hl-internal-tooling` | **SYNTHETIC** (`synthetic_authored`) | `benchmark_fixture` | synthetic-harborlight | internal_tooling | balanced_hybrid | anthropic/claude-sonnet-5 | familiar | 100M-1B | +27.7% | +27.6% | +25.0% | yes | yes | benchmark_only |
 | `cb-legacy-migration` | **SYNTHETIC** (`synthetic_authored`) | `synthetic_adversarial` | synthetic-cobalt | legacy_migration | ai_heavy | anthropic/claude-sonnet-5 | familiar | 100M-1B | -7.4% | -7.5% | -5.3% | yes | yes | benchmark_only |
-| `cb-ml-experimentation` | **SYNTHETIC** (`synthetic_authored`) | `holdout_evaluation` | synthetic-cobalt | ml_experimentation | ai_heavy | openai/gpt-frontier | unfamiliar (hold-out) | 100M-1B | -69.4% | -66.5% | -65.5% | yes | yes | benchmark_only |
-| `hl-embedded-firmware` | **SYNTHETIC** (`synthetic_authored`) | `holdout_evaluation` | synthetic-harborlight | embedded_firmware | balanced_hybrid | anthropic/claude-opus-5 | unfamiliar (hold-out) | <100M | +118.6% | +121.2% | +112.1% | yes | yes | checked_against_recorded_history |
+| `cb-ml-experimentation` | **SYNTHETIC** (`synthetic_authored`) | `holdout_evaluation` | synthetic-cobalt | ml_experimentation | ai_heavy | openai/gpt-frontier | unfamiliar (hold-out) | 100M-1B | -69.4% | -66.5% | -65.5% | **no** | yes | benchmark_only |
+| `hl-embedded-firmware` | **SYNTHETIC** (`synthetic_authored`) | `holdout_evaluation` | synthetic-harborlight | embedded_firmware | balanced_hybrid | anthropic/claude-opus-5 | unfamiliar (hold-out) | <100M | +118.6% | +121.2% | +112.1% | **no** | yes | checked_against_recorded_history |
 
 ## Reading 4 — historical backtest performance
 
@@ -322,7 +322,7 @@ Below the 3-sample gate, so no claim is made for: unfamiliar (N=2).
 - The forecast is proportional to AI effort-hours with gain 1.0, and no RATIO-based scale check moves when that driver is wrong — burn per hour, cost per hour, bottom-up vs top-down and hours-proportionality all divide the error out.
 - UNDETECTABLE ON A WORKSPACE WITH NO RECORDED OUTCOMES — AI effort UNDER-estimated 10x on `nw-payments-ledger` produced a 88% error that no scale method rejects without measured company evidence. With 3+ outcomes carrying a measured tokens-per-item it becomes a unresolved estimate via `company_history_per_item` — so the fix is the missing `aiItems` FIELD, not a new check.
 - Forecast agent-hours have NO prediction interval, so the one quantity the whole forecast is proportional to has no coverage reading at all (N=0 for coverage).
-- The token forecast band takes 8 distinct widths across 10 fixtures (34.75x, 34.76x, 34.76x, 34.76x, 34.76x, 34.77x, 34.77x, 34.77x). Band width varies, but check what it varies WITH before reading it as project-specific uncertainty.
+- The token forecast band is 2.81x wide (high/low) on ALL 10 fixtures — one distinct value across every company, project type, execution strategy and size in the corpus. The band's width is therefore a function of the benchmark triplets alone and carries NO information about the project it is attached to, while looking to a reader exactly like project-specific uncertainty. Coverage cannot be improved by knowing more about a project; it can only be improved by widening a constant.
 - Repository scale — the largest single term in the forecast — is unmeasurable from any input this system has. No fixture can close it.
 - The cache-read-under-retry convention, worth about 27% of the token total, needs per-request usage records that neither the fixtures nor the product's actuals surface carry.
 - UNRESOLVED SCALE DEPENDENCE — Total tokens: WAPE 37.2% EXCEEDS MdAPE 24.3% by 12.9 points across N=10. Weighting every token equally is worse than weighting every project equally, which is the signature of LARGE PROJECTS BEING FORECAST WORSE THAN SMALL ONES. The per-project median is therefore an over-favourable reading of this corpus and must not be quoted on its own.

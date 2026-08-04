@@ -213,8 +213,17 @@ const MONOREPO_MULTIPLIER_MAX = 1.25;
 /** Packages at which the monorepo premium is fully applied. */
 const MONOREPO_SATURATION_PACKAGES = 20;
 
-/** Optimistic/pessimistic spread around the mapped expected value. */
-const CONTEXT_SPREAD = { optimistic: 0.6, pessimistic: 1.6 };
+/**
+ * Spread around the mapped expected value, when the codebase SIZE is measured.
+ *
+ * Tighter than the unmeasured benchmark's 0.6-1.6 for a stated reason: with
+ * the size known, what is left uncertain is the MAPPING from size to context
+ * per loop, not the size itself. Narrowing this is only legitimate because a
+ * measurement replaced a guess — the same spread would be dishonest on a
+ * project with no repository connected, and that project keeps the benchmark
+ * and its wider band.
+ */
+const CONTEXT_SPREAD = { optimistic: 0.78, pessimistic: 1.32 };
 
 export interface RepositoryContextEstimate {
   /** Per-loop cached-read context implied by the repository. */
