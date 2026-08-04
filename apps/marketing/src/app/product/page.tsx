@@ -17,8 +17,8 @@ export default function ProductPage() {
     <>
       <PageHeader
         eyebrow="Product"
-        title="Decide what ships, who builds it, and what it costs."
-        description="ARCHITECT ranks staffing scenarios — engineers, AI agents, contractors — against your backlog, review capacity, budget, and policies."
+        title="Decide how work should get done."
+        description="ARCHITECT compares AI, human, and hybrid routes using the work context your team already creates."
       />
 
       <Section>
@@ -26,12 +26,11 @@ export default function ProductPage() {
           <div>
             <span className="eyebrow">How it works</span>
             <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-              From backlog to defensible plan.
+              From signal to recommendation.
             </h2>
             <p className="prose-muted mt-3 max-w-xl">
-              Your backlog and confirmed context go in; ranked staffing
-              scenarios come out — every number traceable to assumptions
-              you confirmed.
+              The product turns real work activity into a reviewable route
+              recommendation.
             </p>
           </div>
           <WorkflowSteps />
@@ -42,7 +41,7 @@ export default function ProductPage() {
         <div className="mb-stack-md max-w-2xl">
           <span className="eyebrow">Who uses it</span>
           <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-            One engine, different questions.
+            One model, different questions.
           </h2>
         </div>
         <div className="grid gap-gutter md:grid-cols-2 lg:grid-cols-5">
@@ -65,21 +64,20 @@ export default function ProductPage() {
       <Section borderTop>
         <div className="flex flex-col justify-between gap-stack-md border border-outline-variant p-stack-md md:flex-row md:items-center">
           <div>
-            <span className="eyebrow">Why the numbers hold up</span>
+            <span className="eyebrow">Proof</span>
             <h2 className="mt-2 font-display text-headline-md text-on-surface">
-              Deterministic math. Auditable recommendations.
+              Deterministic math. Clear recommendations.
             </h2>
             <p className="prose-muted mt-3 max-w-3xl">
-              Cost ranges, rankings, policy gates, and sensitivity flip
-              points come from explicit assumptions you can inspect. Language
-              models structure the inputs; the deterministic engine computes
-              every number.
+              Cost totals, rankings, and sensitivity checks come from explicit
+              assumptions. Language models structure the work; deterministic
+              services calculate the answer.
             </p>
           </div>
           <div className="flex shrink-0 flex-wrap gap-stack-md">
             <ButtonLink href="/sample-analysis">Try sample analysis</ButtonLink>
-            <ButtonLink href="/methodology" variant="secondary">
-              How every number is priced
+            <ButtonLink href="/safety" variant="secondary">
+              Trust controls
             </ButtonLink>
           </div>
         </div>
@@ -87,7 +85,7 @@ export default function ProductPage() {
 
       <CtaSection
         eyebrow="NEXT STEP"
-        title="See hybrid capacity planning on your own backlog."
+        title="See how structured work routing works."
         primaryLabel="Request demo"
         primaryHref="/request-demo"
         secondaryLabel="Try sample analysis"

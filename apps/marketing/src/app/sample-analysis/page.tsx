@@ -12,15 +12,14 @@ export default function SampleAnalysisPage() {
     <>
       <PageHeader
         eyebrow="Public sample"
-        title="Watch ARCHITECT plan a quarter."
-        description="ARCHITECT reads a sample Jira backlog, profiles the work, and ranks human, AI, and hybrid staffing scenarios by cost, timeline, and risk."
+        title="Watch ARCHITECT read the work."
+        description="It scans Jira and Slack context, sizes the task, and recommends a route."
       />
 
       <Section>
         <SampleDemo />
         <p className="mt-8 font-sans text-body-sm text-on-surface-variant">
-          Want the full product — Jira sync, review queues, exports, and
-          audit logs — on your own backlog?{" "}
+          Want the version with Jira, Slack, review queues, and audit logs?{" "}
           <Link
             href="/request-demo"
             className="font-semibold text-gold hover:text-on-surface"

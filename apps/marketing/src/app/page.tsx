@@ -7,32 +7,27 @@ import {
 } from "@/components/icons";
 import { AnimatedGradientText } from "@/components/ui/animated-gradient-text";
 import { ButtonLink, CtaSection, Section } from "@/components/marketing";
-import {
-  ABSORPTION_CEILING_DEFINITION,
-  SAMPLE_ABSORPTION,
-  SAMPLE_HEADLINE,
-} from "@/lib/sample-analysis";
 
-const scenarioRows = [
+const routeOptions = [
   {
-    scenario: "AI-heavy",
-    cost: "$3.4M budgeted ($4.3M realistic)",
-    lands: "Feb — stretched",
-    note: "Rejected — reviewer-bound",
+    route: "AI-only",
+    cost: "$1,450",
+    turnaround: "18h",
+    note: "Rework risk",
     recommended: false,
   },
   {
-    scenario: "Balanced hybrid",
-    cost: "$3.9M",
-    lands: "Dec 12",
+    route: "Hybrid",
+    cost: "$640",
+    turnaround: "6h",
     note: "Recommended",
     recommended: true,
   },
   {
-    scenario: "Engineer-led",
-    cost: "$5.6M",
-    lands: "Jan 30",
-    note: "Rejected — misses deadline",
+    route: "Engineer-only",
+    cost: "$1,120",
+    turnaround: "12h",
+    note: "Most context",
     recommended: false,
   },
 ];
@@ -54,28 +49,26 @@ export default function LandingPage() {
           <div className="grid grid-cols-1 items-center gap-stack-lg">
             <div className="max-w-2xl">
               <h1 className="mb-stack-md font-display text-headline-xl text-on-surface">
-                Decide how your team should <br />
+                The Architecture <br /> of{" "}
                 <AnimatedGradientText
                   speed={0.6}
                   colorFrom="rgb(var(--color-efficiency-from))"
                   colorTo="rgb(var(--color-gold))"
                   className="font-display text-headline-xl"
                 >
-                  build
-                </AnimatedGradientText>{" "}
-                before work begins.
+                  Efficiency
+                </AnimatedGradientText>
+                .
               </h1>
               <p className="mb-stack-lg max-w-xl font-sans text-body-lg leading-relaxed text-on-surface-variant">
-                ARCHITECT turns your backlog, team capacity, and real costs
-                into ranked human, AI, and hybrid execution plans&mdash;showing
-                the expected timeline, staffing, cost, and risk of each option.
+                ARCHITECT reads your Jira and Slack activity, then checks it
+                against current AI model pricing and capability. The result: a
+                clear, cost-effective recommendation: AI, your team, or both.
               </p>
               <div className="flex flex-wrap gap-stack-md">
-                <ButtonLink href="/sample-analysis">
-                  See the sample plan
-                </ButtonLink>
-                <ButtonLink href="/methodology" variant="secondary">
-                  How the math works
+                <ButtonLink href="/sample-analysis">Analyze Stack</ButtonLink>
+                <ButtonLink href="/product" variant="secondary">
+                  View Methodology
                 </ButtonLink>
               </div>
             </div>
@@ -87,38 +80,32 @@ export default function LandingPage() {
         <div className="mx-auto max-w-3xl text-center">
           <span className="eyebrow mb-2 block">HOW IT WORKS</span>
           <h2 className="font-display text-headline-lg text-on-surface">
-            One backlog. Every viable plan.
+            One task. Every viable route.
           </h2>
           <p className="mt-2 font-sans text-body-md text-on-surface-variant">
-            See the kind of answer ARCHITECT returns.
+            See the kind of recommendation ARCHITECT returns.
           </p>
         </div>
 
         <div className="mx-auto mt-stack-lg max-w-3xl border border-outline-variant bg-background p-stack-md">
           <div className="mb-stack-md">
             <p className="font-sans text-mono-data text-on-surface">
-              {SAMPLE_HEADLINE.question}
+              Resolve recurring webhook failures
             </p>
             <p className="mt-1 font-sans text-body-sm text-on-surface-variant">
-              Meridian Systems (fictional) · 120 engineers · 54 epics ·
-              deadline Dec 19
+              Jira · payment-service · Slack #platform-incidents
             </p>
           </div>
 
-          <p className="mb-1 font-display text-headline-md text-gold">
-            Review capacity supports{" "}
-            {SAMPLE_ABSORPTION.supportsPercentOfProposedAiOutput}% of proposed
-            AI output.
-          </p>
-          <p className="mb-stack-md font-sans text-body-sm text-on-surface-variant">
-            {ABSORPTION_CEILING_DEFINITION}
+          <p className="mb-stack-md font-display text-headline-md text-gold">
+            Hybrid: AI analysis + engineer review
           </p>
 
           <div className="mb-stack-md grid grid-cols-1 gap-stack-sm border-y border-outline-variant py-stack-md sm:grid-cols-3">
             {[
-              ["Expected cost", "$3.9M"],
-              ["Lands", "Dec 12 (±9d)"],
-              ["Vs. AI-heavy realistic cost", "-$400k"],
+              ["Cost", "$640"],
+              ["Turnaround", "6 hours"],
+              ["Confidence", "High"],
             ].map(([label, value]) => (
               <div key={label} className="text-center sm:text-left">
                 <p className="font-display text-headline-md text-on-surface">
@@ -132,41 +119,31 @@ export default function LandingPage() {
           </div>
 
           <ul className="divide-y divide-outline-variant border border-outline-variant">
-            {scenarioRows.map((row) => (
+            {routeOptions.map((row) => (
               <li
-                key={row.scenario}
+                key={row.route}
                 className={`flex items-center justify-between gap-stack-md px-4 py-3 ${
                   row.recommended ? "bg-surface-container-low" : ""
                 }`}
               >
                 <span
-                  className={`whitespace-nowrap font-sans text-body-sm font-medium ${
+                  className={`font-sans text-body-sm font-medium ${
                     row.recommended ? "text-gold" : "text-on-surface"
                   }`}
                 >
-                  {row.scenario}
+                  {row.route}
                 </span>
                 <span className="font-sans text-body-sm text-on-surface-variant">
-                  {row.cost} · lands {row.lands} · {row.note}
+                  {row.cost} · {row.turnaround} · {row.note}
                 </span>
               </li>
             ))}
           </ul>
-          <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
-            Illustrative figures from a fictional organization.{" "}
-            <Link
-              href="/methodology"
-              className="text-gold underline-offset-4 hover:underline"
-            >
-              How every number is priced
-            </Link>
-            .
-          </p>
         </div>
 
         <div className="mt-stack-md flex justify-center">
           <ButtonLink href="/sample-analysis" variant="secondary">
-            Walk through the full sample
+            Try a sample comparison
           </ButtonLink>
         </div>
       </Section>
@@ -174,15 +151,15 @@ export default function LandingPage() {
       <Section borderTop className="!py-24">
         <div className="grid grid-cols-1 items-center gap-stack-lg md:grid-cols-2">
           <div>
-            <span className="eyebrow mb-4 block">GROUNDED IN YOUR DATA</span>
+            <span className="eyebrow mb-4 block">CONNECTIVITY</span>
             <h2 className="mb-stack-md font-display text-headline-lg leading-tight text-on-surface">
-              Built on the delivery data you already have.
+              Built on the tools you already use.
             </h2>
             <p className="mb-stack-md font-sans text-body-md text-on-surface-variant">
-              Connect Jira to sync your backlog read-only, or paste one
-              directly. Company context — teams, rates, review capacity,
-              AI-usage policy — is imported once and confirmed by you; every
-              recommendation traces back to it.
+              Connect ARCHITECT to Jira and Slack. No new systems or
+              migration. It reads sprint activity and team conversations to
+              ground every recommendation in what&apos;s actually happening, not
+              guesswork.
             </p>
             <div className="flex gap-stack-md">
               <Link
@@ -225,23 +202,27 @@ export default function LandingPage() {
                 Jira Cloud
               </h3>
               <p className="font-sans text-body-sm text-on-surface-variant">
-                Available today: read-only backlog sync into normalized work
-                items, per tenant.
+                Sync sprint velocity and resource allocation metrics in
+                real-time.
               </p>
             </div>
             <div className="group border border-outline-variant bg-background p-stack-md transition-colors hover:border-gold">
               <div className="mb-stack-md flex justify-between">
-                <span className="font-display text-headline-md text-on-surface">
-                  Roadmap
-                </span>
+                <img
+                  alt="Slack logo"
+                  className="h-8 w-auto grayscale transition-all group-hover:grayscale-0"
+                  src="/logos/slack.svg"
+                  width={32}
+                  height={32}
+                />
                 <ArrowOutwardIcon className="text-on-surface-variant/60 transition-colors group-hover:text-gold" />
               </div>
               <h3 className="mb-2 font-sans text-label-caps uppercase tracking-widest text-on-surface">
-                GitHub &amp; AI-tool usage
+                Slack Enterprise
               </h3>
               <p className="font-sans text-body-sm text-on-surface-variant">
-                On the roadmap: measured review capacity from pull-request
-                data and real agent spend from your AI tools.
+                Extract workflow bottlenecks from conversation metadata
+                patterns.
               </p>
             </div>
           </div>
