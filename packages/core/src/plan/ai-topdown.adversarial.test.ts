@@ -419,6 +419,90 @@ describe("the ledger and the headline can never disagree", () => {
   });
 });
 
+describe("what an unresolved estimate publishes", () => {
+  // Both of these were found by a VP-of-Engineering evaluator on the rendered
+  // page, which is the only place either was visible.
+  const healthy = estimateAiUsage(plan(5, 104))!;
+  const unresolvedEstimate = estimateAiUsage(plan(5, 1_040))!;
+
+  it("actually widens the band, because the page says it does", () => {
+    // The surface reads "the widest supported range is shown". It was not:
+    // the evaluator measured the RELATIVE band on a failing run and found it
+    // identical to a passing one, with `revisions: 0`. A sentence describing
+    // a change that was not made is the exact dishonesty this project has
+    // been corrected for twice already.
+    const relativeWidth = (e: typeof healthy) =>
+      e.workload.totalTokens.pessimistic / e.workload.totalTokens.optimistic;
+    expect(unresolvedEstimate.validation.status).toBe("unresolved");
+    expect(relativeWidth(unresolvedEstimate)).toBeGreaterThan(relativeWidth(healthy) * 2);
+
+    // The MIDDLE does not move. Widening a band is honesty about confidence;
+    // moving the point estimate would be fabrication.
+    const perItem = (e: typeof healthy) =>
+      e.workload.totalTokens.expected / e.workload.aiItemCount;
+    expect(perItem(unresolvedEstimate)).toBeCloseTo(perItem(healthy) * 10, 6);
+
+    // …and the parts still sum to the whole, in every band.
+    for (const band of ["optimistic", "expected", "pessimistic"] as const) {
+      const categories = Object.values(unresolvedEstimate.workload.tokensByType).reduce(
+        (sum, t) => sum + t[band],
+        0,
+      );
+      expect(categories).toBeCloseTo(unresolvedEstimate.workload.totalTokens[band], 3);
+      const phases = unresolvedEstimate.workload.phases.reduce(
+        (sum, p) => sum + p.totalTokens[band],
+        0,
+      );
+      expect(phases).toBeCloseTo(unresolvedEstimate.workload.totalTokens[band], 3);
+    }
+    // The cost follows the widened tokens rather than the tested ones.
+    expect(
+      unresolvedEstimate.cost.providerTotal.pessimistic /
+        unresolvedEstimate.cost.providerTotal.optimistic,
+    ).toBeGreaterThan(relativeWidth(healthy) * 2);
+  });
+
+  it("says what is wrong in words, with no raw enum, and asks for ONE thing", () => {
+    // These strings reach the page. Prefixing them with the failure code and
+    // appending a generic ask produced, verbatim on the rendered surface:
+    // "Provide INDEPENDENT_SCALE_MISMATCH: 928 agent operating hours per work
+    // item … Provide measured provider usage … to resolve. to tighten it."
+    for (const note of unresolvedEstimate.validation.unresolved) {
+      expect(note).not.toMatch(/^[A-Z_]+: /);
+      expect(note).not.toMatch(/[A-Z]{4,}_[A-Z_]{3,}/);
+    }
+    // The code is still there for the audit trail — just not as prose.
+    expect(codes(unresolvedEstimate)).toContain("INDEPENDENT_SCALE_MISMATCH");
+
+    const ask = unresolvedEstimate.validation.highestValueMissingInput;
+    expect(ask).toBeTruthy();
+    expect(ask).not.toMatch(/[A-Z]{4,}_[A-Z_]{3,}/);
+    // Specific to what failed: with no repository connected, that is the one
+    // to ask for, because it sets the largest term in the forecast.
+    expect(ask).toMatch(/repository/i);
+  });
+
+  it("asks for something different once the repository is known", () => {
+    const withRepo = estimateAiUsage(
+      plan(5, 1_040, {
+        repositorySignals: { provenance: "connected_repository", totalLinesOfCode: 200_000 },
+      }),
+    )!;
+    expect(withRepo.validation.status).toBe("unresolved");
+    expect(withRepo.validation.highestValueMissingInput).not.toMatch(/Connect the repository/i);
+    expect(withRepo.validation.highestValueMissingInput).toMatch(/record|effort estimates/i);
+  });
+
+  it("leaves a healthy estimate's band and wording untouched", () => {
+    expect(healthy.validation.status).toBe("passed");
+    expect(healthy.validation.unresolved).toEqual([]);
+    expect(healthy.validation.highestValueMissingInput).toBeUndefined();
+    expect(
+      healthy.workload.assumptions.some((a) => a.text.includes("Range widened")),
+    ).toBe(false);
+  });
+});
+
 describe("the schedule is reported, never allowed to reject the estimate", () => {
   it("flags work that outgrows its calendar without changing a single number", () => {
     // v8's rule: elapsed calendar time does not change consumption in either

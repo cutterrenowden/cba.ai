@@ -758,10 +758,26 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
         </p>
       ) : null}
       {validation.status === "unresolved" ? (
-        <p className="mt-2 max-w-3xl font-plan-sans text-body-sm font-semibold text-gold">
-          The estimate could not be fully validated — the widest supported range is shown.
-          {validation.unresolved[0] ? ` Provide ${plainEngineWording(validation.unresolved[0])} to tighten it.` : ""}
-        </p>
+        // An unresolved estimate, said in three parts: that it is unresolved,
+        // WHY in the engine's own words, and the ONE thing that would settle
+        // it. It used to splice the whole engine sentence into "Provide … to
+        // tighten it", which rendered as "Provide INDEPENDENT_SCALE_MISMATCH:
+        // 928 agent operating hours per work item … Provide measured provider
+        // usage … to resolve. to tighten it." (VP evaluator, on the rendered
+        // page). The codes now stay server-side and the ask is one sentence
+        // chosen by what actually failed.
+        <div className="mt-2 max-w-3xl font-plan-sans text-body-sm text-gold">
+          <p className="font-semibold">
+            An independent check could not confirm this figure, so the range
+            around it is wider than a validated one.
+          </p>
+          {validation.unresolved[0] ? (
+            <p className="mt-1">{plainEngineWording(validation.unresolved[0])}</p>
+          ) : null}
+          {validation.highestValueMissingInput ? (
+            <p className="mt-1">{plainEngineWording(validation.highestValueMissingInput)}</p>
+          ) : null}
+        </div>
       ) : null}
 
       {/* The two or three values that most move the figure, ranked by the

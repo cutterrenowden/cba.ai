@@ -61,6 +61,11 @@ function workload(): AiWorkload {
     executionDays: 32.5,
     loopsPerHour: 8,
     loops: 8_320,
+    // The stored payload predates banded operating hours; expected is what it
+    // recorded and this file only checks the expected-band arithmetic.
+    agentHoursRange: t(624, 1_040, 2_080),
+    loopsRange: t(3_744, 8_320, 20_800),
+    aiEffortRange: t(371, 520, 728),
     aiEffortHours: 520,
     aiEffortShare: 1,
     // The recommended plan is ai_heavy@0.7: three of the backlog's eight

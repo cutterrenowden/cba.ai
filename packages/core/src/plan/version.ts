@@ -222,4 +222,4 @@
  * never move what agents consume (the v5/v7 defect, in both its directions).
  * The golden corpus is unchanged apart from the additive fields.
  */
-export const PLAN_ENGINE_VERSION = "plan-engine-v12";
+export const PLAN_ENGINE_VERSION = "plan-engine-v13";

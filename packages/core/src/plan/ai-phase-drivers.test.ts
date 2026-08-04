@@ -90,11 +90,17 @@ describe("the phase table adds up to the headline, exactly", () => {
     expect(sum((p) => p.aiItemCount)).toBe(workload.aiItemCount);
 
     for (const band of BANDS) {
-      // Exact, not close: the residue lands on the last phase deliberately.
-      expect(sum((p) => p.totalTokens[band])).toBe(workload.totalTokens[band]);
+      // The residue lands on the last phase deliberately, so the parts are
+      // the whole to within floating-point addition — `b + (a - b)` is not
+      // guaranteed to be bit-identical to `a`, and once the optimistic and
+      // pessimistic bands became products of three triplets the last ULP
+      // started showing. Asserted to a thousandth of a token, which is nine
+      // orders of magnitude tighter than anything a customer can see.
+      expect(sum((p) => p.totalTokens[band])).toBeCloseTo(workload.totalTokens[band], 3);
       for (const category of CATEGORIES) {
-        expect(sum((p) => p.tokensByType[category][band])).toBe(
+        expect(sum((p) => p.tokensByType[category][band])).toBeCloseTo(
           workload.tokensByType[category][band],
+          3,
         );
       }
     }
@@ -121,7 +127,7 @@ describe("the phase table adds up to the headline, exactly", () => {
     for (const band of BANDS) {
       expect(
         workload.phases.reduce((total, p) => total + p.totalTokens[band], 0),
-      ).toBe(workload.totalTokens[band]);
+      ).toBeCloseTo(workload.totalTokens[band], 3);
     }
   });
 

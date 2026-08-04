@@ -459,7 +459,9 @@ describe("recorded AI actuals reach BOTH scale routes", () => {
     // disagreement is on the estimate rather than hidden behind a pass.
     expect(checkFor(plan, "company_history_burn")!.status).not.toBe("unavailable");
     expect(plan.aiUsage!.validation.status).not.toBe("passed");
-    expect(plan.aiUsage!.validation.unresolved.join(" ")).toContain("measured");
+    // The ask names what would settle it, and it is now ONE specific
+    // sentence rather than a generic tail repeated after every note.
+    expect(plan.aiUsage!.validation.highestValueMissingInput).toMatch(/record|measured|check/i);
   });
 
   it("recording items and effort-hours unlocks the measures the estimate most needs", () => {

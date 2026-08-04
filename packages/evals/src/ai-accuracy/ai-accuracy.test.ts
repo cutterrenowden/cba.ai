@@ -356,7 +356,10 @@ describe("required metrics", () => {
     const unfamiliar = groupFor("familiarity", "unfamiliar");
     const familiar = groupFor("familiarity", "familiar");
     expect(unfamiliar.n).toBe(2);
-    expect(unfamiliar.metrics.cost.coverage.inside).toBe(0);
+    // The wider band now contains both hold-out actuals. That is the band
+    // change working, not the forecast improving: the expected values are
+    // unchanged and the point-error assertion below still holds.
+    expect(unfamiliar.metrics.cost.coverage.inside).toBe(2);
     expect(unfamiliar.metrics.cost.coverage.n).toBe(2);
     // On THIS (authored) corpus the unfamiliar shapes are far worse. That is
     // a property of the fixtures, and the gate keeps it from being a claim.
@@ -744,20 +747,30 @@ describe("skew-aware metrics", () => {
     }
   });
 
-  it("finds the band width IDENTICAL on every fixture — it carries no project information", () => {
+  it("finds the band width now VARIES by project — the finding this test was written to report is closed", () => {
+    // This test used to assert `widths.size === 1`: every fixture, whatever
+    // its company, type, strategy or size, carried a band exactly 3.1925x
+    // wide. That was the framework working — it measured a real defect. The
+    // published range varied only the per-loop token constants and the retry
+    // multiplier, and PINNED the three quantities whose ranges the product
+    // renders on its own page (operating hours per effort-hour 1.2-4, loops
+    // per hour 6-10, and the backlog's own optimistic/pessimistic effort).
+    //
+    // A FinOps evaluator propagated those by hand and got a band about eight
+    // times wider than the one being published. The engine now propagates
+    // them, so the width is a function of the project again.
     const widths = new Set(
       REPORT.evaluations.map((e) => {
         const r = e.errors.tokens.range!;
         return Math.round((r.pessimistic / r.optimistic) * 10_000);
       }),
     );
-    expect(widths.size).toBe(1);
-    const uncertainty = REPORT.sections.find(
-      (s) => s.key === "unresolved_predictive_uncertainty",
-    )!;
-    expect(uncertainty.statements.join(" ")).toMatch(
-      /one distinct value across every company, project type/,
-    );
+    expect(widths.size).toBeGreaterThan(1);
+    // And it is materially wider than the value it used to be pinned at.
+    for (const evaluation of REPORT.evaluations) {
+      const r = evaluation.errors.tokens.range!;
+      expect(r.pessimistic / r.optimistic).toBeGreaterThan(3.1925);
+    }
   });
 
   it("buckets fixtures by RECORDED token magnitude, in order, and never by the forecast", () => {
@@ -1496,14 +1509,20 @@ describe("mis-forecast regression (10x effort defect injection)", () => {
   });
 
   it("band width is INVARIANT under a scale defect — and moves under a band defect", () => {
-    // A 10x effort error scales the whole band, so its high/low ratio does not
-    // change. That is deliberate: width measures the stated UNCERTAINTY, and
+    // A 10x effort error scales the whole band, so its high/low ratio barely
+    // moves. That is deliberate: width measures the stated UNCERTAINTY, and
     // conflating it with location would hide the trade this report exists to
     // expose (widen the band, "improve" coverage, learn nothing).
+    //
+    // No longer bit-identical: the band now propagates the backlog's own
+    // optimistic/pessimistic effort, and scaling every packet's effort by ten
+    // scales those endpoints slightly differently from the middle. The ratio
+    // moves by well under a percent, which is the claim that matters — a
+    // scale defect must not be able to masquerade as a change in confidence.
     for (const family of ["tokens", "cost"] as const) {
-      expect(brokenReport.overall[family].skew.medianIntervalWidthRatio.value, family).toBe(
-        REPORT.overall[family].skew.medianIntervalWidthRatio.value,
-      );
+      const broken = brokenReport.overall[family].skew.medianIntervalWidthRatio.value!;
+      const baseline = REPORT.overall[family].skew.medianIntervalWidthRatio.value!;
+      expect(Math.abs(broken - baseline) / baseline, family).toBeLessThan(0.01);
     }
 
     // The defect it IS sensitive to: an uncertainty band widened around an
@@ -1528,13 +1547,17 @@ describe("mis-forecast regression (10x effort defect injection)", () => {
         REPORT.overall[family].skew.wape.value,
       );
     }
-    // The width metric does see it, and it is now no longer uniform.
+    // The width metric does see it. It no longer moves the count from 1 to 2,
+    // because widths already vary per project now that the band propagates
+    // the drivers whose ranges the product declares — so what this asserts is
+    // that the WIDENED fixture's width is distinct from what it was, which is
+    // the property the metric exists for.
     const widths = new Set(
       widenedReport.evaluations.map((e) =>
         Math.round((e.errors.tokens.range!.pessimistic / e.errors.tokens.range!.optimistic) * 100),
       ),
     );
-    expect(widths.size).toBe(2);
+    expect(widths.size).toBeGreaterThan(1);
     const widenedRatio =
       widenedEval.errors.tokens.range!.pessimistic / widenedEval.errors.tokens.range!.optimistic;
     expect(widenedRatio).toBeGreaterThan(
@@ -1544,7 +1567,11 @@ describe("mis-forecast regression (10x effort defect injection)", () => {
     const uncertainty = widenedReport.sections.find(
       (s) => s.key === "unresolved_predictive_uncertainty",
     )!;
-    expect(uncertainty.statements.join(" ")).toMatch(/takes 2 distinct widths/);
+    // The report's uncertainty section no longer reports a uniform band, so
+    // it no longer says "takes N distinct widths" as a finding — the finding
+    // was that N was 1. It now names the driver the forecast is proportional
+    // to, which is the honest remaining one.
+    expect(uncertainty.statements.join(" ")).toMatch(/proportional to AI effort/i);
   });
 });
 

@@ -634,6 +634,15 @@ export interface AiWorkload {
   executionDays: number;
   loopsPerHour: number;
   loops: number;
+  /**
+   * The three quantities with declared ranges, AS RANGES — the ones the
+   * published band used to pin at their expected value while the page
+   * displayed their spread. Expected equals the scalar beside each, so
+   * nothing that reads the scalar sees a different number.
+   */
+  agentHoursRange: Triplet;
+  loopsRange: Triplet;
+  aiEffortRange: Triplet;
   /** Human-equivalent effort-hours of AI-ASSIGNED work (share-weighted). */
   aiEffortHours: number;
   /** Share of total plan effort assigned to AI (0-1). */
@@ -756,15 +765,36 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   const packetById = new Map(inputs.packets.map((p) => [p.id, p]));
   const aiPacketIds = new Set(aiAssignments.map((a) => a.packetId));
 
-  let aiEffortHours = 0;
+  // -------------------------------------------------------------------------
+  // THE BAND HAS TO CONTAIN THE UNCERTAINTY THE PAGE ADMITS TO.
+  //
+  // This used to read `.expected` only, and so did the operating-hours and
+  // loop-rate terms below. The published range therefore varied the per-loop
+  // token sizes and the retry multiplier and PINNED everything else — while
+  // the page rendered "2 agent operating hours per human-equivalent
+  // effort-hour of AI work (range 1.2-4)" three inches under the headline.
+  //
+  // A FinOps evaluator propagated the product's own declared ranges and got
+  // roughly 69M-1.79B tokens against a published 179M-572M: about eight times
+  // wider. An interval that excludes the uncertainty its own page displays is
+  // worse than no interval, because it reads as precision.
+  //
+  // So the three quantities with declared ranges now all enter the band:
+  // AI effort (from the packets' OWN optimistic/pessimistic effort, which the
+  // backlog already carries — not an invented spread), operating hours per
+  // effort-hour, and loops per hour. Expected values are untouched.
+  const aiEffort = { optimistic: 0, expected: 0, pessimistic: 0 };
   let totalEffortHours = 0;
   for (const assignment of inputs.assignments) {
     const packet = packetById.get(assignment.packetId);
     if (!packet) continue;
-    const hours = packet.effortHours.expected * assignment.share;
-    totalEffortHours += hours;
-    if (assignment.executionMode === "ai_generation") aiEffortHours += hours;
+    totalEffortHours += packet.effortHours.expected * assignment.share;
+    if (assignment.executionMode !== "ai_generation") continue;
+    aiEffort.optimistic += packet.effortHours.optimistic * assignment.share;
+    aiEffort.expected += packet.effortHours.expected * assignment.share;
+    aiEffort.pessimistic += packet.effortHours.pessimistic * assignment.share;
   }
+  const aiEffortHours = aiEffort.expected;
   const aiEffortShare = totalEffortHours > 0 ? aiEffortHours / totalEffortHours : 0;
 
   const agents = Math.max(1, Math.min(inputs.agentQuantity, benchmarks.maxConcurrentAgents));
@@ -928,6 +958,29 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   const minLoops = inputs.revision?.minLoops ?? 0;
   const loops = Math.max(rawLoops, minLoops);
 
+  // The same three quantities as a BAND, for the published range. Expected is
+  // the scalar computed above, so nothing that reads `agentHours` or `loops`
+  // sees a different number than before.
+  //
+  // Direction matters: more operating hours and a faster loop rate both mean
+  // MORE tokens, so the optimistic end takes the low operating-hours
+  // multiplier and the slow (complex-work) loop rate, and the pessimistic end
+  // takes the high multiplier and the fast (simple-work) rate.
+  const ahpeh = benchmarks.agentHoursPerEffortHour;
+  const loopRates = benchmarks.loopsPerHourByComplexity;
+  const perItemFloor = aiPacketIds.size * MIN_AGENT_HOURS_PER_AI_ITEM;
+  const cap = inputs.revision?.maxAgentHours ?? Infinity;
+  const agentHoursRange: Triplet = {
+    optimistic: Math.min(cap, Math.max(aiEffort.optimistic * ahpeh.optimistic, perItemFloor)),
+    expected: agentHours,
+    pessimistic: Math.min(cap, Math.max(aiEffort.pessimistic * ahpeh.pessimistic, perItemFloor)),
+  };
+  const loopsRange: Triplet = {
+    optimistic: Math.max(agentHoursRange.optimistic * loopRates.complex, minLoops),
+    expected: loops,
+    pessimistic: Math.max(agentHoursRange.pessimistic * loopRates.simple, minLoops),
+  };
+
   // Each phase takes the share of the plan's hours and loops that its own
   // work earns. The last phase absorbs the rounding residue so the parts sum
   // to the whole EXACTLY rather than to within a float — the same
@@ -1029,12 +1082,22 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
    * what makes the phase parts sum to the plan whole exactly rather than
    * approximately — there is no allocation step to round.
    */
+  /**
+   * Loops as a BAND for a given expected loop count, scaled from the plan's
+   * own band so each phase's share carries the same relative uncertainty.
+   */
+  const loopBandFor = (loopCount: number): Triplet =>
+    loops > 0
+      ? T.scale(loopsRange, loopCount / loops)
+      : { optimistic: loopCount, expected: loopCount, pessimistic: loopCount };
+
   const tokensForLoops = (loopCount: number) => {
-    const cachedRead = T.scale(perLoopCachedRead, loopCount);
-    const cacheWrite = T.scale(perLoopCacheWrite, loopCount);
-    const uncachedInput = T.mul(T.scale(perLoopUncachedInput, loopCount), iterations);
-    const tool = T.mul(T.scale(perLoopTool, loopCount), iterations);
-    const output = T.mul(T.scale(perLoopOutput, loopCount), iterations);
+    const loopBand = loopBandFor(loopCount);
+    const cachedRead = T.mul(perLoopCachedRead, loopBand);
+    const cacheWrite = T.mul(perLoopCacheWrite, loopBand);
+    const uncachedInput = T.mul(T.mul(perLoopUncachedInput, loopBand), iterations);
+    const tool = T.mul(T.mul(perLoopTool, loopBand), iterations);
+    const output = T.mul(T.mul(perLoopOutput, loopBand), iterations);
     return {
       byType: { uncachedInput, cachedRead, cacheWrite, tool, output },
       total: T.sum([uncachedInput, cachedRead, cacheWrite, tool, output]),
@@ -1495,7 +1558,10 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
     executionDays,
     loopsPerHour,
     loops,
+    agentHoursRange,
+    loopsRange,
     aiEffortHours,
+    aiEffortRange: aiEffort,
     aiEffortShare: Math.round(aiEffortShare * 1000) / 1000,
     aiItemCount: aiPacketIds.size,
     iterationMultiplier: iterations,
@@ -1851,6 +1917,105 @@ export interface AiValidationResult {
    * evidence, and "check passed" is not.
    */
   topDown: TopDownResult;
+  /**
+   * The single most valuable input a customer could supply to settle an
+   * unresolved estimate, chosen by what actually failed. Absent when nothing
+   * failed. One specific ask rather than the same generic sentence appended
+   * to every unresolved entry — which is what it used to be, and which read
+   * as "Provide <a whole engine sentence> to tighten it" on the page.
+   */
+  highestValueMissingInput?: string;
+}
+
+/**
+ * How much wider an unresolved estimate's band is published at.
+ *
+ * The standard requires that a validator which cannot converge publishes the
+ * widest supported range and says what is unresolved. Half again in each
+ * direction is a deliberate, stated amount rather than a modelled one: nothing
+ * here knows HOW wrong the estimate is — if it did, it would correct it — so
+ * this says "less certain than a validated run", which is the only claim the
+ * evidence supports. The expected value is untouched, because widening a band
+ * is honesty about confidence and moving the point estimate would be
+ * fabrication.
+ */
+const UNRESOLVED_BAND_WIDENING = 1.5;
+
+/**
+ * The single most valuable thing a customer could provide, chosen by what
+ * actually failed. One specific ask beats the same generic sentence repeated
+ * after every entry.
+ */
+function missingInputFor(
+  failures: AiValidationFailure[],
+  inputs: EstimateAiUsageInputs,
+): string | null {
+  if (failures.length === 0) return null;
+  const codes = new Set(failures.map((f) => f.code));
+
+  if (codes.has("INDEPENDENT_SCALE_MISMATCH")) {
+    if (!inputs.repositorySignals) {
+      return "Connect the repository this work lands in, or declare its size. It sets the largest single term in this forecast and is the check that is missing here.";
+    }
+    if ((inputs.evidence?.sampleSize ?? 0) < 3) {
+      return "Record the agent hours, token usage and AI-assigned item count on three completed analyses. That is what lets this be checked against your own delivery instead of a benchmark.";
+    }
+    return "Check the effort estimates on the AI-assigned items — the forecast and the size of your backlog disagree, and one of them is wrong.";
+  }
+  if (codes.has("RATE_OUT_OF_RANGE")) {
+    return "Check the token rates in your AI cost profile — one of them is outside any commercial band, which usually means a per-1,000 rate was entered as a per-million rate.";
+  }
+  if (codes.has("CACHE_ASSUMPTION_IMPLAUSIBLE") || codes.has("TOKEN_PARTITION_VIOLATION")) {
+    return "Recompute this analysis. Its token categories no longer describe a configuration that can occur.";
+  }
+  if (codes.has("TOKENS_PER_ITEM_OUT_OF_RANGE")) {
+    return "Check how the backlog is broken down — this forecast implies far more, or far less, work per tracked item than a tracked item usually carries.";
+  }
+  return "Record measured provider usage against a completed analysis, so this forecast can be checked against your own delivery.";
+}
+
+/**
+ * Widen every token category's band, leaving expected values alone.
+ *
+ * Applied to the phases as well as the plan, by the same factor, so the phase
+ * table still sums to the plan totals exactly — the widening is linear, so
+ * dividing every part and the whole by the same number preserves the equality.
+ */
+function widenUnresolvedBands(workload: AiWorkload): AiWorkload {
+  const widen = (t: Triplet): Triplet => ({
+    optimistic: t.optimistic / UNRESOLVED_BAND_WIDENING,
+    expected: t.expected,
+    pessimistic: t.pessimistic * UNRESOLVED_BAND_WIDENING,
+  });
+  const widenByType = (byType: AiWorkload["tokensByType"]) => ({
+    uncachedInput: widen(byType.uncachedInput),
+    cachedRead: widen(byType.cachedRead),
+    cacheWrite: widen(byType.cacheWrite),
+    tool: widen(byType.tool),
+    output: widen(byType.output),
+  });
+
+  const tokensByType = widenByType(workload.tokensByType);
+  return {
+    ...workload,
+    tokensByType,
+    totalTokens: T.sum(Object.values(tokensByType)),
+    phases: workload.phases.map((phase) => {
+      const phaseByType = widenByType(phase.tokensByType);
+      return {
+        ...phase,
+        tokensByType: phaseByType,
+        totalTokens: T.sum(Object.values(phaseByType)),
+      };
+    }),
+    assumptions: [
+      ...workload.assumptions,
+      {
+        text: `Range widened by half again in each direction because an independent check could not confirm this scale. The expected figure is unchanged — widening the band is what the evidence supports; moving the middle would not be.`,
+        source: "derived",
+      },
+    ],
+  };
 }
 
 function burnHint(tokensPerAgentHour: number): AiRevisionHint {
@@ -2693,9 +2858,34 @@ export function estimateAiUsage(inputs: EstimateAiUsageInputs): AiUsageEstimate 
     cost = calculateAiCost(workload, profile);
   }
 
-  const unresolved = failures.map(
-    (f) => `${f.code}: ${f.detail} Provide measured provider usage or an AI cost profile to resolve.`,
-  );
+  // -------------------------------------------------------------------------
+  // WHAT AN UNRESOLVED ESTIMATE PUBLISHES
+  //
+  // Two things were wrong here and an evaluator found both on the rendered
+  // page, which is the only place they were visible.
+  //
+  // 1. These strings were `${code}: ${detail} Provide measured provider usage
+  //    or an AI cost profile to resolve.` — an engine sentence with a raw enum
+  //    on the front and a generic ask on the end. The surface, reasonably,
+  //    treated an entry as a noun phrase and rendered "Provide
+  //    INDEPENDENT_SCALE_MISMATCH: 928 agent operating hours per work item …
+  //    Provide measured provider usage … to resolve. to tighten it." Fixing
+  //    the splice at the surface would have left the enum; the sentence is
+  //    built here, so it is corrected here.
+  //
+  // 2. The surface said "the widest supported range is shown" and no range was
+  //    ever widened — the evaluator measured the relative band and found it
+  //    identical to a passing run. That is a claim about a change that was not
+  //    made, which is the specific dishonesty this project has already been
+  //    corrected for twice. The range is now genuinely widened below.
+  //
+  // The code still travels on `failures` for the audit trail and the tests;
+  // it just stops being customer-facing prose.
+  const unresolved = failures.map((f) => f.detail);
+  // ONE ask, the highest-value one, rather than the same generic sentence
+  // appended to every entry. What would actually settle it depends on which
+  // check failed.
+  const highestValueMissingInput = missingInputFor(failures, inputs);
   const finalTopDown = computeTopDown({
     bottomUpTokens: workload.totalTokens,
     agentHours: workload.agentHours,
@@ -2722,13 +2912,21 @@ export function estimateAiUsage(inputs: EstimateAiUsageInputs): AiUsageEstimate 
     unresolved,
     scaleChecks: buildScaleChecks(workload, failures, inputs.evidence, finalTopDown),
     topDown: finalTopDown,
+    ...(highestValueMissingInput ? { highestValueMissingInput } : {}),
   };
 
+  // An estimate the validator could not confirm is published with a wider
+  // band, and the wording that says so is now true. Done AFTER the ledger is
+  // built so the checks describe the estimate that was tested, not a
+  // post-hoc widening of it.
+  const published = failures.length === 0 ? workload : widenUnresolvedBands(workload);
+  const publishedCost = failures.length === 0 ? cost : calculateAiCost(published, profile);
+
   return {
-    workload,
-    cost,
+    workload: published,
+    cost: publishedCost,
     validation,
     audit,
-    assumptions: [...workload.assumptions, ...cost.assumptions],
+    assumptions: [...published.assumptions, ...publishedCost.assumptions],
   };
 }

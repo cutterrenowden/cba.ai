@@ -243,6 +243,9 @@ function toPublicAiUsage(
         independentRouteCount: validation.topDown.independentRouteCount,
         agrees: validation.topDown.agrees,
       },
+      ...(validation.highestValueMissingInput
+        ? { highestValueMissingInput: validation.highestValueMissingInput }
+        : {}),
     },
   };
 }

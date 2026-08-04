@@ -720,19 +720,39 @@ describe("aiEffortHours", () => {
         validation: {
           status: "unresolved",
           revisions: 3,
-          unresolved: ["a measured tokens-per-agent-hour burn rate"],
+          unresolved: [
+            "928 agent operating hours per work item across 3 items, against an upper bound of 500 for medium work.",
+          ],
+          highestValueMissingInput:
+            "Connect the repository this work lands in, or declare its size.",
         },
       }),
     };
     rerender(<AiOperatingPlan plan={unresolved} />);
-    // The engine names what is missing in its own words; the surface asks
-    // for it in the customer's ("burn rate" → "consumption rate",
-    // "agent-hour" → "agent operating hour") without changing what is asked.
+    // Three separate statements, not one spliced sentence.
+    //
+    // This used to read `Provide ${unresolved[0]} to tighten it.`, which was
+    // fine only while the engine put a short noun phrase in that array. It
+    // put a full sentence there — code-prefixed — and the page rendered
+    // "Provide INDEPENDENT_SCALE_MISMATCH: 928 agent operating hours … to
+    // resolve. to tighten it." (VP evaluator, on the rendered page). This
+    // fixture now carries what the engine ACTUALLY emits, which is the only
+    // reason the old assertion passed while the product was broken.
     expect(
-      screen.getByText(
-        /could not be fully validated — the widest supported range is shown\. Provide a measured tokens-per-agent operating hour consumption rate to tighten it\./,
-      ),
+      screen.getByText(/An independent check could not confirm this figure/),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText(/928 agent operating hours per work item/),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Connect the repository this work lands in/),
+    ).toBeInTheDocument();
+    // And no raw enum reaches the reader.
+    expect(document.body.textContent).not.toMatch(/[A-Z]{4,}_[A-Z_]{3,}/);
+    // The claim that a range was widened is only made where it is true —
+    // the engine widens the band on an unresolved estimate, so the sentence
+    // describes the number beside it rather than a change nobody made.
+    expect(document.body.textContent).toContain("wider than a validated one");
   });
 });
 

@@ -544,10 +544,18 @@ describe("AI-usage scenario matrix — validation behaviors (S14, S24, S30)", ()
     expect(unresolved.validation.status).toBe("unresolved");
     expect(unresolved.validation.unresolved.length).toBeGreaterThan(0);
     for (const note of unresolved.validation.unresolved) {
-      // Each note names its failure code and how to resolve it.
-      expect(note).toMatch(/^[A-Z_]+: /);
-      expect(note).toContain("Provide measured provider usage or an AI cost profile to resolve.");
+      // Each note is a customer-readable sentence. It must NOT carry a raw
+      // enum: these strings reach the page, and prefixing them with the code
+      // put "Provide INDEPENDENT_SCALE_MISMATCH: …" in front of a reader
+      // (evaluator finding). The code travels on `failures` instead.
+      expect(note).not.toMatch(/^[A-Z_]+: /);
+      expect(note.length).toBeGreaterThan(20);
     }
+    // Codes are still available for the audit trail, just not as prose.
+    expect(unresolved.validation.failures.length).toBeGreaterThan(0);
+    // …and ONE specific ask, chosen by what failed, replaces the generic
+    // sentence that used to be appended to every note.
+    expect(unresolved.validation.highestValueMissingInput).toBeTruthy();
     expect(unresolved.audit[unresolved.audit.length - 1].change).toMatch(
       /revision budget exhausted|no revision available/,
     );

@@ -56,9 +56,9 @@
     {
       "id": "ai_heavy@1",
       "costTotal": {
-        "optimistic": 22256.33,
+        "optimistic": 21361.05,
         "expected": 34352.94,
-        "pessimistic": 54105.12
+        "pessimistic": 67122.72
       },
       "durationWeeks": {
         "optimistic": 22.14,
@@ -66,7 +66,7 @@
         "pessimistic": 43.4
       },
       "risk": 0.36,
-      "confidence": 0.731,
+      "confidence": 0.664,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -101,9 +101,9 @@
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 37170.57,
+        "optimistic": 36543.87,
         "expected": 60320.65,
-        "pessimistic": 98813.23
+        "pessimistic": 107925.55
       },
       "durationWeeks": {
         "optimistic": 22.43,
@@ -111,7 +111,7 @@
         "pessimistic": 43.96
       },
       "risk": 0.27,
-      "confidence": 0.715,
+      "confidence": 0.688,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -177,9 +177,9 @@
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 16692.25,
+        "optimistic": 16020.79,
         "expected": 25764.7,
-        "pessimistic": 40578.84
+        "pessimistic": 50342.04
       },
       "durationWeeks": {
         "optimistic": 16.78,
@@ -187,7 +187,7 @@
         "pessimistic": 32.9
       },
       "risk": 0.36,
-      "confidence": 0.731,
+      "confidence": 0.664,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -219,9 +219,9 @@
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 27877.93,
+        "optimistic": 27407.91,
         "expected": 45240.49,
-        "pessimistic": 74109.93
+        "pessimistic": 80944.17
       },
       "durationWeeks": {
         "optimistic": 17.07,
@@ -229,7 +229,7 @@
         "pessimistic": 33.46
       },
       "risk": 0.27,
-      "confidence": 0.715,
+      "confidence": 0.688,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],

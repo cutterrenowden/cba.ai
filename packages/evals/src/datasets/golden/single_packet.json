@@ -51,9 +51,9 @@
     {
       "id": "ai_heavy@1",
       "costTotal": {
-        "optimistic": 927.35,
+        "optimistic": 890.05,
         "expected": 1431.37,
-        "pessimistic": 2254.38
+        "pessimistic": 2796.78
       },
       "durationWeeks": {
         "optimistic": 0.95,
@@ -61,7 +61,7 @@
         "pessimistic": 1.87
       },
       "risk": 0.36,
-      "confidence": 0.73,
+      "confidence": 0.663,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],
@@ -93,9 +93,9 @@
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 1755.91,
+        "optimistic": 1733.53,
         "expected": 2874.02,
-        "pessimistic": 4738.17
+        "pessimistic": 5063.61
       },
       "durationWeeks": {
         "optimistic": 1.04,
@@ -103,7 +103,7 @@
         "pessimistic": 2.04
       },
       "risk": 0.24,
-      "confidence": 0.713,
+      "confidence": 0.693,
       "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [],

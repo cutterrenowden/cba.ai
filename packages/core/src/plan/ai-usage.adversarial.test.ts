@@ -315,7 +315,10 @@ describe("wrong provider rates fail loudly", () => {
     expect(allCodes(estimate)).toContain("RATE_OUT_OF_RANGE");
     expect(allCodes(estimate)).not.toContain("COST_PER_HOUR_OUT_OF_RANGE");
     expect(estimate.validation.status).toBe("unresolved");
-    expect(estimate.validation.unresolved.join(" ")).toContain("RATE_OUT_OF_RANGE");
+    // The CODE lives on `failures` (audit trail); `unresolved` is the
+    // customer-facing sentence and must not carry a raw enum.
+    expect(estimate.validation.failures.map((f) => f.code)).toContain("RATE_OUT_OF_RANGE");
+    expect(estimate.validation.unresolved.join(" ")).not.toMatch(/[A-Z_]{6,}/);
   });
 
   it("real snapshot and contract rates raise nothing", () => {
@@ -467,7 +470,10 @@ describe("estimates out of scale against their own backlog fail loudly", () => {
     // Not auto-corrected: rescaling to the nearest bound would invent a number.
     expect(failure.revisionHint).toBeUndefined();
     expect(estimate.validation.status).toBe("unresolved");
-    expect(estimate.validation.unresolved.join(" ")).toContain("TOKENS_PER_ITEM_OUT_OF_RANGE");
+    expect(estimate.validation.failures.map((f) => f.code)).toContain(
+      "TOKENS_PER_ITEM_OUT_OF_RANGE",
+    );
+    expect(estimate.validation.unresolved.join(" ")).not.toMatch(/[A-Z_]{6,}/);
 
     // The ratio checks it slipped past, named explicitly.
     const codes = allCodes(estimate);

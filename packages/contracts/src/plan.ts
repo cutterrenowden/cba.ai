@@ -450,6 +450,17 @@ export const AiUsageEstimateSchema = z.object({
         agrees: z.boolean().nullable(),
       })
       .optional(),
+    /**
+     * The single most valuable input that would settle an unresolved estimate,
+     * chosen by what actually failed (added within 1.11.0). Absent when
+     * nothing failed.
+     *
+     * `unresolved` above carries plain-language sentences and no failure
+     * codes: those strings are rendered, and prefixing them with the enum put
+     * "Provide INDEPENDENT_SCALE_MISMATCH: …" in front of a customer. Codes
+     * stay server-side on the failure records.
+     */
+    highestValueMissingInput: z.string().optional(),
   }),
 });
 export type PublicAiUsageEstimate = z.infer<typeof AiUsageEstimateSchema>;
