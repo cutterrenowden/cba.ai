@@ -120,6 +120,22 @@ const CAPACITY_CONTEXT = {
 };
 
 /**
+ * A fact the page states TWICE on purpose (fold pass): compressed in the
+ * 30-second decision header under the recommendation heading, and in full in
+ * the panel below, where the overage detail, the levers and the ranges that
+ * justify it live.
+ *
+ * Asserted as a count rather than by picking one of them. Both copies are
+ * rendered from the SAME expression — `bottleneckFor` / `nextActionFor`
+ * called with the same inputs — so a change that drops either copy, or lets
+ * the two drift into different sentences, fails here rather than shipping a
+ * page that contradicts itself depending on how far the reader scrolled.
+ */
+function expectSaidTwice(matcher: RegExp | string): void {
+  expect(screen.getAllByText(matcher)).toHaveLength(2);
+}
+
+/**
  * The recommendation as the page composes it: the plan summary, the
  * owners-and-AI statement the phase timeline carries, and the
  * cost/completion/next-action panel. They were one component until the
@@ -214,9 +230,10 @@ describe("OutcomeSummary recommended-approach hero", () => {
     expect(
       screen.getByRole("heading", { name: "Recommended approach: Engineer-led delivery" }),
     ).toBeInTheDocument();
-    expect(
-      screen.getByText(/none — implementation in this plan is all-human/),
-    ).toBeInTheDocument();
+    // Once in the header's AI-usage row, once in the timeline's AI's-role
+    // line — the same words, so an all-human plan reads the same wherever a
+    // reader stops.
+    expectSaidTwice(/none — implementation in this plan is all-human/);
   });
 
   it("says what happens first and next from the derived phases", () => {
@@ -282,18 +299,14 @@ describe("OutcomeSummary recommended-approach hero", () => {
 
   it("names the critical-path phase as the main bottleneck", () => {
     renderHero({ phases: phases() });
-    expect(
-      screen.getByText(
-        /The “Build — backend” phase — it carries the critical path, so delays there move the end date\./,
-      ),
-    ).toBeInTheDocument();
+    expectSaidTwice(
+      /The “Build — backend” phase — it carries the critical path, so delays there move the end date\./,
+    );
   });
 
   it("calls out staff review capacity as the bottleneck on reviewer-bound plans", () => {
     renderHero({ phases: phases(), capacityWait: REVIEW_QUEUE });
-    expect(
-      screen.getByText(/Staff-engineer review capacity — AI output waits for human review\./),
-    ).toBeInTheDocument();
+    expectSaidTwice(/Staff-engineer review capacity — AI output waits for human review\./);
   });
 
   it("never claims a review bottleneck from warning prose alone", () => {
@@ -318,11 +331,9 @@ describe("OutcomeSummary recommended-approach hero", () => {
     // is still what sets the date. The sentence must say which of the two is
     // happening rather than describing a queue the schedule does not contain.
     renderHero({ phases: phases(), capacityWait: REVIEW_ON_CRITICAL_PATH });
-    expect(
-      screen.getByText(
-        /Staff-engineer review capacity — reviewing the AI output, not building it, sets this schedule\./,
-      ),
-    ).toBeInTheDocument();
+    expectSaidTwice(
+      /Staff-engineer review capacity — reviewing the AI output, not building it, sets this schedule\./,
+    );
     expect(screen.queryByText(/AI output waits for human review/)).not.toBeInTheDocument();
     // ...and it never blames a phase for a constraint that is not the phase's.
     expect(screen.queryByText(/carries the critical path/)).not.toBeInTheDocument();
@@ -362,9 +373,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
 
   it("points a reviewer at the review queue when a decision is pending", () => {
     renderHero({}, { canApprove: true });
-    expect(
-      screen.getByText(/Approve or reject this plan in the review queue\./),
-    ).toBeInTheDocument();
+    expectSaidTwice(/Approve or reject this plan in the review queue\./);
   });
 
   it("never tells a viewer who cannot approve to approve or reject", () => {
@@ -373,11 +382,9 @@ describe("OutcomeSummary recommended-approach hero", () => {
     // reviewer or admin can, was the page contradicting itself.
     renderHero({}, { canApprove: false });
     expect(screen.queryByText(/Approve or reject this plan/)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(
-        /Send this to a reviewer or admin for approval — your role cannot approve or reject an analysis\./,
-      ),
-    ).toBeInTheDocument();
+    expectSaidTwice(
+      /Send this to a reviewer or admin for approval — your role cannot approve or reject an analysis\./,
+    );
   });
 
   it("prioritizes confirming AI-usage inputs when validation is unresolved", () => {
@@ -412,9 +419,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
         validation: { status: "unresolved", revisions: 3, unresolved: ["a burn rate"] },
       },
     });
-    expect(
-      screen.getByText(/Confirm the AI usage inputs .* so the AI estimate can be validated\./),
-    ).toBeInTheDocument();
+    expectSaidTwice(/Confirm the AI usage inputs .* so the AI estimate can be validated\./);
   });
 
   const DEADLINE_OVERAGE = {
@@ -437,9 +442,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
     // working days" (6.8) — the nearest working day, but BELOW what is
     // needed, so entering it left the plan over target. The lever now names
     // the next whole working day at or above the requirement.
-    expect(
-      screen.getByText(/extend the deadline by about 1 week \(to 7 weeks\)/),
-    ).toBeInTheDocument();
+    expectSaidTwice(/extend the deadline by about 1 week \(to 7 weeks\)/);
     // Scope is still a real route on a full-scope plan — offered without a
     // promise attached, because the payload cannot say how far it closes.
     expect(screen.getByText(/Reducing scope is the other route/)).toBeInTheDocument();
@@ -455,9 +458,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
       targetOverages: [DEADLINE_OVERAGE],
     });
     expect(screen.queryByText(/, or reduce scope,/)).not.toBeInTheDocument();
-    expect(
-      screen.getByText(/extend the deadline by about 1 week \(to 7 weeks\)/),
-    ).toBeInTheDocument();
+    expectSaidTwice(/extend the deadline by about 1 week \(to 7 weeks\)/);
     expect(
       screen.getByText(
         /already delivers ~70% of the backlog \(1 item deferred\), so that lever is spent/,
@@ -479,9 +480,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
     );
     // ONE scenario: the capacity the engine re-ran at (4 × 3.2), never an
     // open-ended "beyond the declared figure" scored against a hidden 4x.
-    expect(
-      screen.getByText(/raise review capacity from 3\.2 to 12\.8 h\/week/),
-    ).toBeInTheDocument();
+    expectSaidTwice(/raise review capacity from 3\.2 to 12\.8 h\/week/);
     expect(screen.queryByText(/add review capacity beyond/)).not.toBeInTheDocument();
     // The justification must be the WAIT, not a demand-vs-declared
     // comparison whose own numbers refute it ("review demand is ~2.9 h/week
@@ -543,7 +542,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
       },
       { capacityReviewHoursPerWeek: 40 },
     );
-    expect(screen.getByText(/extend the deadline by/)).toBeInTheDocument();
+    expectSaidTwice(/extend the deadline by/);
     expect(screen.queryByText(/review capacity/)).not.toBeInTheDocument();
     expect(screen.queryByText("Raise review capacity")).not.toBeInTheDocument();
   });
@@ -922,6 +921,208 @@ describe("OutcomeSummary recommended-approach hero", () => {
       renderHero({}, { capacityReviewHoursPerWeek: 3.2 });
       expect(screen.getByText(/of 3\.2 h\/week available/)).toBeInTheDocument();
       expect(screen.queryByText(/this version's override/)).not.toBeInTheDocument();
+    });
+  });
+
+  /**
+   * THE FOLD. A VP evaluator scored the 30-second read 3/10 on a page 7,710px
+   * tall where the total cost sat 2,467px down — five screens below the plan
+   * it was the cost of. These assertions are about POSITION and COMPRESSION:
+   * that the six facts are stated under the recommendation heading, before
+   * anything else in the summary, and short enough to fit on one screen.
+   * Pixel measurement itself lives in scripts/measure-result-page.mjs.
+   */
+  describe("the 30-second decision header", () => {
+    /** The fixture carries no submitted targets; these tests need them. */
+    function withTargets(budgetUsd: number | null, deadlineWeeks: number | null) {
+      const base = analysis();
+      return {
+        ...base,
+        capacityContext: base.capacityContext ?? CAPACITY_CONTEXT,
+        constraints: { ...(base.constraints ?? {}), budgetUsd, deadlineWeeks },
+      };
+    }
+
+    /** Document position of the first element whose text matches. */
+    function position(text: RegExp): number {
+      const nodes = [...document.body.querySelectorAll("*")];
+      const index = nodes.findIndex((node) => text.test((node.textContent ?? "").trim()));
+      expect(index, `nothing matched ${text}`).toBeGreaterThanOrEqual(0);
+      return index;
+    }
+
+    it("states the five facts, in one block, directly under the recommendation", () => {
+      renderHero({ phases: phases(), capacityWait: REVIEW_QUEUE });
+      // The header is the first definition list on the page; the panel below
+      // has its own (cost range, staffing, scope), which is why this reads
+      // the first five terms rather than all of them.
+      const terms = [...document.querySelectorAll("dt")].map((node) => node.textContent);
+      expect(terms.slice(0, 5)).toEqual([
+        "Total cost",
+        "Completion",
+        "AI usage",
+        "Main bottleneck",
+        "Next action",
+      ]);
+      // Above everything else the summary says — the whole point of the pass.
+      expect(position(/^Recommended approach:/)).toBeLessThan(position(/^Total cost$/));
+      expect(position(/^Total cost$/)).toBeLessThan(position(/^Why this plan:/));
+      expect(position(/^Next action$/)).toBeLessThan(position(/^Start with:/));
+    });
+
+    it("says the total against the budget and the completion against the deadline", () => {
+      renderHero({}, { analysis: withTargets(40000, 8) });
+      expect(
+        screen.getByText(/\$9,953 expected — within the \$40,000 budget \(\$30,047 under\)\./),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          /about 6 weeks and 4 working days — within the 8-week deadline\./,
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("names the overage in the header when a target is missed", () => {
+      renderHero(
+        {
+          withinTargets: false,
+          targetOverages: [
+            {
+              target: "deadline" as const,
+              limitValue: 6,
+              actualValue: 6.87,
+              overBy: 0.87,
+              overPct: 0.145,
+              unit: "weeks" as const,
+            },
+            {
+              target: "budget" as const,
+              limitValue: 8000,
+              actualValue: 9952.87,
+              overBy: 1952.87,
+              overPct: 0.244,
+              unit: "usd" as const,
+            },
+          ],
+        },
+        { analysis: withTargets(8000, 6) },
+      );
+      expect(screen.getByText(/\$1,953 over the \$8,000 budget\./)).toBeInTheDocument();
+      expect(
+        screen.getByText(/about 4 working days past the 6-week deadline\./),
+      ).toBeInTheDocument();
+    });
+
+    it("says plainly when no target was submitted rather than showing a placeholder", () => {
+      renderHero({}, { analysis: withTargets(null, null) });
+      expectSaidTwice(/\(no budget target submitted\)\./);
+      expectSaidTwice(/\(no deadline submitted\)\./);
+    });
+
+    it("states expected AI consumption with its range, in the AI section's own rounding", () => {
+      renderHero({
+        aiUsage: {
+          workload: {
+            agents: 4,
+            activeHoursPerDay: 8,
+            workingDays: 43,
+            agentHours: 428,
+            loops: 3424,
+            tokensByType: {
+              uncachedInput: t(11_000_000, 19_000_000, 34_000_000),
+              cachedRead: t(98_000_000, 171_000_000, 313_000_000),
+              cacheWrite: t(12_000_000, 21_000_000, 38_000_000),
+              tool: t(20_000_000, 34_000_000, 62_000_000),
+              output: t(9_000_000, 15_000_000, 28_000_000),
+            },
+            totalTokens: t(163_000_000, 284_000_000, 519_000_000),
+          },
+          cost: {
+            byType: {},
+            providerTotal: t(200, 370, 770),
+            internalComputeUsd: t(0, 0, 0),
+            subscriptionAllocationUsd: t(0, 0, 0),
+            attributedTotal: t(200, 370, 770),
+            incrementalTotal: t(200, 370, 770),
+          },
+          modelMix: [{ modelId: "anthropic/claude-sonnet-5", share: 1 }],
+          assumptions: [],
+          validation: { status: "passed", revisions: 0, unresolved: [] },
+        },
+      });
+      expect(screen.getByText("284 million tokens")).toBeInTheDocument();
+      const headerText = document.querySelector("dl")?.textContent ?? "";
+      expect(headerText).toContain(
+        "expected (163 million–519 million) for implementation and tests on 2 items",
+      );
+      // Never raw digits, and never a dollars-and-cents AI figure.
+      expect(document.body.textContent).not.toContain("284000000");
+    });
+
+    it("says what AI is doing, in the same words the timeline uses below", () => {
+      // "Where AI is used" was on the first screen before this pass. The
+      // header carries 300px of new facts, so it has to carry that one too
+      // or the pass would have traded one visible fact for another.
+      renderHero({ phases: phases() });
+      expectSaidTwice(/every AI-written change is reviewed by a person\./);
+    });
+
+    it("says no estimate was produced rather than printing a zero", () => {
+      // The fixture plan has AI-executed items and no `aiUsage` payload —
+      // exactly the state a pre-1.9.0 stored analysis is in. Inventing a
+      // number here, or printing "0 tokens", would be a claim the engine
+      // never made.
+      renderHero();
+      const headerText = document.querySelector("dl")?.textContent ?? "";
+      expect(headerText).toContain(
+        "no token estimate was produced for this plan, which covers implementation and tests on 2 items",
+      );
+      expect(screen.queryByText(/0 tokens/)).not.toBeInTheDocument();
+    });
+
+    it("carries only the first sentence of a multi-sentence action, and links to the rest", () => {
+      renderHero(
+        {
+          scopePct: 0.7,
+          deferredPacketIds: ["PORT-103"],
+          withinTargets: false,
+          targetOverages: [
+            {
+              target: "deadline" as const,
+              limitValue: 6,
+              actualValue: 6.87,
+              overBy: 0.87,
+              overPct: 0.145,
+              unit: "weeks" as const,
+            },
+          ],
+        },
+        { analysis: withTargets(null, 6) },
+      );
+      const header = document.querySelector("dl");
+      const headerText = header?.textContent ?? "";
+      expect(headerText).toContain("To bring this plan within targets");
+      // The sentences that follow it in the panel below stay there.
+      expect(headerText).not.toContain("accept the overage");
+      expect(headerText).not.toContain("so that lever is spent");
+      expect(screen.getByRole("link", { name: "What else this affects" })).toHaveAttribute(
+        "href",
+        "#cost-and-next-action",
+      );
+    });
+
+    it("offers no 'what else' link when the action is a single sentence", () => {
+      renderHero({}, { canApprove: true });
+      const headerText = document.querySelector("dl")?.textContent ?? "";
+      expect(headerText).toContain("Approve or reject this plan in the review queue.");
+      expect(screen.queryByRole("link", { name: "What else this affects" })).not.toBeInTheDocument();
+    });
+
+    it("never prints a decimal week or a numeric confidence score", () => {
+      renderHero({ phases: phases(), capacityWait: REVIEW_QUEUE }, { analysis: withTargets(40000, 8) });
+      const headerText = document.querySelector("dl")?.textContent ?? "";
+      expect(headerText).not.toMatch(/\d+\.\d+\s*(weeks?|w)\b/);
+      expect(headerText).not.toMatch(/confidence/i);
     });
   });
 });

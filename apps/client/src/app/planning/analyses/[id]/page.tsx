@@ -580,24 +580,41 @@ export default async function AnalysisDetailPage({
           </Banner>
         ) : null}
 
-        {/* THE INFORMATION ORDER OF THE DEFAULT VIEW (workstream 8a). Every
-            section below is here because the order says so, and nothing
-            renders twice:
-              1-2  the recommended plan, and what happens first
+        {/* THE INFORMATION ORDER OF THE DEFAULT VIEW.
+              1    the recommended plan, and — in one dense block under it —
+                   total cost vs budget, completion vs deadline, expected AI
+                   consumption, the main bottleneck and the next action
+              2    why this plan, what happens first, what stays human, what
+                   is not delivered
               3-5  the phase timeline, who owns each phase, what each costs
-              6-7  expected AI consumption and AI compute cost
-              8-11 total cost vs budget, completion vs deadline, the main
-                   bottleneck, the next action
+              6-7  expected AI consumption and AI compute cost, with the
+                   honesty ledger
+              8-11 the same cost/completion/bottleneck/action facts in full:
+                   the exact overage, the estimate's provenance, the
+                   quantified levers, the ranges, staffing and scope
               12   compact alternatives
               13   assumptions and calculations, collapsed
-            Cost-and-completion follows the timeline and the AI figure
-            deliberately: a total is only readable once the reader has seen
-            what it is a total OF. */}
+
+            WHY THE DECISION FACTS MOVED (this pass). They used to sit at 8-11
+            only, and the body of the page is long enough that a 1440x900
+            reader met the total cost 2,467px down — five screens after being
+            told which plan to take. A costing product whose total is not on
+            the first screen fails its own brief, so the six things a reader
+            must have in thirty seconds are now stated once at the top and
+            once, in full, where the evidence for them is. Nothing below
+            moved, and nothing below was cut. */}
         {recommendedPlan ? (
           <OutcomeSummary
             analysis={analysis}
             plan={recommendedPlan}
             capacityReviewHoursPerWeek={heroReviewCapacity}
+            capacityReviewIsVersionOverride={heroReviewCapacityIsOverride}
+            /* The header's next action is the panel's next action. Both are
+               permission-aware, so both must be given the SAME permission —
+               a header telling a manager to approve while the panel below
+               tells them they cannot is the contradiction this page has
+               already been marked down for once. */
+            canApprove={canReview}
             itemTitles={itemTitles}
           />
         ) : null}
@@ -612,14 +629,19 @@ export default async function AnalysisDetailPage({
         {recommendedPlan ? <AiOperatingPlan plan={recommendedPlan} /> : null}
 
         {recommendedPlan ? (
-          <PlanDecision
-            analysis={analysis}
-            plan={recommendedPlan}
-            capacityReviewHoursPerWeek={heroReviewCapacity}
-            capacityReviewIsVersionOverride={heroReviewCapacityIsOverride}
-            canApprove={canReview}
-            itemTitles={itemTitles}
-          />
+          // Anchor for the header's "What else this affects" link: the header
+          // carries the first sentence of the next action, this carries the
+          // rest of it and the levers behind it.
+          <div id="cost-and-next-action" className="scroll-mt-4">
+            <PlanDecision
+              analysis={analysis}
+              plan={recommendedPlan}
+              capacityReviewHoursPerWeek={heroReviewCapacity}
+              capacityReviewIsVersionOverride={heroReviewCapacityIsOverride}
+              canApprove={canReview}
+              itemTitles={itemTitles}
+            />
+          </div>
         ) : null}
 
         {/* Only when there is something to answer. The panel's own empty

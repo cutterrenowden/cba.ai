@@ -511,7 +511,10 @@ function DecisionFacts({
   const action = leadSentence(nextActionText);
 
   return (
-    <dl className="mt-stack-md grid max-w-3xl grid-cols-1 gap-x-stack-md gap-y-1.5 sm:grid-cols-[10rem_minmax(0,1fr)]">
+    // Wider than the prose below it (max-w-3xl) on purpose: these are
+    // scanned, not read, and every line the value column saves is a line
+    // closer to the fold for the fact under it.
+    <dl className="mt-stack-md grid max-w-4xl grid-cols-1 gap-x-stack-md gap-y-1.5 sm:grid-cols-[10rem_minmax(0,1fr)]">
       <DecisionFact label="Total cost">
         <span className="font-semibold">{formatUsd(plan.cost.total.expected)}</span> expected
         {budget !== null ? (
@@ -550,24 +553,33 @@ function DecisionFacts({
         )}
       </DecisionFact>
 
-      {/* Absence is stated, never filled in: a plan with AI work but no
+      {/* Two facts in one row, because both were on the first screen before
+          this pass and adding 300px at the top would otherwise have pushed
+          "where AI is used" off it: the expected consumption with its range,
+          and what AI is actually doing — in the same words the timeline's
+          AI's-role line uses below.
+
+          Absence is stated, never filled in: a plan with AI work but no
           estimate on the payload says so rather than printing a zero. */}
       <DecisionFact label="AI usage">
         {aiItems === 0 ? (
           "none — implementation in this plan is all-human."
-        ) : tokens ? (
-          <>
-            <span className="font-semibold">
-              {formatTokenCount(tokens.expected)} tokens
-            </span>{" "}
-            expected ({formatTokenCount(tokens.optimistic)}–
-            {formatTokenCount(tokens.pessimistic)}), across {aiItems}{" "}
-            {aiItems === 1 ? "item" : "items"}.
-          </>
         ) : (
-          `implementation and tests for ${aiItems} ${
-            aiItems === 1 ? "item" : "items"
-          } — no token estimate was produced for this plan.`
+          <>
+            {tokens ? (
+              <>
+                <span className="font-semibold">
+                  {formatTokenCount(tokens.expected)} tokens
+                </span>{" "}
+                expected ({formatTokenCount(tokens.optimistic)}–
+                {formatTokenCount(tokens.pessimistic)}) for{" "}
+              </>
+            ) : (
+              "no token estimate was produced for this plan, which covers "
+            )}
+            implementation and tests on {aiItems} {aiItems === 1 ? "item" : "items"} — every
+            AI-written change is reviewed by a person.
+          </>
         )}
       </DecisionFact>
 

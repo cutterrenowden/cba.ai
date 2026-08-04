@@ -114,59 +114,93 @@ const sections = await page.evaluate(() => {
 // Each probe lists every label the fact has been rendered under, so one
 // script measures both sides of a re-ordering pass without being edited
 // between runs.
+// `AI usage` is anchored at both ends: the AI section's own H2 is "AI usage
+// and cost", and matching that would report the position of a heading that
+// carries no figure.
 const PROBES = [
   ["1 recommended plan", "^Recommended (approach|plan)\\b"],
-  ["2 total cost vs budget", "^(Total cost|Cost)\\s*[:·]"],
-  ["3 duration vs deadline", "^(Completion|Finishes|Duration|Time)\\s*[:·]"],
-  ["4 expected AI usage + range", "^(Expected AI consumption|AI usage)\\s*[:·]"],
-  ["5 main bottleneck", "^(Main bottleneck|Bottleneck)\\s*[:·]"],
-  ["6 next action", "^(Next action|Next)\\s*[:·]"],
+  ["2 total cost vs budget", "^Total cost\\b"],
+  ["3 duration vs deadline", "^Completion\\b"],
+  ["4 expected AI usage + range", "^(AI usage$|Expected AI consumption\\b)"],
+  ["5 main bottleneck", "^Main bottleneck\\b"],
+  ["6 next action", "^Next action\\b"],
 ];
 
-const fold = await page.evaluate(
-  ({ probes, foldHeight }) => {
-    const all = [...document.body.querySelectorAll("*")];
-    return probes.map(([name, source]) => {
-      const re = new RegExp(source);
-      const matches = all.filter(
-        (node) =>
-          node.offsetParent !== null &&
-          !node.closest("details:not([open])") &&
-          re.test((node.textContent ?? "").replace(/\s+/g, " ").trim()),
-      );
-      // Deepest matches only: every ancestor of a matching sentence whose
-      // text happens to START with it matches too, and the innermost node is
-      // the sentence.
-      const deepest = matches.filter(
-        (node) => !matches.some((other) => other !== node && node.contains(other)),
-      );
-      if (deepest.length === 0) return { name, found: false };
-      const scored = deepest.map((node) => {
-        const rect = node.getBoundingClientRect();
+// What was ALREADY on the first screen before the re-ordering pass. Moving
+// the six facts up must not push these off it — a fold measurement that only
+// looks at what it set out to fix cannot see the regression it caused.
+const KEPT = [
+  ["what happens first", "^Start with:"],
+  // The fact, not one component's copy of it: the header's AI-usage row and
+  // the timeline's AI's-role line say the same thing in the same words, and
+  // what matters is that a reader meets it without scrolling.
+  ["where AI is used", "^(AI's role:|AI usage$)"],
+  ["what stays human", "^Stays human:"],
+  ["what is not delivered", "^Not delivered:"],
+];
+
+const measureProbes = (probes) =>
+  page.evaluate(
+    ({ probes, foldHeight }) => {
+      const all = [...document.body.querySelectorAll("*")];
+      return probes.map(([name, source]) => {
+        const re = new RegExp(source);
+        const matches = all.filter(
+          (node) =>
+            node.offsetParent !== null &&
+            !node.closest("details:not([open])") &&
+            re.test((node.textContent ?? "").replace(/\s+/g, " ").trim()),
+        );
+        // Deepest matches only: every ancestor of a matching sentence whose
+        // text happens to START with it matches too, and the innermost node
+        // is the sentence.
+        const deepest = matches.filter(
+          (node) => !matches.some((other) => other !== node && node.contains(other)),
+        );
+        if (deepest.length === 0) return { name, found: false };
+        const scored = deepest.map((node) => {
+          const rect = node.getBoundingClientRect();
+          return {
+            top: Math.round(rect.top + window.scrollY),
+            bottom: Math.round(rect.bottom + window.scrollY),
+            text: (node.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 120),
+          };
+        });
+        scored.sort((a, b) => a.top - b.top);
+        const first = scored[0];
         return {
-          top: Math.round(rect.top + window.scrollY),
-          bottom: Math.round(rect.bottom + window.scrollY),
-          text: (node.textContent ?? "").replace(/\s+/g, " ").trim().slice(0, 120),
+          name,
+          found: true,
+          top: first.top,
+          bottom: first.bottom,
+          aboveFold: first.bottom <= foldHeight,
+          topAboveFold: first.top < foldHeight,
+          allTops: scored.map((entry) => entry.top),
+          text: first.text,
         };
       });
-      scored.sort((a, b) => a.top - b.top);
-      const first = scored[0];
-      return {
-        name,
-        found: true,
-        top: first.top,
-        bottom: first.bottom,
-        aboveFold: first.bottom <= foldHeight,
-        topAboveFold: first.top < foldHeight,
-        occurrences: scored.length,
-        text: first.text,
-      };
-    });
-  },
-  { probes: PROBES, foldHeight: VIEWPORT.height },
-);
+    },
+    { probes, foldHeight: VIEWPORT.height },
+  );
+
+const fold = await measureProbes(PROBES);
+const kept = await measureProbes(KEPT);
 
 const pageHeight = await page.evaluate(() => document.documentElement.scrollHeight);
+
+function reportProbes(items) {
+  for (const item of items) {
+    if (!item.found) {
+      console.log(`  ${item.name}: NOT FOUND`);
+      continue;
+    }
+    console.log(
+      `  ${item.name}: y=${item.top}–${item.bottom} ${
+        item.aboveFold ? "ABOVE FOLD" : "below fold"
+      } (stated at y=${item.allTops.join(", ")}) — "${item.text}"`,
+    );
+  }
+}
 
 console.log("===== " + LABEL + " =====");
 console.log("FINAL URL:", page.url());
@@ -176,19 +210,13 @@ console.log("VISIBLE WORD COUNT (default view):", words.length);
 console.log("VISIBLE H2/H3 SECTION COUNT:", sections.length);
 sections.forEach((s) => console.log("  ", s));
 console.log("----- FOLD POSITION OF THE SIX 30-SECOND FACTS -----");
-for (const item of fold) {
-  if (!item.found) {
-    console.log(`  ${item.name}: NOT FOUND`);
-    continue;
-  }
-  console.log(
-    `  ${item.name}: y=${item.top}–${item.bottom} ${
-      item.aboveFold ? "ABOVE FOLD" : "below fold"
-    } (${item.occurrences} occurrence${item.occurrences === 1 ? "" : "s"}) — "${item.text}"`,
-  );
-}
+reportProbes(fold);
 const aboveCount = fold.filter((f) => f.found && f.aboveFold).length;
 console.log(`ABOVE THE FOLD: ${aboveCount} of ${fold.length}`);
+console.log("----- AND WHAT WAS ALREADY THERE -----");
+reportProbes(kept);
+const keptAbove = kept.filter((f) => f.found && f.aboveFold).length;
+console.log(`STILL ABOVE THE FOLD: ${keptAbove} of ${kept.length}`);
 if (process.env.DUMP_TEXT) {
   console.log("----- DEFAULT-VIEW TEXT -----");
   console.log(text);
