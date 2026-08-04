@@ -2,7 +2,15 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "outDir": "dist",
-    "rootDir": "src"
+    // `scripts/` is in the program, so the root has to contain both. The
+    // build is `tsc --noEmit`, so neither of these affects any output — they
+    // only have to be wide enough that every input is inside the project.
+    "rootDir": "."
   },
-  "include": ["src/**/*"]
+  // `scripts/` was outside the include list, so `pnpm --filter @cba/evals run
+  // build` typechecked none of it. The report generator broke at RUNTIME when
+  // a type it consumes changed shape, which is exactly the failure a
+  // typechecked build exists to prevent — and it is a generator whose output
+  // is committed, so a silent break there ships a stale artifact.
+  "include": ["src/**/*", "scripts/**/*"]
 }

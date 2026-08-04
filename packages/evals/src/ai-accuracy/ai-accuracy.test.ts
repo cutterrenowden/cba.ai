@@ -38,6 +38,7 @@ import {
   MATERIAL_ERROR_THRESHOLD,
   MIN_SAMPLES_FOR_COVERAGE_PERCENTAGE,
   MIN_SAMPLES_FOR_HEADLINE,
+  probeRun,
   renderAiAccuracyReport,
   tokenScaleBucket,
   wapeMateriallyExceedsMdape,
@@ -820,7 +821,7 @@ describe("defect detectability", () => {
     return probe;
   };
 
-  it("injects both directions of the known defect and reports what happened to each", () => {
+  it("injects both directions of the known defect, in both evidence worlds", () => {
     expect(DEFECT_PROBE_FACTORS).toEqual([10, 0.1]);
     expect(REPORT.defectDetectability.probes.map((p) => p.factor)).toEqual([10, 0.1]);
     expect(REPORT.defectDetectability.baselineFixtureId).toBe(
@@ -828,71 +829,131 @@ describe("defect detectability", () => {
     );
     for (const probe of REPORT.defectDetectability.probes) {
       expect(probe.maxAbsError, probe.label).toBeGreaterThan(MATERIAL_ERROR_THRESHOLD);
-      // Nothing is silently repaired: a scale disagreement is reported.
-      expect(probe.revisions, probe.label).toBe(0);
       expect(probe.statement.length).toBeGreaterThan(60);
+      // Both worlds are always present, so no statement can silently fall back
+      // to whichever run happens to be at hand.
+      expect(probe.runs.map((r) => r.world)).toEqual([
+        "with_company_evidence",
+        "no_company_evidence",
+      ]);
+      for (const run of probe.runs) {
+        // Nothing is silently repaired in either world.
+        expect(run.revisions, `${probe.label}/${run.world}`).toBe(0);
+      }
     }
   });
 
-  it("catches the OVER-estimate on backlog- and schedule-keyed routes", () => {
+  it("reads status, ledger and codes from ONE estimate per world", () => {
+    // THE REGRESSION FOR A HARNESS BUG. An earlier version of this probe read
+    // `caughtBy` from the evidence-attached run and `validationStatus` from the
+    // bare one, and reported a Layer 3 defect ("a scale method failed while the
+    // status stayed passed") that does not exist. The invariant below is what
+    // makes that unstateable: within a single run, a failing scale method and a
+    // non-`passed` status must agree.
+    for (const probe of REPORT.defectDetectability.probes) {
+      for (const run of probe.runs) {
+        const label = `${probe.label}/${run.world}`;
+        if (run.caughtBy.length > 0) {
+          expect(run.publicationBlocked, label).toBe(true);
+          expect(run.validationStatus, label).not.toBe("passed");
+          expect(run.failureCodes.length, label).toBeGreaterThan(0);
+        } else {
+          expect(run.publicationBlocked, label).toBe(false);
+          expect(run.validationStatus, label).toBe("passed");
+          expect(run.failureCodes, label).toEqual([]);
+        }
+      }
+    }
+    expect(REPORT.defectDetectability.statements.join(" ")).toMatch(
+      /The detailed ledger and the headline agree/,
+    );
+  });
+
+  it("catches the OVER-estimate on backlog- and schedule-keyed routes, in BOTH worlds", () => {
     const over = probeFor(10);
     expect(over.detected).toBe(true);
-    expect(over.publicationBlocked).toBe(true);
-    expect(over.validationStatus).toBe("unresolved");
-    expect(over.failureCodes).toContain("INDEPENDENT_SCALE_MISMATCH");
-    expect(over.caughtBy).toContain("backlog_operating_hours");
-    expect(over.directions.find((d) => d.method === "backlog_operating_hours")!.direction).toBe(
-      "over",
-    );
-    // It is still caught on a workspace with NO recorded outcomes — the
-    // backlog is an input every workspace already has.
-    expect(over.caughtWithoutCompanyEvidence).toContain("backlog_operating_hours");
-    // And the ratio-based majority is still blind to it.
-    expect(over.blindTo).toEqual(
-      expect.arrayContaining([
-        "burn_per_agent_hour",
-        "cost_per_agent_hour",
-        "bottom_up_vs_top_down",
-        "agent_hours_proportionate",
-        "company_history_burn",
-      ]),
-    );
+    expect(over.detectedWithoutCompanyEvidence).toBe(true);
+
+    const withHistory = probeRun(over, "with_company_evidence");
+    expect(withHistory.publicationBlocked).toBe(true);
+    expect(withHistory.validationStatus).toBe("unresolved");
+    expect(withHistory.failureCodes).toContain("INDEPENDENT_SCALE_MISMATCH");
+    expect(withHistory.caughtBy).toContain("backlog_operating_hours");
+    expect(
+      withHistory.directions.find((d) => d.method === "backlog_operating_hours")!.direction,
+    ).toBe("over");
+
+    // Still caught on a workspace with NO recorded outcomes: the backlog is an
+    // input every workspace already has.
+    const bare = probeRun(over, "no_company_evidence");
+    expect(bare.caughtBy).toContain("backlog_operating_hours");
+    expect(bare.validationStatus).toBe("unresolved");
+    expect(bare.failureCodes).toContain("INDEPENDENT_SCALE_MISMATCH");
+
+    // And the ratio-based majority is still blind to it in both worlds.
+    for (const run of over.runs) {
+      expect(run.stillPassed, run.world).toEqual(
+        expect.arrayContaining([
+          "burn_per_agent_hour",
+          "cost_per_agent_hour",
+          "bottom_up_vs_top_down",
+          "agent_hours_proportionate",
+        ]),
+      );
+    }
   });
 
   it("does NOT catch the UNDER-estimate without measured company evidence", () => {
     const under = probeFor(0.1);
+    const bare = probeRun(under, "no_company_evidence");
+    const withHistory = probeRun(under, "with_company_evidence");
+
     // The asymmetry is about DATA, not logic: an item-count floor sits between
     // a collapsed forecast and the backlog bound's lower edge, so the route
     // that catches the over-estimate cannot see this direction at all.
-    expect(under.caughtBy).not.toContain("backlog_operating_hours");
-    expect(under.caughtWithoutCompanyEvidence).toEqual([]);
+    expect(withHistory.caughtBy).not.toContain("backlog_operating_hours");
+    expect(under.detectedWithoutCompanyEvidence).toBe(false);
+    expect(bare.caughtBy).toEqual([]);
+    expect(bare.validationStatus).toBe("passed");
+    expect(bare.failureCodes).toEqual([]);
+
     // The only method that sees it needs `aiItems` on recorded outcomes, which
-    // no product surface captures. This framework supplies it leave-one-out
-    // to demonstrate the mechanism; production cannot.
-    expect(under.caughtBy).toEqual(["company_history_per_item"]);
-    // ...and even then it does not change the published verdict.
-    expect(under.publicationBlocked).toBe(false);
-    expect(under.validationStatus).toBe("passed");
-    expect(under.failureCodes).toEqual([]);
-    expect(REPORT.defectDetectability.statements.join(" ")).toMatch(/DETECTION IS ASYMMETRIC/);
+    // no product surface captured before this pass. Given that field, Layer 3
+    // catches it AND blocks publication — the check already exists.
+    expect(withHistory.caughtBy).toEqual(["company_history_per_item"]);
+    expect(withHistory.publicationBlocked).toBe(true);
+    expect(withHistory.validationStatus).toBe("unresolved");
+    expect(withHistory.failureCodes).toContain("INDEPENDENT_SCALE_MISMATCH");
+
+    const statements = REPORT.defectDetectability.statements.join(" ");
+    expect(statements).toMatch(/DETECTION IS ASYMMETRIC/);
+    // The strongest argument for the new actuals fields must be stated as one.
+    expect(statements).toMatch(
+      /THIS IS THE ARGUMENT FOR RECORDING `aiItems` AND `aiEffortHours`/,
+    );
+    expect(statements).toMatch(/MISSING INPUT FIELD, not a missing algorithm/);
   });
 
-  it("names the gap between a failed scale METHOD and a failed ESTIMATE", () => {
-    const disagreeing = REPORT.defectDetectability.probes.filter(
-      (p) => p.detected && !p.publicationBlocked,
+  it("reports no ledger-vs-headline disagreement, because there is none", () => {
+    // This test replaces one that asserted the opposite. The disagreement it
+    // asserted was an artifact of the harness reading two runs as one; core is
+    // consistent, and the report must now say so rather than repeat the claim.
+    const disagreeing = REPORT.defectDetectability.probes.flatMap((p) =>
+      p.runs.filter((r) => r.caughtBy.length > 0 && !r.publicationBlocked),
     );
-    expect(disagreeing.length).toBeGreaterThan(0);
-    expect(REPORT.defectDetectability.statements.join(" ")).toMatch(
-      /A FAILED SCALE METHOD IS NOT ALWAYS A FAILED ESTIMATE/,
+    expect(disagreeing).toEqual([]);
+    expect(REPORT.defectDetectability.statements.join(" ")).not.toMatch(
+      /LEDGER DISAGREES WITH HEADLINE/,
     );
-    // It must reach reading 5 as an open question, not sit in a table.
     const uncertainty = REPORT.sections.find(
       (s) => s.key === "unresolved_predictive_uncertainty",
     )!;
-    expect(uncertainty.statements.join(" ")).toMatch(/LEDGER DISAGREES WITH HEADLINE/);
+    expect(uncertainty.statements.join(" ")).not.toMatch(/LEDGER DISAGREES WITH HEADLINE/);
+    // The genuine finding survives and still reaches reading 5.
     expect(uncertainty.statements.join(" ")).toMatch(
       /UNDETECTABLE ON A WORKSPACE WITH NO RECORDED OUTCOMES/,
     );
+    expect(uncertainty.statements.join(" ")).toMatch(/the fix is the missing `aiItems` FIELD/);
   });
 
   it("catches a scale method whose `independentOfEffortEstimate` declaration is wrong", () => {
@@ -902,7 +963,9 @@ describe("defect detectability", () => {
     // mislabeled, and the framework must measure that rather than trust it.
     const moved = [
       ...new Set(
-        REPORT.defectDetectability.probes.flatMap((p) => p.movedDespiteDeclaredInvariant),
+        REPORT.defectDetectability.probes.flatMap((p) =>
+          p.runs.flatMap((r) => r.movedDespiteDeclaredInvariant),
+        ),
       ),
     ];
     for (const method of moved) {
@@ -911,11 +974,11 @@ describe("defect detectability", () => {
       )!;
       expect(check.independentOfEffortEstimate, method).toBe(false);
     }
-    // On the corpus as it stands this fires on `schedule_capacity`, which
-    // compares agent-hours against a calendar the effort estimate does not
-    // move — so it genuinely IS effort-sensitive. The declaration lives in
-    // @cba/core and is that package's to correct; the assertion here is that
-    // the contradiction reaches the report either way.
+    // This detector fired on `schedule_capacity`, which compares agent-hours
+    // against a calendar the effort estimate does not move and so genuinely IS
+    // effort-sensitive. @cba/core has since corrected the declaration to
+    // `true`, and `moved` is expected to be empty — the assertion below holds
+    // either way, so the detector keeps working if a future method regresses.
     const statements = REPORT.defectDetectability.statements.join(" ");
     if (moved.length > 0) {
       expect(statements).toMatch(/DECLARATION DOES NOT MATCH BEHAVIOUR/);
@@ -928,9 +991,19 @@ describe("defect detectability", () => {
   it("renders the detectability table, and it is deterministic", () => {
     const markdown = renderAiAccuracyReport(REPORT);
     expect(markdown).toMatch(/Which defects Layer 3 can actually catch/);
-    expect(markdown).toMatch(/caught without company evidence/);
+    // One row per (defect, evidence world), so a reader cannot slide between
+    // the two the way the harness once did.
+    expect(markdown).toMatch(/One row per \(defect, evidence world\)/);
+    expect(markdown).toMatch(/\| evidence world \|/);
+    expect(markdown).toMatch(/with company history/);
+    expect(markdown).toMatch(/\*\*no company history\*\*/);
     for (const probe of REPORT.defectDetectability.probes) {
       expect(markdown).toContain(probe.label);
+      // Every run is rendered, not just the one that reads best.
+      expect(
+        markdown.split("\n").filter((l) => l.startsWith(`| ${probe.label} |`)).length,
+        probe.label,
+      ).toBe(probe.runs.length);
     }
     const again = computeAiAccuracyReport(COMPLETED_PROJECT_FIXTURES);
     expect(JSON.stringify(again.defectDetectability)).toBe(

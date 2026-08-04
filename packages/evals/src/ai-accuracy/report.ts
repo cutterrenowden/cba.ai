@@ -30,7 +30,7 @@ import type {
   GroupedErrors,
   MetricFamily,
 } from "./metrics";
-import { METRIC_FAMILY_LABELS, METRIC_FAMILIES } from "./metrics";
+import { METRIC_FAMILY_LABELS, METRIC_FAMILIES, formatFailureCodes } from "./metrics";
 import type { GatedStatistic } from "./skew-metrics";
 
 function pct(value: number | null): string {
@@ -256,36 +256,40 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
         `Measured by injecting a known effort defect into \`${report.defectDetectability.baselineFixtureId}\` and re-running Layer 3. ` +
           "A ledger of checks that all report `passed` means nothing unless something could have reported otherwise.",
         "",
+        "**One row per (defect, evidence world).** Every column of a row is read from that row's single estimate — the ledger, the status, the codes and the revisions all describe the same run. " +
+          "Comparing two rows tells you what measured company history buys; reading across a row tells you what Layer 3 did.",
+        "",
       );
       for (const statement of report.defectDetectability.statements) {
         lines.push(`- ${statement}`);
       }
       lines.push(
         "",
-        "| injected defect | resulting error | Layer 3 status | blocked publication? | revisions | caught by | caught without company evidence | still passed |",
-        "|---|---:|---|---|---:|---|---|---:|",
+        "| injected defect | evidence world | bare forecast error | Layer 3 status | blocked publication? | revisions | codes | caught by | still passed |",
+        "|---|---|---:|---|---|---:|---|---|---:|",
       );
       for (const probe of probes) {
-        lines.push(
-          "| " +
-            [
-              probe.label,
-              `${(probe.maxAbsError * 100).toFixed(0)}%`,
-              probe.publicationBlocked
-                ? `**${probe.validationStatus}**`
-                : probe.validationStatus,
-              probe.publicationBlocked ? "yes" : "**no**",
-              String(probe.revisions),
-              probe.caughtBy.length > 0
-                ? probe.caughtBy.map((m) => `\`${m}\``).join(", ")
-                : "**nothing**",
-              probe.caughtWithoutCompanyEvidence.length > 0
-                ? probe.caughtWithoutCompanyEvidence.map((m) => `\`${m}\``).join(", ")
-                : "**nothing**",
-              String(probe.blindTo.length),
-            ].join(" | ") +
-            " |",
-        );
+        for (const run of probe.runs) {
+          lines.push(
+            "| " +
+              [
+                probe.label,
+                run.world === "with_company_evidence"
+                  ? "with company history"
+                  : "**no company history**",
+                `${(probe.maxAbsError * 100).toFixed(0)}%`,
+                run.publicationBlocked ? `**${run.validationStatus}**` : run.validationStatus,
+                run.publicationBlocked ? "yes" : "**no**",
+                String(run.revisions),
+                formatFailureCodes(run.failureCodes),
+                run.caughtBy.length > 0
+                  ? run.caughtBy.map((m) => `\`${m}\``).join(", ")
+                  : "**nothing**",
+                String(run.stillPassed.length),
+              ].join(" | ") +
+              " |",
+          );
+        }
       }
       lines.push("");
       for (const probe of probes) lines.push(`- ${probe.statement}`);

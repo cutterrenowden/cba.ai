@@ -970,48 +970,60 @@ function buildLargeProjectGuard(
  * — and an item-count floor sits in the way of the second. Reporting the two
  * directions together would hide whichever one is undetectable.
  */
+/**
+ * ONE evidence world, measured end to end from a SINGLE estimate.
+ *
+ * Every field below — the ledger, the status, the codes, the revisions — is
+ * read from the same `estimateAiUsage` call. This is not tidiness: an earlier
+ * version of this probe read `caughtBy` from the evidence-attached run and
+ * `validationStatus` from the bare one, and the two halves described different
+ * runs. It reported a Layer 3 defect ("a scale method failed while the status
+ * stayed passed") that does not exist. Splitting the worlds into separate,
+ * individually complete records is what makes that class of mistake
+ * unstateable rather than merely unlikely.
+ */
+export interface ProbeRun {
+  world: "with_company_evidence" | "no_company_evidence";
+  validationStatus: "passed" | "revised" | "unresolved";
+  revisions: number;
+  failureCodes: string[];
+  /** Methods that went `passed` -> `failed` between this world's baseline and this world's probe. */
+  caughtBy: string[];
+  /** Methods still reporting `passed` in this world while the forecast was this wrong. */
+  stillPassed: string[];
+  /** Did THIS run stop the estimate being published as clean? */
+  publicationBlocked: boolean;
+  /** Direction each failing route reported in THIS run. */
+  directions: Array<{ method: string; direction: "over" | "under" | null }>;
+  /**
+   * Methods that CHANGED STATUS in this run under an effort-only defect while
+   * declaring `independentOfEffortEstimate: false`.
+   *
+   * The declaration is the ledger's central promise — it is what tells a
+   * reader which `passed` rows could ever have said otherwise. A method that
+   * moves while declaring it cannot is mislabeled. Measured rather than
+   * assumed, because the declaration lives in another package.
+   */
+  movedDespiteDeclaredInvariant: string[];
+}
+
 export interface DefectProbe {
   label: string;
   /** Effort multiplier injected into every packet of the probe fixture. */
   factor: number;
   fixtureId: string;
-  /** Largest absolute error the injection produced across the three families. */
+  /**
+   * Largest absolute error across the three families, measured on the BARE
+   * forecast — the one a real customer receives, and the one this report
+   * scores. Stated explicitly because it belongs to the no-evidence world.
+   */
   maxAbsError: number;
-  validationStatus: "passed" | "revised" | "unresolved";
-  revisions: number;
-  failureCodes: string[];
-  /** Methods that went from `passed` on the truthful forecast to `failed`. */
-  caughtBy: string[];
-  /** Methods that stayed `passed` while the forecast was this wrong. */
-  blindTo: string[];
-  /**
-   * Methods that catch it WITHOUT any company evidence attached — i.e. on a
-   * workspace with no qualifying recorded outcomes, which is every workspace
-   * today, and on any workspace whose outcomes lack the `aiItems` field no
-   * product surface records.
-   */
-  caughtWithoutCompanyEvidence: string[];
-  /**
-   * Did the defect actually stop the estimate being published as clean?
-   * A scale method can report `failed` while the overall validation status
-   * stays `passed` — the ledger says something is wrong and the headline does
-   * not. That gap is worth naming, not averaging.
-   */
-  publicationBlocked: boolean;
-  /** Direction each catching route reported, when it reported one. */
-  directions: Array<{ method: string; direction: "over" | "under" | null }>;
-  /**
-   * Methods that CHANGED STATUS under an effort-only defect while declaring
-   * `independentOfEffortEstimate: false`.
-   *
-   * The declaration is the ledger's central promise — it is what tells a
-   * reader which "passed" rows could ever have said otherwise. A method that
-   * moves while declaring it cannot is mislabeled, and the mislabel runs in
-   * the direction that under-sells the check. Measured here rather than
-   * assumed, because the declaration lives in another package.
-   */
-  movedDespiteDeclaredInvariant: string[];
+  /** Both worlds, each internally consistent. Never combined in one sentence. */
+  runs: ProbeRun[];
+  /** Caught in the evidence-attached world (what a workspace WITH history gets). */
   detected: boolean;
+  /** Caught in the bare world (what every workspace gets today). */
+  detectedWithoutCompanyEvidence: boolean;
   statement: string;
 }
 
@@ -1024,6 +1036,37 @@ export interface DefectDetectability {
 
 /** Effort multipliers injected. Over-estimate first, then its mirror. */
 export const DEFECT_PROBE_FACTORS = [10, 0.1] as const;
+
+/**
+ * Read one world's run off a probe.
+ *
+ * The only supported way to get at a probe's status, ledger or codes. There is
+ * deliberately no `probe.validationStatus` shortcut: a caller must name the
+ * world it means, because the bug this structure replaced was caused by a
+ * caller that did not.
+ */
+export function probeRun(probe: DefectProbe, world: ProbeRun["world"]): ProbeRun {
+  const run = probe.runs.find((r) => r.world === world);
+  if (!run) throw new Error(`probe ${probe.fixtureId} has no ${world} run`);
+  return run;
+}
+
+/**
+ * Render a failure-code list with repeats collapsed to a count.
+ *
+ * Layer 3 raises one failure per disagreeing route, so two routes rejecting
+ * the same estimate produce the same code twice. The raw list is kept as data
+ * because the count is real information; printing it verbatim just reads like
+ * a rendering bug.
+ */
+export function formatFailureCodes(codes: string[]): string {
+  if (codes.length === 0) return "none";
+  const counts = new Map<string, number>();
+  for (const code of codes) counts.set(code, (counts.get(code) ?? 0) + 1);
+  return [...counts.entries()]
+    .map(([code, n]) => (n > 1 ? `\`${code}\` x${n}` : `\`${code}\``))
+    .join(", ");
+}
 
 function buildDefectDetectability(
   corpus: CompletedProjectFixture[],
@@ -1047,73 +1090,107 @@ function buildDefectDetectability(
       statements: ["The reference fixture produced no evaluation; detectability is unknown."],
     };
   }
-  const passedBefore = new Set(
-    baseline.scale.checks.filter((c) => c.status === "passed").map((c) => c.method),
-  );
-  const statusBefore = new Map(baseline.scale.checks.map((c) => [c.method, c.status]));
-  const declaredInvariant = new Set(
-    baseline.scale.checks.filter((c) => !c.independentOfEffortEstimate).map((c) => c.method),
-  );
-  // The same baseline WITHOUT company evidence: the ledger a workspace with no
+  /**
+   * One world's reading, built from ONE estimate. `baselineChecks` is the same
+   * world's undamaged ledger, so `caughtBy` compares like with like.
+   */
+  const readRun = (
+    world: ProbeRun["world"],
+    estimate: ReturnType<typeof estimateFor>,
+    baselineChecks: AiScaleCheck[],
+  ): ProbeRun => {
+    const checks = estimate?.validation.scaleChecks ?? [];
+    const passedBefore = new Set(
+      baselineChecks.filter((c) => c.status === "passed").map((c) => c.method),
+    );
+    const statusBefore = new Map(baselineChecks.map((c) => [c.method, c.status]));
+    const declaredInvariant = new Set(
+      baselineChecks.filter((c) => !c.independentOfEffortEstimate).map((c) => c.method),
+    );
+    const status = estimate?.validation.status ?? "passed";
+    return {
+      world,
+      validationStatus: status,
+      revisions: estimate?.validation.revisions ?? 0,
+      failureCodes: (estimate?.validation.failures ?? []).map((f) => f.code).sort(),
+      caughtBy: checks
+        .filter((c) => c.status === "failed" && passedBefore.has(c.method))
+        .map((c) => c.method),
+      stillPassed: checks
+        .filter((c) => c.status === "passed" && passedBefore.has(c.method))
+        .map((c) => c.method),
+      publicationBlocked: status !== "passed",
+      directions: (estimate?.validation.topDown.routes ?? [])
+        .filter((r) => r.status === "failed")
+        .map((r) => ({ method: r.method, direction: r.direction ?? null })),
+      movedDespiteDeclaredInvariant: checks
+        .filter((c) => declaredInvariant.has(c.method) && statusBefore.get(c.method) !== c.status)
+        .map((c) => c.method),
+    };
+  };
+
+  // Two undamaged baselines, one per world. `baseline.scale.checks` is already
+  // the evidence-attached ledger; the bare one is what a workspace with no
   // qualifying recorded outcomes gets, which is every workspace today.
-  const bareBaseline = estimateFor(reference);
-  const barePassedBefore = new Set(
-    (bareBaseline?.validation.scaleChecks ?? [])
-      .filter((c) => c.status === "passed")
-      .map((c) => c.method),
-  );
+  const baselineWithChecks = baseline.scale.checks;
+  const baselineBareChecks = estimateFor(reference)?.validation.scaleChecks ?? [];
 
   const probes: DefectProbe[] = DEFECT_PROBE_FACTORS.map((factor) => {
     const injected = withEffortScaled(reference, factor);
     const probeCorpus = corpus.map((f) => (f.id === reference.id ? injected : f));
-    const evaluation = evaluateFixture(injected, probeCorpus);
-    const caughtBy = evaluation.scale.checks
-      .filter((c) => c.status === "failed" && passedBefore.has(c.method))
-      .map((c) => c.method);
-    const blindTo = evaluation.scale.checks
-      .filter((c) => c.status === "passed" && passedBefore.has(c.method))
-      .map((c) => c.method);
-    const bare = estimateFor(injected);
-    const caughtWithoutCompanyEvidence = (bare?.validation.scaleChecks ?? [])
-      .filter((c) => c.status === "failed" && barePassedBefore.has(c.method))
-      .map((c) => c.method);
-    const maxAbsError = Math.max(...METRIC_FAMILIES.map((f) => evaluation.errors[f].absError));
-    const detected = caughtBy.length > 0;
-    const publicationBlocked = evaluation.validationStatus !== "passed";
+    // Leave-one-out peers are untouched by an effort injection, so this is the
+    // same evidence the undamaged baseline saw.
+    const { evidence } = companyEvidenceFor(injected, probeCorpus);
+
+    const withRun = readRun(
+      "with_company_evidence",
+      estimateFor(injected, evidence),
+      baselineWithChecks,
+    );
+    const bareRun = readRun("no_company_evidence", estimateFor(injected), baselineBareChecks);
+
+    // Error magnitudes come from the BARE forecast — the one this report
+    // scores — and the statement says so rather than leaving it ambiguous.
+    const errors = evaluateFixture(injected, probeCorpus).errors;
+    const maxAbsError = Math.max(...METRIC_FAMILIES.map((f) => errors[f].absError));
+
+    const detected = withRun.caughtBy.length > 0;
+    const detectedWithoutCompanyEvidence = bareRun.caughtBy.length > 0;
     const label =
       factor >= 1
         ? `AI effort OVER-estimated ${factor}x`
         : `AI effort UNDER-estimated ${Math.round(1 / factor)}x`;
-    const directions = evaluation.topDown.routes
-      .filter((r) => r.status === "failed")
-      .map((r) => ({ method: r.method, direction: r.direction }));
-    const movedDespiteDeclaredInvariant = evaluation.scale.checks
-      .filter(
-        (c) => declaredInvariant.has(c.method) && statusBefore.get(c.method) !== c.status,
-      )
-      .map((c) => c.method);
 
-    let statement: string;
-    if (!detected) {
-      statement =
-        `${label}: forecast wrong by ${(maxAbsError * 100).toFixed(0)}% and NOT CAUGHT — every one of the ${blindTo.length} runnable method(s) still reported \`passed\` and Layer 3 status is \`${evaluation.validationStatus}\`. ` +
-        "Only the forecast-vs-actual metrics in this report saw it, and those need a recorded outcome that production does not have.";
-    } else if (!publicationBlocked) {
-      statement =
-        `${label}: forecast wrong by ${(maxAbsError * 100).toFixed(0)}% — ${caughtBy.map((m) => `\`${m}\``).join(", ")} reported \`failed\`, but the overall validation status is STILL \`${evaluation.validationStatus}\` and no failure code was raised. ` +
-        "The ledger says something is wrong and the headline does not. A reader who looks only at the status sees a clean estimate.";
-    } else {
-      statement =
-        `${label}: forecast wrong by ${(maxAbsError * 100).toFixed(0)}% and CAUGHT — ${caughtBy.map((m) => `\`${m}\``).join(", ")} failed, Layer 3 status \`${evaluation.validationStatus}\`, codes ${evaluation.validationFailureCodes.map((c) => `\`${c}\``).join(", ") || "none"}, revisions ${evaluation.revisions}. ` +
-        `${blindTo.length} other method(s) still reported \`passed\` on the same forecast, so "all checks passed" would still have been the wrong summary.`;
+    const describe = (run: ProbeRun): string => {
+      const worldName =
+        run.world === "with_company_evidence"
+          ? "WITH measured company history"
+          : "with NO company history (every workspace today)";
+      if (run.caughtBy.length === 0) {
+        return `${worldName}: NOT CAUGHT — all ${run.stillPassed.length} runnable method(s) still reported \`passed\`, status \`${run.validationStatus}\`, no failure code.`;
+      }
+      return (
+        `${worldName}: CAUGHT — ${run.caughtBy.map((m) => `\`${m}\``).join(", ")} failed, status \`${run.validationStatus}\`, ` +
+        `codes ${formatFailureCodes(run.failureCodes)}, revisions ${run.revisions}; ` +
+        `${run.stillPassed.length} other method(s) still reported \`passed\`, so "all checks passed" would still have been the wrong summary.`
+      );
+    };
+
+    let statement =
+      `${label}: bare forecast wrong by ${(maxAbsError * 100).toFixed(0)}%. ` +
+      `${describe(withRun)} ${describe(bareRun)}`;
+    if (detected && !detectedWithoutCompanyEvidence) {
+      const evidenceOnly = withRun.caughtBy.filter((m) => !bareRun.caughtBy.includes(m));
+      statement += ` The whole of the detection (${evidenceOnly.map((m) => `\`${m}\``).join(", ")}) rests on MEASURED company evidence and disappears without it.`;
     }
-    if (caughtWithoutCompanyEvidence.length < caughtBy.length) {
-      const evidenceOnly = caughtBy.filter((m) => !caughtWithoutCompanyEvidence.includes(m));
-      statement +=
-        ` ${evidenceOnly.map((m) => `\`${m}\``).join(", ")} needs MEASURED company evidence and disappears without it — with no evidence attached, ${caughtWithoutCompanyEvidence.length === 0 ? "NOTHING catches this defect" : `what remains is ${caughtWithoutCompanyEvidence.map((m) => `\`${m}\``).join(", ")}`}.`;
-    }
-    if (movedDespiteDeclaredInvariant.length > 0) {
-      statement += ` MISLABELED DECLARATION: ${movedDespiteDeclaredInvariant.map((m) => `\`${m}\``).join(", ")} changed status under an effort-only defect while declaring \`independentOfEffortEstimate: false\`.`;
+    const mislabeled = [
+      ...new Set([
+        ...withRun.movedDespiteDeclaredInvariant,
+        ...bareRun.movedDespiteDeclaredInvariant,
+      ]),
+    ].sort();
+    if (mislabeled.length > 0) {
+      statement += ` MISLABELED DECLARATION: ${mislabeled.map((m) => `\`${m}\``).join(", ")} changed status under an effort-only defect while declaring \`independentOfEffortEstimate: false\`.`;
     }
 
     return {
@@ -1121,45 +1198,48 @@ function buildDefectDetectability(
       factor,
       fixtureId: injected.id,
       maxAbsError,
-      validationStatus: evaluation.validationStatus,
-      revisions: evaluation.revisions,
-      failureCodes: evaluation.validationFailureCodes,
-      caughtBy,
-      blindTo,
-      caughtWithoutCompanyEvidence,
-      publicationBlocked,
-      directions,
-      movedDespiteDeclaredInvariant,
+      runs: [withRun, bareRun],
       detected,
+      detectedWithoutCompanyEvidence,
       statement,
     };
   });
 
-  const caught = probes.filter((p) => p.detected);
-  const blocked = probes.filter((p) => p.publicationBlocked);
-  const bareBlind = probes.filter((p) => p.caughtWithoutCompanyEvidence.length === 0);
+  const allRuns = probes.flatMap((p) => p.runs);
+  const bareBlind = probes.filter((p) => !p.detectedWithoutCompanyEvidence);
+  const evidenceOnly = probes.filter((p) => p.detected && !p.detectedWithoutCompanyEvidence);
+  const inconsistent = probes.flatMap((p) =>
+    p.runs
+      .filter((r) => r.caughtBy.length > 0 && !r.publicationBlocked)
+      .map((r) => `${p.label} (${r.world})`),
+  );
+
   const statements = [
-    `Measured on \`${reference.id}\` by injecting a known effort defect and re-running Layer 3, rather than asserting what the validator can do: ${caught.length} of ${probes.length} injected defects were flagged by at least one scale method, and ${blocked.length} of ${probes.length} actually stopped the estimate being published as clean.`,
-    caught.length > blocked.length
-      ? "A FAILED SCALE METHOD IS NOT ALWAYS A FAILED ESTIMATE. At least one probe has a method reporting `failed` while the overall validation status stays `passed` and no failure code is raised — the detailed ledger disagrees with the headline it sits under."
-      : "Every flagged defect also changed the published verdict; the ledger and the headline agree on these probes.",
+    `Measured on \`${reference.id}\` by injecting a known effort defect and re-running Layer 3, rather than asserting what the validator can do. Each defect is run TWICE — once with leave-one-out company evidence attached, once with none — and every column of a row comes from that row's SINGLE estimate. An earlier version of this probe read the ledger from one run and the status from the other, and reported a Layer 3 defect that does not exist; the split below is what makes that mistake unstateable.`,
+    `WITH measured company history, ${probes.filter((p) => p.detected).length} of ${probes.length} injected defects were caught. With NO company history, ${probes.filter((p) => p.detectedWithoutCompanyEvidence).length} of ${probes.length} were.`,
+    inconsistent.length === 0
+      ? "In every run, a failing scale method also changed the published verdict: a non-empty `caughtBy` always coincides with a status other than `passed` AND a raised failure code. The detailed ledger and the headline agree — Layer 3 does not report a scale failure it then publishes over."
+      : `LEDGER DISAGREES WITH HEADLINE in ${inconsistent.join("; ")}: a scale method reported \`failed\` while the SAME estimate's overall status stayed \`passed\`.`,
     bareBlind.length > 0
-      ? `DETECTION IS ASYMMETRIC, and the asymmetry is about DATA, not about logic. ${bareBlind.map((p) => p.label).join("; ")} — nothing catches this without measured company evidence. A backlog-keyed bound on operating hours per item has an upper edge a runaway forecast crosses, but a per-item floor sits between a collapsed forecast and the lower edge, so only a method keyed on MEASURED tokens-per-item can see that direction. That method needs \`aiItems\` on recorded outcomes, and no product surface captures it.`
+      ? `DETECTION IS ASYMMETRIC, and the asymmetry is about DATA, not about logic. ${bareBlind.map((p) => p.label).join("; ")} — nothing catches this without measured company evidence. A backlog-keyed bound on operating hours per item has an upper edge a runaway forecast crosses, but a per-item floor sits between a collapsed forecast and the lower edge, so only a method keyed on MEASURED tokens-per-item can see that direction.`
       : "Both directions are caught even with no company evidence attached.",
-    probes.every((p) => p.revisions === 0)
-      ? "No injected defect was silently repaired: `revisions` stayed 0 on every probe. A forecast out of scale against its own backlog is an INPUT problem, and capping the hours to the nearest bound would publish a number chosen to quiet a validator rather than one anybody believes."
-      : `WARNING: ${probes.filter((p) => p.revisions > 0).length} probe(s) were revised rather than reported. Check whether the revision moved a number to satisfy a validator.`,
+    evidenceOnly.length > 0
+      ? `THIS IS THE ARGUMENT FOR RECORDING \`aiItems\` AND \`aiEffortHours\` ON COMPLETED OUTCOMES. ${evidenceOnly.map((p) => p.label).join("; ")} is invisible to every method a workspace can run today, and becomes a caught, publication-blocking failure the moment ${MIN_SAMPLES_FOR_HEADLINE} recorded outcomes carry a measured tokens-per-item. The gap is a MISSING INPUT FIELD, not a missing algorithm: Layer 3 already has the check and reports it \`unavailable\` for want of data.`
+      : "No probe depends on company evidence for its detection.",
+    allRuns.every((r) => r.revisions === 0)
+      ? "No injected defect was silently repaired: `revisions` stayed 0 in every run. A forecast out of scale against its own backlog is an INPUT problem, and capping the hours to the nearest bound would publish a number chosen to quiet a validator rather than one anybody believes."
+      : `WARNING: ${allRuns.filter((r) => r.revisions > 0).length} run(s) were revised rather than reported. Check whether the revision moved a number to satisfy a validator.`,
     ...(() => {
       const mislabeled = [
-        ...new Set(probes.flatMap((p) => p.movedDespiteDeclaredInvariant)),
+        ...new Set(allRuns.flatMap((r) => r.movedDespiteDeclaredInvariant)),
       ].sort();
       return mislabeled.length === 0
         ? [
-            "Every method's `independentOfEffortEstimate` declaration matched its measured behaviour under both injections: nothing declaring invariance moved, and the ledger's central promise holds.",
+            "Every method's `independentOfEffortEstimate` declaration matched its measured behaviour under both injections in both worlds: nothing declaring invariance moved, and the ledger's central promise holds.",
           ]
         : [
             `DECLARATION DOES NOT MATCH BEHAVIOUR: ${mislabeled.map((m) => `\`${m}\``).join(", ")} changed status under an effort-only defect while declaring \`independentOfEffortEstimate: false\`. ` +
-              "That flag is what tells a reader which `passed` rows could ever have said otherwise, so a wrong one is not cosmetic — here it UNDER-sells a check that works. The declaration lives in `@cba/core`; this framework can only measure the contradiction, not fix it.",
+              "That flag is what tells a reader which `passed` rows could ever have said otherwise, so a wrong one is not cosmetic. The declaration lives in `@cba/core`; this framework can only measure the contradiction, not fix it.",
           ];
     })(),
   ];
@@ -1605,7 +1685,7 @@ export function computeAiAccuracyReport(
         // The detectability probes are the measured form of this reading. They
         // live in `defectDetectability` and are rendered in full below rather
         // than duplicated into this list.
-        `Detectability was MEASURED, not asserted: ${defectDetectability.probes.length} known defect(s) were injected into \`${defectDetectability.baselineFixtureId}\` and Layer 3 re-run. ${defectDetectability.probes.filter((p) => p.detected).length} were flagged by at least one method and ${defectDetectability.probes.filter((p) => p.publicationBlocked).length} changed the published verdict. See "Which defects Layer 3 can actually catch".`,
+        `Detectability was MEASURED, not asserted: ${defectDetectability.probes.length} known defect(s) were injected into \`${defectDetectability.baselineFixtureId}\` and Layer 3 re-run in TWO evidence worlds each. With measured company history ${defectDetectability.probes.filter((p) => p.detected).length} of ${defectDetectability.probes.length} were caught; with none, ${defectDetectability.probes.filter((p) => p.detectedWithoutCompanyEvidence).length} of ${defectDetectability.probes.length}. See "Which defects Layer 3 can actually catch".`,
       ],
     },
     {
@@ -1665,20 +1745,27 @@ export function computeAiAccuracyReport(
       statements: [
         "The forecast is proportional to AI effort-hours with gain 1.0, and no RATIO-based scale check moves when that driver is wrong — burn per hour, cost per hour, bottom-up vs top-down and hours-proportionality all divide the error out.",
         ...defectDetectability.probes
-          .filter((p) => p.caughtWithoutCompanyEvidence.length === 0)
-          .map(
-            (p) =>
+          .filter((p) => !p.detectedWithoutCompanyEvidence)
+          .map((p) => {
+            const withRun = probeRun(p, "with_company_evidence");
+            return (
               `UNDETECTABLE ON A WORKSPACE WITH NO RECORDED OUTCOMES — ${p.label} on \`${defectDetectability.baselineFixtureId}\` produced a ${(p.maxAbsError * 100).toFixed(0)}% error that no scale method rejects without measured company evidence` +
               (p.detected
-                ? `; only ${p.caughtBy.map((m) => `\`${m}\``).join(", ")} sees it, and that needs \`aiItems\` on recorded outcomes, which no product surface captures.`
-                : "; nothing sees it at all."),
-          ),
-        ...defectDetectability.probes
-          .filter((p) => p.detected && !p.publicationBlocked)
-          .map(
-            (p) =>
-              `LEDGER DISAGREES WITH HEADLINE — ${p.label}: ${p.caughtBy.map((m) => `\`${m}\``).join(", ")} reported \`failed\` while the estimate's overall status stayed \`${p.validationStatus}\` with no failure code. Whether a failing scale method should block publication is an open decision, not a settled one.`,
-          ),
+                ? `. With ${MIN_SAMPLES_FOR_HEADLINE}+ outcomes carrying a measured tokens-per-item it becomes a ${withRun.validationStatus} estimate via ${withRun.caughtBy.map((m) => `\`${m}\``).join(", ")} — so the fix is the missing \`aiItems\` FIELD, not a new check.`
+                : ". Nothing sees it in either evidence world.")
+            );
+          }),
+        // Any run where the ledger and the headline disagree is an open
+        // question about Layer 3. Both halves of this sentence come from the
+        // SAME run, which is the whole reason ProbeRun exists.
+        ...defectDetectability.probes.flatMap((p) =>
+          p.runs
+            .filter((r) => r.caughtBy.length > 0 && !r.publicationBlocked)
+            .map(
+              (r) =>
+                `LEDGER DISAGREES WITH HEADLINE — ${p.label} (${r.world}): ${r.caughtBy.map((m) => `\`${m}\``).join(", ")} reported \`failed\` while THAT SAME estimate's overall status stayed \`${r.validationStatus}\` with codes ${formatFailureCodes(r.failureCodes)}. Whether a failing scale method should block publication is an open decision.`,
+            ),
+        ),
         `Forecast agent-hours have NO prediction interval, so the one quantity the whole forecast is proportional to has no coverage reading at all (N=${overall.agentHours.coverage.n} for coverage).`,
         bandWidthStatement,
         "Repository scale — the largest single term in the forecast — is unmeasurable from any input this system has. No fixture can close it.",

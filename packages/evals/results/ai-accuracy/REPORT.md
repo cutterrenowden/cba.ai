@@ -77,7 +77,7 @@ What the standard asks a completed-project record to carry, and how much of it t
 - Checked against same-company recorded history: 5. Benchmark-only (a benchmark checking a benchmark): 5. Failed a scale check: 0.
 - Reconciled but scale unvalidated: 5. Passed every runnable scale check while materially mis-forecast: 3.
 - Coverage of a check is not accuracy of a forecast. A method that reports `unavailable` is printed as unavailable, not omitted, and never counted toward a pass rate.
-- Detectability was MEASURED, not asserted: 2 known defect(s) were injected into `nw-payments-ledger` and Layer 3 re-run. 2 were flagged by at least one method and 1 changed the published verdict. See "Which defects Layer 3 can actually catch".
+- Detectability was MEASURED, not asserted: 2 known defect(s) were injected into `nw-payments-ledger` and Layer 3 re-run in TWO evidence worlds each. With measured company history 2 of 2 were caught; with none, 1 of 2. See "Which defects Layer 3 can actually catch".
 
 - Arithmetic reconciliation and scale credibility are DIFFERENT metrics. 10 of 10 forecasts reconcile arithmetically; 5 of those have no scale check backed by a recorded outcome. A reconciling price is not a validated scale, and no fixture is counted as an accuracy success for reconciling.
 - 5 of 10 fixtures had their burn checked against same-company recorded history; 5 were checked only by benchmarks validating benchmarks; 0 failed a scale check.
@@ -98,7 +98,7 @@ What the standard asks a completed-project record to carry, and how much of it t
 | `provider_rate_sanity` | 10 | 0 | 0 | yes |
 | `repository_scale` | 0 | 0 | 10 | yes |
 | `retry_modeled` | 10 | 0 | 0 | yes |
-| `schedule_capacity` | 10 | 0 | 0 | **no** |
+| `schedule_capacity` | 10 | 0 | 0 | yes |
 | `token_partition` | 10 | 0 | 0 | yes |
 | `tokens_per_work_item` | 10 | 0 | 0 | yes |
 
@@ -106,19 +106,25 @@ What the standard asks a completed-project record to carry, and how much of it t
 
 Measured by injecting a known effort defect into `nw-payments-ledger` and re-running Layer 3. A ledger of checks that all report `passed` means nothing unless something could have reported otherwise.
 
-- Measured on `nw-payments-ledger` by injecting a known effort defect and re-running Layer 3, rather than asserting what the validator can do: 2 of 2 injected defects were flagged by at least one scale method, and 1 of 2 actually stopped the estimate being published as clean.
-- A FAILED SCALE METHOD IS NOT ALWAYS A FAILED ESTIMATE. At least one probe has a method reporting `failed` while the overall validation status stays `passed` and no failure code is raised — the detailed ledger disagrees with the headline it sits under.
-- DETECTION IS ASYMMETRIC, and the asymmetry is about DATA, not about logic. AI effort UNDER-estimated 10x — nothing catches this without measured company evidence. A backlog-keyed bound on operating hours per item has an upper edge a runaway forecast crosses, but a per-item floor sits between a collapsed forecast and the lower edge, so only a method keyed on MEASURED tokens-per-item can see that direction. That method needs `aiItems` on recorded outcomes, and no product surface captures it.
-- No injected defect was silently repaired: `revisions` stayed 0 on every probe. A forecast out of scale against its own backlog is an INPUT problem, and capping the hours to the nearest bound would publish a number chosen to quiet a validator rather than one anybody believes.
-- DECLARATION DOES NOT MATCH BEHAVIOUR: `schedule_capacity` changed status under an effort-only defect while declaring `independentOfEffortEstimate: false`. That flag is what tells a reader which `passed` rows could ever have said otherwise, so a wrong one is not cosmetic — here it UNDER-sells a check that works. The declaration lives in `@cba/core`; this framework can only measure the contradiction, not fix it.
+**One row per (defect, evidence world).** Every column of a row is read from that row's single estimate — the ledger, the status, the codes and the revisions all describe the same run. Comparing two rows tells you what measured company history buys; reading across a row tells you what Layer 3 did.
 
-| injected defect | resulting error | Layer 3 status | blocked publication? | revisions | caught by | caught without company evidence | still passed |
-|---|---:|---|---|---:|---|---|---:|
-| AI effort OVER-estimated 10x | 1088% | **unresolved** | yes | 0 | `backlog_operating_hours`, `company_history_per_item`, `schedule_capacity` | `backlog_operating_hours`, `schedule_capacity` | 11 |
-| AI effort UNDER-estimated 10x | 88% | passed | **no** | 0 | `company_history_per_item` | **nothing** | 13 |
+- Measured on `nw-payments-ledger` by injecting a known effort defect and re-running Layer 3, rather than asserting what the validator can do. Each defect is run TWICE — once with leave-one-out company evidence attached, once with none — and every column of a row comes from that row's SINGLE estimate. An earlier version of this probe read the ledger from one run and the status from the other, and reported a Layer 3 defect that does not exist; the split below is what makes that mistake unstateable.
+- WITH measured company history, 2 of 2 injected defects were caught. With NO company history, 1 of 2 were.
+- In every run, a failing scale method also changed the published verdict: a non-empty `caughtBy` always coincides with a status other than `passed` AND a raised failure code. The detailed ledger and the headline agree — Layer 3 does not report a scale failure it then publishes over.
+- DETECTION IS ASYMMETRIC, and the asymmetry is about DATA, not about logic. AI effort UNDER-estimated 10x — nothing catches this without measured company evidence. A backlog-keyed bound on operating hours per item has an upper edge a runaway forecast crosses, but a per-item floor sits between a collapsed forecast and the lower edge, so only a method keyed on MEASURED tokens-per-item can see that direction.
+- THIS IS THE ARGUMENT FOR RECORDING `aiItems` AND `aiEffortHours` ON COMPLETED OUTCOMES. AI effort UNDER-estimated 10x is invisible to every method a workspace can run today, and becomes a caught, publication-blocking failure the moment 3 recorded outcomes carry a measured tokens-per-item. The gap is a MISSING INPUT FIELD, not a missing algorithm: Layer 3 already has the check and reports it `unavailable` for want of data.
+- No injected defect was silently repaired: `revisions` stayed 0 in every run. A forecast out of scale against its own backlog is an INPUT problem, and capping the hours to the nearest bound would publish a number chosen to quiet a validator rather than one anybody believes.
+- Every method's `independentOfEffortEstimate` declaration matched its measured behaviour under both injections in both worlds: nothing declaring invariance moved, and the ledger's central promise holds.
 
-- AI effort OVER-estimated 10x: forecast wrong by 1088% and CAUGHT — `backlog_operating_hours`, `company_history_per_item`, `schedule_capacity` failed, Layer 3 status `unresolved`, codes `INDEPENDENT_SCALE_MISMATCH`, revisions 0. 11 other method(s) still reported `passed` on the same forecast, so "all checks passed" would still have been the wrong summary. `company_history_per_item` needs MEASURED company evidence and disappears without it — with no evidence attached, what remains is `backlog_operating_hours`, `schedule_capacity`. MISLABELED DECLARATION: `schedule_capacity` changed status under an effort-only defect while declaring `independentOfEffortEstimate: false`.
-- AI effort UNDER-estimated 10x: forecast wrong by 88% — `company_history_per_item` reported `failed`, but the overall validation status is STILL `passed` and no failure code was raised. The ledger says something is wrong and the headline does not. A reader who looks only at the status sees a clean estimate. `company_history_per_item` needs MEASURED company evidence and disappears without it — with no evidence attached, NOTHING catches this defect.
+| injected defect | evidence world | bare forecast error | Layer 3 status | blocked publication? | revisions | codes | caught by | still passed |
+|---|---|---:|---|---|---:|---|---|---:|
+| AI effort OVER-estimated 10x | with company history | 1088% | **unresolved** | yes | 0 | `INDEPENDENT_SCALE_MISMATCH` x2 | `backlog_operating_hours`, `company_history_per_item`, `schedule_capacity` | 11 |
+| AI effort OVER-estimated 10x | **no company history** | 1088% | **unresolved** | yes | 0 | `INDEPENDENT_SCALE_MISMATCH` | `backlog_operating_hours`, `schedule_capacity` | 10 |
+| AI effort UNDER-estimated 10x | with company history | 88% | **unresolved** | yes | 0 | `INDEPENDENT_SCALE_MISMATCH` | `company_history_per_item` | 13 |
+| AI effort UNDER-estimated 10x | **no company history** | 88% | passed | **no** | 0 | none | **nothing** | 12 |
+
+- AI effort OVER-estimated 10x: bare forecast wrong by 1088%. WITH measured company history: CAUGHT — `backlog_operating_hours`, `company_history_per_item`, `schedule_capacity` failed, status `unresolved`, codes `INDEPENDENT_SCALE_MISMATCH` x2, revisions 0; 11 other method(s) still reported `passed`, so "all checks passed" would still have been the wrong summary. with NO company history (every workspace today): CAUGHT — `backlog_operating_hours`, `schedule_capacity` failed, status `unresolved`, codes `INDEPENDENT_SCALE_MISMATCH`, revisions 0; 10 other method(s) still reported `passed`, so "all checks passed" would still have been the wrong summary.
+- AI effort UNDER-estimated 10x: bare forecast wrong by 88%. WITH measured company history: CAUGHT — `company_history_per_item` failed, status `unresolved`, codes `INDEPENDENT_SCALE_MISMATCH`, revisions 0; 13 other method(s) still reported `passed`, so "all checks passed" would still have been the wrong summary. with NO company history (every workspace today): NOT CAUGHT — all 12 runnable method(s) still reported `passed`, status `passed`, no failure code. The whole of the detection (`company_history_per_item`) rests on MEASURED company evidence and disappears without it.
 
 ### Forecasts that passed every runnable scale check and were still materially wrong
 
@@ -314,8 +320,7 @@ Below the 3-sample gate, so no claim is made for: unfamiliar (N=2).
 *What does the system still not know, and what would it take to know it?*
 
 - The forecast is proportional to AI effort-hours with gain 1.0, and no RATIO-based scale check moves when that driver is wrong — burn per hour, cost per hour, bottom-up vs top-down and hours-proportionality all divide the error out.
-- UNDETECTABLE ON A WORKSPACE WITH NO RECORDED OUTCOMES — AI effort UNDER-estimated 10x on `nw-payments-ledger` produced a 88% error that no scale method rejects without measured company evidence; only `company_history_per_item` sees it, and that needs `aiItems` on recorded outcomes, which no product surface captures.
-- LEDGER DISAGREES WITH HEADLINE — AI effort UNDER-estimated 10x: `company_history_per_item` reported `failed` while the estimate's overall status stayed `passed` with no failure code. Whether a failing scale method should block publication is an open decision, not a settled one.
+- UNDETECTABLE ON A WORKSPACE WITH NO RECORDED OUTCOMES — AI effort UNDER-estimated 10x on `nw-payments-ledger` produced a 88% error that no scale method rejects without measured company evidence. With 3+ outcomes carrying a measured tokens-per-item it becomes a unresolved estimate via `company_history_per_item` — so the fix is the missing `aiItems` FIELD, not a new check.
 - Forecast agent-hours have NO prediction interval, so the one quantity the whole forecast is proportional to has no coverage reading at all (N=0 for coverage).
 - The token forecast band is 3.19x wide (high/low) on ALL 10 fixtures — one distinct value across every company, project type, execution strategy and size in the corpus. The band's width is therefore a function of the benchmark triplets alone and carries NO information about the project it is attached to, while looking to a reader exactly like project-specific uncertainty. Coverage cannot be improved by knowing more about a project; it can only be improved by widening a constant.
 - Repository scale — the largest single term in the forecast — is unmeasurable from any input this system has. No fixture can close it.

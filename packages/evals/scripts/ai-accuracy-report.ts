@@ -79,12 +79,19 @@ function main(): void {
     `  Historical backtest records: ${report.datasetSeparation.marketAccuracyEvidence} ` +
       `(categories: ${report.corpus.byCategory.map((c) => `${c.category}=${c.count}`).join(", ")})`,
   );
+  // One line per (defect, evidence world). Never one line per defect: the
+  // status and the ledger belong to a single run, and collapsing the two
+  // worlds into one line is exactly how this probe once reported a Layer 3
+  // defect that did not exist.
   for (const probe of report.defectDetectability.probes) {
-    console.log(
-      `  DEFECT PROBE — ${probe.label}: error ${(probe.maxAbsError * 100).toFixed(0)}%, ` +
-        `caught by ${probe.caughtBy.length > 0 ? probe.caughtBy.join(", ") : "NOTHING"}, ` +
-        `blocked publication: ${probe.publicationBlocked ? "yes" : "NO"}`,
-    );
+    for (const run of probe.runs) {
+      console.log(
+        `  DEFECT PROBE — ${probe.label} [${run.world}]: bare error ${(probe.maxAbsError * 100).toFixed(0)}%, ` +
+          `status ${run.validationStatus}, ` +
+          `caught by ${run.caughtBy.length > 0 ? run.caughtBy.join(", ") : "NOTHING"}, ` +
+          `blocked publication: ${run.publicationBlocked ? "yes" : "NO"}`,
+      );
+    }
   }
   console.log("");
   console.log(`Wrote ${mdPath}`);
