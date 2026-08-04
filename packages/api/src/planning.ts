@@ -1018,6 +1018,12 @@ export async function recomputePlanningAnalysis(
     // with, on the same rule as pricing and cost config. Editing the cost
     // profile today must not silently reprice an analysis from last month.
     ...(context.org.aiCostProfile ? { aiCostProfile: context.org.aiCostProfile } : {}),
+    // Same rule for the repository: replayed from the pinned snapshot, so
+    // re-scanning a codebase that has since doubled cannot silently reprice
+    // an analysis someone approved last month.
+    ...(context.org.repositorySignals
+      ? { repositorySignals: context.org.repositorySignals }
+      : {}),
     // Recorded AI history is REPLAYED, not re-read. It calibrates the AI
     // estimate, so re-reading it here would make a recompute that changed
     // nothing else return different AI numbers whenever someone logged an
@@ -1757,6 +1763,13 @@ function buildScenarioInputs(args: {
     costConfig: args.costConfig,
     // Company AI-cost economics feed Layer 2 of the AI usage estimate.
     aiCostProfile: context.org.aiCostProfile,
+    // Codebase scale feeds Layer 1's largest single term — how much context
+    // an agent re-reads each loop — and gives Layer 3 a check on it that the
+    // effort estimate cannot move. Absent means no repository is connected,
+    // and the forecast keeps its labeled benchmark and says so.
+    ...(context.org.repositorySignals
+      ? { repositorySignals: context.org.repositorySignals }
+      : {}),
     // …and this workspace's own recorded AI usage feeds Layer 1's
     // calibration and Layer 3's measured scale check. Without it every
     // scale check the engine runs is a benchmark checking a benchmark, and

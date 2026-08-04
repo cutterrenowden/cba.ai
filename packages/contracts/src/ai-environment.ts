@@ -200,6 +200,40 @@ export type ProjectAiPosture = z.infer<typeof ProjectAiPostureSchema>;
  * never add to it, so a project setting can never widen a company policy by
  * accident.
  */
+/**
+ * Aggregate repository metadata. Mirrors `RepositorySignals` in @cba/core,
+ * which is the authoritative definition and carries the reasoning; this is the
+ * wire shape, so a workspace can store and import it.
+ *
+ * Every field is a COUNT. There is deliberately no field for a path, an
+ * identifier, a dependency name or a line of source — the type is the policy
+ * enforcement, not a code review.
+ */
+export const RepositorySignalsSchema = z.object({
+  provenance: z.enum(["connected_repository", "customer_declared", "fixture", "unavailable"]),
+  /** ISO date the signals were captured. Rendered beside any number they produce. */
+  capturedAt: z.string().optional(),
+  /** Source files, excluding generated and vendored content. */
+  sourceFileCount: z.number().int().nonnegative().nullable().optional(),
+  /** Total source lines, same exclusions. */
+  totalLinesOfCode: z.number().int().nonnegative().nullable().optional(),
+  linesOfCodeByLanguage: z.record(z.number().nonnegative()).nullable().optional(),
+  packageCount: z.number().int().nonnegative().nullable().optional(),
+  deployableServiceCount: z.number().int().nonnegative().nullable().optional(),
+  monorepo: z.boolean().nullable().optional(),
+  dependencyCount: z.number().int().nonnegative().nullable().optional(),
+  testFileCount: z.number().int().nonnegative().nullable().optional(),
+  /** Statement coverage as a 0-1 fraction, when a report was available. */
+  testCoverage: z.number().min(0).max(1).nullable().optional(),
+  dependencyDepth: z.number().int().nonnegative().nullable().optional(),
+  buildSystems: z.array(z.string()).nullable().optional(),
+  changedLinesLast90Days: z.number().int().nonnegative().nullable().optional(),
+  changeSurfaceFileCount: z.number().int().nonnegative().nullable().optional(),
+  /** Anything the extractor could not determine, in plain words. */
+  notes: z.array(z.string()).optional(),
+});
+export type RepositorySignalsInput = z.infer<typeof RepositorySignalsSchema>;
+
 export const ProjectAiRestrictionSchema = z.object({
   posture: ProjectAiPostureSchema,
   /** Approved model ids this project may use. Absent = all approved ones. */

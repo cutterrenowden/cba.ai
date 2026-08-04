@@ -6,6 +6,7 @@ import {
   SensitivityLevelSchema,
   TripletSchema,
 } from "./common";
+import { RepositorySignalsSchema } from "./ai-environment";
 import { AiCostProfileSchema } from "./plan";
 import { ResourceProfileSchema } from "./resources";
 
@@ -87,6 +88,23 @@ export const OrgContextInputSchema = z.object({
    * AI usage estimate; absent fields fall back to the pricing snapshot.
    */
   aiCostProfile: AiCostProfileSchema.optional(),
+  /**
+   * Aggregate metadata about the codebase this company's work lands in
+   * (added in 1.11.0). Sizes the codebase context an agent re-reads each
+   * loop — the largest single term in the AI forecast, and a flat benchmark
+   * whenever this is absent.
+   *
+   * Counts only. There is no field here for a path, an identifier, a
+   * dependency name or a line of source, so a company whose policy forbids
+   * code leaving its network can fill this in without breaking it —
+   * `@cba/integrations` extracts these numbers locally by walking a
+   * checkout, and nothing but the numbers travels.
+   *
+   * Absent means no repository is known, which is the honest state of a
+   * workspace that has not connected one. The forecast then keeps its
+   * labeled benchmark and says so rather than assuming a size.
+   */
+  repositorySignals: RepositorySignalsSchema.optional(),
   techStack: z.array(z.string()).default([]),
   domainNotes: z.array(z.string()).default([]),
 });
