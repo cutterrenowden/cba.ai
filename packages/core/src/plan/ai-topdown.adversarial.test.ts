@@ -345,6 +345,80 @@ describe("the consensus band, and what it honestly contains", () => {
   });
 });
 
+describe("the ledger and the headline can never disagree", () => {
+  // The accuracy framework reported a probe where a scale method read
+  // `failed` while the overall status stayed `passed` — the detailed ledger
+  // contradicting the headline sitting above it. That would be a serious
+  // defect: a reader who checks only the status would see a clean estimate.
+  //
+  // It does not reproduce here, on any path the bounded loop can exit by,
+  // and this pins that. The subtlety worth protecting is that
+  // `estimateAiUsage` recomputes the top-down block AFTER the revision loop
+  // while `failures` come from inside it — so the two must be shown to be
+  // reading the same finished workload, not merely assumed to.
+  const cases: Array<[string, EstimateAiUsageInputs]> = [
+    ["a healthy estimate", plan(5, 104)],
+    ["a 10x over-estimate", plan(5, 1_040)],
+    [
+      "a 10x under-estimate with measured history",
+      plan(5, 10.4, { evidence: { tokensPerAiItem: 138_000_000, sampleSize: 4 } }),
+    ],
+    ["a burn rate off by 10^3", plan(5, 104, { calibration: { tokensPerAgentHour: 500 } })],
+    [
+      "an estimate modelling no rework",
+      plan(5, 104, {
+        benchmarks: {
+          ...DEFAULT_AI_USAGE_BENCHMARKS,
+          retryDebugMultiplier: { optimistic: 1, expected: 1, pessimistic: 1 },
+          reviewIterationMultiplier: { optimistic: 1, expected: 1, pessimistic: 1 },
+        },
+      }),
+    ],
+    [
+      "a collapsed loop count",
+      plan(5, 104, {
+        benchmarks: {
+          ...DEFAULT_AI_USAGE_BENCHMARKS,
+          loopsPerHourByComplexity: { simple: 0.001, medium: 0.001, complex: 0.001 },
+        },
+      }),
+    ],
+    [
+      "a measured burn contradicting the codebase",
+      plan(5, 104, {
+        repositorySignals: {
+          provenance: "connected_repository",
+          totalLinesOfCode: 2_400_000,
+          packageCount: 30,
+        },
+        calibration: { tokensPerAgentHour: 55_000 },
+      }),
+    ],
+    ["an epic-sized backlog", plan(25, 1_000)],
+  ];
+
+  it.each(cases)("agrees on %s", (_label, inputs) => {
+    const estimate = estimateAiUsage(inputs)!;
+    const failedRoutes = estimate.validation.topDown.routes.filter(
+      // `schedule_capacity` is reported and never raises a failure, by design.
+      (r) => r.status === "failed" && r.method !== "schedule_capacity",
+    );
+    const raisedMismatch = codes(estimate).includes("INDEPENDENT_SCALE_MISMATCH");
+
+    // A failed independent route ALWAYS raises a failure, and a raised
+    // mismatch always has a failed route behind it.
+    expect(failedRoutes.length > 0).toBe(raisedMismatch);
+
+    // …and the published status always matches whether anything failed.
+    if (estimate.validation.failures.length === 0) {
+      expect(estimate.validation.status).not.toBe("unresolved");
+    } else {
+      expect(estimate.validation.status).toBe("unresolved");
+    }
+    terminatesSafely(estimate);
+  });
+});
+
 describe("the schedule is reported, never allowed to reject the estimate", () => {
   it("flags work that outgrows its calendar without changing a single number", () => {
     // v8's rule: elapsed calendar time does not change consumption in either
