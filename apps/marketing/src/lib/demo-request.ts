@@ -13,20 +13,20 @@ export const RECAPTCHA_ACTION = "demo_request";
 
 /** Matches the <select> options in the demo-request form. */
 export const DEMO_REQUEST_ROLES = [
-  "vp_engineering",
-  "cto",
-  "eng_ops",
+  "manager",
   "finance",
-  "founder",
+  "hr_legal",
+  "pm",
+  "executive",
   "other",
 ] as const;
 
 const ROLE_LABELS: Record<(typeof DEMO_REQUEST_ROLES)[number], string> = {
-  vp_engineering: "VP Engineering / engineering leader",
-  cto: "CTO",
-  eng_ops: "Engineering operations / PMO",
-  finance: "CFO / finance partner",
-  founder: "Founder / CEO",
+  manager: "Engineering / people manager",
+  finance: "Finance analyst",
+  hr_legal: "HR / legal reviewer",
+  pm: "PM / operations",
+  executive: "Executive sponsor",
   other: "Other",
 };
 

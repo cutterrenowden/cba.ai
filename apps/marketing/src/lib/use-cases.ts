@@ -6,33 +6,28 @@ export type UseCase = {
 
 export const USE_CASES: UseCase[] = [
   {
-    id: "vp-engineering",
-    persona: "VP Engineering / CTO",
-    value:
-      "Commit a quarterly plan mixing engineers and AI agents — with the absorption ceiling and cost ranges computed, not guessed.",
+    id: "engineering-manager",
+    persona: "Engineering manager",
+    value: "See cost, risk, and review load before assigning platform work.",
   },
   {
-    id: "eng-ops",
-    persona: "Head of Eng Operations",
-    value:
-      "Keep the plan honest week to week: recompute in seconds when scope, capacity, or agent spend changes.",
+    id: "finance-analyst",
+    persona: "Finance analyst",
+    value: "Trace recommendations back to auditable cost assumptions.",
   },
   {
-    id: "finance-partner",
-    persona: "CFO / Finance partner",
-    value:
-      "See the math behind headcount and AI-budget asks: auditable assumptions, ranges, and policy checks in one brief.",
+    id: "hr-legal",
+    persona: "HR / legal reviewer",
+    value: "Trace staffing-sensitive recommendations back to facts and costs.",
   },
   {
-    id: "reviewer",
-    persona: "Plan reviewer",
-    value:
-      "Approve, reject, or override staffing-affecting plans with the full audit trail attached.",
+    id: "pm-ops",
+    persona: "PM / operations lead",
+    value: "Compare whether work should move now, split, or wait.",
   },
   {
-    id: "founder",
-    persona: "Founder / CEO",
-    value:
-      "Answer the board's AI-efficiency question with a plan whose numbers can be defended line by line.",
+    id: "executive-sponsor",
+    persona: "Executive sponsor",
+    value: "Find where AI changes capacity without erasing governance.",
   },
 ];

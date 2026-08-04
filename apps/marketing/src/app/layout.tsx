@@ -19,11 +19,11 @@ const playfair = Playfair_Display({
 
 export const metadata: Metadata = {
   title: {
-    default: "ARCHITECT | Capacity planning for hybrid human + AI teams",
+    default: "ARCHITECT | The Architecture of Efficiency",
     template: "%s · ARCHITECT",
   },
   description:
-    "ARCHITECT computes how much AI-agent output your engineering org can absorb, then ranks staffing scenarios with auditable cost ranges and policy checks.",
+    "Decision-support software for comparing intern, employee, contractor, AI, hybrid, defer, and do-not-perform options.",
 };
 
 export default function RootLayout({

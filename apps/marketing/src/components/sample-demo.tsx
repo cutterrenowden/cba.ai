@@ -243,14 +243,13 @@ export function SampleDemo() {
         {stage === "idle" ? (
           <>
             <div>
-              <p className="eyebrow">Interactive sample</p>
+              <p className="eyebrow">Live sample</p>
               <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                Pick a sample workspace, then watch the plan form.
+                Pick a ticket, then watch the route form.
               </h2>
               <p className="prose-muted mt-2 max-w-2xl">
-                ARCHITECT reads the backlog, profiles what needs human care,
-                and ranks staffing scenarios — engineers, AI agents, and
-                contractors — against your constraints.
+                ARCHITECT reads work context, sizes what needs care, and compares
+                AI, human, and hybrid paths.
               </p>
             </div>
             <div className="grid gap-3">
@@ -269,7 +268,7 @@ export function SampleDemo() {
               ))}
             </div>
             <Button type="button" onClick={() => runAnalysis()}>
-              Run the analysis
+              Run analysis
             </Button>
           </>
         ) : null}
@@ -278,14 +277,13 @@ export function SampleDemo() {
           <>
             <div className="flex items-start justify-between gap-stack-md">
               <div>
-                <p className="eyebrow">Reading the backlog</p>
+                <p className="eyebrow">Scanning Jira + Slack</p>
                 <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                  Finding what binds the plan.
+                  Finding work with routing signal.
                 </h2>
                 <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-                  Reading the sample Jira backlog — effort, dependencies,
-                  security sensitivity, and review load — before any scenario
-                  is priced.
+                  Reading recent tickets, Slack channels, ownership, and
+                  incident context before selecting a work item.
                 </p>
               </div>
               <button
@@ -297,8 +295,8 @@ export function SampleDemo() {
               </button>
             </div>
             <StageProgress
-              label="Normalizing work items"
-              detail="Issues become normalized work items with dependencies and review demand."
+              label="Combining context"
+              detail="Checking ticket metadata, Slack activity, and routing signals."
               progress={stageProgress}
             />
             <div className="grid gap-2">
@@ -317,13 +315,13 @@ export function SampleDemo() {
           <>
             <div className="flex items-start justify-between gap-stack-md">
               <div>
-                <p className="eyebrow">Profiling the work</p>
+                <p className="eyebrow">Assessing intensity</p>
                 <h2 className="mt-2 font-display text-headline-lg text-on-surface">
                   {selectedWorkspace.ticket.title}
                 </h2>
                 <p className="mt-2 font-sans text-body-sm text-on-surface-variant">
-                  Scoring AI suitability and review intensity per epic, then
-                  computing how much agent output review capacity can absorb.
+                  Translating the selected ticket into structured signals before
+                  comparing AI, human, and hybrid paths.
                 </p>
               </div>
               <button
@@ -335,8 +333,8 @@ export function SampleDemo() {
               </button>
             </div>
             <StageProgress
-              label="Computing the absorption ceiling"
-              detail="Senior review hours sustained vs the review load each staffing mix creates."
+              label="Sizing the work"
+              detail="Signals light up as ARCHITECT scores risk, quality, and turnaround."
               progress={stageProgress}
             />
             <TicketRow ticket={selectedWorkspace.ticket} active />
@@ -373,9 +371,9 @@ export function SampleDemo() {
           <>
             <div className="flex flex-col gap-stack-md md:flex-row md:items-start md:justify-between">
               <div>
-                <p className="eyebrow">Ranked staffing scenarios</p>
+                <p className="eyebrow">Route recommendation</p>
                 <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-                  {result.recommendedLabel ?? "No viable plan"}
+                  {result.recommendedLabel ?? "No viable option"}
                 </h2>
                 <p className="mt-2 max-w-2xl font-sans text-body-sm leading-relaxed text-on-surface-variant">
                   {result.rationale}
@@ -386,7 +384,7 @@ export function SampleDemo() {
                 onClick={reset}
                 className="font-sans text-label-caps uppercase tracking-widest text-gold hover:text-on-surface"
               >
-                Run another workspace
+                Run another ticket
               </button>
             </div>
 
@@ -446,8 +444,9 @@ export function SampleDemo() {
             </ul>
 
             <p className="font-sans text-body-sm text-on-surface-variant">
-              In the product, every number is computed from your own context
-              and backlog.
+              Illustrative figures from a fictional workspace — in the
+              product, every number is computed from your own context and
+              backlog.
             </p>
           </>
         ) : null}
