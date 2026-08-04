@@ -53,14 +53,17 @@ let sharedUrl = "";
 function timelineSection(page: import("@playwright/test").Page) {
   return page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "Execution timeline" }) });
+    // Renamed from "Execution timeline" when the result page was reordered to
+    // put the phase table between "what happens first" and "what it costs".
+    // The coverage below is unchanged; only the anchor moved.
+    .filter({ has: page.getByRole("heading", { name: "Phase-by-phase timeline" }) });
 }
 
-/** The "AI operating plan" panel section. */
+/** The AI section, renamed to "AI usage and cost" when the page was reordered. */
 function aiPlanSection(page: import("@playwright/test").Page) {
   return page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "AI operating plan" }) });
+    .filter({ has: page.getByRole("heading", { name: "AI usage and cost" }) });
 }
 
 test("execution timeline: phase rows, week windows, per-item AI tags", async ({ page }) => {

@@ -27,6 +27,42 @@ async function main() {
       role: "manager",
     },
   });
+  // An AI-agent resource profile, guaranteed rather than assumed.
+  //
+  // Without one the engine staffs no agents, every candidate plan is
+  // all-human, and the AI section simply does not render — so every browser
+  // assertion about the forecast fails with "element not found", which reads
+  // exactly like a product regression and is not one. That happened here: a
+  // second `pnpm db:seed` created a second company, this seed picks the
+  // OLDEST, and the agent profile was on the other one.
+  //
+  // The suite must not depend on a hand-added database row. Upserted by
+  // (company, label) so re-running changes nothing.
+  const existingAgent = await prisma.resourceProfile.findFirst({
+    where: { companyId: company.id, resourceType: "ai_agent" },
+  });
+  if (!existingAgent) {
+    await prisma.resourceProfile.create({
+      data: {
+        companyId: company.id,
+        label: "Coding agents",
+        resourceType: "ai_agent",
+        roleLevel: "na",
+        headcount: 4,
+        availabilityPct: 1,
+        allocationPct: 0,
+        maxConcurrency: 4,
+        skillsJson: [],
+        aiModelJson: {
+          id: "anthropic/claude-sonnet-5",
+          capabilityTags: ["coding"],
+          reliability: 0.9,
+        },
+      },
+    });
+    console.log(`e2e: added an ai_agent profile to ${company.name}`);
+  }
+
   console.log(`e2e user ready: ${E2E_EMAIL} in company ${company.name}`);
   await prisma.$disconnect();
 }

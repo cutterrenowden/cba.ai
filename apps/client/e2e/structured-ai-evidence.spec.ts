@@ -177,11 +177,21 @@ test.describe("the AI forecast says what stands behind it", () => {
     // The scale-check ledger maps method ids to plain-language names, and an
     // UNMAPPED id falls through to the raw id. Three new methods landed this
     // pass, so this is the assertion that catches a forgotten mapping.
-    for (const summary of await page.locator("details > summary").all()) {
-      await summary.scrollIntoViewIfNeeded();
-      await summary.click().catch(() => undefined);
+    // Scoped to the AI section, where the ledger lives. Opening every
+    // disclosure on the page also opens the manage group, and driving that
+    // is a different test's job.
+    //
+    // Two passes: a summary nested inside a closed disclosure is in the DOM
+    // but not clickable, so one pass opens the outer group and the second
+    // reaches the inner ones.
+    const section = aiSection(page).first();
+    for (let pass = 0; pass < 2; pass += 1) {
+      for (const summary of await section.locator("details > summary").all()) {
+        await summary.scrollIntoViewIfNeeded().catch(() => undefined);
+        await summary.click().catch(() => undefined);
+      }
     }
-    const text = (await page.locator("body").innerText()).toLowerCase();
+    const text = (await section.innerText()).toLowerCase();
     for (const rawId of [
       "backlog_operating_hours",
       "company_history_per_item",

@@ -61,10 +61,14 @@ const ITEMS = [
 
 let baseUrl = "";
 
-function hero(page: Page) {
-  return page
-    .locator("section")
-    .filter({ has: page.getByRole("heading", { name: HERO_RECOMMENDED }) });
+/**
+ * The result page was reordered: the lever board, completion, cost and
+ * bottleneck moved out of the recommendation block into their own section.
+ * These locators are page-scoped for that reason — the rows and their wording
+ * are unchanged, so the assertions below test exactly what they always did.
+ */
+function planPage(page: Page) {
+  return page.locator("main");
 }
 
 /**
@@ -73,7 +77,13 @@ function hero(page: Page) {
  * assertions about the sentence must anchor on the <p> around it.
  */
 function sentence(page: Page, label: string) {
-  return hero(page)
+  // Page-scoped rather than hero-scoped since the result page was reordered.
+  // The mandated order separates "what happens first" from "what it costs and
+  // when it lands", so Completion, Total cost, Main bottleneck and the next
+  // action moved out of the recommendation block into their own section. The
+  // sentences and their wording are unchanged — only which section they sit
+  // in — so scoping to the page keeps this suite testing the same claims.
+  return page
     .locator("p")
     .filter({ hasText: new RegExp(`^${label}:`) })
     .first();
@@ -147,7 +157,7 @@ test("recommends ONE capacity, not an open-ended increase, with its own result",
   // The wording that broke: an increase with no figure, scored against a
   // hidden multiplier.
   await expect(nextAction).not.toContainText("add review capacity beyond");
-  await expect(hero(page).getByText(/beyond the [\d.]+ h\/week declared/)).toHaveCount(0);
+  await expect(planPage(page).getByText(/beyond the [\d.]+ h\/week declared/)).toHaveCount(0);
   // ...replaced by ONE capacity the engine ran, in the unit the customer
   // types — and specifically the LEAST one that meets the deadline, not the
   // fixed 4x point (12.8) that over-prescribed by more than 3 h/week here.
@@ -156,7 +166,7 @@ test("recommends ONE capacity, not an open-ended increase, with its own result",
   );
 
   // Every lever carries the six facts a reader needs before acting.
-  const board = hero(page).getByRole("list").filter({ hasText: "Raise review capacity" });
+  const board = planPage(page).getByRole("list").filter({ hasText: "Raise review capacity" });
   const row = board.getByRole("listitem").filter({ hasText: "Raise review capacity" });
   await expect(row).toContainText("Now:");
   await expect(row).toContainText("3.2 h/week declared");
@@ -195,7 +205,7 @@ test("applying the recommended capacity produces exactly the promised result", a
 }) => {
   // The recommendation, honoured. Read the promise first...
   await openAnalysis(page, baseUrl);
-  const row = hero(page)
+  const row = planPage(page)
     .getByRole("listitem")
     .filter({ hasText: "Raise review capacity" });
   const promisedText = await row.innerText();
@@ -216,7 +226,7 @@ test("applying the recommended capacity produces exactly the promised result", a
   expect(completion).toContain("within the 10-week deadline");
   // Targets met, so the lever is gone: there is nothing left to raise.
   await expect(
-    hero(page).getByRole("listitem").filter({ hasText: "Raise review capacity" }),
+    planPage(page).getByRole("listitem").filter({ hasText: "Raise review capacity" }),
   ).toHaveCount(0);
 });
 
@@ -229,7 +239,7 @@ test("one 0.1 h/week increment BELOW the recommended minimum does not meet the d
   // that does not actually meet it is the original defect in a new number.
   await openAnalysis(page, baseUrl);
   const recommended = capacityFrom(
-    await hero(page).getByRole("listitem").filter({ hasText: "Raise review capacity" }).innerText(),
+    await planPage(page).getByRole("listitem").filter({ hasText: "Raise review capacity" }).innerText(),
   );
   const oneIncrementBelow = Math.round((recommended - 0.1) * 10) / 10;
 
@@ -238,7 +248,7 @@ test("one 0.1 h/week increment BELOW the recommended minimum does not meet the d
   expect(completion, `${oneIncrementBelow} h/week must still miss the deadline`).toContain("late");
   // ...and from there the page still points at the same minimum, so the two
   // versions cannot recommend different capacities for the same deadline.
-  const row = hero(page).getByRole("listitem").filter({ hasText: "Raise review capacity" });
+  const row = planPage(page).getByRole("listitem").filter({ hasText: "Raise review capacity" });
   await expect(row).toContainText(`${recommended} h/week`);
   await expect(row).toContainText("the least review capacity this plan meets the deadline at");
 });
@@ -251,7 +261,7 @@ test("the capacity board names the same capacity the hero does, with its own dur
   // plan", "a materially larger review rotation" — a saving quoted with no
   // capacity attached to it, and measured against a figure it never showed.
   await openAnalysis(page, baseUrl);
-  const rowText = await hero(page)
+  const rowText = await planPage(page)
     .getByRole("listitem")
     .filter({ hasText: "Raise review capacity" })
     .innerText();
@@ -322,10 +332,10 @@ test("stops offering the lever once capacity binds no longer, and past its usefu
     // The signal is off, so the lever is gone — offering it here would
     // promise time that raising capacity no longer buys.
     await expect(
-      hero(page).getByRole("listitem").filter({ hasText: "Raise review capacity" }),
+      planPage(page).getByRole("listitem").filter({ hasText: "Raise review capacity" }),
       `${capacity} h/week`,
     ).toHaveCount(0);
-    await expect(hero(page).getByText(/raise review capacity from/i)).toHaveCount(0);
+    await expect(planPage(page).getByText(/raise review capacity from/i)).toHaveCount(0);
   }
 
   // Past the useful limit another constraint sets the date: 200 -> 900

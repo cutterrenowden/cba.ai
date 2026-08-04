@@ -77,8 +77,22 @@ test("hierarchy: recommendation first, set-aside options compact and collapsed",
 
 test("what remains uncertain: defaulted estimates entry, no numeric confidence", async ({ page }) => {
   await page.goto(sharedUrl);
+  // Merged into the collapsed "Assumptions and calculations" group when the
+  // result page was reordered: named unknowns are evidence a reader reaches
+  // for, not something they must read past to find the recommendation. Open
+  // it the way a reader would, then assert exactly what this test always did.
+  // Two passes: a summary nested inside a closed disclosure is in the DOM but
+  // not clickable, so one pass opens the outer groups and the second reaches
+  // the inner ones. One pass silently skipped them and looked like a missing
+  // section.
+  for (let pass = 0; pass < 2; pass += 1) {
+    for (const summary of await page.locator("details > summary").all()) {
+      await summary.scrollIntoViewIfNeeded().catch(() => undefined);
+      await summary.click().catch(() => undefined);
+    }
+  }
   const section = page.locator("section, div").filter({ hasText: /^What remains uncertain/ }).first();
-  await expect(page.getByText("What remains uncertain")).toBeVisible();
+  await expect(page.getByText("What remains uncertain").first()).toBeVisible();
   await expect(page.getByText(/no effort estimate/i).first()).toBeVisible();
   // Resolve link targets the questions panel.
   await expect(page.locator('a[href="#planning-questions"]').first()).toBeVisible();

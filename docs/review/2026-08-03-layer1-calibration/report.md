@@ -419,3 +419,170 @@ Evals: `ai-accuracy/` — `skew-metrics.ts` (new), `metrics.ts`, `report.ts`,
 Client: covered in §15.
 Docs: `baseline.md` (new), this report, `accuracy-framework.md` corrections.
 
+## 15. Customer inputs and result usability
+
+### Inputs — two dead ends closed
+
+The estimate told the customer three times to enter rates "in the AI cost
+profile". **That surface did not exist**: `aiCostProfile` appeared in zero
+files under `apps/client/src` and was absent from the downloadable import
+template. It now has a form on the company-context page, submitting through
+the existing import path so there is one write path, one permission gate and
+one audit event; the template carries a worked example; and unsupplied cache
+rates render as `Derived — $0.30 per million (10% of your input rate)` so a
+customer can see what they are overriding.
+
+The honesty ledger asked the customer to "record the actual agent hours and
+provider token usage against a completed analysis". **The outcomes form had a
+field for neither.** It now has a closed-by-default section for total tokens,
+active agent-hours, AI-assigned effort-hours, AI-assigned item count,
+execution loops, retried loops, the usage period, and the token-type
+breakdown. Every field optional, nothing defaulting to zero, validated
+through the existing contract rather than a reimplementation.
+
+`aiEffortHours` and `aiItems` were added to `AiUsageActualsSchema` to carry
+them. Those two are why this matters: everything else there measures what
+agents CONSUMED, and these measure what they were GIVEN to do. Their ratio is
+`agentHoursPerEffortHour` — the benchmark the whole forecast is proportional
+to with gain 1.0, which no surface has ever been able to record.
+
+### Result — measured before and after
+
+Measured with `apps/client/scripts/measure-result-page.mjs` on **one
+identical analysis at both ends**, files restored to `HEAD` for the "before":
+
+| | visible words, default view | visible H2/H3 |
+|---|---|---|
+| before | **2,662** | **8** |
+| after | **2,201** | **6** |
+
+−461 words and −2 sections, while roughly 120 words of newly required honest
+content went IN — so about 580 words came out.
+
+Rendered order: recommended approach (why this plan, start with, then, stays
+human, not delivered) · phase-by-phase timeline with owners, AI's role and
+per-phase cost · AI usage and cost · cost, completion, bottleneck and next
+action with the six-field levers · compare plans · collapsed assumptions and
+manage groups.
+
+Two sentences are now in the default view because a reader cannot judge the
+figure without them:
+
+> No repository is connected and no codebase size was declared, so the
+> largest single term here — the code context re-read every loop — is a flat
+> benchmark that no attribute of this project varied.
+
+> 2 methods that an error in the effort estimate could not move put this
+> project between 200 million and 900 million tokens. The figure above sits
+> inside that range.
+
+Deleted outright: the "of N independent checks, M could not run" sentence —
+most of that N are ratios that cannot disagree, so counting them implied a
+scrutiny that never existed. Also duplicated per-phase risk chips, per-phase
+owner lines naming the same people every time, and two card-level
+explanations restating the label above them. Merged rather than deleted:
+"What remains uncertain" into collapsed assumptions, "What could change this
+recommendation?" into Compare plans.
+
+`RecomputeForm` had seven `… multiplier` labels, including the `Effort
+multiplier` the baseline flagged. All seven now say what they do.
+
+## 18. Remaining limitations
+
+Carried forward honestly. The first three are the ones that matter.
+
+1. **Predictive accuracy is still unproven.** Every fixture in the corpus is
+   synthetic and hand-authored, and this repository holds no company
+   telemetry. The framework withholds every headline accuracy claim at every
+   sample size while that is true, and the historical-backtest section reads
+   EMPTY — not zero, not passing, not pending.
+
+2. **A 10× UNDER-estimate is still undetectable on a workspace with no
+   recorded outcomes.** Measured, not assumed: the framework injects it and
+   reports that nothing catches it. `company_history_per_item` catches it the
+   moment three outcomes carry a measured tokens-per-item. The gap is a
+   missing input field, not a missing algorithm — Layer 3 already has the
+   check and reports it `unavailable` for want of data.
+
+3. **`agentHoursPerEffortHour = 2.0` is still an uncited benchmark** and the
+   forecast is still directly proportional to it. The two fields that would
+   let it be measured (`aiEffortHours`, `aiItems`) now exist on the contract
+   and on the outcomes form; nothing has been recorded into them yet.
+
+4. **The repository-to-context mapping is a benchmark.** The codebase SIZE is
+   now measured; how that size maps to tokens per loop is a labeled
+   assumption, logarithmic and bounded, calibrated against nothing.
+
+5. **No live repository integration.** Contract, extractor interface, local
+   filesystem implementation, fixture provider, company-context field, API
+   path and engine consumption all exist. A hosted-provider extractor does
+   not. `changedLinesLast90Days` and `changeSurfaceFileCount` are declared
+   and left undefined rather than defaulted.
+
+6. **The company AI environment has no editing UI.** Contracts and resolution
+   only; spend limits are represented and not enforced against live usage;
+   per-provider routing of individual work items is not implemented. The AI
+   *cost profile* did get a UI this pass; the environment did not.
+
+7. **The forecast band is 3.1925× wide on every fixture** — one value across
+   every company, project type, strategy and size. It is a function of the
+   benchmark triplets and carries no project information while looking
+   exactly like project-specific uncertainty. Now measured and reported by
+   the framework; not yet fixed.
+
+8. **Large projects are forecast worse than small ones** (WAPE 37.2% against
+   MdAPE 24.3% on tokens). Measured on synthetic data, so it describes the
+   authoring — but the metric that reveals it now exists, which it did not
+   before.
+
+9. **A multi-model mix is still not expressible.** One pricing pair, one
+   model-mix entry. Blended rates are the only available approximation.
+
+10. **`independentBand` can be uninformative.** On a one-route workspace it
+    spans 5 million to 2.3 billion tokens. That is what one backlog-keyed
+    method honestly implies, and showing it is better than implying a
+    precision that does not exist — but it is not yet useful.
+
+## 19. Files changed
+
+Engine (`packages/core/src/plan/`): `ai-usage.ts`, `ai-topdown.ts` **(new)**,
+`ai-drivers.ts` **(new)**, `repo-signals.ts` **(new)**, `ai-environment.ts`
+**(new)**, `calibration-tiers.ts` **(new)**, `phases.ts`, `scenario.ts`,
+`version.ts`, plus `repo-signals.test.ts`, `ai-phase-drivers.test.ts`,
+`ai-topdown.adversarial.test.ts`, `ai-environment.test.ts`,
+`calibration-tiers.test.ts`, `scenario-ai-evidence.test.ts` **(all new)** and
+edits to `ai-usage.adversarial.test.ts`, `ai-usage.matrix.test.ts`,
+`ai-cost-reconciliation.test.ts`.
+
+Contracts: `plan.ts`, `ai-environment.ts` **(new)**, `context.ts`,
+`ai-usage-actuals.ts`, `version.ts`, 49 fixture stamps, 3 regenerated
+fixtures, `context-import-template.json`.
+
+API: `planning.ts`, `planning-map.ts`.
+
+Integrations: `repository/extract.ts` **(new)** + tests, `index.ts`,
+`package.json`.
+
+Evals: `ai-accuracy/skew-metrics.ts` **(new)**, `metrics.ts`, `report.ts`,
+`fixtures.ts`, `ai-accuracy.test.ts`, `scripts/ai-accuracy-report.ts`,
+`tsconfig.json`, regenerated `results/ai-accuracy/`.
+
+Client: `analyses/[id]/` — `AiOperatingPlan.tsx`, `OutcomeSummary.tsx`,
+`page.tsx`, `PhaseTimeline.tsx`, `ScenarioCandidateCard.tsx`,
+`WhatCouldChangeThis.tsx`, `ActualsPanel.tsx`, `outcome-form.ts`,
+`RecomputeForm.tsx`, `result-page-vocabulary.test.tsx` **(new)** and tests;
+`planning/context/` — `page.tsx`, `actions.ts`, `context-sections.tsx`,
+`ai-cost-profile.ts` **(new)**, `ai-cost-profile-form.tsx` **(new)** and
+tests; `e2e/structured-ai-evidence.spec.ts` **(new)**, `seed-e2e-user.ts`,
+and four specs reconciled to the reordered page;
+`scripts/measure-result-page.mjs`.
+
+Root: `.gitignore`.
+
+Docs: `2026-08-03-layer1-calibration/baseline.md` **(new)**, this report,
+corrections to `2026-08-03-ai-cost-accuracy/accuracy-framework.md`.
+
+**Untouched, deliberately:** `apps/marketing`, every outreach document,
+prospect list and contact file. Verified with `git diff --name-only
+b4e73b7..HEAD` and against the working tree.
+

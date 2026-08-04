@@ -2352,7 +2352,7 @@ function buildScaleChecks(
       independentOfEffortEstimate: true,
       detail:
         workload.aiItemCount > 0
-          ? `${(perItem / 1e6).toFixed(1)}M tokens per AI-assigned item across ${workload.aiItemCount} item(s), against the [${TOKENS_PER_AI_ITEM_FLOOR / 1000}k, ${TOKENS_PER_AI_ITEM_CEIL / 1e6}M] envelope (benchmark). Keyed on the backlog's item count, but the envelope spans four orders of magnitude, so it only catches gross unit errors — it stayed silent across a 3,000x sweep of the effort estimate when it was the only backlog-keyed bound. Use \`backlog_operating_hours\` for the scale question; this one is the unit-error backstop it was always good at.`
+          ? `${(perItem / 1e6).toFixed(1)}M tokens per AI-assigned item across ${workload.aiItemCount} item(s), against the [${TOKENS_PER_AI_ITEM_FLOOR / 1000}k, ${TOKENS_PER_AI_ITEM_CEIL / 1e6}M] envelope (benchmark). Keyed on the backlog's item count, but the envelope spans four orders of magnitude, so it catches gross unit errors rather than scale: it stayed silent across a 3,000x sweep of the effort estimate when it was the only backlog-keyed bound. The running-time-per-work-item check is the one that answers the scale question; this is the unit-error backstop it was always good at.`
           : "No AI-assigned items to key on.",
     },
     {
