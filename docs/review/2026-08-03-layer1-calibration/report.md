@@ -664,3 +664,161 @@ changed: buying review capacity buys reviewer hours, and meeting the
 deadline on that plan costs $72 more than the budget allows, so a lever
 board is still shown — correctly, now aimed at the budget.
 
+## 16. Independent acceptance — both evaluators REJECTED
+
+Two fresh evaluators who implemented none of this drove the rendered
+application with authority to reject: a **VP of Engineering** and an
+**AI-infrastructure / FinOps reviewer** with an adversarial brief. Both
+rejected. The brief asked for six; the host had 4.7 GB free and the previous
+round lost most of a panel to memory exhaustion, so two were run rather than
+six. That is a shortfall, not a pass.
+
+### What they could not break
+
+Neither found an arithmetic error. Between them they re-derived, by hand,
+from the rendered page: phase costs to the plan total ($5,106 + $10,024 +
+$6,127 = $21,257, exact); AI cost lines to the AI total ($306 + $2,318 +
+$4,144 + $1,248 = $8,016, exact); all six plans' cost buckets; the full
+workload chain from effort-hours through agent-hours, loops and per-loop
+benchmarks; every per-rate line to the cent ($519.9166848 against the stored
+value's last digit); and both levers' promises, which came true on recompute
+to the dollar.
+
+The FinOps reviewer confirmed the token partition is genuinely disjoint
+(`billedInputTokens = 87,965,696 = uncachedInput 32,987,136 + tool
+54,978,560`), that cache reads price at 10% of input, and — running the
+adversarial schedule test — that tokens and AI cost are **bit-identical**
+across a deadline change of 14 to 30 to 4 weeks and a review-capacity change
+of 3.2 to 40 h/week, while working days moved 48 to 19. Scope moved them
+correctly. Their words: "Most vendors in this category fail every one of
+those."
+
+### What they rejected on, and what was done about it
+
+| Finding | Status |
+|---|---|
+| The published range pins three drivers whose ranges the page displays — ~8x too narrow | **FIXED** |
+| An unresolved estimate renders a raw enum and a doubled sentence | **FIXED** |
+| "The widest supported range is shown" when nothing was widened | **FIXED** |
+| A failed validation never reaches the recommendation summary | **OPEN** |
+| A 10x under-estimate passes silently and the page never states the asymmetry | **OPEN** — engine-known, not yet said on the page |
+| Review load "~2.6 of 3.2 available" beside "review capacity is the bottleneck" | **OPEN**, pre-existing |
+| The independent method's own central estimate is computed and not rendered | **OPEN** |
+| Rates 27.5% above the product's own pricing snapshot, labelled "discount" | **OPEN** |
+| The recommended remedy — connect a repository — has no UI | **OPEN**, known and documented |
+| Rendered rows do not re-add while asserting they do (broad rounding) | **OPEN** |
+
+Three were fixed in this pass. **Seven are open and are not being written
+down as minor.** Two of them — the un-rendered central estimate and the
+un-diffed rates — are the same class of defect as the three that were fixed:
+a sentence that is true reading as more than it says.
+
+### The fix the panel forced
+
+The FinOps reviewer's strongest finding is worth stating in full, because it
+is the kind a test suite cannot produce. The page rendered:
+
+> Expected AI consumption: 313 million tokens (range 179 million–572 million)
+
+and, three inches below:
+
+> 2 agent operating hours per human-equivalent effort-hour of AI work
+> (range 1.2–4)
+
+The band varied per-loop token sizes and the retry multiplier; it pinned the
+1.2–4, the 6–10 loops per hour, and the backlog's own effort spread. Their
+propagation gave about 69M–1.79B against a published 179M–572M.
+
+The engine now propagates all three. On the reference anchor the band is
+98M–3,396M rather than 166M–532M — **34.8x wide where it was 3.2x** — with
+every expected value unchanged. The accuracy framework had already measured
+the defect from the other side (`band width IDENTICAL on every fixture …
+3.1925x across every company, project type, strategy and size`); that test
+now asserts the opposite and records why it flipped.
+
+### The 30-second test
+
+The VP scored **3 of 10**. The result page is 7,845px tall at 1440x900, and
+the expected total, the token range, the pricing source, per-phase costs, the
+main uncertainty and the next action are all below the fold. Their verdict on
+what *is* above it is worth keeping: the deferred-work callout is "the most
+honest thing on the page and it leads" — but "a costing product where the
+total cost is not on the first screen fails its own brief."
+
+That is a real finding and it is **not fixed**. The deletion-first pass cut
+2,662 words to 2,201 and 8 sections to 6, which is progress against volume
+and not against ORDER. What the mandated information order did not account
+for is that a section can be sixth in reading order and still be four
+thousand pixels down.
+
+### Would they use it
+
+VP: "Partially, and not as it stands." They would use the plan comparison,
+schedule and levers — verified to the dollar — and not the token forecast
+beyond an order-of-magnitude check.
+
+FinOps: "No. I would sign off on the decision it supports but not the
+number." Their seven-item list of what they would demand first is a better
+statement of the remaining limitations than one written from the inside:
+real telemetry on at least three completed projects; a calibrated
+`agentHoursPerEffortHour` with an empirical distribution; a band that
+propagates every declared range (now done); codebase size as a first-class
+input with a UI; the independent method's central estimate rendered beside
+the forecast with the ratio; entered rates diffed against the pricing
+snapshot with the delta and date shown; and cache-write volume derived from
+content entering the prefix rather than pinned at 12% of reads.
+
+## 20. Local commits
+
+Seventeen, all local. Nothing pushed, merged, deployed, or rebased.
+
+| Commit | Purpose |
+|---|---|
+| `9e0b459` | Baseline, written before any code changed |
+| `a8b3a7b` | Phase-structured Layer 1, repository scale, the independent backlog route |
+| `92fe05e` | Contracts 1.11.0, repository extractor, two agent-surfaced defects |
+| `4c26ac8` | Company AI environment |
+| `4ee239a` | Calibration tiers |
+| `14b2e53` | Repository scale wired end to end |
+| `0b56ee3` | `.next-*` gitignore hygiene |
+| `7e10087` | Report sections 1–14 |
+| `ee3cccd` | Ledger-vs-headline invariant |
+| `62e8ff6` | Accuracy framework: skew metrics, dataset separation, harness fix |
+| `1daa28b` | Client: what the forecast rests on, deletion-first review |
+| `3c01112` | Lockfile; pricing-snapshot date reverted |
+| `726b264` | Browser: new AI-evidence coverage, four specs reconciled, seed fix |
+| `761c779` | Browser suite green, two harness defects fixed |
+| `43df774` | **plan-engine-v13** — the band, and what an unresolved estimate says |
+| + two | Report sections 15 and 17, and this section |
+
+## Acceptance criteria, honestly assessed
+
+| Criterion | Met? |
+|---|---|
+| Layer 1 emits structured phase-level workload drivers | **Yes** |
+| Inferred values include provenance and ranges | **Yes** |
+| Repository scale can influence the forecast, or is honestly marked unavailable | **Yes** — both |
+| Layer 2 remains deterministic and fully reconcilable | **Yes** — verified by hand by two evaluators |
+| Layer 3 uses an independent top-down method | **Yes** |
+| A 10x perturbation cannot silently pass every check | **Over-estimate: yes. Under-estimate: NO** without measured history |
+| Validation routes corrections to the right layer | **Yes** |
+| The revision loop is bounded | **Yes** |
+| Synthetic fixtures are not represented as proof of accuracy | **Yes** |
+| The report distinguishes arithmetic from predictive performance | **Yes** |
+| Customer inputs remain simple | **Yes** |
+| The result communicates plan and AI-cost range in 30 seconds | **NO — 3/10** |
+| Weird or unnecessary wording removed | **Mostly** |
+| No prior rescue behaviour regresses | **Yes** — including calendar-independence, re-verified adversarially |
+| All relevant suites pass | **Yes** |
+
+**Two criteria are not met, and one of them is the headline.** The 30-second
+test scored 3 of 10 on page position rather than on content, and the
+under-estimate direction remains undetectable without data no workspace has
+yet recorded.
+
+The honest summary is the one the brief anticipated: the architecture and
+validation coverage improved materially, and predictive accuracy remains
+unproven until real company outcomes are collected. Two independent
+evaluators reached that conclusion from the outside, and both rejected —
+which is the correct outcome for a product whose forecast has never been
+checked against a real bill.
