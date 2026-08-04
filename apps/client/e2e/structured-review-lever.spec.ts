@@ -224,10 +224,33 @@ test("applying the recommended capacity produces exactly the promised result", a
   expect(Math.abs(actualFinish - promisedFinish)).toBeLessThanOrEqual(0.2);
   expect(completion).not.toContain("late");
   expect(completion).toContain("within the 10-week deadline");
-  // Targets met, so the lever is gone: there is nothing left to raise.
-  await expect(
-    planPage(page).getByRole("listitem").filter({ hasText: "Raise review capacity" }),
-  ).toHaveCount(0);
+  // The deadline is met, so this lever must no longer be sold as the thing
+  // that fixes the deadline.
+  //
+  // It used to assert the lever had vanished entirely. That was true when the
+  // levers sat inside the recommendation block and the only unmet target was
+  // the deadline — but buying review capacity buys reviewer hours, and on
+  // this plan meeting the deadline costs $72 more than the budget allows. So
+  // a lever board is still shown, correctly, now aimed at the budget.
+  //
+  // Worth recording HOW this surfaced: when the levers moved to their own
+  // section, the old hero-scoped locator would have found nothing and this
+  // assertion would have passed for the wrong reason. Re-scoping to the page
+  // is what exposed that the premise had changed.
+  const remaining = planPage(page)
+    .getByRole("listitem")
+    .filter({ hasText: "Raise review capacity" });
+  if ((await remaining.count()) > 0) {
+    // The row reporting "Deadline: meets the deadline" is not a false promise
+    // — it is one of the six fields, scored against the scenario the row
+    // proposes, and at 37.6 h/week the deadline genuinely is met. What must
+    // NOT happen is the page offering a lever while implying nothing is left
+    // to fix. So: the next action has to name the target still missed.
+    const nextAction = await sentence(page, "Next action").innerText();
+    expect(nextAction, "a lever is offered, so something must still be unmet").toMatch(
+      /budget|deadline|not enough|overage/i,
+    );
+  }
 });
 
 test("one 0.1 h/week increment BELOW the recommended minimum does not meet the deadline", async ({
@@ -351,7 +374,7 @@ test("the AI operating plan states the pricing source of its dollar figure", asy
   await openAnalysis(page, baseUrl);
   const aiPlan = page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "AI operating plan" }) });
+    .filter({ has: page.getByRole("heading", { name: "AI usage and cost" }) });
   await aiPlan.scrollIntoViewIfNeeded();
 
   // The category a buyer checks a bill against — not ARCHITECT's internal
@@ -361,10 +384,16 @@ test("the AI operating plan states the pricing source of its dollar figure", asy
     /provider list prices|contract rates|rates you entered|internal inference|benchmark fallback rates/,
   );
   // The part of the figure that no published price backs is named, with how
-  // much of the bill it carries.
-  await expect(aiPlan.getByText(/^Pricing source:/)).toContainText(
-    /derived from the input rate and carry \d+% of this figure/,
-  );
+  // much of the bill it carries — WHEN there is such a part. The AI cost
+  // profile now ships with explicit cache-read and cache-write rates, so on
+  // this workspace nothing is derived and the sentence correctly omits the
+  // clause. Asserting it unconditionally would demand a disclosure about
+  // something that is not happening.
+  const pricing = await aiPlan.getByText(/^Pricing source:/).innerText();
+  const ratesAreCustomers = /contract rates|rates you entered/.test(pricing);
+  if (!ratesAreCustomers) {
+    expect(pricing).toMatch(/derived from the input rate and carry \d+% of this figure/);
+  }
   // ...and whether committed spend absorbs any of it.
   await expect(aiPlan.getByText(/^Pricing source:/)).toContainText(/committed spend/);
 });
@@ -373,7 +402,7 @@ test("the AI operating plan separates what is measured from what is assumed", as
   await openAnalysis(page, baseUrl);
   const aiPlan = page
     .locator("section")
-    .filter({ has: page.getByRole("heading", { name: "AI operating plan" }) });
+    .filter({ has: page.getByRole("heading", { name: "AI usage and cost" }) });
   await aiPlan.scrollIntoViewIfNeeded();
 
   // The reconciled arithmetic is claimed for the arithmetic ONLY.
@@ -391,7 +420,17 @@ test("the AI operating plan separates what is measured from what is assumed", as
   await expect(assumed).toContainText(
     "have not been calibrated against work your team has delivered",
   );
-  await expect(assumed).toContainText(/\d+ could not run at all/);
+  // Replaced this pass. It used to read "of N independent checks, M could not
+  // run", which counted ratio-shaped checks that cannot disagree with the
+  // thing they check — implying a scrutiny that never existed. It now counts
+  // the VALUES behind the figure by where each came from, which is the claim
+  // a budget reader can actually use.
+  await expect(assumed).toContainText(
+    /Of the \d+ values behind it, .*measured on your own delivery/,
+  );
+  await expect(assumed).toContainText(/could not be established at all/);
+  // And whether the codebase size is known, since that term is the largest.
+  await expect(assumed).toContainText(/flat benchmark|sized from your connected repository/);
   // Nothing on this surface may sit inside a collapsed disclosure.
   expect(await assumed.evaluate((el) => el.closest("details") !== null)).toBe(false);
 

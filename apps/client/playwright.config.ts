@@ -27,7 +27,22 @@ const sharedEnv = {
 export default defineConfig({
   testDir: "./e2e",
   globalSetup: "./e2e/global-setup.ts",
-  timeout: 90_000,
+  /**
+   * 90s was not enough on a cold dev compile. The first test through a route
+   * pays for compiling it, and the result page is large; after this pass's
+   * restructuring the first `createStructuredAnalysis` compiles both the
+   * composer and the analysis route before it can navigate, and exceeded the
+   * budget while the product was working correctly.
+   *
+   * The previous pass hit the same wall from the other side and fixed the
+   * `load`-event half of it (a Next dev page holds the HMR socket open, so
+   * `load` may never fire — `auth.setup.ts` and now every `waitForURL` in
+   * `helpers.ts` wait for `domcontentloaded` instead). This is the remaining
+   * half: compilation time, not event semantics. Raised rather than worked
+   * around, because a timeout that fires on a healthy product teaches nothing
+   * and costs a whole serial run.
+   */
+  timeout: 180_000,
   expect: { timeout: 15_000 },
   fullyParallel: false,
   workers: 1,

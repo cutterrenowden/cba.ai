@@ -75,7 +75,17 @@ export async function createStructuredAnalysis(
   }
 
   await page.getByRole("button", { name: "Generate scenarios" }).click();
-  await page.waitForURL(/\/planning\/analyses\/c[a-z0-9]+/, { timeout: 30_000 });
+  await page.waitForURL(/\/planning\/analyses\/c[a-z0-9]+/, {
+    timeout: 60_000,
+    // `domcontentloaded`, never the default `load`. A Next dev page holds the
+    // HMR socket open and streams RSC payloads, so `load` can simply never
+    // fire — the navigation completes, the page renders, and the wait times
+    // out anyway. `auth.setup.ts` was fixed for exactly this in the previous
+    // pass and `structured-review-lever.spec.ts` documents it; the shared
+    // helper every other spec goes through still had it, which is why cold
+    // compiles produced failures that looked like missing content.
+    waitUntil: "domcontentloaded",
+  });
 }
 
 /** Submits a pasted-backlog analysis and waits to land on the analysis page. */
@@ -98,5 +108,8 @@ export async function createPastedAnalysis(
     await page.locator("#deadlineWeeks").fill(String(input.deadline));
   }
   await page.getByRole("button", { name: "Generate scenarios" }).click();
-  await page.waitForURL(/\/planning\/analyses\/c[a-z0-9]+/, { timeout: 45_000 });
+  await page.waitForURL(/\/planning\/analyses\/c[a-z0-9]+/, {
+    timeout: 90_000,
+    waitUntil: "domcontentloaded",
+  });
 }

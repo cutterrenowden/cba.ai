@@ -81,17 +81,25 @@ test("what remains uncertain: defaulted estimates entry, no numeric confidence",
   // result page was reordered: named unknowns are evidence a reader reaches
   // for, not something they must read past to find the recommendation. Open
   // it the way a reader would, then assert exactly what this test always did.
-  // Two passes: a summary nested inside a closed disclosure is in the DOM but
-  // not clickable, so one pass opens the outer groups and the second reaches
-  // the inner ones. One pass silently skipped them and looked like a missing
-  // section.
-  for (let pass = 0; pass < 2; pass += 1) {
-    for (const summary of await page.locator("details > summary").all()) {
-      await summary.scrollIntoViewIfNeeded().catch(() => undefined);
-      await summary.click().catch(() => undefined);
-    }
-  }
-  const section = page.locator("section, div").filter({ hasText: /^What remains uncertain/ }).first();
+  // Open the assumptions group specifically, not every disclosure on the
+  // page: clicking all of them twice — including the per-phase item lists and
+  // the manage group — took the test past its whole budget.
+  const assumptions = page
+    .locator("details")
+    .filter({ has: page.getByText(/Assumptions and calculations/) })
+    .first();
+  await assumptions.locator("summary").first().scrollIntoViewIfNeeded();
+  await assumptions.locator("summary").first().click();
+  // The PANEL, by its own heading — not "whatever element starts with this
+  // text". Now that it lives inside the assumptions group, the loose
+  // selector swept up the advanced ledger beside it and tripped the
+  // no-bare-decimal rule on figures that are legitimately there (`0.15 human
+  // hours per AI effort-hour`, `k=0.05`). Advanced evidence is exactly where
+  // the previous pass decided such constants may live.
+  const section = page
+    .locator("section")
+    .filter({ has: page.getByRole("heading", { name: "What remains uncertain" }) })
+    .first();
   await expect(page.getByText("What remains uncertain").first()).toBeVisible();
   await expect(page.getByText(/no effort estimate/i).first()).toBeVisible();
   // Resolve link targets the questions panel.
@@ -104,7 +112,14 @@ test("what remains uncertain: defaulted estimates entry, no numeric confidence",
 
 test("sensitivity: plain-language section visible, raw table only behind advanced details", async ({ page }) => {
   await page.goto(sharedUrl);
-  const plain = page.getByText("What could change this recommendation?");
+  // Merged into "Compare plans" and renamed to "What could change which plan
+  // wins" — it is a fact ABOUT the comparison, so it stopped being its own
+  // panel with its own heading. All three phrasings are accepted so this
+  // asserts the CLAIM (the sensitivity story is stated in plain language on
+  // the primary journey) rather than one wording of it.
+  const plain = page.getByText(
+    /What could change (this recommendation\?|which plan wins)/,
+  );
   const emptyState = page.getByText(/Within everything we tested/);
   expect((await plain.count()) + (await emptyState.count())).toBeGreaterThan(0);
 

@@ -158,7 +158,15 @@ test("AI operating plan: token ranges in words, no cents, sourced assumptions", 
     `cent-precision cost figures on a primary surface: ${centFigures?.join(", ")}`,
   ).toBeNull();
 
-  // At least one sourced assumption chip.
+  // At least one sourced assumption chip. The assumption rows moved behind
+  // the section's own disclosure in the deletion-first pass — nine rows of
+  // engine prose are evidence a reader reaches for, not the headline — so
+  // open it the way a reader would. The claim being tested is unchanged:
+  // every operating assumption still carries where its value came from.
+  for (const summary of await section.locator("details > summary").all()) {
+    await summary.scrollIntoViewIfNeeded().catch(() => undefined);
+    await summary.click().catch(() => undefined);
+  }
   const chips = section.getByText(
     /^(Benchmark|Company history|Your input|Derived|Pricing snapshot)$/,
   );
@@ -177,24 +185,37 @@ test("AI operating plan: the cost lines reconcile with the plan total", async ({
   const section = aiPlanSection(page);
   const text = await section.innerText();
 
-  const usd = (label: RegExp): number | null => {
-    const match = text.match(label);
-    return match ? parseInt(match[1].replace(/,/g, ""), 10) : null;
-  };
-  const total = usd(/Total AI-related delivery cost\s*\$([\d,]+)/);
-  expect(total, `AI-related total present in: ${text}`).not.toBeNull();
+  // Read the TABLE, as term/definition pairs, rather than regexing the
+  // section's prose.
+  //
+  // The prose scrape was ambiguous and silently wrong: this pass added a
+  // driver list above the table whose entries include the phrase "Expected
+  // rework", so `/Expected rework[^$]*\$([\d,]+)/` matched the driver
+  // sentence and then ran forward to the FIRST dollar figure after it — the
+  // AI-compute line. The lines summed to $7,375 against a printed $8,143 and
+  // the product was correct all along ($432 + $3,263 + $3,248 + $1,200).
+  //
+  // A reconciliation check that can be broken by adding a sentence is not
+  // checking reconciliation. Pairing dt/dd reads exactly what a customer
+  // adds up with a calculator, which is the whole point of this test.
+  const labels = await section.getByRole("term").allInnerTexts();
+  const values = await section.getByRole("definition").allInnerTexts();
+  expect(labels.length, "the AI cost table renders as labelled rows").toBeGreaterThan(0);
+  expect(values.length).toBe(labels.length);
 
-  // The printed lines add to the printed total, exactly.
-  const lineValues = [
-    /AI compute\s*\$([\d,]+)/,
-    /Subscriptions allocated\s*\$([\d,]+)/,
-    /Human supervision \(in engineering labor\)\s*\$([\d,]+)/,
-    /Review and verification(?:[^$]*)\$([\d,]+)/,
-    /Expected rework(?:[^$]*)\$([\d,]+)/,
-  ]
-    .map(usd)
-    .filter((value): value is number => value !== null);
-  expect(lineValues.reduce((sum, value) => sum + value, 0)).toBe(total);
+  const rows = labels.map((label, index) => ({
+    label: label.split("\n")[0].trim(),
+    usd: parseInt((values[index].match(/\$([\d,]+)/)?.[1] ?? "0").replace(/,/g, ""), 10),
+  }));
+  const totalRow = rows.find((row) => row.label.startsWith("Total AI-related delivery cost"));
+  expect(totalRow, `AI-related total present in: ${rows.map((r) => r.label).join(" | ")}`)
+    .toBeDefined();
+  const total = totalRow!.usd;
+
+  const lineSum = rows
+    .filter((row) => row !== totalRow)
+    .reduce((sum, row) => sum + row.usd, 0);
+  expect(lineSum, `lines ${JSON.stringify(rows)} must re-add to the printed total`).toBe(total);
 
   // ...and the stated relationship to the plan total holds against the
   // hero's own figure.
@@ -244,9 +265,15 @@ test("hero answers approach, order, owners, bottleneck, next action, and rerouti
   await expect(hero.getByText(/Recommended approach:/)).toBeVisible();
   await expect(hero.getByText(/^Why this plan:/)).toBeVisible();
   await expect(hero.getByText(/^Start with:/)).toBeVisible();
-  await expect(hero.getByText(/^Owners:/)).toBeVisible();
-  await expect(hero.getByText(/^Main bottleneck:/)).toBeVisible();
-  await expect(hero.getByText(/^Next action:/)).toBeVisible();
+  // Owners, bottleneck and next action moved out of the recommendation block
+  // when the page was reordered — owners onto the phase timeline where the
+  // phases they own are, the other two into the cost-and-completion section.
+  // The claim this test makes is that the DEFAULT VIEW answers all of them
+  // without opening anything, which is unchanged; only which section carries
+  // each answer moved, so these are page-scoped.
+  await expect(page.getByText(/^Owners:/).first()).toBeVisible();
+  await expect(page.getByText(/^Main bottleneck:/).first()).toBeVisible();
+  await expect(page.getByText(/^Next action:/).first()).toBeVisible();
   // The security-labeled item stays human-owned on the recommended plan —
   // by company policy where AI would otherwise have taken it, otherwise as
   // work rated a poor fit for AI. Either way the hero must NAME it.

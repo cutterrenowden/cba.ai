@@ -65,7 +65,7 @@ async function editAndRecompute(page: Page, selector: string, value: string) {
   await page.locator("#edit-inputs").scrollIntoViewIfNeeded();
   await selectStable(page, selector, value);
   await page.getByRole("button", { name: "Recompute with these changes" }).click();
-  await page.waitForURL(/recomputed=1/, { timeout: 60_000 });
+  await page.waitForURL(/recomputed=1/, { timeout: 90_000, waitUntil: "domcontentloaded" });
   await expect(eyebrow(page)).toBeVisible();
 }
 

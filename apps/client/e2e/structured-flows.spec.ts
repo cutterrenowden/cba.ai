@@ -79,7 +79,7 @@ test("questions: answer estimates and update the analysis", async ({ page }) => 
   await questionsPanel
     .getByRole("button", { name: "Update analysis with these answers" })
     .click();
-  await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
+  await page.waitForURL(/recomputed=1/, { timeout: 90_000, waitUntil: "domcontentloaded" });
   await expect(page.getByText(/Recomputed version/).first()).toBeVisible();
   await expect(page.getByText(HERO_RECOMMENDED)).toBeVisible();
 });
@@ -95,7 +95,7 @@ test("edit inputs recomputes into a linked version", async ({ page }) => {
   await expect(page.locator("#edit-budget")).toHaveValue("250000");
   await page.locator("#edit-budget").fill("50000");
   await page.getByRole("button", { name: "Recompute with these changes" }).click();
-  await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
+  await page.waitForURL(/recomputed=1/, { timeout: 90_000, waitUntil: "domcontentloaded" });
   await expect(page.getByText(/Recomputed version/).first()).toBeVisible();
   // The lineage banner separates what THIS version changed from what it
   // inherited (pass-5 panel P1: a version running on an ancestor's declared
@@ -114,7 +114,7 @@ test("edit inputs recomputes into a linked version", async ({ page }) => {
   await expect(page.locator("#edit-deadline")).toHaveValue("26");
   await page.locator("#edit-deadline").fill("20");
   await page.getByRole("button", { name: "Recompute with these changes" }).click();
-  await page.waitForURL(/recomputed=1/, { timeout: 30_000 });
+  await page.waitForURL(/recomputed=1/, { timeout: 90_000, waitUntil: "domcontentloaded" });
   await expect(
     page.getByText(/changed in this version: Deadline 20 weeks/).first(),
   ).toBeVisible();
