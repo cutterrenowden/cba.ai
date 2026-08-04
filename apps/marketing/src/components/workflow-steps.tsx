@@ -1,19 +1,19 @@
 const steps = [
   {
-    title: "Import the backlog",
-    body: "Sync Jira read-only or paste a backlog; issues become normalized work items with dependencies, priorities, and security flags.",
+    title: "Read context",
+    body: "Jira activity, Slack signals, and task details ground the comparison.",
   },
   {
-    title: "Confirm the context",
-    body: "Task profiles — AI suitability, review intensity, skills — are drafted for your review; rates, capacity, and AI-usage policy enter the math only after you confirm them.",
+    title: "Compare routes",
+    body: "AI-only, human-only, hybrid, defer, and no-action paths are evaluated side by side.",
   },
   {
-    title: "Rank the scenarios",
-    body: "The deterministic engine prices staffing mixes at optimistic, expected, and pessimistic levels, applies policy gates, and names each plan's binding constraint.",
+    title: "Show the tradeoffs",
+    body: "Expected cost, turnaround, quality risk, and confidence stay visible.",
   },
   {
-    title: "Review and export",
-    body: "A reviewer approves, rejects, or overrides with recorded reasons; the exported brief carries assumptions, rejections, and the audit trail.",
+    title: "Export the answer",
+    body: "Reports carry the recommendation, assumptions, and tradeoffs in one crisp package.",
   },
 ];
 
