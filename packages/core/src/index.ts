@@ -10,6 +10,7 @@ export * from "./plan/ai-drivers";
 export * from "./plan/ai-topdown";
 export * from "./plan/repo-signals";
 export * from "./plan/ai-actuals";
+export * from "./plan/calibration-tiers";
 export * from "./plan/cost";
 export * from "./plan/capacity";
 export * from "./plan/timeline";
