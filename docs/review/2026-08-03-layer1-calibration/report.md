@@ -586,3 +586,81 @@ corrections to `2026-08-03-ai-cost-accuracy/accuracy-framework.md`.
 prospect list and contact file. Verified with `git diff --name-only
 b4e73b7..HEAD` and against the working tree.
 
+## 17. Complete test results
+
+All green.
+
+| Suite | Before | After |
+|---|---:|---:|
+| core | 324 | **422** |
+| contracts | 23 | **23** |
+| api | 242 | **242** |
+| evals | 239 | **282** |
+| ai | 24 | **24** |
+| pricing | 17 | **17** |
+| db | 14 | **14** |
+| integrations | 24 | **33** |
+| client unit | 578 | **645** |
+| marketing unit | 79 | **79** |
+| **browser — structured** | 45 | **55** |
+| **browser — LLM projects** | 8 | **8** |
+
+TypeScript clean across every package and both apps. Production builds not
+re-run this pass (no build configuration changed).
+
+The browser suite exceeds the 10-minute foreground budget on this host, so
+it was confirmed in two halves — 46 passing (`ai-availability`,
+`ai-evidence`, `flows`, `pass2`, `pass2b`, `pass3`) and 10 passing
+(`review-lever`) — plus 8 in the LLM projects. Recorded as two runs rather
+than implied as one.
+
+### New browser coverage
+
+`structured-ai-evidence.spec.ts` (11 tests) asserts on the rendered page,
+from the customer's own entry point: repository scale stated as unknown
+without opening anything, the independent-check sentence, the low/expected/
+high range, the pricing source, no numeric confidence, the disclosure
+actually opening, no internal vocabulary, no raw method ids even inside
+advanced evidence, readable durations, a phase timeline with windows and
+costs, and input persistence across a recompute.
+
+Of the scenarios the brief asked for, these are covered: repository metadata
+unavailable, benchmark-only estimate, low/expected/high range, visible
+pricing source, material uncertainty explanation, advanced evidence
+expansion, readable phase timeline, customer input persistence, refresh and
+recomputation, and project-level AI posture (the existing
+`structured-ai-availability` spec). **Not covered in the browser:**
+repository metadata *present* and measured usage *available* — both need a
+workspace seeded with data no UI yet creates. The engine paths for both are
+covered by `scenario-ai-evidence.test.ts`; company AI environment setup has
+no UI to drive.
+
+### Two harness defects, both of which looked like product regressions
+
+`waitForURL` in the shared e2e helper waited for the `load` event, which a
+Next dev page may never fire. The previous pass fixed exactly this in
+`auth.setup.ts`; every spec routed through `createStructuredAnalysis` still
+had it. And the 90-second test budget was not enough for a cold compile of
+the restructured result route.
+
+### Three tests that were wrong rather than out of date
+
+The AI cost-line reconciliation scraped section prose with regexes. This
+pass added a driver list containing the phrase "Expected rework", so the
+regex matched the driver sentence and ran forward to the first dollar figure
+after it. It reported $7,375 against a printed $8,143 while the product was
+correct throughout ($432 + $3,263 + $3,248 + $1,200 = $8,143). It now reads
+the table as term/definition pairs.
+
+The uncertainty section's no-bare-decimal rule matched "any element whose
+text starts with this heading", and once that panel moved inside the
+assumptions group it swept up the advanced ledger and tripped on `0.15 human
+hours per AI effort-hour` — a constant that legitimately lives there.
+
+And "targets met, so the review-capacity lever is gone" was scoped to the
+hero. After the levers moved sections, that locator would have found nothing
+and **passed for the wrong reason**. Re-scoping exposed that the premise had
+changed: buying review capacity buys reviewer hours, and meeting the
+deadline on that plan costs $72 more than the budget allows, so a lever
+board is still shown — correctly, now aimed at the budget.
+
