@@ -10,7 +10,7 @@ import {
   type PublicPlanPhase,
 } from "@cba/contracts";
 
-import { OutcomeSummary } from "./OutcomeSummary";
+import { OutcomeSummary, OwnersAndAiResponsibilities, PlanDecision } from "./OutcomeSummary";
 
 const t = (optimistic: number, expected: number, pessimistic: number) => ({
   optimistic,
@@ -119,19 +119,32 @@ const CAPACITY_CONTEXT = {
   maxSupportedInterns: 1,
 };
 
+/**
+ * The recommendation as the page composes it: the plan summary, the
+ * owners-and-AI statement the phase timeline carries, and the
+ * cost/completion/next-action panel. They were one component until the
+ * information-order pass split them across three places on the page; every
+ * assertion below is about the SENTENCES, which is why the helper renders
+ * all three rather than each test naming a part.
+ */
 function renderHero(
   planOverrides: Partial<PublicExecutionPlan> = {},
-  heroProps: Partial<React.ComponentProps<typeof OutcomeSummary>> = {},
+  heroProps: Partial<React.ComponentProps<typeof PlanDecision>> = {},
 ) {
   const base = analysis();
+  const props = {
+    analysis: { ...base, capacityContext: base.capacityContext ?? CAPACITY_CONTEXT },
+    plan: { ...plan(), ...planOverrides },
+    capacityReviewHoursPerWeek: null,
+    itemTitles: ITEM_TITLES,
+    ...heroProps,
+  };
   return render(
-    <OutcomeSummary
-      analysis={{ ...base, capacityContext: base.capacityContext ?? CAPACITY_CONTEXT }}
-      plan={{ ...plan(), ...planOverrides }}
-      capacityReviewHoursPerWeek={null}
-      itemTitles={ITEM_TITLES}
-      {...heroProps}
-    />,
+    <>
+      <OutcomeSummary {...props} />
+      <OwnersAndAiResponsibilities plan={props.plan} />
+      <PlanDecision {...props} />
+    </>,
   );
 }
 
@@ -188,12 +201,15 @@ describe("OutcomeSummary recommended-approach hero", () => {
 
   it("derives an engineer-led approach and an all-human AI line", () => {
     render(
-      <OutcomeSummary
-        analysis={analysis()}
-        plan={plan("engineer_only@1")}
-        capacityReviewHoursPerWeek={null}
-        itemTitles={ITEM_TITLES}
-      />,
+      <>
+        <OutcomeSummary
+          analysis={analysis()}
+          plan={plan("engineer_only@1")}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />
+        <OwnersAndAiResponsibilities plan={plan("engineer_only@1")} />
+      </>,
     );
     expect(
       screen.getByRole("heading", { name: "Recommended approach: Engineer-led delivery" }),
@@ -323,13 +339,17 @@ describe("OutcomeSummary recommended-approach hero", () => {
     // The reviewer-bound condition is real on all-human plans too — the
     // sentence must describe the work this plan actually contains, or it
     // contradicts the "AI's role: none" line two sentences above.
+    const allHuman = { ...plan("engineer_only@1"), capacityWait: REVIEW_QUEUE };
     render(
-      <OutcomeSummary
-        analysis={analysis()}
-        plan={{ ...plan("engineer_only@1"), capacityWait: REVIEW_QUEUE }}
-        capacityReviewHoursPerWeek={null}
-        itemTitles={ITEM_TITLES}
-      />,
+      <>
+        <OwnersAndAiResponsibilities plan={allHuman} />
+        <PlanDecision
+          analysis={analysis()}
+          plan={allHuman}
+          capacityReviewHoursPerWeek={null}
+          itemTitles={ITEM_TITLES}
+        />
+      </>,
     );
     expect(screen.getByText(/none — implementation in this plan is all-human/)).toBeInTheDocument();
     expect(
@@ -603,7 +623,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
 
     it("marks cost and timeline as default-derived when items had no estimate", () => {
       render(
-        <OutcomeSummary
+        <PlanDecision
           analysis={withDefaultedEstimates(4, 0)}
           plan={plan()}
           capacityReviewHoursPerWeek={null}
@@ -626,7 +646,7 @@ describe("OutcomeSummary recommended-approach hero", () => {
 
     it("stays silent when every item carried a submitted estimate", () => {
       render(
-        <OutcomeSummary
+        <PlanDecision
           analysis={withDefaultedEstimates(0, 4)}
           plan={plan()}
           capacityReviewHoursPerWeek={null}

@@ -20,6 +20,7 @@ import { afterEach, describe, expect, it } from "vitest";
 // previous one, leaking markup across tests in this file.
 afterEach(cleanup);
 import {
+  AiCostRatesSummary,
   ContextCompletenessCard,
   ContradictoryFactsList,
   contextViewState,
@@ -110,6 +111,69 @@ describe("contextViewState (H7 regression)", () => {
     expect(contextViewState({ ok: true, data: complete })).toBe("ready");
     const sparse = loadContext("context-missing-fields");
     expect(contextViewState({ ok: true, data: sparse })).toBe("ready");
+  });
+});
+
+/**
+ * The AI estimate is priced with these rates, so a viewing role must be
+ * able to read them without API access — and must be able to see which of
+ * them the engine DERIVED rather than took from the company.
+ */
+describe("AiCostRatesSummary", () => {
+  it("says what stands in for every rate when no profile exists", () => {
+    render(<AiCostRatesSummary />);
+
+    expect(
+      screen.getAllByText("Not provided — the provider's published price is used").length,
+    ).toBe(2);
+    expect(screen.getByText("Derived — 10% of whichever input rate applies")).toBeInTheDocument();
+    expect(screen.getByText("Derived — 125% of whichever input rate applies")).toBeInTheDocument();
+    // Discount and subscription both absent.
+    expect(screen.getAllByText("None on file").length).toBe(2);
+    expect(screen.getByText("Not used")).toBeInTheDocument();
+    expect(
+      screen.getByText("Not declared — all provider tokens count as added cost"),
+    ).toBeInTheDocument();
+  });
+
+  it("shows the derived cache rates in dollars whenever an input rate is on file", () => {
+    render(<AiCostRatesSummary profile={{ source: "customer_input", rates: { inputPer1M: 3 } }} />);
+
+    expect(screen.getByText("$3.00 per million")).toBeInTheDocument();
+    expect(
+      screen.getByText("Derived — $0.30 per million (10% of your input rate)"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Derived — $3.75 per million (125% of your input rate)"),
+    ).toBeInTheDocument();
+  });
+
+  it("reports supplied rates as supplied, and the subscription share that applies by default", () => {
+    render(
+      <AiCostRatesSummary
+        profile={{
+          source: "customer_input",
+          rates: { inputPer1M: 3, outputPer1M: 15, cacheReadPer1M: 0.25, cacheWritePer1M: 3.5 },
+          discountPct: 0.15,
+          internalComputePerAgentHourUsd: 1.4,
+          subscriptionMonthlyUsd: 4000,
+          committedSpend: true,
+        }}
+      />,
+    );
+
+    expect(screen.getByText("$0.25 per million")).toBeInTheDocument();
+    expect(screen.getByText("$3.50 per million")).toBeInTheDocument();
+    expect(screen.queryByText(/^Derived —/)).not.toBeInTheDocument();
+    expect(screen.getByText("15% off provider token spend")).toBeInTheDocument();
+    expect(screen.getByText("$1.40 per agent-hour")).toBeInTheDocument();
+    // An unset attribution share means the whole subscription is charged.
+    expect(
+      screen.getByText("$4000.00 per month · 100% charged to a project"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("Provider tokens are covered by a committed-spend agreement"),
+    ).toBeInTheDocument();
   });
 });
 

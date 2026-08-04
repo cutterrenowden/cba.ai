@@ -23,13 +23,13 @@ describe("RecomputeForm", () => {
   it("renders override inputs for every RecomputeOverrides field plus a submit button", () => {
     render(<RecomputeForm analysisId="fx-analysis-success" />);
 
-    expect(screen.getByLabelText("Labor rate multiplier")).toBeInTheDocument();
-    expect(screen.getByLabelText("Effort multiplier")).toBeInTheDocument();
-    expect(screen.getByLabelText("AI suitability multiplier")).toBeInTheDocument();
-    expect(screen.getByLabelText("AI price multiplier")).toBeInTheDocument();
-    expect(screen.getByLabelText("Reviewer capacity multiplier")).toBeInTheDocument();
-    expect(screen.getByLabelText("Mentor capacity multiplier")).toBeInTheDocument();
-    expect(screen.getByLabelText("Uncertainty multiplier")).toBeInTheDocument();
+    expect(screen.getByLabelText("Scale labor rates by")).toBeInTheDocument();
+    expect(screen.getByLabelText("Scale every effort estimate by")).toBeInTheDocument();
+    expect(screen.getByLabelText("Scale how much work AI can take by")).toBeInTheDocument();
+    expect(screen.getByLabelText("Scale AI token prices by")).toBeInTheDocument();
+    expect(screen.getByLabelText("Scale review capacity by")).toBeInTheDocument();
+    expect(screen.getByLabelText("Scale mentoring capacity by")).toBeInTheDocument();
+    expect(screen.getByLabelText("Widen every estimate range by")).toBeInTheDocument();
     expect(screen.getByLabelText("Scope (0-1)")).toBeInTheDocument();
     expect(screen.getByLabelText("Budget (USD)")).toBeInTheDocument();
     expect(screen.getByLabelText("Deadline (weeks)")).toBeInTheDocument();

@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   AnalysisResponseSchema,
   loadFixture,
+  type PublicAiInferredDriver,
   type PublicAiUsageEstimate,
   type PublicExecutionPlan,
 } from "@cba/contracts";
@@ -12,9 +13,15 @@ import {
 import {
   AiOperatingPlan,
   aiEffortHours,
+  driverValueText,
   formatTokenCount,
   honestyLedger,
+  independentCheckSentence,
+  inputProvenanceSentence,
   labelAgentOperatingTime,
+  materialDrivers,
+  plainEngineWording,
+  repositoryScaleSentence,
   roundBroadUsd,
   supervisionUsd,
 } from "./AiOperatingPlan";
@@ -539,17 +546,21 @@ describe("honesty ledger: exact arithmetic is not a validated forecast", () => {
     expect(ledger.toImprove).toContain("Three recorded analyses");
   });
 
-  it("counts the checks that could not run and names them in plain words", () => {
+  /**
+   * The ledger used to print "of 6 independent checks, 3 could not run".
+   * Most of those six are RATIOS with the effort estimate on both sides, so
+   * they could not have disagreed with the figure whatever it was, and
+   * counting them implied a scrutiny that never existed. What replaces it is
+   * the number of routes that could reach a token band WITHOUT that estimate
+   * — and the band itself, when there is one.
+   */
+  it("counts only the checks that could actually have disagreed", () => {
     const ledger = honestyLedger(unbacked());
-    expect(ledger.assumed).toContain(
-      "Of 6 independent checks behind this estimate, 3 could not run at all",
-    );
-    expect(ledger.assumed).toContain(
-      "for lack of your own recorded AI usage, comparable completed projects, and the size of the codebase agents read",
-    );
-    // No internal method names leak onto the primary surface.
+    expect(ledger.assumed).not.toContain("independent checks behind this estimate");
+    // No internal method names leak onto the primary surface, ever.
     expect(ledger.assumed).not.toContain("company_history_burn");
     expect(ledger.assumed).not.toContain("repository_scale");
+    expect(ledger.measured).not.toContain("repository_scale");
   });
 
   it("switches to the calibrated wording once company history backs it", () => {
@@ -714,9 +725,12 @@ describe("aiEffortHours", () => {
       }),
     };
     rerender(<AiOperatingPlan plan={unresolved} />);
+    // The engine names what is missing in its own words; the surface asks
+    // for it in the customer's ("burn rate" → "consumption rate",
+    // "agent-hour" → "agent operating hour") without changing what is asked.
     expect(
       screen.getByText(
-        /could not be fully validated — the widest supported range is shown\. Provide a measured tokens-per-agent-hour burn rate to tighten it\./,
+        /could not be fully validated — the widest supported range is shown\. Provide a measured tokens-per-agent operating hour consumption rate to tighten it\./,
       ),
     ).toBeInTheDocument();
   });
@@ -968,5 +982,290 @@ describe("AI compute cost reconciles to tokens x rates", () => {
         /Pricing source: benchmark fallback rates — no published price was available for this model\./,
       ),
     ).toBeInTheDocument();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// What the forecast rests on (schema 1.11.0): the two facts the standard
+// requires in the open, the drivers that most move the figure, and the
+// measured-versus-inferred count behind them.
+// ---------------------------------------------------------------------------
+
+const DRIVER_DEFAULTS = {
+  source: "engine benchmark (DEFAULT_AI_USAGE_BENCHMARKS)",
+  reason: "Why this value for this project, in a sentence long enough to be one.",
+  companySpecific: false,
+  swingFactor: "what would move it",
+};
+
+function driver(
+  over: Partial<PublicAiInferredDriver> & Pick<PublicAiInferredDriver, "key">,
+): PublicAiInferredDriver {
+  return {
+    label: over.key,
+    unit: "tokens",
+    range: t(1, 1, 1),
+    origin: "generic_benchmark",
+    ...DRIVER_DEFAULTS,
+    ...over,
+  } as PublicAiInferredDriver;
+}
+
+describe("materialDrivers (computed, never a curated list)", () => {
+  it("puts an unresolved driver first, then the widest range, and drops the model mix", () => {
+    const ranked = materialDrivers([
+      driver({ key: "cacheHitShare", range: t(0.9, 0.9, 0.9) }),
+      driver({ key: "cachedContextPerLoop", range: t(30_000, 50_000, 90_000) }),
+      // A model mix is reported by name on the facts line; it carries no
+      // range at all, so it can never be "where the uncertainty lives".
+      driver({ key: "modelMix", range: t(1, 1, 1), origin: "workspace_configuration" }),
+      driver({
+        key: "reasoningTokensPerLoop",
+        origin: "unresolved",
+        unresolvedReason: "No model here bills reasoning on its own line.",
+      }),
+      driver({ key: "retryRate", unit: "multiplier", range: t(1.15, 1.3, 1.55) }),
+    ]);
+    expect(ranked.map((d) => d.key)).toEqual([
+      "reasoningTokensPerLoop",
+      "cachedContextPerLoop",
+      "retryRate",
+    ]);
+  });
+
+  it("prefers the company-specific value when two ranges are equally wide", () => {
+    const ranked = materialDrivers(
+      [
+        driver({ key: "retryRate", range: t(1, 2, 4) }),
+        driver({
+          key: "cachedContextPerLoop",
+          range: t(1, 2, 4),
+          origin: "connected_repository",
+          companySpecific: true,
+        }),
+      ],
+      1,
+    );
+    expect(ranked[0].key).toBe("cachedContextPerLoop");
+  });
+
+  it("returns nothing at all on a payload that predates the drivers", () => {
+    expect(materialDrivers(undefined)).toEqual([]);
+  });
+});
+
+describe("driverValueText", () => {
+  it("states tokens, multipliers and shares in their own units", () => {
+    expect(
+      driverValueText(driver({ key: "cachedContextPerLoop", range: t(30_000, 50_000, 90_000) })),
+    ).toBe("50 thousand tokens, ranging 30 thousand tokens–90 thousand tokens");
+    expect(
+      driverValueText(
+        driver({
+          key: "retryRate",
+          unit: "multiplier on non-cached tokens",
+          range: t(1.15, 1.3, 1.55),
+        }),
+      ),
+    ).toBe("×1.3, ranging ×1.15–×1.55");
+    expect(
+      driverValueText(driver({ key: "cacheHitShare", unit: "fraction", range: t(0.9, 0.9, 0.9) })),
+    ).toBe("90%");
+  });
+
+  it("renders no number at all for an unresolved driver", () => {
+    expect(
+      driverValueText(
+        driver({ key: "reasoningTokensPerLoop", origin: "unresolved", unresolvedReason: "x" }),
+      ),
+    ).toBeNull();
+  });
+});
+
+describe("repositoryScaleSentence (the largest single term)", () => {
+  it("says plainly that nothing varied it when no repository is connected", () => {
+    const sentence = repositoryScaleSentence({
+      scale: "unknown",
+      linesOfCode: null,
+      sizedTheContext: false,
+      basis: "No repository was connected when this analysis ran.",
+    })!;
+    expect(sentence).toContain("largest single term");
+    expect(sentence).toContain("flat benchmark that no attribute of this project varied");
+  });
+
+  it("names the repository that sized it once one is connected", () => {
+    const sentence = repositoryScaleSentence({
+      scale: "very_large",
+      linesOfCode: 1_800_000,
+      sizedTheContext: true,
+      basis: "80k tokens per loop from 1.8M lines of source.",
+    })!;
+    expect(sentence).toContain("1,800k lines of source, a very large codebase");
+    expect(sentence).toContain("not from a flat benchmark");
+  });
+
+  it("claims nothing on a payload stored before the repository reading existed", () => {
+    expect(repositoryScaleSentence(undefined)).toBeNull();
+  });
+});
+
+describe("independentCheckSentence (a band, never a verdict)", () => {
+  it("says nothing could check the size when no route was independent", () => {
+    const sentence = independentCheckSentence({
+      routes: [],
+      independentBand: null,
+      independentRouteCount: 0,
+      agrees: null,
+    })!;
+    expect(sentence).toContain("without reusing the effort estimate");
+    expect(sentence).toContain("would not have been caught");
+  });
+
+  it("quotes the band, so a reader can weigh it against their own number", () => {
+    const sentence = independentCheckSentence({
+      routes: [],
+      independentBand: t(200_000_000, 400_000_000, 900_000_000),
+      independentRouteCount: 2,
+      agrees: true,
+    })!;
+    expect(sentence).toContain("2 methods that an error in the effort estimate could not move");
+    expect(sentence).toContain("between 200 million and 900 million tokens");
+    expect(sentence).toContain("sits inside that range");
+  });
+
+  it("says so, in capitals, when the published figure falls outside the band", () => {
+    const sentence = independentCheckSentence({
+      routes: [],
+      independentBand: t(10_000_000, 20_000_000, 40_000_000),
+      independentRouteCount: 1,
+      agrees: false,
+    })!;
+    expect(sentence).toContain("One method");
+    expect(sentence).toContain("sits OUTSIDE that range");
+  });
+
+  it("claims nothing on a payload stored before the routes existed", () => {
+    expect(independentCheckSentence(undefined)).toBeNull();
+  });
+});
+
+describe("inputProvenanceSentence (measured vs inferred, counted not claimed)", () => {
+  it("counts each origin into the bucket its evidence supports", () => {
+    const sentence = inputProvenanceSentence([
+      driver({ key: "aiAssignedItems", origin: "customer_input", companySpecific: true }),
+      driver({ key: "assignedAgents", origin: "workspace_configuration", companySpecific: true }),
+      driver({ key: "cachedContextPerLoop", origin: "connected_repository", companySpecific: true }),
+      driver({ key: "retryRate" }),
+      driver({ key: "reviewIterationRate" }),
+      driver({ key: "reasoningTokensPerLoop", origin: "unresolved", unresolvedReason: "x" }),
+    ])!;
+    expect(sentence).toBe(
+      "Of the 6 values behind it, 1 was measured on your own delivery, 2 came from what you entered, 2 are benchmarks that apply to every company equally, and 1 could not be established at all.",
+    );
+  });
+
+  it("says none were measured rather than printing a zero", () => {
+    expect(inputProvenanceSentence([driver({ key: "retryRate" })])!).toContain(
+      "none were measured on your own delivery",
+    );
+  });
+});
+
+describe("the two facts that may not sit behind a disclosure", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  const withEvidence = () =>
+    aiUsage({
+      repository: {
+        scale: "unknown",
+        linesOfCode: null,
+        sizedTheContext: false,
+        basis: "No repository was connected when this analysis ran.",
+      },
+      inferredDrivers: [
+        driver({ key: "cachedContextPerLoop", range: t(30_000, 50_000, 90_000) }),
+        driver({ key: "retryRate", unit: "multiplier", range: t(1.15, 1.3, 1.55) }),
+      ],
+      validation: {
+        status: "passed",
+        revisions: 0,
+        unresolved: [],
+        topDown: {
+          routes: [],
+          independentBand: t(200_000_000, 400_000_000, 900_000_000),
+          independentRouteCount: 1,
+          agrees: true,
+        },
+      },
+    });
+
+  it("renders the repository state and the independent band with nothing expanded", () => {
+    render(<AiOperatingPlan plan={{ ...basePlan(), aiUsage: withEvidence() }} />);
+    for (const text of [
+      /largest single term here — the code context re-read every loop — is a flat benchmark/,
+      /between 200 million and 900 million tokens/,
+    ]) {
+      let node: HTMLElement | null = screen.getByText(text);
+      expect(node).toBeInTheDocument();
+      while (node !== null) {
+        expect(node.tagName.toLowerCase()).not.toBe("details");
+        node = node.parentElement;
+      }
+    }
+  });
+
+  it("names the drivers that most move the figure, with their ranges", () => {
+    render(<AiOperatingPlan plan={{ ...basePlan(), aiUsage: withEvidence() }} />);
+    expect(screen.getByText("What most moves this figure")).toBeInTheDocument();
+    const rows = [...document.querySelectorAll("li")].map((li) => li.textContent ?? "");
+    expect(rows).toContain(
+      "cachedContextPerLoop — 50 thousand tokens, ranging 30 thousand tokens–90 thousand tokens. What would move it.",
+    );
+    expect(rows.some((row) => row.startsWith("retryRate — ×1.3, ranging ×1.15–×1.55."))).toBe(
+      true,
+    );
+  });
+
+  it("states agents, operating intensity, duration and model on one line", () => {
+    render(<AiOperatingPlan plan={{ ...basePlan(), aiUsage: withEvidence() }} />);
+    expect(
+      screen.getByText(
+        "4 agents running at once · 8 active hours each per working day · 25 working days · 6,400 execution loops · claude-sonnet-4-5",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("says nothing about either when the payload predates them", () => {
+    render(<AiOperatingPlan plan={{ ...basePlan(), aiUsage: aiUsage() }} />);
+    expect(screen.queryByText(/flat benchmark/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/could not be established/)).not.toBeInTheDocument();
+    expect(screen.queryByText("What most moves this figure")).not.toBeInTheDocument();
+  });
+});
+
+describe("plainEngineWording", () => {
+  it("rewrites our words for the customer's, and never touches a number", () => {
+    expect(
+      plainEngineWording(
+        "Per-loop token sizes calibrated to measured company burn of 700k tokens per active agent-hour.",
+      ),
+    ).toBe(
+      "Per-loop token sizes calibrated to measured company consumption of 700k tokens per agent operating hour.",
+    );
+    expect(plainEngineWording("Burn rate revised ×1.20 by estimate validation.")).toBe(
+      "Consumption rate revised ×1.20 by estimate validation.",
+    );
+    expect(
+      plainEngineWording("Bottom-up 284M tokens vs 300M (agent-hours × sustained burn)."),
+    ).toBe("Work-based 284M tokens vs 300M (agent operating hours × sustained consumption).");
+  });
+
+  it("leaves unrelated prose alone", () => {
+    expect(plainEngineWording("Sunburn is not a token category.")).toBe(
+      "Sunburn is not a token category.",
+    );
   });
 });

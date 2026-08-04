@@ -1,20 +1,42 @@
 import Link from "next/link";
 import { allocateWholeDollars } from "@cba/api";
-import type { PublicAiUsageEstimate, PublicExecutionPlan } from "@cba/contracts";
+import type {
+  PublicAiInferredDriver,
+  PublicAiUsageEstimate,
+  PublicExecutionPlan,
+} from "@cba/contracts";
 
 import { Panel } from "@/components/planning/ui";
 import { formatUsd } from "../format";
 
 /**
- * AI operating plan (pass-3 hierarchy section 3): the customer-facing
- * summary of the three-layer AI-usage estimate — expected token consumption
- * and compute cost with ranges, the operating assumptions with their
- * sources, and the separated AI-related delivery cost lines. Token and
- * dollar figures round to the precision the assumptions support: never raw
- * token digits, never cents.
+ * AI usage and cost: the customer-facing summary of the three-layer
+ * AI-usage estimate — expected token consumption and compute cost with
+ * ranges, what the forecast rests on, and the separated AI-related delivery
+ * cost lines. Token and dollar figures round to the precision the
+ * assumptions support: never raw token digits, never cents.
  *
- * Renders only for plans that carry an AI-usage estimate; the raw
- * per-token-type detail sits behind a disclosure.
+ * WHAT LIVES ON THE PRIMARY SURFACE, AND WHY
+ *
+ * Nineteen inferred values, thirteen-plus checks and nine engine assumption
+ * sentences are all in the payload, and printing them was the wall of
+ * numbers three passes have been removing. Everything itemised now sits
+ * behind the single disclosure at the foot of this section.
+ *
+ * Two facts are exempt, because they are the honest state of the forecast
+ * and a reader sizing a budget has to see them before they see a total:
+ *
+ *  - whether a repository sized the largest single term (`repository`).
+ *    When nothing did, that term is a flat benchmark identical for a
+ *    5,000-line service and a 5,000,000-line monorepo, and the surface says
+ *    so in those words.
+ *  - how many checks could reach a token band WITHOUT going through the
+ *    effort estimate, and what band they reached (`validation.topDown`).
+ *    "Two independent methods put this between 200M and 900M" is evidence a
+ *    reader can weigh; "check passed" is not, and on this engine a passing
+ *    ratio survives a hundredfold error in the estimate under it.
+ *
+ * No numeric confidence score, and no method id, ever renders here.
  */
 
 /** "530 million" / "1.2 billion" — never raw digits on customer surfaces. */
@@ -44,6 +66,29 @@ export function labelAgentOperatingTime(text: string): string {
     .replace(/\bactive agent-hour\b/gi, "agent operating hour")
     .replace(/\bagent-hours\b/g, "agent operating hours")
     .replace(/\bagent-hour\b/g, "agent operating hour");
+}
+
+/**
+ * The rest of the engine's internal vocabulary, rewritten on the way to the
+ * screen. Same pattern and same guarantee as `labelAgentOperatingTime`: it
+ * touches WORDS only, never a number, so it stays true whatever the engine
+ * computes — and it is applied to every engine-authored sentence this
+ * section renders, including the ones inside the disclosure.
+ *
+ * "Burn" is ours, not a customer's, and it means consumption. "Bottom-up"
+ * and "top-down" describe how WE build two estimates; what a reader needs is
+ * which one is keyed on the work and which on the project as a whole.
+ */
+export function plainEngineWording(text: string): string {
+  return labelAgentOperatingTime(text)
+    .replace(/\bBurn rate\b/g, "Consumption rate")
+    .replace(/\bburn rate\b/g, "consumption rate")
+    .replace(/\bBurn\b/g, "Consumption")
+    .replace(/\bburn\b/g, "consumption")
+    .replace(/\bBottom-up\b/g, "Work-based")
+    .replace(/\bbottom-up\b/g, "work-based")
+    .replace(/\bTop-down\b/g, "Whole-project")
+    .replace(/\btop-down\b/g, "whole-project");
 }
 
 /** Agent operating hours, at the precision the estimate supports. */
@@ -91,6 +136,204 @@ function joinList(parts: string[]): string {
   if (parts.length <= 1) return parts[0] ?? "";
   if (parts.length === 2) return `${parts[0]} and ${parts[1]}`;
   return `${parts.slice(0, -1).join(", ")}, and ${parts[parts.length - 1]}`;
+}
+
+// ---------------------------------------------------------------------------
+// What the forecast rests on — derived from the payload, never curated here
+// ---------------------------------------------------------------------------
+
+/**
+ * Origins that describe THIS company's own delivery rather than everyone's.
+ * Mirrors the engine's `isCompanySpecific` split, restated over the public
+ * enum so the client does not import the engine (it never has).
+ */
+const MEASURED_ORIGINS: ReadonlySet<PublicAiInferredDriver["origin"]> = new Set([
+  "measured_provider_data",
+  "company_history",
+  "connected_repository",
+  "calibrated_benchmark",
+]);
+
+const DECLARED_ORIGINS: ReadonlySet<PublicAiInferredDriver["origin"]> = new Set([
+  "customer_input",
+  "workspace_configuration",
+]);
+
+/** How wide a driver's range is, as a high/low ratio. */
+function driverSpread(driver: PublicAiInferredDriver): number {
+  const { optimistic, pessimistic, expected } = driver.range;
+  if (expected <= 0) return 1;
+  return pessimistic / Math.max(1e-9, optimistic);
+}
+
+/**
+ * The two or three drivers a reader actually needs, COMPUTED rather than
+ * listed: a driver is material when it is unresolved (something is missing
+ * and the reader must know), when it is specific to this company (it is why
+ * this forecast differs from a generic one), or when it carries a wide range
+ * (it is where the uncertainty lives).
+ *
+ * Deliberately reimplemented from the public fields rather than imported:
+ * the same rule as the engine's `materialDrivers`, over the shape the client
+ * actually receives. `modelMix` is excluded — it is reported by name on the
+ * facts line above and carries no range at all.
+ */
+export function materialDrivers(
+  drivers: PublicAiInferredDriver[] | undefined,
+  limit = 3,
+): PublicAiInferredDriver[] {
+  if (!drivers) return [];
+  return [...drivers]
+    .filter((driver) => driver.key !== "modelMix")
+    .sort((a, b) => {
+      const unresolvedA = a.origin === "unresolved";
+      const unresolvedB = b.origin === "unresolved";
+      if (unresolvedA !== unresolvedB) return unresolvedA ? -1 : 1;
+      const spreadDelta = driverSpread(b) - driverSpread(a);
+      if (spreadDelta !== 0) return spreadDelta;
+      // A company-specific value with the same spread is the more useful of
+      // the two: it is the one that says something about this company.
+      return Number(b.companySpecific) - Number(a.companySpecific);
+    })
+    .slice(0, limit);
+}
+
+function round2(value: number): string {
+  return String(Math.round(value * 100) / 100);
+}
+
+/**
+ * A driver's value in the unit it is actually in. Unresolved drivers return
+ * null: the contract requires the reason to render instead of the number.
+ */
+export function driverValueText(driver: PublicAiInferredDriver): string | null {
+  if (driver.origin === "unresolved") return null;
+  const { optimistic, expected, pessimistic } = driver.range;
+  const unit = driver.unit.toLowerCase();
+  // Order matters: "multiplier on non-cached tokens" is a multiplier.
+  const one = (value: number): string => {
+    if (unit.includes("multiplier")) return `×${round2(value)}`;
+    if (unit.includes("fraction") || unit.includes("share")) {
+      return `${Math.round(value * 100)}%`;
+    }
+    if (unit.includes("token")) return `${formatTokenCount(value)} tokens`;
+    return `${Math.round(value * 10) / 10} ${driver.unit}`;
+  };
+  return optimistic === pessimistic
+    ? one(expected)
+    : `${one(expected)}, ranging ${one(optimistic)}–${one(pessimistic)}`;
+}
+
+/** The first sentence of a reason — enough to say what is missing. */
+function firstSentence(text: string): string {
+  const match = /^[^.]+\./.exec(text.trim());
+  return (match ? match[0] : text.trim()).trim();
+}
+
+/** The engine writes swing factors as clauses; here they start a sentence. */
+function asSentence(text: string): string {
+  const trimmed = text.trim();
+  if (trimmed.length === 0) return trimmed;
+  const capitalised = trimmed[0].toUpperCase() + trimmed.slice(1);
+  return /[.!?]$/.test(capitalised) ? capitalised : `${capitalised}.`;
+}
+
+/**
+ * WHETHER THE LARGEST TERM IN THE FORECAST IS SIZED BY ANYTHING.
+ *
+ * `cachedRead` carries roughly 60% of every token figure this system
+ * produces and was a flat 50,000 for every project until a repository could
+ * size it. When nothing sized it, that is the single most important fact
+ * about the number above, and it does not go behind a disclosure.
+ */
+export function repositoryScaleSentence(
+  repository: PublicAiUsageEstimate["repository"],
+): string | null {
+  if (!repository) return null;
+  if (!repository.sizedTheContext) {
+    return "No repository is connected and no codebase size was declared, so the largest single term here — the code context re-read every loop — is a flat benchmark that no attribute of this project varied.";
+  }
+  const scaleWord = repository.scale.replace("_", " ");
+  const loc =
+    repository.linesOfCode !== null
+      ? `${Math.round(repository.linesOfCode / 1000).toLocaleString("en-US")}k lines of source, a ${scaleWord} codebase`
+      : `a ${scaleWord} codebase`;
+  return `The largest single term in this figure — the code context re-read on every loop — is sized from your connected repository (${loc}), not from a flat benchmark.`;
+}
+
+/**
+ * HOW MANY CHECKS COULD ACTUALLY DISAGREE, AND WHAT THEY CONCLUDED.
+ *
+ * A verdict is worthless here: every ratio-shaped check in this engine
+ * divides the effort estimate out of both sides, so a hundredfold error
+ * passes all of them. What a reader can weigh is a BAND reached without
+ * going through that estimate — so the band is what this prints.
+ */
+export function independentCheckSentence(
+  topDown: NonNullable<PublicAiUsageEstimate["validation"]["topDown"]> | undefined,
+): string | null {
+  if (!topDown) return null;
+  const count = topDown.independentRouteCount;
+  if (count === 0) {
+    return "No check could test the SIZE of this figure without reusing the effort estimate it is built from, so an error in that estimate would not have been caught here.";
+  }
+  const subject = count === 1 ? "One method" : `${count} methods`;
+  const verb = count === 1 ? "puts" : "put";
+  const band = topDown.independentBand;
+  if (!band) {
+    return `${subject} checked this figure without reusing the effort estimate it is built from, and did not contradict it, but could not produce a range of ${count === 1 ? "its" : "their"} own.`;
+  }
+  const verdict =
+    topDown.agrees === false
+      ? "The figure above sits OUTSIDE that range."
+      : topDown.agrees === true
+        ? "The figure above sits inside that range."
+        : "The figure above could not be compared with it.";
+  return `${subject} that an error in the effort estimate could not move ${verb} this project between ${formatTokenCount(band.optimistic)} and ${formatTokenCount(band.pessimistic)} tokens. ${verdict}`;
+}
+
+/**
+ * MEASURED versus INFERRED, counted from the drivers themselves. A benchmark
+ * cannot be presented as company history here because `origin` is what does
+ * the counting.
+ */
+export function inputProvenanceSentence(
+  drivers: PublicAiInferredDriver[] | undefined,
+): string | null {
+  if (!drivers || drivers.length === 0) return null;
+  const measured = drivers.filter((d) => MEASURED_ORIGINS.has(d.origin)).length;
+  const declared = drivers.filter((d) => DECLARED_ORIGINS.has(d.origin)).length;
+  const unresolved = drivers.filter((d) => d.origin === "unresolved").length;
+  const benchmark = drivers.length - measured - declared - unresolved;
+  const parts = [
+    measured === 0
+      ? "none were measured on your own delivery"
+      : `${measured} ${measured === 1 ? "was" : "were"} measured on your own delivery`,
+    `${declared} ${declared === 1 ? "came" : "came"} from what you entered`,
+    `${benchmark} ${benchmark === 1 ? "is" : "are"} benchmarks that apply to every company equally`,
+  ];
+  if (unresolved > 0) {
+    parts.push(`${unresolved} could not be established at all`);
+  }
+  return `Of the ${drivers.length} values behind it, ${joinList(parts)}.`;
+}
+
+/** Agents, operating intensity, duration and model — one scannable line. */
+export function forecastFactsLine(aiUsage: PublicAiUsageEstimate): string {
+  const { workload, modelMix } = aiUsage;
+  const parts = [
+    `${workload.agents} agent${workload.agents === 1 ? "" : "s"} running at once`,
+    `${workload.activeHoursPerDay} active hours each per working day`,
+    `${Math.round(workload.workingDays).toLocaleString("en-US")} working days`,
+    `${Math.round(workload.loops).toLocaleString("en-US")} execution loops`,
+  ];
+  const models = modelMix
+    .map((mix) =>
+      mix.share >= 1 ? mix.modelId : `${mix.modelId} (${Math.round(mix.share * 100)}%)`,
+    )
+    .join(", ");
+  if (models) parts.push(models);
+  return parts.join(" · ");
 }
 
 /**
@@ -175,17 +418,20 @@ export function pricingSourceLine(aiUsage: PublicAiUsageEstimate): string {
 }
 
 /**
- * Plain-language names for the engine's independent checks — the surface
- * never prints a method id. The primary surface uses them only to say which
- * checks could not run; the itemised list lives in the disclosure below.
- * A method with no entry here falls back to its id in the disclosure and is
- * counted, never named, on the primary surface.
+ * Plain-language names for the engine's checks — the surface never prints a
+ * method id. The itemised list lives in the single disclosure below; the
+ * primary surface names none of them. A method with no entry here falls
+ * back to its id inside the disclosure only.
  */
 const SCALE_CHECK_NAMES: Record<string, string> = {
   company_history_burn: "your own recorded AI usage",
+  company_history_per_item: "your own recorded usage per work item",
   comparable_completed_projects: "comparable completed projects",
   repository_scale: "the size of the codebase agents read",
+  repository_context: "the size of the codebase agents read",
   tokens_per_work_item: "consumption per work item in your backlog",
+  backlog_operating_hours: "running time per work item in your backlog",
+  schedule_capacity: "whether the schedule can hold the running time",
   context_window_fit: "context carried per model request",
   cache_mix: "the assumed cache hit rate",
   retry_modeled: "retries and review rework",
@@ -193,7 +439,7 @@ const SCALE_CHECK_NAMES: Record<string, string> = {
   token_partition: "the token categories adding up",
   burn_per_agent_hour: "consumption per agent operating hour",
   cost_per_agent_hour: "cost per agent operating hour",
-  bottom_up_vs_top_down: "a second, top-down consumption estimate",
+  bottom_up_vs_top_down: "a second consumption estimate built the other way round",
   agent_hours_proportionate: "operating hours against the size of the AI work",
 };
 
@@ -212,6 +458,18 @@ const SCALE_CHECK_NAMES: Record<string, string> = {
  * and the specific data that would fix it. Everything here is read from the
  * payload, so the section can never claim a validation the estimate does not
  * carry — an estimate with no ledger says only what it can support.
+ *
+ * The two facts the standard now requires in the open — whether a repository
+ * sized the biggest term, and how many checks could reach a band without
+ * reusing the effort estimate — are carried HERE rather than in sections of
+ * their own: they are exactly what "measured" and "assumed" mean for this
+ * figure, and a fourth and fifth box would be the sprawl this pass removes.
+ *
+ * The old "of N independent checks, M could not run" count is deliberately
+ * gone. Most of those N are ratios that divide the effort estimate out of
+ * both sides, so counting them implied a scrutiny that did not exist; the
+ * route sentence states what could actually have disagreed, and the itemised
+ * ledger stays in the disclosure for a reader who wants it.
  */
 export function honestyLedger(aiUsage: PublicAiUsageEstimate): {
   measured: string;
@@ -234,27 +492,32 @@ export function honestyLedger(aiUsage: PublicAiUsageEstimate): {
       ? "The token categories below do NOT re-add to the compute cost above, so even the arithmetic is unverified here — recompute this analysis."
       : "The compute cost above re-adds exactly from the token table below and the rates that price it.";
 
-  const measured = calibrated
-    ? `${arithmetic} How many tokens an agent consumes per hour is calibrated to your own recorded usage${samples > 0 ? ` from ${samples} completed ${samples === 1 ? "analysis" : "analyses"}` : ""}.`
-    : `${arithmetic} That is an arithmetic check, and it is the only part of this estimate that has been verified.`;
+  const measured = [
+    calibrated
+      ? `${arithmetic} How many tokens an agent consumes per hour is calibrated to your own recorded usage${samples > 0 ? ` from ${samples} completed ${samples === 1 ? "analysis" : "analyses"}` : ""}.`
+      : `${arithmetic} That is an arithmetic check, and it is the only part of this estimate that has been verified.`,
+    independentCheckSentence(validation.topDown),
+  ]
+    .filter((part): part is string => part !== null)
+    .join(" ");
 
-  const checks = validation.scaleChecks ?? [];
-  const unavailable = checks.filter((check) => check.status === "unavailable");
-  const named = unavailable
-    .map((check) => SCALE_CHECK_NAMES[check.method])
-    .filter((name): name is string => name !== undefined);
-  const coverage =
-    checks.length > 0
-      ? ` Of ${checks.length} independent checks behind this estimate, ${unavailable.length} could not run at all${named.length > 0 ? `, for lack of ${joinList(named.slice(0, 3))}` : ""}.`
-      : "";
+  const assumed = [
+    calibrated
+      ? "The token volume is assumed. How long agents run per hour of delivered work is still a benchmark, not something measured on your projects, and the forecast is directly proportional to it."
+      : "The token volume is assumed. It is built from benchmark constants — how long agents run per hour of delivered work, and how much context each loop re-reads — that have not been calibrated against work your team has delivered.",
+    repositoryScaleSentence(aiUsage.repository),
+    inputProvenanceSentence(aiUsage.inferredDrivers),
+  ]
+    .filter((part): part is string => part !== null)
+    .join(" ");
 
-  const assumed = calibrated
-    ? `The token volume is assumed. How long agents run per hour of delivered work is still a benchmark, not something measured on your projects, and the forecast is directly proportional to it.${coverage}`
-    : `The token volume is assumed. It is built from benchmark constants — how long agents run per hour of delivered work, and how much context each loop re-reads — that have not been calibrated against work your team has delivered.${coverage}`;
-
-  const toImprove = calibrated
+  const record = calibrated
     ? "Recording the AI-assigned effort-hours and item counts alongside the usage you already log would let the next forecast check how long agents run, not just how fast they consume."
     : "Record the actual agent hours and provider token usage against a completed analysis. Three recorded analyses are enough for this forecast to be checked against your own delivery instead of a benchmark.";
+  const toImprove =
+    aiUsage.repository && !aiUsage.repository.sizedTheContext
+      ? `Connect the repository this work lands in, or declare its size, so the biggest term stops being a benchmark. ${record}`
+      : record;
 
   return { measured, assumed, toImprove };
 }
@@ -346,6 +609,8 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
 
   const { workload, cost, modelMix, assumptions, validation } = aiUsage;
   const ledger = honestyLedger(aiUsage);
+  const drivers = materialDrivers(aiUsage.inferredDrivers);
+  const phaseWorkloads = aiUsage.phaseWorkloads ?? [];
   const computeExpected = cost.providerTotal.expected + cost.internalComputeUsd.expected;
   const computeLow = cost.providerTotal.optimistic + cost.internalComputeUsd.optimistic;
   const computeHigh = cost.providerTotal.pessimistic + cost.internalComputeUsd.pessimistic;
@@ -443,7 +708,7 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
         : ` — about ${sharePct}% of it`;
 
   return (
-    <Panel title="AI operating plan">
+    <Panel title="AI usage and cost">
       <p className="max-w-3xl font-plan-sans text-body-md text-on-surface">
         Expected AI consumption:{" "}
         <span className="font-semibold">{formatTokenCount(workload.totalTokens.expected)} tokens</span>{" "}
@@ -451,6 +716,13 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
         {formatTokenCount(workload.totalTokens.pessimistic)}). Expected AI-compute cost:{" "}
         <span className="font-semibold">{usd(computeExpected)}</span> (range {usd(computeLow)}–
         {usd(computeHigh)}).
+      </p>
+      {/* Agents, operating intensity, duration and model in one scannable
+          line (standard §7). Separated by middots and never by "×": the
+          calendar terms are staffing facts, not factors to multiply, and a
+          FinOps evaluator hand-multiplied exactly that shape once already. */}
+      <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+        {forecastFactsLine(aiUsage)}
       </p>
       <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
         {pricingSourceLine(aiUsage)}
@@ -488,51 +760,33 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
       {validation.status === "unresolved" ? (
         <p className="mt-2 max-w-3xl font-plan-sans text-body-sm font-semibold text-gold">
           The estimate could not be fully validated — the widest supported range is shown.
-          {validation.unresolved[0] ? ` Provide ${validation.unresolved[0]} to tighten it.` : ""}
+          {validation.unresolved[0] ? ` Provide ${plainEngineWording(validation.unresolved[0])} to tighten it.` : ""}
         </p>
       ) : null}
 
-      <ul className="mt-stack-sm flex max-w-3xl flex-col gap-1">
-        {modelLine ? (
-          <li className="flex items-start justify-between gap-stack-sm">
-            <span className="font-plan-sans text-body-sm text-on-surface">Model: {modelLine}</span>
-            <SourceChip source="derived" />
-          </li>
-        ) : null}
-        {assumptions.map((assumption) => (
-          <li key={assumption.text} className="flex items-start justify-between gap-stack-sm">
-            <span className="font-plan-sans text-body-sm text-on-surface">
-              {labelAgentOperatingTime(assumption.text)}
-            </span>
-            <SourceChip source={assumption.source} />
-          </li>
-        ))}
-      </ul>
-
-      {/* The unit, and the one thing a reader hand-checking the arithmetic
-          needs to know: the hours come from the WORK. The engine states the
-          calendar comparison itself in its "Schedule check" assumption
-          above, in whichever direction it falls, so this line only orients
-          the reader rather than composing a second explanation. It must not
-          re-describe the retired min(calendar, work) rule: a FinOps
-          evaluator multiplied "agents × hours × days" by hand, and on a
-          compressed plan that product is now SMALLER than the figure shown. */}
-      <p className="mt-stack-sm max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-        <span className="font-semibold text-on-surface">
-          Agent operating hours — the time agents spend running, not
-          human-equivalent effort.
-        </span>{" "}
-        They come from the AI-assigned work itself: the plan&apos;s calendar
-        span is reported above as a check on whether the schedule can hold
-        them, not as a cap on them, so changing the schedule does not change
-        these tokens or their cost. The{" "}
-        <Link href="/planning/capacity" className="text-gold underline underline-offset-4">
-          capacity board
-        </Link>{" "}
-        sizes the same AI-assigned work the other way — how long that work
-        would take people — so its hours figure measures something different
-        and will not match this one.
-      </p>
+      {/* The two or three values that most move the figure, ranked by the
+          payload itself rather than curated here — see `materialDrivers`.
+          Nineteen rows is a reference table; three is a decision. */}
+      {drivers.length > 0 ? (
+        <div className="mt-stack-sm max-w-3xl">
+          <p className="font-plan-sans text-body-sm font-semibold text-on-surface">
+            What most moves this figure
+          </p>
+          <ul className="mt-1 flex flex-col gap-0.5">
+            {drivers.map((driver) => {
+              const value = driverValueText(driver);
+              return (
+                <li key={driver.key} className="font-plan-sans text-body-sm text-on-surface-variant">
+                  <span className="text-on-surface">{driver.label}</span>
+                  {value !== null
+                    ? ` — ${value}. ${asSentence(driver.swingFactor)}`
+                    : ` — not established. ${firstSentence(driver.unresolvedReason ?? driver.reason)}`}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ) : null}
 
       <dl className="mt-stack-md max-w-md">
         {lines.map((line, index) => (
@@ -565,17 +819,72 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
                 : " The plan's cost breakdown has the same figures line by line."
             } Each line is rounded to whole dollars, so it can differ by a dollar from the plan's cost breakdown, and from the more broadly rounded estimate above.`
           : `Each figure is a line from this plan's cost breakdown: AI compute is the plan's whole AI-usage bucket, human supervision is the AI share of engineering labor, and review and expected rework are the plan's whole review and rework buckets. They overlap the plan's ${formatUsd(planTotal)} expected total rather than summing to a part of it, so read them line by line, not as a subtotal.`}{" "}
-        <Link href="/planning/context" className="text-gold underline underline-offset-4">
-          Provide measured burn or contract rates in company context
+        {/* The AI cost profile now EXISTS on /planning/context, so this link
+            finally lands on a field the customer can fill; it deep-links to
+            the panel rather than the top of the page. The old label asked
+            for "measured burn", which is our word for it, not theirs. */}
+        <Link
+          href="/planning/context#ai-cost-profile"
+          className="text-gold underline underline-offset-4"
+        >
+          Enter your AI rates in company context
         </Link>{" "}
         to tighten these figures.
       </p>
 
+      {/* ONE disclosure for everything itemised. Every engine assumption
+          sentence, the token table, the per-phase split and the full check
+          ledger used to print in the open, and together they were most of
+          the section's words. A reader who opens "how this was estimated" is
+          asking for all of them; a reader deciding a budget is not. */}
       <details className="mt-stack-sm">
         <summary className="inline-flex cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
-          How this was estimated — tokens by type, and what was checked
+          How this was estimated — assumptions, tokens by type, and what was checked
         </summary>
-        <div className="mt-2 overflow-x-auto">
+
+        <ul className="mt-2 flex max-w-3xl flex-col gap-1">
+          {modelLine ? (
+            <li className="flex items-start justify-between gap-stack-sm">
+              <span className="font-plan-sans text-body-sm text-on-surface">Model: {modelLine}</span>
+              <SourceChip source="derived" />
+            </li>
+          ) : null}
+          {assumptions.map((assumption) => (
+            <li key={assumption.text} className="flex items-start justify-between gap-stack-sm">
+              <span className="font-plan-sans text-body-sm text-on-surface">
+                {plainEngineWording(assumption.text)}
+              </span>
+              <SourceChip source={assumption.source} />
+            </li>
+          ))}
+        </ul>
+
+        {/* The unit, and the one thing a reader hand-checking the arithmetic
+            needs to know: the hours come from the WORK. The engine states the
+            calendar comparison itself in its "Schedule check" assumption
+            above, in whichever direction it falls, so this line only orients
+            the reader rather than composing a second explanation. It must not
+            re-describe the retired min(calendar, work) rule: a FinOps
+            evaluator multiplied "agents × hours × days" by hand, and on a
+            compressed plan that product is now SMALLER than the figure shown. */}
+        <p className="mt-stack-sm max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+          <span className="font-semibold text-on-surface">
+            Agent operating hours — the time agents spend running, not
+            human-equivalent effort.
+          </span>{" "}
+          They come from the AI-assigned work itself: the plan&apos;s calendar
+          span is reported above as a check on whether the schedule can hold
+          them, not as a cap on them, so changing the schedule does not change
+          these tokens or their cost. The{" "}
+          <Link href="/planning/capacity" className="text-gold underline underline-offset-4">
+            capacity board
+          </Link>{" "}
+          sizes the same AI-assigned work the other way — how long that work
+          would take people — so its hours figure measures something different
+          and will not match this one.
+        </p>
+
+        <div className="mt-stack-sm overflow-x-auto">
           <table className="w-full min-w-[24rem] max-w-2xl border-collapse font-plan-sans text-body-sm">
             <thead>
               <tr className="border-b border-outline-variant text-left">
@@ -629,11 +938,63 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
             beside the table it applies to rather than left to be inferred. */}
         {aiUsage.reconciliation ? (
           <p className="mt-2 max-w-2xl font-plan-sans text-body-sm text-on-surface-variant">
-            {aiUsage.reconciliation.toolTokenTreatment}{" "}
+            {plainEngineWording(aiUsage.reconciliation.toolTokenTreatment)}{" "}
             {aiUsage.reconciliation.reconciles
               ? "These rows re-add to the totals above exactly."
               : "These rows do NOT re-add to the totals above — treat the breakdown as indicative and recompute the analysis."}
           </p>
+        ) : null}
+
+        {/* The same workload, phase by phase. It decomposes the total above
+            exactly rather than determining it, so it is detail, not a second
+            estimate — which is why it belongs here and not in the open. */}
+        {phaseWorkloads.length > 0 ? (
+          <>
+            <p className="mt-stack-sm max-w-3xl font-plan-sans text-body-sm font-semibold text-on-surface">
+              The same consumption, phase by phase
+            </p>
+            <div className="mt-1 overflow-x-auto">
+              <table className="w-full min-w-[24rem] max-w-2xl border-collapse font-plan-sans text-body-sm">
+                <thead>
+                  <tr className="border-b border-outline-variant text-left">
+                    <th scope="col" className="py-1 pr-3 font-medium text-on-surface-variant">
+                      Phase
+                    </th>
+                    <th scope="col" className="py-1 pr-3 text-right font-medium text-on-surface-variant">
+                      AI items
+                    </th>
+                    <th scope="col" className="py-1 pr-3 text-right font-medium text-on-surface-variant">
+                      Agent operating hours
+                    </th>
+                    <th scope="col" className="py-1 text-right font-medium text-on-surface-variant">
+                      Expected tokens
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {phaseWorkloads.map((phase) => (
+                    <tr key={phase.index} className="border-b border-outline-variant/40">
+                      <td className="py-1 pr-3 text-on-surface">{phase.name}</td>
+                      <td className="py-1 pr-3 text-right text-on-surface-variant">
+                        {phase.aiItemCount}
+                      </td>
+                      <td className="py-1 pr-3 text-right text-on-surface-variant">
+                        {formatAgentHours(phase.agentHours)}
+                      </td>
+                      <td className="py-1 text-right text-on-surface-variant">
+                        {formatTokenCount(phase.totalTokens.expected)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p className="mt-2 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+              These phases add up to the totals above exactly. They split the
+              plan&apos;s consumption rather than setting it — the schedule
+              decides when work happens, never how much agents consume doing it.
+            </p>
+          </>
         ) : null}
 
         {/* The full ledger, summarised on the primary surface and itemised
@@ -656,7 +1017,7 @@ export function AiOperatingPlan({ plan }: { plan: PublicExecutionPlan }) {
                       {SCALE_CHECK_NAMES[check.method] ?? check.method}
                     </span>
                     {" — "}
-                    {check.detail}
+                    {plainEngineWording(check.detail)}
                   </span>
                   <span className="inline-flex shrink-0 items-center rounded-plan-xl border border-outline-variant px-2 py-0.5 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
                     {check.status === "unavailable" ? "No data" : check.status}

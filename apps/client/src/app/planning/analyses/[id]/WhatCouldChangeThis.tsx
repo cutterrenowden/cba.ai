@@ -1,17 +1,20 @@
 import type { SensitivityResultSchema } from "@cba/contracts";
 import type { z } from "zod";
 
-import { Panel } from "@/components/planning/ui";
-
 type SensitivityResult = z.infer<typeof SensitivityResultSchema>;
 
 /**
  * Plain-language replacement for the raw sensitivity table on the primary
  * journey (rescue pass 2: snake_case variable names and rows of "No flip
  * within tested range" served engineers debugging the engine, not a VP
- * choosing a plan). Shows at most the three variables that materially
- * affect THIS recommendation, each as one quantified sentence; the full
- * multiplier table stays available in Assumptions and calculations.
+ * choosing a plan). Shows at most the two variables that materially affect
+ * THIS recommendation, each as one quantified sentence; the full multiplier
+ * table stays available in Assumptions and calculations.
+ *
+ * Renders WITHOUT a panel of its own: it answers "which of these plans
+ * wins, and what would change that", so it belongs inside the plan
+ * comparison rather than in a card between the comparison and the next
+ * section. One fewer section, the same two sentences.
  */
 
 const HUMAN_NAMES: Record<string, string> = {
@@ -34,6 +37,17 @@ function humanName(row: SensitivityResult): string {
   // The description is already prose ("Work-packet effort estimates"), so
   // an unmapped variable still never renders snake_case.
   return HUMAN_NAMES[row.variable] ?? row.description;
+}
+
+/**
+ * The same names for the FULL multiplier table in "Assumptions and
+ * calculations". That table printed `row.variable` verbatim, so the one
+ * place on the page still showing engine identifiers was the one a reader
+ * opens when they want to check our working — `uncertainty_spread` and
+ * `ai_orchestration` among them.
+ */
+export function sensitivityVariableName(variable: string, description: string): string {
+  return HUMAN_NAMES[variable] ?? description ?? variable.replaceAll("_", " ");
 }
 
 function sentence(row: SensitivityResult): string {
@@ -66,22 +80,25 @@ export function WhatCouldChangeThis({ sensitivity }: { sensitivity: SensitivityR
     .slice(0, 2);
 
   return (
-    <Panel title="What could change this recommendation?">
+    <div className="mt-stack-md max-w-3xl border-t border-outline-variant/60 pt-stack-sm">
+      <p className="font-plan-sans text-body-sm font-semibold text-on-surface">
+        What could change which plan wins
+      </p>
       {material.length === 0 ? (
-        <p className="font-plan-sans text-body-sm text-on-surface-variant">
+        <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
           Within everything we tested (half to double the estimated effort,
           rates, capacity, and AI variables), this recommendation does not
           change.
         </p>
       ) : (
-        <ul className="flex flex-col gap-1.5">
+        <ul className="mt-1 flex flex-col gap-1.5">
           {material.map((row) => (
-            <li key={row.variable} className="font-plan-sans text-body-sm text-on-surface">
+            <li key={row.variable} className="font-plan-sans text-body-sm text-on-surface-variant">
               {sentence(row)}
             </li>
           ))}
         </ul>
       )}
-    </Panel>
+    </div>
   );
 }

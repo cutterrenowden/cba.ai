@@ -34,10 +34,11 @@
     ".next-build/types/**/*.ts",
     ".next-e2e-error/types/**/*.ts",
     ".next-e2e-fixture/types/**/*.ts",
+    ".next-eval/types/**/*.ts",
     ".next-verify/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-eval/types/**/*.ts"
+    ".next-measure/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

@@ -19,11 +19,21 @@ import { securityLabeledIds } from "./security-items";
 import { overTargetAction, type LeverRow, type OverTargetAction } from "./target-levers";
 
 /**
- * Recommended-action hero (pass 3): the first screen answers, in plain
- * sentences, what to do, what happens first and next, who does what, where
- * AI is used and what stays human, total duration and cost vs targets, the
- * main bottleneck, and the single next action — without opening anything.
- * The compact stat strip below the sentences carries the ranges.
+ * The recommendation, in plain sentences, split into the three places the
+ * page's information order puts them:
+ *
+ *  - `OutcomeSummary` — the recommended plan and what happens first.
+ *  - `OwnersAndAiResponsibilities` — who owns the work and what AI does,
+ *    rendered at the head of the phase timeline (the phases themselves then
+ *    repeat it per phase, which is where a reader looks for it).
+ *  - `PlanDecision` — total cost against budget, completion against the
+ *    deadline, the main bottleneck, and the single next action.
+ *
+ * They were one panel until this pass. The order the page must read in puts
+ * the timeline, the phase costs and the AI consumption BETWEEN "what happens
+ * first" and "what does it cost", so the panel had to become three. Each
+ * computes only what it needs from the same payload; none of them derives a
+ * fact a sibling derives differently.
  */
 
 function eyebrowFor(basis: AnalysisResponse["scenarioSet"]["recommendationBasis"]): string {
@@ -427,14 +437,7 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
   );
 }
 
-export function OutcomeSummary({
-  analysis,
-  plan,
-  capacityReviewHoursPerWeek,
-  capacityReviewIsVersionOverride = false,
-  canApprove = false,
-  itemTitles = {},
-}: {
+interface OutcomeProps {
   analysis: AnalysisResponse;
   plan: PublicExecutionPlan;
   /**
@@ -448,8 +451,53 @@ export function OutcomeSummary({
   canApprove?: boolean;
   /** Item key → title, so work is named, not coded. */
   itemTitles?: Record<string, string>;
-}) {
-  const basis = analysis.scenarioSet.recommendationBasis ?? "within_targets";
+}
+
+/**
+ * WHO OWNS THE WORK AND WHAT AI DOES — rendered at the head of the phase
+ * timeline, whose rows then repeat both phase by phase.
+ *
+ * Bare on purpose: it belongs INSIDE the timeline panel. A panel of its own
+ * would be a card for one idea, which is what this pass is removing.
+ *
+ * What STAYS with people is deliberately not here: it belongs beside the
+ * plan's scope, where "not delivered" is stated, and the engine's canonical
+ * ownership reason has to sit next to the work it describes.
+ */
+export function OwnersAndAiResponsibilities({ plan }: { plan: PublicExecutionPlan }) {
+  const phases = plan.phases ?? [];
+  const aiItems = aiItemCount(plan);
+  const owners =
+    phases.length > 0
+      ? [...new Set(phases.flatMap((phase) => phase.humanRoles))]
+      : plan.resources.filter((r) => r.type !== "ai_agent").map((r) => r.label);
+
+  return (
+    <div className="mb-stack-sm flex max-w-3xl flex-col gap-1.5">
+      {owners.length > 0 ? <Sentence label="Owners">{owners.join(", ")}.</Sentence> : null}
+      <Sentence label="AI's role">
+        {aiItems > 0
+          ? `implementation and tests for ${aiItems} ${aiItems === 1 ? "item" : "items"} — every AI-written change is reviewed by a person.`
+          : "none — implementation in this plan is all-human."}
+      </Sentence>
+    </div>
+  );
+}
+
+/**
+ * TOTAL COST AGAINST BUDGET, COMPLETION AGAINST THE DEADLINE, the main
+ * bottleneck and the single next action — the last block of the decision,
+ * after the timeline, the phase costs and the AI consumption a reader needs
+ * in order to read a total.
+ */
+export function PlanDecision({
+  analysis,
+  plan,
+  capacityReviewHoursPerWeek,
+  capacityReviewIsVersionOverride = false,
+  canApprove = false,
+  itemTitles = {},
+}: OutcomeProps) {
   const budget = analysis.constraints?.budgetUsd ?? null;
   const deadline = analysis.constraints?.deadlineWeeks ?? null;
   const budgetOverage = overageFor(plan, "budget");
@@ -458,36 +506,15 @@ export function OutcomeSummary({
   const reviewLoad = reviewLoadPerWeek(plan);
   const reviewOver =
     capacityReviewHoursPerWeek !== null && reviewLoad > capacityReviewHoursPerWeek;
-  const phases = plan.phases ?? [];
   const aiItems = aiItemCount(plan);
-  // What stays human-owned, and WHY — one canonical reason per item, from
-  // the engine, printed with the same phrase the plan card and the evidence
-  // section print (human-ownership.ts). Deriving it here from
-  // `policyReroutedPacketIds` is what made the hero say "a poor fit for AI
-  // generation" about items the evidence section called policy-restricted.
-  // An all-human plan says so once in the AI's-role line instead.
-  const humanOwned = humanOwnedByReason(plan);
+  const title = (key: string) => itemTitles[key] ?? key;
+  const deferredIds = plan.deferredPacketIds ?? [];
 
   const answeredIds = new Set((analysis.answers ?? []).map((a) => a.questionId));
   const unanswered = (analysis.questions ?? []).filter((q) => !answeredIds.has(q.id));
   const unansweredNumbers = unanswered.filter(
     (q) => q.kind === "estimates" || q.kind === "review_capacity" || q.kind === "dependency",
   ).length;
-
-  const title = (key: string) => itemTitles[key] ?? key;
-
-  // What happens first / next, from the derived phases.
-  const firstPhase = phases[0] ?? null;
-  const firstItems = firstPhase
-    ? firstPhase.packetIds.slice(0, 3).map((id) => `“${title(id)}”`).join(", ")
-    : null;
-  const laterPhases = laterPhaseSequence(phases);
-
-  // Who does what.
-  const owners =
-    phases.length > 0
-      ? [...new Set(phases.flatMap((phase) => phase.humanRoles))]
-      : plan.resources.filter((r) => r.type !== "ai_agent").map((r) => r.label);
 
   // One signal, used identically by the bottleneck sentence and the lever —
   // the two contradicted each other when they were derived differently.
@@ -521,120 +548,9 @@ export function OutcomeSummary({
     : 0;
   const estimatesQuestionOpen = unanswered.some((question) => question.kind === "estimates");
 
-  const rationale = whyThisPlan(analysis, plan);
-
-  // Deferred work, in prose. The scope stat alone let a security-labeled
-  // item drop out of the plan without the hero saying so anywhere a reader
-  // scanning sentences would see — "not mentioned" then reads as
-  // "handled" (evaluator: "what stays human-owned" unanswerable).
-  const deferredIds = plan.deferredPacketIds ?? [];
-  const securityIds = securityLabeledIds(analysis);
-  const deferredSecurityIds = deferredIds.filter((id) => securityIds.has(id));
-
-  // Reduced-scope context (pass-2 panel P1): the ladder preferred an
-  // on-target scope cut over a slightly-late full-scope plan; the page must
-  // SAY that tradeoff instead of presenting the cut as self-evident.
-  const bestFullScope = (() => {
-    if (basis !== "reduced_scope") return null;
-    const fullScope = analysis.scenarioSet.candidates.filter(
-      (candidate) => candidate.scopePct >= 1 && (candidate.targetOverages?.length ?? 0) > 0,
-    );
-    if (fullScope.length === 0) return null;
-    const best = fullScope.reduce((min, candidate) => {
-      const total = (candidate.targetOverages ?? []).reduce((sum, o) => sum + o.overPct, 0);
-      const minTotal = (min.targetOverages ?? []).reduce((sum, o) => sum + o.overPct, 0);
-      return total < minTotal ? candidate : min;
-    });
-    const first = (best.targetOverages ?? [])[0];
-    const short = first
-      ? first.target === "budget"
-        ? `${formatUsd(first.overBy)} over budget`
-        : `${formatWorkingDelta(first.overBy)} late`
-      : "over a target";
-    return { plan: best, short };
-  })();
-
   return (
-    <Panel>
-      <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
-        {eyebrowFor(basis)} — {scenarioDisplayName(plan.id)}
-      </p>
-      <h2 className="mt-1 font-display text-headline-lg text-on-surface">
-        Recommended approach: {approachFor(plan, humanOwned.policy_restricted.length)}
-      </h2>
-      {basis === "reduced_scope" && bestFullScope ? (
-        <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
-          Full-scope plans miss a target (closest:{" "}
-          {scenarioDisplayName(bestFullScope.plan.id)}, {bestFullScope.short})
-          — this plan meets every target by deferring work; compare below.
-        </p>
-      ) : null}
-
-      <div className="mt-stack-md flex max-w-3xl flex-col gap-1.5">
-        {rationale ? <Sentence label="Why this plan">{rationale}</Sentence> : null}
-        {firstPhase ? (
-          <Sentence label="Start with">
-            {firstPhase.name} — {firstItems}
-            {firstPhase.packetIds.length > 3 ? ` and ${firstPhase.packetIds.length - 3} more` : ""}.
-          </Sentence>
-        ) : null}
-        {laterPhases ? <Sentence label="Then">{laterPhases}.</Sentence> : null}
-        {owners.length > 0 ? (
-          <Sentence label="Owners">{owners.join(", ")}.</Sentence>
-        ) : null}
-        <Sentence label="AI's role">
-          {aiItems > 0
-            ? `implementation and tests for ${aiItems} ${aiItems === 1 ? "item" : "items"} — every AI-written change is reviewed by a person.`
-            : "none — implementation in this plan is all-human."}
-        </Sentence>
-        {aiItems > 0 ? (
-          <Sentence label="Stays human">
-            {humanOwned.policy_restricted.length > 0 || humanOwned.low_ai_suitability.length > 0 ? (
-              <>
-                {humanOwned.policy_restricted.length > 0 ? (
-                  <>
-                    {nameList(humanOwned.policy_restricted, title)} —{" "}
-                    {humanOwnershipPhrase("policy_restricted")} (
-                    {humanOwnershipDetail("policy_restricted")}).
-                  </>
-                ) : null}
-                {humanOwned.low_ai_suitability.length > 0 ? (
-                  <>
-                    {humanOwned.policy_restricted.length > 0 ? " Engineers also own " : ""}
-                    {nameList(humanOwned.low_ai_suitability, title)} —{" "}
-                    {humanOwnershipPhrase("low_ai_suitability")}.
-                  </>
-                ) : null}
-              </>
-            ) : (
-              // Silence here read as "the sensitive work is handled by
-              // people"; on an all-AI plan it is not.
-              <>
-                no in-scope item is human-built — every one has an AI share, and people
-                direct, review, and sign off on the output.
-              </>
-            )}
-          </Sentence>
-        ) : null}
-        {deferredIds.length > 0 ? (
-          <Sentence label="Not delivered">
-            <span className="font-semibold text-gold">
-              {nameList(deferredIds, title)}
-              {deferredIds.length > 3 ? "" : ` (${deferredIds.length} of ${deferredIds.length + plan.packets.length} items)`}{" "}
-              {deferredIds.length === 1 ? "is" : "are"} deferred out of this plan — nobody is
-              assigned to {deferredIds.length === 1 ? "it" : "them"} and{" "}
-              {deferredIds.length === 1 ? "it is" : "they are"} not in any cost or timeline
-              figure above.
-            </span>
-            {deferredSecurityIds.length > 0 ? (
-              <span className="font-semibold text-gold">
-                {" "}
-                That includes security-labeled work ({nameList(deferredSecurityIds, title)}):
-                deferring it means shipping without it, not handling it elsewhere.
-              </span>
-            ) : null}
-          </Sentence>
-        ) : null}
+    <Panel title="Cost, completion, and next action">
+      <div className="flex max-w-3xl flex-col gap-1.5">
         <Sentence label="Completion">
           about {formatWorkingDuration(plan.durationWeeks.expected)}
           {deadline !== null ? (
@@ -707,9 +623,6 @@ export function OutcomeSummary({
       <dl className="mt-stack-md grid grid-cols-1 gap-stack-md border-t border-outline-variant/60 pt-stack-sm sm:grid-cols-2 xl:grid-cols-3">
         <Stat label="Cost range">
           {formatUsd(plan.cost.total.optimistic)}–{formatUsd(plan.cost.total.pessimistic)}
-          <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-            expected {formatUsd(plan.cost.total.expected)}
-          </span>
           {defaultedItems > 0 ? (
             <span className="block font-plan-sans text-body-sm font-semibold text-gold">
               Provisional — rests on default item sizes
@@ -718,9 +631,6 @@ export function OutcomeSummary({
         </Stat>
         <Stat label="Timeline range">
           {formatWorkingCompact(plan.durationWeeks.optimistic)}–{formatWorkingCompact(plan.durationWeeks.pessimistic)}
-          <span className="block font-plan-sans text-body-sm text-on-surface-variant">
-            expected {formatWorkingCompact(plan.durationWeeks.expected)}
-          </span>
           {defaultedItems > 0 ? (
             <span className="block font-plan-sans text-body-sm font-semibold text-gold">
               Provisional — rests on default item sizes
@@ -792,6 +702,147 @@ export function OutcomeSummary({
         >
           Change inputs
         </Link>
+      </div>
+    </Panel>
+  );
+}
+
+export function OutcomeSummary({
+  analysis,
+  plan,
+  itemTitles = {},
+}: OutcomeProps) {
+  const basis = analysis.scenarioSet.recommendationBasis ?? "within_targets";
+  const phases = plan.phases ?? [];
+  // What stays human-owned, and WHY — one canonical reason per item, from
+  // the engine, printed with the same phrase the plan card and the evidence
+  // section print (human-ownership.ts). Deriving it here from
+  // `policyReroutedPacketIds` is what made the hero say "a poor fit for AI
+  // generation" about items the evidence section called policy-restricted.
+  // An all-human plan says so once in the AI's-role line instead.
+  const humanOwned = humanOwnedByReason(plan);
+  const aiItems = aiItemCount(plan);
+
+  const title = (key: string) => itemTitles[key] ?? key;
+
+  // What happens first / next, from the derived phases.
+  const firstPhase = phases[0] ?? null;
+  const firstItems = firstPhase
+    ? firstPhase.packetIds.slice(0, 3).map((id) => `“${title(id)}”`).join(", ")
+    : null;
+  const laterPhases = laterPhaseSequence(phases);
+
+  const rationale = whyThisPlan(analysis, plan);
+
+  // Deferred work, in prose. The scope stat alone let a security-labeled
+  // item drop out of the plan without the hero saying so anywhere a reader
+  // scanning sentences would see — "not mentioned" then reads as
+  // "handled" (evaluator: "what stays human-owned" unanswerable).
+  const deferredIds = plan.deferredPacketIds ?? [];
+  const securityIds = securityLabeledIds(analysis);
+  const deferredSecurityIds = deferredIds.filter((id) => securityIds.has(id));
+
+  // Reduced-scope context (pass-2 panel P1): the ladder preferred an
+  // on-target scope cut over a slightly-late full-scope plan; the page must
+  // SAY that tradeoff instead of presenting the cut as self-evident.
+  const bestFullScope = (() => {
+    if (basis !== "reduced_scope") return null;
+    const fullScope = analysis.scenarioSet.candidates.filter(
+      (candidate) => candidate.scopePct >= 1 && (candidate.targetOverages?.length ?? 0) > 0,
+    );
+    if (fullScope.length === 0) return null;
+    const best = fullScope.reduce((min, candidate) => {
+      const total = (candidate.targetOverages ?? []).reduce((sum, o) => sum + o.overPct, 0);
+      const minTotal = (min.targetOverages ?? []).reduce((sum, o) => sum + o.overPct, 0);
+      return total < minTotal ? candidate : min;
+    });
+    const first = (best.targetOverages ?? [])[0];
+    const short = first
+      ? first.target === "budget"
+        ? `${formatUsd(first.overBy)} over budget`
+        : `${formatWorkingDelta(first.overBy)} late`
+      : "over a target";
+    return { plan: best, short };
+  })();
+
+  return (
+    <Panel>
+      <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
+        {eyebrowFor(basis)} — {scenarioDisplayName(plan.id)}
+      </p>
+      <h2 className="mt-1 font-display text-headline-lg text-on-surface">
+        Recommended approach: {approachFor(plan, humanOwned.policy_restricted.length)}
+      </h2>
+      {basis === "reduced_scope" && bestFullScope ? (
+        <p className="mt-1 max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+          Full-scope plans miss a target (closest:{" "}
+          {scenarioDisplayName(bestFullScope.plan.id)}, {bestFullScope.short})
+          — this plan meets every target by deferring work; compare below.
+        </p>
+      ) : null}
+
+      <div className="mt-stack-md flex max-w-3xl flex-col gap-1.5">
+        {rationale ? <Sentence label="Why this plan">{rationale}</Sentence> : null}
+        {firstPhase ? (
+          <Sentence label="Start with">
+            {firstPhase.name} — {firstItems}
+            {firstPhase.packetIds.length > 3 ? ` and ${firstPhase.packetIds.length - 3} more` : ""}.
+          </Sentence>
+        ) : null}
+        {laterPhases ? <Sentence label="Then">{laterPhases}.</Sentence> : null}
+        {/* What stays with people, in the engine's own canonical reason —
+            the same phrase the plan card and the evidence section print
+            (human-ownership.ts). Deriving it from `policyReroutedPacketIds`
+            is what made this say "a poor fit for AI generation" about items
+            the evidence section called policy-restricted. */}
+        {aiItems > 0 ? (
+          <Sentence label="Stays human">
+            {humanOwned.policy_restricted.length > 0 || humanOwned.low_ai_suitability.length > 0 ? (
+              <>
+                {humanOwned.policy_restricted.length > 0 ? (
+                  <>
+                    {nameList(humanOwned.policy_restricted, title)} —{" "}
+                    {humanOwnershipPhrase("policy_restricted")} (
+                    {humanOwnershipDetail("policy_restricted")}).
+                  </>
+                ) : null}
+                {humanOwned.low_ai_suitability.length > 0 ? (
+                  <>
+                    {humanOwned.policy_restricted.length > 0 ? " Engineers also own " : ""}
+                    {nameList(humanOwned.low_ai_suitability, title)} —{" "}
+                    {humanOwnershipPhrase("low_ai_suitability")}.
+                  </>
+                ) : null}
+              </>
+            ) : (
+              // Silence here read as "the sensitive work is handled by
+              // people"; on an all-AI plan it is not.
+              <>
+                no in-scope item is human-built — every one has an AI share, and people
+                direct, review, and sign off on the output.
+              </>
+            )}
+          </Sentence>
+        ) : null}
+        {deferredIds.length > 0 ? (
+          <Sentence label="Not delivered">
+            <span className="font-semibold text-gold">
+              {nameList(deferredIds, title)}
+              {deferredIds.length > 3 ? "" : ` (${deferredIds.length} of ${deferredIds.length + plan.packets.length} items)`}{" "}
+              {deferredIds.length === 1 ? "is" : "are"} deferred out of this plan — nobody is
+              assigned to {deferredIds.length === 1 ? "it" : "them"} and{" "}
+              {deferredIds.length === 1 ? "it is" : "they are"} not in any cost or timeline
+              figure above.
+            </span>
+            {deferredSecurityIds.length > 0 ? (
+              <span className="font-semibold text-gold">
+                {" "}
+                That includes security-labeled work ({nameList(deferredSecurityIds, title)}):
+                deferring it means shipping without it, not handling it elsewhere.
+              </span>
+            ) : null}
+          </Sentence>
+        ) : null}
       </div>
     </Panel>
   );

@@ -215,7 +215,14 @@ export function ScenarioCandidateCard({
           <p className="font-display text-headline-md text-on-surface">
             {scenarioDisplayName(plan.id)}
           </p>
-          <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.label}</p>
+          {/* The engine appends "(reduced scope — lowest-priority work
+              deferred to fit a 70% target)" to the label of every
+              reduced-scope plan, and the card's own title, its scope line and
+              its deferral line all say that already — four statements of one
+              fact across six cards. */}
+          <p className="font-plan-sans text-body-sm text-on-surface-variant">
+            {plan.label.replace(/\s*\(reduced scope[^)]*\)\s*$/i, "")}
+          </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {recommended ? <Tag label="Recommended" /> : null}
@@ -321,6 +328,10 @@ export function ScenarioCandidateCard({
           suitability. The recommended card carried no policy disclosure
           while the hero and the evidence section each claimed a different
           reason for the same items (evaluator: VP). */}
+      {/* Compacted for comparison (deletion pass): the WHICH is what a
+          reader compares between cards, and it stays; the WHY was the same
+          40-word sentence on every reduced-scope card and now sits once in
+          the section's reading guide. */}
       {policyOwned.length > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
           Kept human-owned under the AI usage policy:{" "}
@@ -332,20 +343,20 @@ export function ScenarioCandidateCard({
 
       {plan.scopePct < 1 && (plan.deferredPacketIds?.length ?? 0) > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Deferred at this scope:{" "}
+          Defers:{" "}
           {plan.deferredPacketIds!.slice(0, 6).map((id) => itemLabel(id, itemTitles)).join(", ")}
           {plan.deferredPacketIds!.length > 6
             ? ` and ${plan.deferredPacketIds!.length - 6} more`
-            : ""}{" "}
+            : ""}
           {plan.packets.some((packet) => packet.priority)
-            ? "— lowest-priority work whose dependents are also deferred."
-            : "— deferred to fit the scope target. No priorities were set, so items were chosen among equals (set priorities in the composer to control this)."}
+            ? " — lowest-priority work whose dependents are also deferred."
+            : " — chosen among equals, since no priorities were set."}
         </p>
       ) : null}
 
       {plan.resources.length > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Resources:{" "}
+          Staffing:{" "}
           {plan.resources.map((resource) => `${resource.label} × ${resource.quantity}`).join(", ")}
         </p>
       ) : null}

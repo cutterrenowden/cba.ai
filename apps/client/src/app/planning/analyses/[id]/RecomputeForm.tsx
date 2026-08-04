@@ -81,13 +81,13 @@ export function RecomputeForm({ analysisId }: { analysisId: string }) {
           {state.formError && !hasFieldErrors ? <ErrorBanner error={state.formError} /> : null}
 
           <div className="grid grid-cols-1 gap-stack-sm md:grid-cols-3">
-            <NumberField name="laborRateMultiplier" label="Labor rate multiplier" step="0.01" error={fieldErrors.laborRateMultiplier} />
-            <NumberField name="effortMultiplier" label="Effort multiplier" step="0.01" error={fieldErrors.effortMultiplier} />
-            <NumberField name="aiSuitabilityMultiplier" label="AI suitability multiplier" step="0.01" error={fieldErrors.aiSuitabilityMultiplier} />
-            <NumberField name="aiPriceMultiplier" label="AI price multiplier" step="0.01" error={fieldErrors.aiPriceMultiplier} />
-            <NumberField name="reviewerCapacityMultiplier" label="Reviewer capacity multiplier" step="0.01" error={fieldErrors.reviewerCapacityMultiplier} />
-            <NumberField name="mentorCapacityMultiplier" label="Mentor capacity multiplier" step="0.01" error={fieldErrors.mentorCapacityMultiplier} />
-            <NumberField name="uncertaintyMultiplier" label="Uncertainty multiplier" step="0.01" error={fieldErrors.uncertaintyMultiplier} />
+            <NumberField name="laborRateMultiplier" label="Scale labor rates by" step="0.01" error={fieldErrors.laborRateMultiplier} />
+            <NumberField name="effortMultiplier" label="Scale every effort estimate by" step="0.01" error={fieldErrors.effortMultiplier} />
+            <NumberField name="aiSuitabilityMultiplier" label="Scale how much work AI can take by" step="0.01" error={fieldErrors.aiSuitabilityMultiplier} />
+            <NumberField name="aiPriceMultiplier" label="Scale AI token prices by" step="0.01" error={fieldErrors.aiPriceMultiplier} />
+            <NumberField name="reviewerCapacityMultiplier" label="Scale review capacity by" step="0.01" error={fieldErrors.reviewerCapacityMultiplier} />
+            <NumberField name="mentorCapacityMultiplier" label="Scale mentoring capacity by" step="0.01" error={fieldErrors.mentorCapacityMultiplier} />
+            <NumberField name="uncertaintyMultiplier" label="Widen every estimate range by" step="0.01" error={fieldErrors.uncertaintyMultiplier} />
             <NumberField name="scopePct" label="Scope (0-1)" step="0.01" max={1} error={fieldErrors.scopePct} />
             <NumberField name="budgetUsd" label="Budget (USD)" step="1" error={fieldErrors.budgetUsd} />
             <NumberField name="deadlineWeeks" label="Deadline (weeks)" step="0.1" error={fieldErrors.deadlineWeeks} />

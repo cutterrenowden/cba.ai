@@ -43,7 +43,7 @@ import { deferredSecurityIds } from "./security-items";
 import { compoundedLaborRateMultiplier, inputSources, inputsUsedDelta } from "./input-sources";
 import { inheritedOverrideText, versionOverrideNote } from "./version-note";
 import { OtherOptionsConsidered } from "./OtherOptionsConsidered";
-import { OutcomeSummary } from "./OutcomeSummary";
+import { OutcomeSummary, OwnersAndAiResponsibilities, PlanDecision } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
 import { PhaseTimeline } from "./PhaseTimeline";
 import { PlanningQuestionsPanel } from "./PlanningQuestionsPanel";
@@ -51,7 +51,7 @@ import { RecomputeArrival } from "./RecomputeArrival";
 import { RecomputeForm } from "./RecomputeForm";
 import { ReviewPanel } from "./ReviewPanel";
 import { ScenarioCandidateCard } from "./ScenarioCandidateCard";
-import { WhatCouldChangeThis } from "./WhatCouldChangeThis";
+import { WhatCouldChangeThis, sensitivityVariableName } from "./WhatCouldChangeThis";
 import { WhatRemainsUncertain } from "./WhatRemainsUncertain";
 import {
   assumptionGlossaryTerms,
@@ -347,7 +347,7 @@ export default async function AnalysisDetailPage({
           aiPriceSensitivity.maxCostImpactPct < 0.01
             ? "under 1%"
             : `up to ${Math.round(aiPriceSensitivity.maxCostImpactPct * 100)}%`
-        } (from the ai_model_price sensitivity below).`
+        } (from the AI model pricing sensitivity below).`
       : undefined;
 
   const canReview = can(user, "reviewRecommendations");
@@ -491,8 +491,9 @@ export default async function AnalysisDetailPage({
     (analysis.reviewStatus === "pending" || analysis.reviewStatus === "info_requested");
 
   const sensitivityColumns: DataTableColumn<SensitivityResult>[] = [
-    { header: "Variable", cell: (row) => row.variable },
-    { header: "Description", cell: (row) => row.description },
+    // Never `row.variable`: the advanced table was the last place on this
+    // page printing engine identifiers ("uncertainty_spread").
+    { header: "What was varied", cell: (row) => sensitivityVariableName(row.variable, row.description) },
     {
       header: "Flip multiplier",
       cell: (row) =>
@@ -579,10 +580,39 @@ export default async function AnalysisDetailPage({
           </Banner>
         ) : null}
 
-        {/* The recommendation leads (rescue: result pages answered "what
-            happened inside the engine" before "what should I do"). */}
+        {/* THE INFORMATION ORDER OF THE DEFAULT VIEW (workstream 8a). Every
+            section below is here because the order says so, and nothing
+            renders twice:
+              1-2  the recommended plan, and what happens first
+              3-5  the phase timeline, who owns each phase, what each costs
+              6-7  expected AI consumption and AI compute cost
+              8-11 total cost vs budget, completion vs deadline, the main
+                   bottleneck, the next action
+              12   compact alternatives
+              13   assumptions and calculations, collapsed
+            Cost-and-completion follows the timeline and the AI figure
+            deliberately: a total is only readable once the reader has seen
+            what it is a total OF. */}
         {recommendedPlan ? (
           <OutcomeSummary
+            analysis={analysis}
+            plan={recommendedPlan}
+            capacityReviewHoursPerWeek={heroReviewCapacity}
+            itemTitles={itemTitles}
+          />
+        ) : null}
+
+        {recommendedPlan ? (
+          <PhaseTimeline
+            plan={recommendedPlan}
+            itemTitles={itemTitles}
+            intro={<OwnersAndAiResponsibilities plan={recommendedPlan} />}
+          />
+        ) : null}
+        {recommendedPlan ? <AiOperatingPlan plan={recommendedPlan} /> : null}
+
+        {recommendedPlan ? (
+          <PlanDecision
             analysis={analysis}
             plan={recommendedPlan}
             capacityReviewHoursPerWeek={heroReviewCapacity}
@@ -592,24 +622,19 @@ export default async function AnalysisDetailPage({
           />
         ) : null}
 
-        {/* Execution timeline + AI operating plan for the RECOMMENDED plan
-            (pass-3 hierarchy sections 2–3). Phase costs render inside the
-            timeline; the hero carries the total-vs-budget comparison. */}
-        {recommendedPlan ? (
-          <PhaseTimeline plan={recommendedPlan} itemTitles={itemTitles} />
+        {/* Only when there is something to answer. The panel's own empty
+            state ("No open questions") plus its explainer was sixty words
+            telling a reader that nothing was being asked of them. */}
+        {questions.length > 0 ? (
+          <PlanningQuestionsPanel
+            analysisId={analysis.id}
+            questions={questions}
+            answers={answers}
+            canAnswer={canRecompute}
+            superseded={hasRecomputeChildren}
+            overrides={analysis.overrides ?? null}
+          />
         ) : null}
-        {recommendedPlan ? <AiOperatingPlan plan={recommendedPlan} /> : null}
-
-        <WhatRemainsUncertain analysis={analysis} recommendedPlan={recommendedPlan} />
-
-        <PlanningQuestionsPanel
-          analysisId={analysis.id}
-          questions={questions}
-          answers={answers}
-          canAnswer={canRecompute}
-          superseded={hasRecomputeChildren}
-          overrides={analysis.overrides ?? null}
-        />
 
         <div id="scenario-routes" className="scroll-mt-4">
           <h2 className="font-display text-headline-md text-on-surface">Compare plans</h2>
@@ -651,9 +676,10 @@ export default async function AnalysisDetailPage({
               />
             ))}
           </div>
+          {/* Inside the comparison, not a section of its own: it answers
+              "what would change which of these wins". */}
+          {recommendedPlan ? <WhatCouldChangeThis sensitivity={analysis.sensitivity} /> : null}
         </div>
-
-        {recommendedPlan ? <WhatCouldChangeThis sensitivity={analysis.sensitivity} /> : null}
 
         <OtherOptionsConsidered
           rejected={scenarioSet.rejected}
@@ -685,6 +711,14 @@ export default async function AnalysisDetailPage({
             Assumptions and calculations
           </summary>
           <div className="mt-stack-md flex flex-col gap-stack-lg">
+            {/* Merged in from its own panel (deletion pass): every entry here
+                names an assumption standing in for something unknown, which
+                is what this section is. Its most material entry — work items
+                that arrived with no estimate — is stated in the open by the
+                cost-and-completion panel's "Estimate basis" line, so nothing
+                a reader needs before deciding moved behind a disclosure. */}
+            <WhatRemainsUncertain analysis={analysis} recommendedPlan={recommendedPlan} />
+
             <div className="flex flex-col gap-1 font-plan-sans text-body-sm text-on-surface-variant">
               {/* Where the numbers come from, in words — never the internal
                   review-gating heuristic as a decimal (trust cycle: no

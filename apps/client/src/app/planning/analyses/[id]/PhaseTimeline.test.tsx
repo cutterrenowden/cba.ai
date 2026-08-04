@@ -90,7 +90,7 @@ describe("PhaseTimeline", () => {
     const plan = { ...basePlan(), phases: phases() };
     render(<PhaseTimeline plan={plan} itemTitles={ITEM_TITLES} />);
 
-    expect(screen.getByRole("heading", { name: "Execution timeline" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Phase-by-phase timeline" })).toBeInTheDocument();
     expect(screen.getByText("1. Foundation")).toBeInTheDocument();
     expect(screen.getByText("Weeks 1–3")).toBeInTheDocument();
     expect(screen.getByText("2. Build — backend")).toBeInTheDocument();

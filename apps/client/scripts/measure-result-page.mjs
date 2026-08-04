@@ -17,13 +17,17 @@ const page = await ctx.newPage();
 page.setDefaultTimeout(120000);
 
 // --- ensure logged in ---
-await page.goto(BASE + "/planning/analyses");
-if (/login/i.test(page.url())) {
+// The redirect to /login is issued by the server component, so it can land
+// AFTER a first navigation reports a non-login URL; checking for the form
+// itself rather than for the URL is what makes this reliable on a cold app.
+await page.goto(BASE + "/planning/analyses", { waitUntil: "networkidle" });
+if (await page.getByLabel(/password/i).count()) {
   await page.getByLabel(/email/i).fill("e2e-manager@acme.test");
   await page.getByLabel(/password/i).fill("e2e-password-123!");
   await page.getByRole("button", { name: /log in|sign in/i }).click();
   await page.waitForURL((u) => !/login/i.test(String(u)), { timeout: 60000 });
-  await ctx.storageState({ path: STATE });
+  await page.waitForLoadState("networkidle");
+  if (STATE) await ctx.storageState({ path: STATE });
 }
 
 let analysisUrl;

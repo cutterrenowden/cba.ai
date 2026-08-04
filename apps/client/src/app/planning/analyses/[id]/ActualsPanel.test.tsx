@@ -162,3 +162,128 @@ describe("ActualsPanel", () => {
     expect(document.body.textContent).toMatch(/a human approves/i);
   });
 });
+
+/**
+ * The estimate's honesty ledger asks the customer to "record the actual
+ * agent hours and provider token usage against a completed analysis". Until
+ * this section existed there was nowhere to put either figure — the product
+ * asked for data it gave no way to enter.
+ */
+describe("ActualsPanel — recorded AI usage", () => {
+  afterEach(() => {
+    document.body.innerHTML = "";
+  });
+
+  it("offers a field for every figure a provider console reports", () => {
+    renderPanel();
+
+    expect(
+      screen.getByText(
+        /Recorded AI usage \(optional\) — token counts and agent-hours from your provider console/,
+      ),
+    ).toBeInTheDocument();
+
+    for (const label of [
+      "Total tokens billed",
+      "Active agent-hours",
+      "AI-assigned work (effort-hours)",
+      "AI-assigned work items",
+      "Execution loops",
+      "Repeated or retried loops",
+      "Usage period — first day",
+      "Usage period — last day",
+      "Fresh input tokens",
+      "Cache read tokens",
+      "Cache write tokens",
+      "Output tokens",
+    ]) {
+      expect(screen.getByLabelText(label), `${label} is missing`).toBeInTheDocument();
+    }
+  });
+
+  it("keeps every recorded-usage field optional — an unknown figure stays unknown", () => {
+    renderPanel();
+
+    for (const label of [
+      "Total tokens billed",
+      "Active agent-hours",
+      "AI-assigned work (effort-hours)",
+      "AI-assigned work items",
+      "Execution loops",
+      "Repeated or retried loops",
+      "Fresh input tokens",
+      "Output tokens",
+    ]) {
+      const input = screen.getByLabelText(label);
+      expect(input, `${label} must not be required`).not.toBeRequired();
+      expect(input).toHaveAttribute("min", "0");
+      // Never pre-filled: a default of 0 would be an invented measurement.
+      expect((input as HTMLInputElement).value).toBe("");
+    }
+
+    expect(screen.getByLabelText("AI-assigned work items")).toHaveAttribute("step", "1");
+  });
+
+  it("says plainly that a blank field is the honest answer, and where the numbers come from", () => {
+    renderPanel();
+
+    expect(
+      screen.getByText(
+        /Take them from your AI provider's usage console or your own records — never work them out by hand\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Leave anything you do not have blank: an unknown figure is honest; an invented one corrupts calibration\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /Tool and test output is billed inside the input line on provider exports and is not broken out, so there is no field for it\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names why the AI-assigned work figures are worth recording, without internal vocabulary", () => {
+    renderPanel();
+
+    expect(
+      screen.getByText(
+        /Recording this is what lets the estimate stop assuming how long agents run per hour of work and start measuring it\./,
+      ),
+    ).toBeInTheDocument();
+
+    const text = document.body.textContent?.toLowerCase() ?? "";
+    for (const term of [
+      "evidence standing",
+      "packet",
+      "plan shape",
+      "composition template",
+      "binder",
+      "validation ledger",
+      "ratio check",
+      "scale check",
+      "inference factor",
+      "execution envelope",
+      "effort multiplier",
+      "uncertainty spread",
+      "recompute lineage",
+      "burn",
+    ]) {
+      expect(text, `internal vocabulary "${term}" is visible`).not.toContain(term);
+    }
+  });
+
+  it("keeps recorded usage out of the primary path, behind its own closed disclosure", () => {
+    renderPanel();
+
+    const summary = screen.getByText(/Recorded AI usage \(optional\)/);
+    const details = summary.closest("details");
+    expect(details).not.toBeNull();
+    expect(details).not.toHaveAttribute("open");
+    // …and it is a section of its own, not merged into the timesheet-level
+    // breakdown that precedes it.
+    expect(screen.getByLabelText("Total tokens billed").closest("details")).toBe(details);
+    expect(screen.getByLabelText("AI supervision hours").closest("details")).not.toBe(details);
+  });
+});

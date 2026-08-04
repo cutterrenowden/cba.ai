@@ -34,6 +34,13 @@ const DEADLINE_OPTIONS = [
  * trust pass): outcomes feed the forecast-accuracy report and, with enough
  * of them, a deterministic proposed correction that a human approves —
  * nothing here silently changes future estimates.
+ *
+ * Three tiers, deliberately: the primary path is what an engineering leader
+ * can confirm from memory; the detailed breakdown is what a timesheet knows;
+ * and recorded AI usage is what a provider console knows. Only the last of
+ * those can move the AI estimate off its benchmarks, and it is also the one
+ * most deliveries will not have — so it is last, closed, and every field in
+ * it is optional.
  */
 export function ActualsPanel({
   analysisId,
@@ -257,6 +264,230 @@ export function ActualsPanel({
                 />
               </FormField>
             </div>
+          </details>
+
+          {/* RECORDED AI USAGE (accuracy pass): the honesty ledger on the
+              estimate asks for exactly these figures, and until now there
+              was nowhere to put them. Kept out of the primary path and
+              closed by default — most deliveries will not have them, and a
+              blank field is the correct answer when they do not. Nothing
+              here is a forecast input: these are counts of what already
+              happened, read off a console, never estimated up front. */}
+          <details className="rounded-plan-lg border border-outline-variant/60 p-stack-sm">
+            <summary className="cursor-pointer rounded-plan font-plan-sans text-body-sm text-on-surface-variant hover:text-on-surface focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold">
+              Recorded AI usage (optional) — token counts and agent-hours from your provider console
+            </summary>
+            <p className="mt-stack-sm max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+              These are the figures that let this workspace check its AI
+              estimates against your own delivery instead of an industry
+              benchmark; three recorded analyses are enough for that. Take
+              them from your AI provider&apos;s usage console or your own
+              records — never work them out by hand. Leave anything you do not
+              have blank: an unknown figure is honest; an invented one
+              corrupts calibration.
+            </p>
+            <div className="mt-stack-sm grid gap-stack-md md:grid-cols-2">
+              <FormField
+                label="Total tokens billed"
+                htmlFor="aiTotalTokens"
+                hint="The all-types total for this delivery, from your provider's usage console."
+                error={fieldErrors?.aiTotalTokens}
+              >
+                <Input
+                  id="aiTotalTokens"
+                  name="aiTotalTokens"
+                  type="number"
+                  min="0"
+                  step="any"
+                  aria-invalid={fieldErrors?.aiTotalTokens ? true : undefined}
+                />
+              </FormField>
+
+              <FormField
+                label="Active agent-hours"
+                htmlFor="aiAgentHours"
+                hint="Hours the agents actually ran, added up across agents — not elapsed calendar time, and not your team's own hours."
+                error={fieldErrors?.aiAgentHours}
+              >
+                <Input
+                  id="aiAgentHours"
+                  name="aiAgentHours"
+                  type="number"
+                  min="0"
+                  step="any"
+                  aria-invalid={fieldErrors?.aiAgentHours ? true : undefined}
+                />
+              </FormField>
+
+              <FormField
+                label="AI-assigned work (effort-hours)"
+                htmlFor="aiEffortHours"
+                hint="How many hours the AI-assigned items would have taken people. Recording this is what lets the estimate stop assuming how long agents run per hour of work and start measuring it."
+                error={fieldErrors?.aiEffortHours}
+              >
+                <Input
+                  id="aiEffortHours"
+                  name="aiEffortHours"
+                  type="number"
+                  min="0"
+                  step="any"
+                  aria-invalid={fieldErrors?.aiEffortHours ? true : undefined}
+                />
+              </FormField>
+
+              <FormField
+                label="AI-assigned work items"
+                htmlFor="aiItems"
+                hint="How many planned items that AI-assigned work covered. A whole number."
+                error={fieldErrors?.aiItems}
+              >
+                <Input
+                  id="aiItems"
+                  name="aiItems"
+                  type="number"
+                  min="0"
+                  step="1"
+                  aria-invalid={fieldErrors?.aiItems ? true : undefined}
+                />
+              </FormField>
+
+              <FormField
+                label="Execution loops"
+                htmlFor="aiLoops"
+                hint="Request-and-response cycles the agents ran, if your tooling reports them."
+                error={fieldErrors?.aiLoops}
+              >
+                <Input
+                  id="aiLoops"
+                  name="aiLoops"
+                  type="number"
+                  min="0"
+                  step="any"
+                  aria-invalid={fieldErrors?.aiLoops ? true : undefined}
+                />
+              </FormField>
+
+              <FormField
+                label="Repeated or retried loops"
+                htmlFor="aiRetriesObserved"
+                hint="A count of loops that had to be run again — not a rate or a percentage."
+                error={fieldErrors?.aiRetriesObserved}
+              >
+                <Input
+                  id="aiRetriesObserved"
+                  name="aiRetriesObserved"
+                  type="number"
+                  min="0"
+                  step="any"
+                  aria-invalid={fieldErrors?.aiRetriesObserved ? true : undefined}
+                />
+              </FormField>
+
+              <FormField
+                label="Usage period — first day"
+                htmlFor="aiPeriodFrom"
+                hint="The dates your provider export covers, if you pulled one."
+                error={fieldErrors?.aiPeriodFrom}
+              >
+                <Input
+                  id="aiPeriodFrom"
+                  name="aiPeriodFrom"
+                  type="date"
+                  aria-invalid={fieldErrors?.aiPeriodFrom ? true : undefined}
+                />
+              </FormField>
+
+              <FormField
+                label="Usage period — last day"
+                htmlFor="aiPeriodTo"
+                hint="Leave both dates blank if you are recording totals rather than an export."
+                error={fieldErrors?.aiPeriodTo}
+              >
+                <Input
+                  id="aiPeriodTo"
+                  name="aiPeriodTo"
+                  type="date"
+                  aria-invalid={fieldErrors?.aiPeriodTo ? true : undefined}
+                />
+              </FormField>
+            </div>
+
+            <fieldset className="mt-stack-sm flex flex-col gap-2 rounded-plan-lg border border-outline-variant p-stack-sm">
+              <legend className="px-1 font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
+                Token types, if your console breaks them out
+              </legend>
+              <p className="max-w-3xl font-plan-sans text-body-sm text-on-surface-variant">
+                Tool and test output is billed inside the input line on
+                provider exports and is not broken out, so there is no field
+                for it. These four can add up to less than the total above,
+                but never more.
+              </p>
+              <div className="grid gap-stack-md md:grid-cols-2">
+                <FormField
+                  label="Fresh input tokens"
+                  htmlFor="aiTokensUncachedInput"
+                  hint="Prompt tokens that were not served from cache."
+                  error={fieldErrors?.aiTokensUncachedInput}
+                >
+                  <Input
+                    id="aiTokensUncachedInput"
+                    name="aiTokensUncachedInput"
+                    type="number"
+                    min="0"
+                    step="any"
+                    aria-invalid={fieldErrors?.aiTokensUncachedInput ? true : undefined}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Cache read tokens"
+                  htmlFor="aiTokensCachedRead"
+                  hint="Context re-read from cache."
+                  error={fieldErrors?.aiTokensCachedRead}
+                >
+                  <Input
+                    id="aiTokensCachedRead"
+                    name="aiTokensCachedRead"
+                    type="number"
+                    min="0"
+                    step="any"
+                    aria-invalid={fieldErrors?.aiTokensCachedRead ? true : undefined}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Cache write tokens"
+                  htmlFor="aiTokensCacheWrite"
+                  hint="Context written into the cache."
+                  error={fieldErrors?.aiTokensCacheWrite}
+                >
+                  <Input
+                    id="aiTokensCacheWrite"
+                    name="aiTokensCacheWrite"
+                    type="number"
+                    min="0"
+                    step="any"
+                    aria-invalid={fieldErrors?.aiTokensCacheWrite ? true : undefined}
+                  />
+                </FormField>
+
+                <FormField
+                  label="Output tokens"
+                  htmlFor="aiTokensOutput"
+                  hint="Tokens the models generated, including billed reasoning."
+                  error={fieldErrors?.aiTokensOutput}
+                >
+                  <Input
+                    id="aiTokensOutput"
+                    name="aiTokensOutput"
+                    type="number"
+                    min="0"
+                    step="any"
+                    aria-invalid={fieldErrors?.aiTokensOutput ? true : undefined}
+                  />
+                </FormField>
+              </div>
+            </fieldset>
           </details>
 
           {status === "partially_delivered" && packetOptions.length > 0 ? (

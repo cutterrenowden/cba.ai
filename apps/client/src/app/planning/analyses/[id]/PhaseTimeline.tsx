@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { allocateWholeDollars } from "@cba/api";
 import type { PublicExecutionPlan, PublicPlanPhase } from "@cba/contracts";
 
@@ -7,11 +8,20 @@ import { itemLabel } from "./item-names";
 import { phaseParallelFlags } from "./phase-sequence";
 
 /**
- * Execution timeline (pass-3 hierarchy section 2): one row per derived
- * phase — name, readable week window, owners, AI/review notes, phase cost,
- * risks, and a parallel-work marker — with the per-phase item list behind a
- * disclosure. Phase costs are engine-reconciled to the plan total; the
- * footer states the re-added sum so the reconciliation is visible.
+ * Phase-by-phase timeline: one row per derived phase — name, readable week
+ * window, owners, AI/review notes, phase cost, risks, and a parallel-work
+ * marker — with the per-phase item list behind a disclosure. Phase costs are
+ * engine-reconciled to the plan total; the footer states the re-added sum so
+ * the reconciliation is visible.
+ *
+ * `intro` carries the plan-level owners-and-AI statement (rendered by
+ * `OwnersAndAiResponsibilities`), so the page reads timeline → who owns it →
+ * what it costs per phase in one section rather than three.
+ *
+ * A risk marker that is true of EVERY phase is stated once in the footer
+ * instead of on every row: four identical "on the critical path" chips
+ * carried no information a reader could act on, and they were among the most
+ * repeated words on the page.
  *
  * Renders nothing for plans without derived phases (pre-1.9.0 payloads).
  */
@@ -43,6 +53,8 @@ function PhaseRow({
   itemTitles,
   aiPacketIds,
   runsInParallel,
+  sharedRisks,
+  ownersAreUniform,
 }: {
   phase: PublicPlanPhase;
   /** Whole-dollar display cost, reconciled across phases to the total. */
@@ -50,6 +62,13 @@ function PhaseRow({
   itemTitles: Record<string, string>;
   /** Packet ids executed by AI in this plan (for per-item tags). */
   aiPacketIds: Set<string>;
+  /** Risks every phase carries — stated once in the footer, not per row. */
+  sharedRisks: ReadonlySet<string>;
+  /**
+   * True when every phase has the same owners, so the plan-level statement
+   * above already names them and repeating them on four rows says nothing.
+   */
+  ownersAreUniform: boolean;
   /**
    * From the shared `phaseParallelFlags` — the same value the hero's
    * "Then: …" sentence uses, so the two surfaces cannot disagree about the
@@ -76,15 +95,24 @@ function PhaseRow({
         </p>
       ) : null}
       <p className="mt-0.5 font-plan-sans text-body-sm text-on-surface-variant">
-        {phase.humanRoles.length > 0 ? `Owners: ${phase.humanRoles.join(", ")}.` : null}
+        {!ownersAreUniform && phase.humanRoles.length > 0
+          ? `Owners: ${phase.humanRoles.join(", ")}.`
+          : null}
         {phase.aiAssisted && phase.aiNote ? ` ${phase.aiNote}.` : null}
-        {phase.reviewNote ? ` ${phase.reviewNote}.` : null}
+        {/* "Review by Staff engineer" beneath "Owners: Staff engineer" is
+            the same person twice. It stays whenever the reviewer is someone
+            the owners line does not already name. */}
+        {phase.reviewNote && !phase.humanRoles.some((role) => phase.reviewNote!.includes(role))
+          ? ` ${phase.reviewNote}.`
+          : null}
       </p>
-      {phase.risks.length > 0 ? (
+      {phase.risks.some((risk) => !sharedRisks.has(risk)) ? (
         <p className="mt-1 flex flex-wrap gap-1.5">
-          {phase.risks.map((risk) => (
-            <RiskChip key={risk} label={risk} />
-          ))}
+          {phase.risks
+            .filter((risk) => !sharedRisks.has(risk))
+            .map((risk) => (
+              <RiskChip key={risk} label={risk} />
+            ))}
         </p>
       ) : null}
       <details className="mt-1">
@@ -107,10 +135,13 @@ function PhaseRow({
 export function PhaseTimeline({
   plan,
   itemTitles = {},
+  intro,
 }: {
   plan: PublicExecutionPlan;
   /** Item key → title, so phase items are named, not coded. */
   itemTitles?: Record<string, string>;
+  /** Plan-level owners and AI responsibilities, above the phase rows. */
+  intro?: ReactNode;
 }) {
   const phases = plan.phases ?? [];
   if (phases.length === 0) return null;
@@ -128,8 +159,21 @@ export function PhaseTimeline({
   );
   const parallel = phaseParallelFlags(phases);
 
+  // A marker every phase carries distinguishes nothing between them; it is a
+  // fact about the plan, so it is stated once as one.
+  const ownerKey = (phase: PublicPlanPhase) => [...phase.humanRoles].sort().join("|");
+  const ownersAreUniform =
+    intro !== undefined && phases.every((phase) => ownerKey(phase) === ownerKey(phases[0]));
+
+  const sharedRisks = new Set(
+    phases.length > 1
+      ? phases[0].risks.filter((risk) => phases.every((phase) => phase.risks.includes(risk)))
+      : [],
+  );
+
   return (
-    <Panel title="Execution timeline">
+    <Panel title="Phase-by-phase timeline">
+      {intro}
       <ul className="flex flex-col">
         {phases.map((phase, index) => (
           <PhaseRow
@@ -139,11 +183,16 @@ export function PhaseTimeline({
             itemTitles={itemTitles}
             aiPacketIds={aiPacketIds}
             runsInParallel={parallel[index]}
+            sharedRisks={sharedRisks}
+            ownersAreUniform={ownersAreUniform}
           />
         ))}
       </ul>
       <p className="mt-stack-sm border-t border-outline-variant/60 pt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
         Phase costs sum to the plan total: {formatUsd(displayTotal)} expected.
+        {sharedRisks.size > 0
+          ? ` Every phase above: ${[...sharedRisks].join("; ").toLowerCase()}.`
+          : ""}
       </p>
     </Panel>
   );

@@ -1,6 +1,19 @@
+import { AiUsageActualsSchema } from "@cba/contracts";
 import { describe, expect, it } from "vitest";
 
-import { outcomeInputFromForm } from "./outcome-form";
+import { outcomeInputFromForm, workScaleNote } from "./outcome-form";
+
+/**
+ * `aiEffortHours` / `aiItems` are declared by @cba/core's AiActualsSample but
+ * are not yet fields on the strict contract schema. The builder probes for
+ * them rather than assuming, so these tests probe the same way: the
+ * assertions below hold before AND after that additive contract change.
+ */
+const CONTRACT_RECORDS_WORK_SCALE = AiUsageActualsSchema.safeParse({
+  source: "manual",
+  aiEffortHours: 1,
+  aiItems: 1,
+}).success;
 
 function form(entries: Record<string, string | string[]>): FormData {
   const data = new FormData();
@@ -180,5 +193,234 @@ describe("outcomeInputFromForm", () => {
     if (!result.ok) {
       expect(result.fieldErrors.actualReworkHours).toMatch(/number/i);
     }
+  });
+});
+
+describe("outcomeInputFromForm — recorded AI usage", () => {
+  const base = { actualTimeHours: "80" };
+
+  it("attaches no aiUsageActuals block when every AI-usage field is blank", () => {
+    const result = outcomeInputFromForm(
+      form({
+        ...base,
+        aiTotalTokens: "",
+        aiAgentHours: "  ",
+        aiEffortHours: "",
+        aiItems: "",
+        aiLoops: "",
+        aiRetriesObserved: "",
+        aiTokensUncachedInput: "",
+        aiTokensCachedRead: "",
+        aiTokensCacheWrite: "",
+        aiTokensOutput: "",
+        aiPeriodFrom: "",
+        aiPeriodTo: "",
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (result.ok) expect("aiUsageActuals" in result.input).toBe(false);
+  });
+
+  it("records a manual actual from tokens, agent-hours, loops, retries and the period", () => {
+    const result = outcomeInputFromForm(
+      form({
+        ...base,
+        aiTotalTokens: "530800000",
+        aiAgentHours: "800",
+        aiLoops: "6400",
+        aiRetriesObserved: "320",
+        aiPeriodFrom: "2026-06-01",
+        aiPeriodTo: "2026-07-05",
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.aiUsageActuals).toEqual({
+      source: "manual",
+      periodCovered: { from: "2026-06-01", to: "2026-07-05" },
+      totalTokens: 530_800_000,
+      agentHours: 800,
+      loops: 6400,
+      retriesObserved: 320,
+    });
+  });
+
+  it("records a partial token breakdown that falls short of the total", () => {
+    const result = outcomeInputFromForm(
+      form({
+        ...base,
+        aiTotalTokens: "1000000",
+        aiTokensUncachedInput: "100000",
+        aiTokensCachedRead: "600000",
+        aiTokensCacheWrite: "72000",
+        aiTokensOutput: "40000",
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.input.aiUsageActuals).toMatchObject({
+      totalTokens: 1_000_000,
+      tokensByType: {
+        uncachedInput: 100_000,
+        cachedRead: 600_000,
+        cacheWrite: 72_000,
+        output: 40_000,
+      },
+    });
+  });
+
+  it("rejects a stated total the token types exceed, on the total, in plain language", () => {
+    const result = outcomeInputFromForm(
+      form({
+        ...base,
+        aiTotalTokens: "1000000",
+        aiTokensCachedRead: "900000",
+        aiTokensOutput: "400000",
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.fieldErrors.aiTotalTokens).toBe(
+        "This total and the token types below do not agree. Fix one, or leave one blank.",
+      );
+      // Plain language: no contract field names leak to the customer.
+      expect(result.fieldErrors.aiTotalTokens).not.toMatch(/tokensByType/);
+    }
+  });
+
+  it("rejects a reversed usage period", () => {
+    const result = outcomeInputFromForm(
+      form({
+        ...base,
+        aiAgentHours: "10",
+        aiPeriodFrom: "2026-07-05",
+        aiPeriodTo: "2026-06-01",
+      }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.fieldErrors.aiPeriodFrom).toMatch(/must not be after the last day/i);
+    }
+  });
+
+  it("rejects half a period, naming the date that is missing", () => {
+    const onlyFrom = outcomeInputFromForm(
+      form({ ...base, aiAgentHours: "10", aiPeriodFrom: "2026-06-01" }),
+    );
+    expect(onlyFrom.ok).toBe(false);
+    if (!onlyFrom.ok) expect(onlyFrom.fieldErrors.aiPeriodTo).toMatch(/last day/i);
+
+    const onlyTo = outcomeInputFromForm(
+      form({ ...base, aiAgentHours: "10", aiPeriodTo: "2026-06-01" }),
+    );
+    expect(onlyTo.ok).toBe(false);
+    if (!onlyTo.ok) expect(onlyTo.fieldErrors.aiPeriodFrom).toMatch(/first day/i);
+  });
+
+  it("refuses to record a period with no usage figure behind it", () => {
+    const result = outcomeInputFromForm(
+      form({ ...base, aiPeriodFrom: "2026-06-01", aiPeriodTo: "2026-07-05" }),
+    );
+
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.fieldErrors.aiPeriodFrom).toMatch(/record nothing/i);
+    }
+  });
+
+  it("rejects negative and non-numeric AI-usage figures rather than guessing", () => {
+    const negative = outcomeInputFromForm(form({ ...base, aiAgentHours: "-4" }));
+    expect(negative.ok).toBe(false);
+    if (!negative.ok) expect(negative.fieldErrors.aiAgentHours).toMatch(/zero or more/i);
+
+    const nonNumeric = outcomeInputFromForm(form({ ...base, aiTotalTokens: "lots" }));
+    expect(nonNumeric.ok).toBe(false);
+    if (!nonNumeric.ok) expect(nonNumeric.fieldErrors.aiTotalTokens).toMatch(/number/i);
+  });
+
+  it("requires a whole number of AI-assigned work items", () => {
+    const result = outcomeInputFromForm(form({ ...base, aiItems: "8.5" }));
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.fieldErrors.aiItems).toMatch(/whole number/i);
+  });
+
+  it("mirrors the recorded AI spend onto the usage record, and only when there is one", () => {
+    const withUsage = outcomeInputFromForm(
+      form({ ...base, actualAiSpendUsd: "1036.72", aiAgentHours: "800" }),
+    );
+    expect(withUsage.ok).toBe(true);
+    if (withUsage.ok) {
+      expect(withUsage.input.actualAiSpendUsd).toBe(1036.72);
+      expect(withUsage.input.aiUsageActuals).toMatchObject({ providerSpendUsd: 1036.72 });
+    }
+
+    // Spend alone is not a usage record: an otherwise-empty actual would put
+    // a measurement-free row into the calibration window.
+    const spendOnly = outcomeInputFromForm(form({ ...base, actualAiSpendUsd: "1036.72" }));
+    expect(spendOnly.ok).toBe(true);
+    if (spendOnly.ok) expect("aiUsageActuals" in spendOnly.input).toBe(false);
+  });
+
+  it("records the scale of AI-assigned work — the input agentHoursPerEffortHour needs", () => {
+    const result = outcomeInputFromForm(
+      form({ ...base, aiAgentHours: "800", aiEffortHours: "400", aiItems: "8" }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const actuals = result.input.aiUsageActuals as Record<string, unknown>;
+
+    // Always stated in the record, so what is stored reads the same whether
+    // or not the contract carries the structured fields yet.
+    expect(actuals.notes).toBe("AI-assigned work covered by this usage: 400 effort-hours across 8 items.");
+
+    if (CONTRACT_RECORDS_WORK_SCALE) {
+      expect(actuals.aiEffortHours).toBe(400);
+      expect(actuals.aiItems).toBe(8);
+    } else {
+      // The strict contract would reject unknown keys and fail the whole
+      // submission, so they are held in the note until it declares them.
+      expect("aiEffortHours" in actuals).toBe(false);
+      expect("aiItems" in actuals).toBe(false);
+    }
+  });
+
+  it("keeps whatever the contract accepts parseable by the contract itself", () => {
+    const result = outcomeInputFromForm(
+      form({
+        ...base,
+        aiTotalTokens: "530800000",
+        aiAgentHours: "800",
+        aiEffortHours: "400",
+        aiItems: "8",
+        aiTokensCachedRead: "320000000",
+        aiPeriodFrom: "2026-06-01",
+        aiPeriodTo: "2026-07-05",
+      }),
+    );
+
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(AiUsageActualsSchema.safeParse(result.input.aiUsageActuals).success).toBe(true);
+  });
+});
+
+describe("workScaleNote", () => {
+  it("states only what was recorded, and nothing when neither figure is", () => {
+    expect(workScaleNote(400, 8)).toBe(
+      "AI-assigned work covered by this usage: 400 effort-hours across 8 items.",
+    );
+    expect(workScaleNote(400, undefined)).toBe(
+      "AI-assigned work covered by this usage: 400 effort-hours.",
+    );
+    expect(workScaleNote(undefined, 1)).toBe(
+      "AI-assigned work covered by this usage: 1 item.",
+    );
+    expect(workScaleNote(undefined, undefined)).toBeUndefined();
   });
 });
