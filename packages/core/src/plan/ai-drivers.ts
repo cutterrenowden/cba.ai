@@ -21,6 +21,18 @@
  * `origin` is a closed union ordered by evidential strength and
  * `companySpecific` is derived from it rather than set by hand — the two
  * cannot drift apart.
+ *
+ * WHERE THAT PATTERN IS TAKEN FURTHER
+ *
+ * `layer1/provenance.ts` applies the same discipline to the seven Layer-1
+ * stages, over a coarser closed vocabulary, and closes the one hole this file
+ * leaves: deriving `companySpecific` catches a driver that CONTRADICTS itself,
+ * but not one that simply writes `company_history` on the tin. There, a fact
+ * claiming measured history must name the sample size behind it, and a fact
+ * claiming a benchmark must not — so the mislabel is structural rather than a
+ * matter of discipline. `layer1ProvenanceForOrigin` maps this vocabulary onto
+ * that one, in that direction only: a `calibrated_benchmark` is still a
+ * benchmark there, never company history.
  */
 import type { Triplet } from "@cba/contracts";
 

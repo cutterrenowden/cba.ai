@@ -20,14 +20,19 @@ import { AI_ACTUALS_MIN_SAMPLES, DEFAULT_AI_USAGE_BENCHMARKS } from "@cba/core";
 
 import {
   AI_ACCURACY_FIXTURES_VERSION,
+  CHAIN_CLOSURE_TOLERANCE,
   COMPLETED_PROJECT_FIXTURES,
   DATASET_CATEGORIES,
   DEFECT_PROBE_FACTORS,
+  ERROR_SOURCES,
+  FIXTURE_AUTHORING_LABEL,
   FOLD_BANDS,
   LARGEST_FIXTURES_NAMED,
   MARKET_ACCURACY_EVIDENCE_CATEGORIES,
+  MATERIAL_LOG_RATIO,
   MATERIAL_WAPE_EXCESS,
   TOKEN_SCALE_BUCKETS,
+  attributionEvidenceRecords,
   companyEvidenceFor,
   computeAiAccuracyReport,
   computeSkewMetrics,
@@ -46,6 +51,7 @@ import {
   withEffortScaled,
   withForecastBandScaled,
   type CompletedProjectFixture,
+  type ErrorSource,
   type MetricFamily,
 } from "./index";
 
@@ -217,9 +223,19 @@ describe("honesty gates", () => {
       expect(evaluation.synthetic, evaluation.fixtureId).toBe(true);
       expect(markdown).toContain(evaluation.provenance);
     }
-    // One "SYNTHETIC" marker per per-fixture ledger row, at minimum.
+    // Every fixture must carry the marker on a line that names it — an
+    // assertion per RECORD rather than a total, because the report gained a
+    // second per-record reading (the error attribution) and a fixed count
+    // would have failed for the crime of labelling more, not less.
+    const lines = markdown.split("\n");
+    for (const evaluation of REPORT.evaluations) {
+      const labelled = lines.filter(
+        (line) => line.includes(`\`${evaluation.fixtureId}\``) && line.includes("**SYNTHETIC**"),
+      );
+      expect(labelled.length, evaluation.fixtureId).toBeGreaterThanOrEqual(1);
+    }
     const markers = markdown.match(/\*\*SYNTHETIC\*\*/g) ?? [];
-    expect(markers.length).toBe(REPORT.evaluations.length);
+    expect(markers.length).toBeGreaterThanOrEqual(REPORT.evaluations.length);
   });
 
   it("still withholds the headline below the sample gate once outcomes ARE recorded", () => {
@@ -1148,11 +1164,14 @@ describe("report honesty: five readings kept apart", () => {
     expect(markdown).not.toMatch(/total accuracy/i);
   });
 
-  it("keeps the synthetic banner first and one SYNTHETIC marker per ledger row", () => {
+  it("keeps the synthetic banner first and a SYNTHETIC marker on every record's rows", () => {
     const markdown = renderAiAccuracyReport(REPORT);
     expect(markdown.slice(0, 400)).toMatch(/SYNTHETIC CORPUS — NOT EVIDENCE/);
     const markers = markdown.match(/\*\*SYNTHETIC\*\*/g) ?? [];
-    expect(markers.length).toBe(REPORT.evaluations.length);
+    // At least one per record. Counted as a floor rather than an exact total:
+    // each per-record READING must be labelled, and the report now carries
+    // more than one of them per record.
+    expect(markers.length).toBeGreaterThanOrEqual(REPORT.evaluations.length);
     // Every dataset category the corpus uses reaches the rendered page.
     for (const row of REPORT.corpus.byCategory) {
       expect(markdown).toContain(`\`${row.category}\``);
@@ -1606,5 +1625,725 @@ describe("telemetry drop-in shape", () => {
     expect(report.corpus.allSynthetic).toBe(false);
     expect(report.overall.cost.headline.emitted).toBe(true);
     expect(renderAiAccuracyReport(report).slice(0, 400)).not.toMatch(/SYNTHETIC CORPUS/);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// ERROR-SOURCE ATTRIBUTION — which link in the chain carried the error
+//
+// A single error number per family cannot say WHY a forecast was wrong. These
+// tests hold the decomposition to three standards:
+//
+//   1. It is EXACT. The measured factors' log-ratios sum to the terminal's, to
+//      floating-point tolerance, on every record. If they ever stop summing,
+//      the shares stop being an accounting and become an opinion.
+//   2. It MOVES to whichever link is broken. A decomposition that always names
+//      the same culprit is a constant wearing a diagnosis, so each link is
+//      broken in turn and the named culprit must follow.
+//   3. It never INFERS a missing link. Removing an intermediate actual must
+//      produce `unavailable` and an open residual — not a value back-solved
+//      from the total, which would make the attribution close by construction
+//      while carrying no information.
+// ---------------------------------------------------------------------------
+
+/** TEST-ONLY: restate a fixture's recorded outcome, leaving the forecast alone. */
+function withRecordedOutcome(
+  fixture: CompletedProjectFixture,
+  patch: Partial<CompletedProjectFixture["actual"]>,
+  label: string,
+): CompletedProjectFixture {
+  return {
+    ...fixture,
+    id: `${fixture.id}@${label}`,
+    actual: {
+      ...fixture.actual,
+      ...patch,
+      provenance: `${fixture.actual.provenance} [TEST-ONLY: outcome restated to isolate ${label}]`,
+    },
+  };
+}
+
+/** TEST-ONLY: make a record evidence-eligible on BOTH axes. */
+function asEvidenceRecord(fixture: CompletedProjectFixture): CompletedProjectFixture {
+  return {
+    ...fixture,
+    category: fixture.holdout ? fixture.category : "real_historical",
+    actual: {
+      ...fixture.actual,
+      origin: "recorded_manual",
+      provenance: `${fixture.actual.provenance} [TEST-ONLY origin+category relabel — still synthetic data]`,
+    },
+  };
+}
+
+function attributionFor(id: string) {
+  return evaluationById(id).attribution;
+}
+
+function chainFor(id: string, terminal: "tokens" | "cost") {
+  const chain = attributionFor(id).chains.find((c) => c.terminal === terminal);
+  if (!chain) throw new Error(`no ${terminal} chain for ${id}`);
+  return chain;
+}
+
+function levelFor(id: string, source: ErrorSource) {
+  const level = attributionFor(id).levels.find((l) => l.source === source);
+  if (!level) throw new Error(`no ${source} level for ${id}`);
+  return level;
+}
+
+/** The probe fixture every isolation case is built on. */
+const PROBE_BASE = COMPLETED_PROJECT_FIXTURES.find((f) => f.id === "nw-payments-ledger")!;
+
+/**
+ * Its bare forecast, read off the attribution rather than recomputed. A probe
+ * that authors an outcome EQUAL to the forecast on a given link is how each
+ * link is isolated, so those predicted values have to come from the estimate
+ * itself and not from a number copied into this file.
+ */
+const PROBE_FORECAST = (() => {
+  const chain = chainFor(PROBE_BASE.id, "tokens");
+  const factor = (key: string) => chain.factors.find((f) => f.factor === key)!;
+  const agentHours = levelFor(PROBE_BASE.id, "active_agent_hours").predicted as number;
+  return {
+    aiEffortHours: levelFor(PROBE_BASE.id, "engineering_effort").predicted as number,
+    agentHours,
+    loops: (factor("loops_per_agent_hour").predicted as number) * agentHours,
+    totalTokens: chain.predicted,
+    tokensPerLoop: factor("tokens_per_loop").predicted as number,
+  };
+})();
+
+describe("error-source attribution: the eight quantities", () => {
+  it("evaluates all eight quantities separately, in order, on every record", () => {
+    expect(ERROR_SOURCES).toHaveLength(8);
+    for (const evaluation of REPORT.evaluations) {
+      const sources = evaluation.attribution.levels.map((l) => l.source);
+      expect(sources, evaluation.fixtureId).toEqual([...ERROR_SOURCES]);
+      for (const level of evaluation.attribution.levels) {
+        // Every level says what its "actual" side IS, and what would close it.
+        expect(level.basis.length, `${evaluation.fixtureId}/${level.source}`).toBeGreaterThan(40);
+        expect(level.question.length).toBeGreaterThan(20);
+        // A withheld level prints its reason, never a zero.
+        if (level.status === "unavailable") {
+          expect(level.actual, `${evaluation.fixtureId}/${level.source}`).toBeNull();
+          expect(level.logRatio).toBeNull();
+          expect(level.unavailableReason!.length).toBeGreaterThan(20);
+          expect(level.requiredFields.length).toBeGreaterThan(0);
+        } else {
+          expect(level.unavailableReason).toBeNull();
+        }
+      }
+    }
+    // And the corpus rollup carries one row per quantity, with its own N.
+    expect(REPORT.errorAttribution.bySource.map((r) => r.source)).toEqual([...ERROR_SOURCES]);
+    for (const row of REPORT.errorAttribution.bySource) {
+      expect(row.n, row.source).toBe(COMPLETED_PROJECT_FIXTURES.length);
+      expect(row.comparedOn + row.unavailableOn + row.comparedAgainstInputOn).toBe(row.n);
+    }
+  });
+
+  it("reads each level off the recorded field it names — hand-checkable", () => {
+    // nw-payments-ledger: forecast 240 AI effort-hours, 480 agent-hours;
+    // recorded 235, 410, 268,000,000 tokens.
+    const effort = levelFor("nw-payments-ledger", "engineering_effort");
+    expect(effort.predicted).toBe(240);
+    expect(effort.actual).toBe(235);
+    expect(effort.logRatio).toBeCloseTo(Math.log(240 / 235), 5);
+
+    const hours = levelFor("nw-payments-ledger", "active_agent_hours");
+    expect(hours.predicted).toBe(480);
+    expect(hours.actual).toBe(410);
+    expect(hours.logRatio).toBeCloseTo(Math.log(480 / 410), 5);
+
+    const burn = levelFor("nw-payments-ledger", "token_burn_per_agent_hour");
+    const tokens = levelFor("nw-payments-ledger", "final_tokens");
+    expect(burn.predicted).toBeCloseTo((tokens.predicted as number) / 480, 2);
+    expect(burn.actual).toBeCloseTo(268_000_000 / 410, 2);
+    // Burn is a ratio of two RECORDED quantities, not an inference from the total.
+    expect(burn.basis).toMatch(/not an inference from the total/);
+  });
+
+  it("classification is categorical and never enters the multiplicative attribution", () => {
+    for (const evaluation of REPORT.evaluations) {
+      const level = evaluation.attribution.levels.find(
+        (l) => l.source === "project_classification",
+      )!;
+      expect(level.logRatio, evaluation.fixtureId).toBeNull();
+      expect(level.parts.map((p) => p.part)).toEqual([
+        "operating_strategy",
+        "complexity_band",
+        "repository_scale_class",
+      ]);
+      // Nothing records how the agents were actually operated, or what
+      // repository they read.
+      expect(level.parts[0].status).toBe("unavailable");
+      expect(level.parts[2].status).toBe("unavailable");
+    }
+    // Where a backlog was declared, the complexity band is compared against an
+    // INPUT — an internal-consistency check that can never be an accuracy
+    // reading, and the report says exactly that.
+    const withBacklog = REPORT.evaluations.filter((e) =>
+      e.attribution.levels.some(
+        (l) => l.source === "project_classification" && l.status === "compared_against_input",
+      ),
+    );
+    expect(withBacklog.length).toBeGreaterThan(0);
+    const rollup = REPORT.errorAttribution.bySource.find(
+      (r) => r.source === "project_classification",
+    )!;
+    expect(rollup.comparedOn).toBe(0);
+    expect(rollup.comparedAgainstInputOn).toBe(withBacklog.length);
+    expect(rollup.statement).toMatch(/can never be an accuracy reading/);
+
+    // The estimator's proxy and the customer's declared backlog do NOT always
+    // agree — the finding this comparison exists to surface.
+    const bands = REPORT.evaluations
+      .flatMap((e) => e.attribution.levels)
+      .filter((l) => l.source === "project_classification")
+      .flatMap((l) => l.parts)
+      .filter((p) => p.part === "complexity_band" && p.agrees !== null);
+    expect(bands.length).toBeGreaterThan(0);
+    expect(bands.some((p) => p.agrees === false)).toBe(true);
+  });
+
+  it("says which fixtures the item-count comparison cannot speak for", () => {
+    const decomposition = REPORT.errorAttribution.bySource.find(
+      (r) => r.source === "phase_task_decomposition",
+    )!;
+    // The counts match on every record — because the author set them from the
+    // same packet list the estimator counts. Reporting the zero error without
+    // that caveat would read as a validated decomposition.
+    expect(decomposition.comparedOn).toBe(COMPLETED_PROJECT_FIXTURES.length);
+    expect(decomposition.medianAbsLogRatio).toBe(0);
+    for (const evaluation of REPORT.evaluations) {
+      const level = evaluation.attribution.levels.find(
+        (l) => l.source === "phase_task_decomposition",
+      )!;
+      expect(level.authoringCaveat, evaluation.fixtureId).toMatch(
+        /cannot distinguish a correct decomposition from a copied one/,
+      );
+      // Phase decomposition has no recorded counterpart at all.
+      expect(level.parts.find((p) => p.part === "phase_count")!.status).toBe("unavailable");
+    }
+  });
+});
+
+describe("error-source attribution: the log-space decomposition is exact", () => {
+  it("the measured factors' log-ratios sum to the terminal's, on every record", () => {
+    for (const evaluation of REPORT.evaluations) {
+      for (const chain of evaluation.attribution.chains) {
+        const summed = chain.factors
+          .filter((f) => f.logRatio !== null)
+          .reduce((sum, f) => sum + (f.logRatio as number), 0);
+        expect(
+          Math.abs(summed - chain.totalLogRatio),
+          `${evaluation.fixtureId}/${chain.terminal}`,
+        ).toBeLessThanOrEqual(CHAIN_CLOSURE_TOLERANCE);
+        expect(chain.closes, `${evaluation.fixtureId}/${chain.terminal}`).toBe(true);
+        expect(chain.unexplainedFactors).toEqual([]);
+        expect(Math.abs(chain.residualLogRatio)).toBeLessThanOrEqual(CHAIN_CLOSURE_TOLERANCE);
+      }
+    }
+    expect(REPORT.errorAttribution.chainsThatDoNotClose).toEqual([]);
+  });
+
+  it("each level's log-ratio is the sum of the factors beneath it", () => {
+    for (const evaluation of REPORT.evaluations) {
+      const chain = evaluation.attribution.chains.find((c) => c.terminal === "tokens")!;
+      const costChain = evaluation.attribution.chains.find((c) => c.terminal === "cost")!;
+      const f = (key: string) => chain.factors.find((row) => row.factor === key)!.logRatio as number;
+      const level = (source: ErrorSource) =>
+        evaluation.attribution.levels.find((l) => l.source === source)!.logRatio as number;
+
+      // agent-hours = effort x (operating hours per effort-hour)
+      expect(level("active_agent_hours"), evaluation.fixtureId).toBeCloseTo(
+        f("ai_effort_hours") + f("agent_hours_per_effort_hour"),
+        5,
+      );
+      // burn = (loops per agent-hour) x (tokens per loop)
+      expect(level("token_burn_per_agent_hour"), evaluation.fixtureId).toBeCloseTo(
+        f("loops_per_agent_hour") + f("tokens_per_loop"),
+        5,
+      );
+      // tokens = agent-hours x burn
+      expect(level("final_tokens"), evaluation.fixtureId).toBeCloseTo(
+        level("active_agent_hours") + level("token_burn_per_agent_hour"),
+        5,
+      );
+      expect(level("final_tokens")).toBeCloseTo(chain.totalLogRatio, 5);
+      expect(level("final_cost")).toBeCloseTo(costChain.totalLogRatio, 5);
+    }
+  });
+
+  it("shares are a magnitude accounting: they sum to one across the measured factors", () => {
+    for (const evaluation of REPORT.evaluations) {
+      for (const chain of evaluation.attribution.chains) {
+        const shares = chain.factors
+          .map((f) => f.shareOfExplainedMagnitude)
+          .filter((s): s is number => s !== null);
+        expect(shares.length, `${evaluation.fixtureId}/${chain.terminal}`).toBe(
+          chain.factors.length,
+        );
+        expect(shares.reduce((sum, s) => sum + s, 0)).toBeCloseTo(1, 3);
+        // The named culprit really is the largest share in its own row.
+        expect(chain.dominant).not.toBeNull();
+        expect(chain.dominant!.share).toBeCloseTo(Math.max(...shares), 4);
+      }
+    }
+  });
+
+  it("derives its material threshold from the framework's existing one, rather than inventing a second", () => {
+    expect(MATERIAL_LOG_RATIO).toBeCloseTo(Math.log(1 + MATERIAL_ERROR_THRESHOLD), 12);
+    for (const evaluation of REPORT.evaluations) {
+      for (const chain of evaluation.attribution.chains) {
+        expect(chain.materiallyWrong, `${evaluation.fixtureId}/${chain.terminal}`).toBe(
+          Math.abs(chain.totalLogRatio) > MATERIAL_LOG_RATIO,
+        );
+      }
+    }
+  });
+});
+
+describe("error-source attribution: it moves to whichever link is broken", () => {
+  it("names the operating-hours driver on the committed corpus, because that is where the error is", () => {
+    // The corpus predicts a flat 2.0 operating hours per effort-hour on every
+    // record while the authored outcomes range far wider, so the attribution
+    // keeps landing on that link. That is a reading of the AUTHORING.
+    const hours = REPORT.errorAttribution.dominantFactorCounts.find(
+      (d) => d.factor === "agent_hours_per_effort_hour",
+    );
+    expect(hours).toBeDefined();
+    expect(hours!.records).toBeGreaterThan(COMPLETED_PROJECT_FIXTURES.length / 2);
+    expect(chainFor("hl-embedded-firmware", "tokens").dominant!.factor).toBe(
+      "agent_hours_per_effort_hour",
+    );
+  });
+
+  it("follows a 10x EFFORT defect to the effort link, and off the hours link", () => {
+    const injected = withEffortScaled(PROBE_BASE, 10);
+    const corpus = COMPLETED_PROJECT_FIXTURES.map((f) => (f.id === PROBE_BASE.id ? injected : f));
+    const chain = evaluateFixture(injected, corpus).attribution.chains.find(
+      (c) => c.terminal === "tokens",
+    )!;
+    // Undamaged, this fixture's error is carried by the hours-per-effort-hour
+    // link. Scaling the effort estimate must move the culprit, not the label.
+    expect(chainFor(PROBE_BASE.id, "tokens").dominant!.factor).toBe("agent_hours_per_effort_hour");
+    expect(chain.dominant!.factor).toBe("ai_effort_hours");
+    expect(chain.dominant!.share).toBeGreaterThan(0.5);
+    expect(chain.closes).toBe(true);
+  });
+
+  it("follows a per-loop context defect to the tokens-per-loop link", () => {
+    // Everything above tokens-per-loop is authored to match the forecast
+    // exactly, so the whole error must land on the one link that moved.
+    const probe = withRecordedOutcome(
+      PROBE_BASE,
+      {
+        aiEffortHours: PROBE_FORECAST.aiEffortHours,
+        agentHours: PROBE_FORECAST.agentHours,
+        loops: PROBE_FORECAST.loops,
+        totalTokens: PROBE_FORECAST.totalTokens * 1.5,
+        tokensByType: undefined,
+      },
+      "per-loop-context",
+    );
+    const chain = evaluateFixture(probe, [probe]).attribution.chains.find(
+      (c) => c.terminal === "tokens",
+    )!;
+    const factor = (key: string) => chain.factors.find((f) => f.factor === key)!;
+    expect(factor("ai_effort_hours").logRatio).toBe(0);
+    expect(factor("agent_hours_per_effort_hour").logRatio).toBe(0);
+    expect(factor("loops_per_agent_hour").logRatio).toBe(0);
+    expect(chain.dominant!.factor).toBe("tokens_per_loop");
+    expect(chain.dominant!.share).toBeCloseTo(1, 3);
+    expect(factor("tokens_per_loop").logRatio!).toBeCloseTo(Math.log(1 / 1.5), 5);
+  });
+
+  it("the sentence follows the numbers — a different broken link produces a different sentence", () => {
+    const contextProbe = withRecordedOutcome(
+      PROBE_BASE,
+      {
+        aiEffortHours: PROBE_FORECAST.aiEffortHours,
+        agentHours: PROBE_FORECAST.agentHours,
+        loops: PROBE_FORECAST.loops,
+        totalTokens: PROBE_FORECAST.totalTokens * 1.5,
+        tokensByType: undefined,
+      },
+      "context",
+    );
+    const contextSentence = evaluateFixture(contextProbe, [contextProbe]).attribution.statements[0];
+    const hoursSentence = attributionFor("hl-embedded-firmware").statements[0];
+
+    expect(hoursSentence).toMatch(/Final tokens ran HIGH/);
+    expect(hoursSentence).toMatch(/operating hours per effort-hour/);
+    expect(contextSentence).toMatch(/Final tokens ran LOW/);
+    expect(contextSentence).toMatch(/tokens per loop/);
+    // Same code, same template, different culprit: nothing here is selected
+    // from a list of pre-written phrases.
+    expect(contextSentence).not.toBe(hoursSentence);
+  });
+});
+
+describe("error-source attribution: the statements the report can produce", () => {
+  it('says "final tokens were high because agent-hours were overestimated"', () => {
+    const statements = attributionFor("hl-embedded-firmware").statements.join(" ");
+    expect(statements).toMatch(/Final tokens ran HIGH by 2\.\d\dx/);
+    expect(statements).toMatch(
+      /the link that carried it is operating hours per effort-hour at 9\d\.\d%/,
+    );
+    expect(statements).toMatch(/agent operating hours carried the token error/);
+  });
+
+  it('says "agent-hours were accurate, but token burn per hour was underestimated"', () => {
+    const probe = withRecordedOutcome(
+      PROBE_BASE,
+      {
+        aiEffortHours: PROBE_FORECAST.aiEffortHours,
+        agentHours: PROBE_FORECAST.agentHours,
+        loops: PROBE_FORECAST.loops,
+        totalTokens: PROBE_FORECAST.totalTokens * 1.5,
+        tokensByType: undefined,
+      },
+      "burn",
+    );
+    const attribution = evaluateFixture(probe, [probe]).attribution;
+    const hours = attribution.levels.find((l) => l.source === "active_agent_hours")!;
+    const burn = attribution.levels.find((l) => l.source === "token_burn_per_agent_hour")!;
+    expect(hours.logRatio).toBe(0);
+    expect(burn.logRatio!).toBeCloseTo(Math.log(1 / 1.5), 5);
+    expect(attribution.statements.join(" ")).toMatch(
+      /Agent operating hours were exact and token burn per agent-hour was LOW by 1\.50x; of the two, token burn per agent-hour carried the token error \(hours hold 0\.0% of the combined magnitude\)/,
+    );
+  });
+
+  it('says "repository-context usage was underestimated"', () => {
+    // Recorded per-loop repository context authored at exactly 2x the modeled
+    // 56k, with the rest of the invoice split summing to the recorded total.
+    const loops = PROBE_FORECAST.loops;
+    const repositoryTokens = 112_000 * loops;
+    const total = PROBE_FORECAST.totalTokens * 1.5;
+    const remainder = total - repositoryTokens;
+    const probe = withRecordedOutcome(
+      PROBE_BASE,
+      {
+        aiEffortHours: PROBE_FORECAST.aiEffortHours,
+        agentHours: PROBE_FORECAST.agentHours,
+        loops,
+        totalTokens: total,
+        tokensByType: {
+          uncachedInput: remainder / 2,
+          cachedRead: repositoryTokens * 0.9,
+          cacheWrite: repositoryTokens * 0.1,
+          tool: remainder / 4,
+          output: remainder / 4,
+        },
+      },
+      "repo-context",
+    );
+    const attribution = evaluateFixture(probe, [probe]).attribution;
+    const repository = attribution.perLoop.components.find(
+      (c) => c.component === "repository_context",
+    )!;
+    expect(repository.status).toBe("measured");
+    expect(repository.predictedPerLoop).toBe(56_000);
+    expect(repository.actualPerLoop).toBeCloseTo(112_000, 4);
+    expect(repository.direction).toBe("low");
+    expect(attribution.statements.join(" ")).toMatch(
+      /Per-loop repository context \(cached read \+ cache write\) was LOW by 2\.00x against the recorded split/,
+    );
+  });
+
+  it('says "retry volume caused the majority of the error"', () => {
+    // Every link above tokens-per-loop authored to match the forecast, and the
+    // recorded total authored at EXACTLY the retry counterfactual: the modeled
+    // retry factor is then the only term that moved, so it must explain all of
+    // the remaining error.
+    const benchmarks = DEFAULT_AI_USAGE_BENCHMARKS;
+    const nonCachedPerLoop =
+      (benchmarks.perLoopTokens.uncachedInput.expected +
+        benchmarks.perLoopTokens.tool.expected +
+        benchmarks.perLoopTokens.output.expected) *
+      benchmarks.reviewIterationMultiplier.expected;
+    const cachedPerLoop =
+      benchmarks.perLoopTokens.cachedRead.expected *
+      (1 + benchmarks.cacheWriteFractionOfCachedRead);
+    const counterfactualPerLoop = cachedPerLoop + nonCachedPerLoop;
+    const probe = withRecordedOutcome(
+      PROBE_BASE,
+      {
+        aiEffortHours: PROBE_FORECAST.aiEffortHours,
+        agentHours: PROBE_FORECAST.agentHours,
+        loops: PROBE_FORECAST.loops,
+        // retriesObserved: 0 => a recorded retry factor of exactly 1.0.
+        retriesObserved: 0,
+        totalTokens: counterfactualPerLoop * PROBE_FORECAST.loops,
+        tokensByType: undefined,
+      },
+      "retry",
+    );
+    const attribution = evaluateFixture(probe, [probe]).attribution;
+    const retry = attribution.perLoop.retry;
+    expect(retry.status).toBe("measured");
+    expect(retry.recordedRetryFactor).toBe(1);
+    expect(retry.predictedRetryFactor).toBe(benchmarks.retryDebugMultiplier.expected);
+    expect(retry.signedShareOfTokenError!).toBeCloseTo(1, 3);
+    expect(retry.majorityOfTokenError).toBe(true);
+    expect(attribution.statements.join(" ")).toMatch(
+      /Retry volume caused the MAJORITY of the token error/,
+    );
+    // And it says which half of the iteration term it could NOT speak to.
+    expect(attribution.statements.join(" ")).toMatch(
+      /review-iteration multiplier has no recorded counterpart/,
+    );
+  });
+
+  it("the retry counterfactual self-checks the composition it depends on", () => {
+    for (const evaluation of REPORT.evaluations) {
+      const check = evaluation.attribution.perLoop.retry.recompositionCheck;
+      expect(check.reproduces, evaluation.fixtureId).toBe(true);
+      expect(check.relativeDifference).toBeLessThanOrEqual(CHAIN_CLOSURE_TOLERANCE);
+      expect(check.recomposed).toBeCloseTo(check.reference, 2);
+    }
+  });
+});
+
+describe("error-source attribution: `unavailable` is a result, never an inference", () => {
+  it("reports the AI-addressable share unavailable on every record, and names the missing field", () => {
+    const rollup = REPORT.errorAttribution.bySource.find(
+      (r) => r.source === "ai_addressable_share",
+    )!;
+    expect(rollup.comparedOn).toBe(0);
+    expect(rollup.unavailableOn).toBe(COMPLETED_PROJECT_FIXTURES.length);
+    expect(rollup.medianLogRatio).toBeNull();
+    expect(rollup.foldError).toBeNull();
+    expect(rollup.requiredFields.join(" ")).toMatch(/totalEffortHours/);
+    // Named refusals: neither the plan's own total nor the review/rework hours
+    // may stand in for the missing denominator.
+    expect(rollup.unavailableReasons.join(" ")).toMatch(/NOT inferred from the plan's own total/);
+    expect(rollup.unavailableReasons.join(" ")).toMatch(/reviewHours/);
+
+    // The two links whose PRODUCT is recorded are carried as an unresolved
+    // split on the factor, not silently collapsed into it.
+    const split = chainFor("nw-payments-ledger", "tokens").factors.find(
+      (f) => f.factor === "ai_effort_hours",
+    )!.unresolvedSplit;
+    expect(split.map((p) => p.part)).toEqual([
+      "total_delivered_engineering_effort",
+      "ai_addressable_share",
+    ]);
+    for (const part of split) {
+      expect(part.status).toBe("unavailable");
+      expect(part.actual).toBeNull();
+    }
+  });
+
+  it("leaves an OPEN residual when an intermediate actual goes missing, rather than back-solving it", () => {
+    // Strip the one field that makes the top two factors measurable. The total
+    // error is unchanged, so a framework that inferred the missing link would
+    // still close at 100% — while reporting a number it invented.
+    const stripped = withRecordedOutcome(PROBE_BASE, { aiEffortHours: 0 }, "no-effort");
+    const chain = evaluateFixture(stripped, [stripped]).attribution.chains.find(
+      (c) => c.terminal === "tokens",
+    )!;
+    const intact = chainFor(PROBE_BASE.id, "tokens");
+
+    expect(chain.totalLogRatio).toBeCloseTo(intact.totalLogRatio, 5);
+    expect(chain.unexplainedFactors).toEqual(["ai_effort_hours", "agent_hours_per_effort_hour"]);
+    expect(chain.closes).toBe(false);
+    // The residual is REPORTED, and it is the size of the links that vanished.
+    expect(Math.abs(chain.residualLogRatio)).toBeGreaterThan(CHAIN_CLOSURE_TOLERANCE);
+    expect(chain.explainedLogRatio).not.toBeCloseTo(chain.totalLogRatio, 5);
+    for (const factor of chain.factors.filter((f) => f.status === "unavailable")) {
+      expect(factor.logRatio).toBeNull();
+      expect(factor.shareOfExplainedMagnitude).toBeNull();
+      expect(factor.actual).toBeNull();
+      expect(factor.unavailableReason!.length).toBeGreaterThan(10);
+    }
+    // Shares of what SURVIVED still sum to one — they are a share of the
+    // EXPLAINED magnitude, and the report names the links missing from it.
+    const shares = chain.factors
+      .map((f) => f.shareOfExplainedMagnitude)
+      .filter((s): s is number => s !== null);
+    expect(shares.reduce((sum, s) => sum + s, 0)).toBeCloseTo(1, 3);
+  });
+
+  it("withholds a per-loop category on records that carry no invoice split", () => {
+    const without = REPORT.evaluations.filter(
+      (e) => !e.contractFieldsPresent.includes("actual.tokensByType"),
+    );
+    const withSplit = REPORT.evaluations.filter((e) =>
+      e.contractFieldsPresent.includes("actual.tokensByType"),
+    );
+    expect(without.length).toBeGreaterThan(0);
+    expect(withSplit.length).toBeGreaterThan(0);
+    for (const evaluation of without) {
+      expect(evaluation.attribution.perLoop.comparableComponents, evaluation.fixtureId).toBe(0);
+      for (const component of evaluation.attribution.perLoop.components) {
+        expect(component.actualPerLoop).toBeNull();
+        expect(component.shareOfPerLoopDiscrepancy).toBeNull();
+        expect(component.unavailableReason).toMatch(/tokensByType/);
+      }
+      expect(evaluation.attribution.statements.join(" ")).toMatch(
+        /Per-loop category split: UNAVAILABLE/,
+      );
+    }
+    for (const evaluation of withSplit) {
+      expect(evaluation.attribution.perLoop.comparableComponents, evaluation.fixtureId).toBe(4);
+      const shares = evaluation.attribution.perLoop.components
+        .map((c) => c.shareOfPerLoopDiscrepancy)
+        .filter((s): s is number => s !== null);
+      expect(shares.reduce((sum, s) => sum + s, 0)).toBeCloseTo(1, 3);
+    }
+  });
+});
+
+describe("error-source attribution: synthetic fixtures can never become evidence", () => {
+  it("labels every intermediate reading as fixture authoring, in the same sentence as the number", () => {
+    expect(REPORT.corpus.allSynthetic).toBe(true);
+    const readings = [
+      ...REPORT.errorAttribution.statements,
+      ...REPORT.errorAttribution.bySource.map((r) => r.statement),
+      ...REPORT.errorAttribution.answerability.map((r) => r.canAnswer),
+      ...REPORT.evaluations.flatMap((e) => e.attribution.statements),
+    ];
+    expect(readings.length).toBeGreaterThan(50);
+    for (const reading of readings) {
+      if (/\d/.test(reading)) {
+        expect(reading, reading.slice(0, 90)).toContain(FIXTURE_AUTHORING_LABEL);
+      }
+    }
+    // METHOD sentences are the only unlabelled ones, and they carry no
+    // measurement — which is why they are a separate field rather than an
+    // exemption inside `statements`.
+    expect(REPORT.errorAttribution.method.length).toBeGreaterThan(0);
+    for (const sentence of REPORT.errorAttribution.method) {
+      expect(sentence).not.toContain(FIXTURE_AUTHORING_LABEL);
+    }
+    // Every per-record reading carries its standing as a noun phrase too, so a
+    // table row lifted out of the report keeps it.
+    for (const evaluation of REPORT.evaluations) {
+      expect(evaluation.attribution.standing).toMatch(/fixture authoring/);
+      expect(evaluation.attribution.syntheticAuthoring).toBe(true);
+    }
+  });
+
+  it("hands the claim path a FILTERED array, so no synthetic record can be counted", () => {
+    const attributions = REPORT.evaluations.map((e) => e.attribution);
+    expect(attributionEvidenceRecords(attributions)).toEqual([]);
+    expect(REPORT.errorAttribution.evidenceRecords).toBe(0);
+    expect(REPORT.errorAttribution.evidenceRecordIds).toEqual([]);
+    expect(REPORT.errorAttribution.claim.emitted).toBe(false);
+    if (!REPORT.errorAttribution.claim.emitted) {
+      expect(REPORT.errorAttribution.claim.reason).toMatch(/every outcome is authored/);
+    }
+    // BOTH axes are required. Relabelling the ORIGIN alone does not promote a
+    // record whose CATEGORY still says it was authored to drive metric code.
+    const originOnly = computeAiAccuracyReport(COMPLETED_PROJECT_FIXTURES.map(asRecorded));
+    expect(originOnly.corpus.allSynthetic).toBe(false);
+    expect(originOnly.overall.cost.headline.emitted).toBe(true);
+    expect(originOnly.errorAttribution.evidenceRecords).toBe(0);
+    expect(originOnly.errorAttribution.claim.emitted).toBe(false);
+  });
+
+  it("relabelling both axes changes ONLY the presentation gates, never a number", () => {
+    const relabelled = computeAiAccuracyReport(COMPLETED_PROJECT_FIXTURES.map(asEvidenceRecord));
+
+    // Identical arithmetic, record by record and link by link.
+    for (const before of REPORT.evaluations) {
+      const after = relabelled.evaluations.find((e) => e.fixtureId === before.fixtureId)!;
+      for (const terminal of ["tokens", "cost"] as const) {
+        const a = before.attribution.chains.find((c) => c.terminal === terminal)!;
+        const b = after.attribution.chains.find((c) => c.terminal === terminal)!;
+        expect(b.totalLogRatio, before.fixtureId).toBe(a.totalLogRatio);
+        expect(b.dominant!.factor).toBe(a.dominant!.factor);
+        expect(b.dominant!.share).toBe(a.dominant!.share);
+        expect(b.factors.map((f) => f.logRatio)).toEqual(a.factors.map((f) => f.logRatio));
+      }
+      expect(after.attribution.levels.map((l) => l.logRatio)).toEqual(
+        before.attribution.levels.map((l) => l.logRatio),
+      );
+    }
+    for (const source of ERROR_SOURCES) {
+      const a = REPORT.errorAttribution.bySource.find((r) => r.source === source)!;
+      const b = relabelled.errorAttribution.bySource.find((r) => r.source === source)!;
+      expect(b.medianLogRatio, source).toBe(a.medianLogRatio);
+      expect(b.foldError).toBe(a.foldError);
+      expect(b.comparedOn).toBe(a.comparedOn);
+      expect(b.unavailableOn).toBe(a.unavailableOn);
+    }
+
+    // Only the gates moved: the reference records become evidence-eligible,
+    // the claim is emitted, and the authoring label disappears everywhere.
+    expect(relabelled.errorAttribution.evidenceRecords).toBe(
+      COMPLETED_PROJECT_FIXTURES.filter((f) => !f.holdout).length,
+    );
+    expect(relabelled.errorAttribution.claim.emitted).toBe(true);
+    const sentences = [
+      ...relabelled.errorAttribution.statements,
+      ...relabelled.errorAttribution.bySource.map((r) => r.statement),
+      ...relabelled.errorAttribution.answerability.map((r) => r.canAnswer),
+      ...relabelled.evaluations.flatMap((e) => e.attribution.statements),
+    ];
+    for (const sentence of sentences) {
+      expect(sentence).not.toContain(FIXTURE_AUTHORING_LABEL);
+    }
+    // A hold-out record is still never evidence, on either axis.
+    expect(relabelled.errorAttribution.evidenceRecordIds).not.toContain("cb-ml-experimentation");
+  });
+
+  it("states what the corpus can and cannot answer for each of the eight quantities", () => {
+    const answers = REPORT.errorAttribution.answerability;
+    expect(answers.map((a) => a.source)).toEqual([...ERROR_SOURCES]);
+    for (const answer of answers) {
+      expect(answer.canAnswer.length, answer.source).toBeGreaterThan(30);
+      expect(answer.cannotAnswer.length, answer.source).toBeGreaterThan(30);
+      // While every record is authored, the evidential answer is the same one
+      // eight times — and it is stated eight times rather than once.
+      expect(answer.evidentialStanding).toBe("none_every_record_authored");
+      expect(answer.cannotAnswer).toMatch(/authored/);
+    }
+    const byKey = new Map(answers.map((a) => [a.source, a]));
+    expect(byKey.get("final_tokens")!.comparability).toBe("compared_on_every_record");
+    expect(byKey.get("ai_addressable_share")!.comparability).toBe("never_comparable");
+    expect(byKey.get("project_classification")!.comparability).toBe("compared_against_input_only");
+  });
+});
+
+describe("error-source attribution: rendering", () => {
+  it("renders the attribution, with every row carrying what it measures", () => {
+    const markdown = renderAiAccuracyReport(REPORT);
+    expect(markdown).toContain("### Error attribution — which link in the chain carried it");
+    expect(markdown).toContain("#### The eight quantities, evaluated separately");
+    expect(markdown).toContain("#### What this corpus can and cannot answer, per quantity");
+    expect(markdown).toContain("#### Per-fixture attribution of the token error");
+    expect(markdown).toContain("#### Inside `tokens per loop`");
+    for (const source of ERROR_SOURCES) {
+      expect(markdown, source).toContain(`\`${source}\``);
+    }
+    // Every per-fixture attribution row names the fixture AND what the row's
+    // numbers are a reading of, in the row itself.
+    for (const evaluation of REPORT.evaluations) {
+      const rows = markdown
+        .split("\n")
+        .filter((line) => line.startsWith(`| \`${evaluation.fixtureId}\` |`));
+      expect(
+        rows.filter((line) => line.includes("fixture authoring")).length,
+        evaluation.fixtureId,
+      ).toBeGreaterThanOrEqual(2);
+    }
+    // The report says, in words, why log space and what an absent link does.
+    expect(markdown).toMatch(/decomposed in LOG SPACE/);
+    expect(markdown).toMatch(/A link with no recorded actual is reported `unavailable`/);
+  });
+
+  it("stays byte-identical across two runs, attribution included", () => {
+    const first = computeAiAccuracyReport(COMPLETED_PROJECT_FIXTURES);
+    const second = computeAiAccuracyReport(COMPLETED_PROJECT_FIXTURES);
+    expect(JSON.stringify(second.errorAttribution)).toBe(JSON.stringify(first.errorAttribution));
+    expect(JSON.stringify(second.evaluations.map((e) => e.attribution))).toBe(
+      JSON.stringify(first.evaluations.map((e) => e.attribution)),
+    );
+    expect(renderAiAccuracyReport(second)).toBe(renderAiAccuracyReport(first));
   });
 });

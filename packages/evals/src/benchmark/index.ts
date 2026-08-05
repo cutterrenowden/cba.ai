@@ -1,0 +1,32 @@
+/**
+ * THE CONTROLLED BENCHMARK HARNESS.
+ *
+ * Infrastructure for collecting the one thing ARCHITECT's AI-cost forecast
+ * has never had: independent ground truth from real agent executions. See
+ * docs/review/2026-08-04-benchmark-harness/harness.md.
+ *
+ * WHAT IS HERE
+ *   repositories.ts  open-source repository SLOTS, small / medium / large
+ *   tasks.ts         eight task types, each a prompt and a set of estimates
+ *   manifest.ts      the reproducibility unit; refuses an unpinned checkout
+ *   forecast.ts      the deterministic forecast-before-execution step
+ *   runner.ts        the runner INTERFACE, the honest default, the fixture
+ *   telemetry.ts     provider usage-export ingestion, window-scoped
+ *   store.ts         where completed runs live and what the pile may claim
+ *   digest.ts        canonical serialisation and content digests
+ *   fixtures.ts      synthetic inputs, structurally barred from being evidence
+ *
+ * WHAT IS NOT HERE, AND WILL NOT BE UNTIL SOMEONE RUNS IT
+ *   No runner in this repository executes an agent, calls a provider, or
+ *   observes a bill. The shipped runner records `unavailable` and lists what
+ *   a human must do. There is no measured record in this repository.
+ */
+export * from "./digest";
+export * from "./repositories";
+export * from "./tasks";
+export * from "./manifest";
+export * from "./forecast";
+export * from "./runner";
+export * from "./telemetry";
+export * from "./store";
+export * from "./fixtures";

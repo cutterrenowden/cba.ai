@@ -32,6 +32,7 @@ import type {
 } from "./metrics";
 import { METRIC_FAMILY_LABELS, METRIC_FAMILIES, formatFailureCodes } from "./metrics";
 import type { GatedStatistic } from "./skew-metrics";
+import type { FixtureAttribution } from "./attribution";
 
 function pct(value: number | null): string {
   if (value === null) return "n/a";
@@ -122,6 +123,224 @@ function groupTable(grouped: GroupedErrors): string[] {
       "",
     );
   }
+  return lines;
+}
+
+/** A log-ratio as the fold and direction an engineering leader reasons in. */
+function foldCell(logRatio: number | null): string {
+  if (logRatio === null) return "unavailable";
+  if (logRatio === 0) return "exact";
+  return `${logRatio > 0 ? "HIGH" : "LOW"} ${Math.exp(Math.abs(logRatio)).toFixed(2)}×`;
+}
+
+/**
+ * A share, to ONE decimal. Two factors can hold 34.7% and 35.2% of the same
+ * magnitude; at zero decimals both print "35%" while only one of them is named
+ * in the `carried by` column, which reads as a rendering bug and is not one.
+ */
+function shareCell(share: number | null): string {
+  return share === null ? "—" : `${(share * 100).toFixed(1)}%`;
+}
+
+/**
+ * The error-source attribution, rendered inside reading 3.
+ *
+ * Rules that are NOT cosmetic here:
+ * - Every table row carries a `measures` cell naming what that row's numbers
+ *   are a reading OF. On an authored corpus that cell says "fixture authoring"
+ *   next to the number, in the row, so a number lifted out of the table takes
+ *   its standing with it.
+ * - A link with no recorded actual prints `unavailable` and the field that
+ *   would close it. It never prints a zero, a dash, or a value implied by the
+ *   total.
+ */
+function attributionSection(report: AiAccuracyReport): string[] {
+  const lines: string[] = [];
+  const attribution = report.errorAttribution;
+  const corpusStanding = report.corpus.allSynthetic
+    ? "**fixture authoring**"
+    : "mixed — read the row";
+
+  lines.push(
+    "### Error attribution — which link in the chain carried it",
+    "",
+    "A single error number per family cannot say WHY a forecast was wrong. A token total 2× too high because the agent-hours doubled and a token total 2× too high because the per-loop context doubled are the same percentage and two different defects.",
+    "",
+    "So the forecast is decomposed into the product it actually is:",
+    "",
+    "```",
+    "tokens = aiEffortHours × (agentHours/aiEffortHours) × (loops/agentHours) × (tokens/loops)",
+    "cost   = tokens × (cost/tokens)",
+    "```",
+    "",
+    "**Method** — how the decomposition works. These three sentences carry no measurement:",
+    "",
+  );
+  for (const sentence of attribution.method) {
+    lines.push(`- ${sentence}`);
+  }
+  lines.push("", "**Readings** — every sentence below carries a measurement, and its standing with it:", "");
+  for (const statement of attribution.statements) {
+    lines.push(`- ${statement}`);
+  }
+
+  lines.push(
+    "",
+    "#### The eight quantities, evaluated separately",
+    "",
+    "| key | quantity | question | compared on | median error | typical fold | high / low | measures |",
+    "|---|---|---|---|---|---:|---|---|",
+  );
+  for (const row of attribution.bySource) {
+    lines.push(
+      "| " +
+        [
+          `\`${row.source}\``,
+          row.label,
+          row.question,
+          row.comparedOn > 0
+            ? `${row.comparedOn} of ${row.n}`
+            : row.comparedAgainstInputOn > 0
+              ? `**input only** (${row.comparedAgainstInputOn} of ${row.n})`
+              : `**0 of ${row.n}**`,
+          foldCell(row.medianLogRatio),
+          row.foldError === null ? "unavailable" : `${row.foldError.toFixed(2)}×`,
+          row.comparedOn > 0 ? `${row.over} / ${row.under}` : "—",
+          corpusStanding,
+        ].join(" | ") +
+        " |",
+    );
+  }
+  lines.push("");
+  for (const row of attribution.bySource) {
+    lines.push(`- ${row.statement}`);
+  }
+
+  lines.push(
+    "",
+    "#### What this corpus can and cannot answer, per quantity",
+    "",
+    "Two different axes. **Comparability** is mechanical: does a record carry the field at all? **Evidential standing** is about the world, and on this corpus it is the same answer eight times.",
+    "",
+    "| quantity | comparability | can answer | cannot answer | would need |",
+    "|---|---|---|---|---|",
+  );
+  for (const row of attribution.answerability) {
+    lines.push(
+      "| " +
+        [
+          row.label,
+          `\`${row.comparability}\``,
+          row.canAnswer,
+          row.cannotAnswer,
+          row.requiredFields.length > 0
+            ? row.requiredFields.map((f) => `\`${f}\``).join(", ")
+            : "nothing further",
+        ].join(" | ") +
+        " |",
+    );
+  }
+  lines.push("");
+
+  // ---- Per-fixture: the chain, factor by factor ----
+  lines.push(
+    "#### Per-fixture attribution of the token error",
+    "",
+    "Shares are of the log-space magnitude across the MEASURED factors. `closes` is true when every factor was measured and their log-ratios sum to the total within floating-point tolerance — i.e. when the shares are a complete accounting rather than a partial one.",
+    "",
+    "| fixture | tokens err | carried by | share | effort | hours/effort-hr | loops/agent-hr | tokens/loop | closes | measures |",
+    "|---|---|---|---:|---|---|---|---|---|---|",
+  );
+  for (const evaluation of report.evaluations) {
+    const chain = evaluation.attribution.chains.find((c) => c.terminal === "tokens");
+    if (!chain) continue;
+    const cell = (factor: string) => {
+      const row = chain.factors.find((f) => f.factor === factor);
+      if (!row) return "—";
+      return row.logRatio === null
+        ? "**unavailable**"
+        : `${foldCell(row.logRatio)} (${shareCell(row.shareOfExplainedMagnitude)})`;
+    };
+    lines.push(
+      "| " +
+        [
+          `\`${evaluation.fixtureId}\``,
+          foldCell(chain.totalLogRatio),
+          chain.dominant ? chain.dominant.label : "**nothing measurable**",
+          chain.dominant ? shareCell(chain.dominant.share) : "—",
+          cell("ai_effort_hours"),
+          cell("agent_hours_per_effort_hour"),
+          cell("loops_per_agent_hour"),
+          cell("tokens_per_loop"),
+          chain.closes ? "yes" : "**no**",
+          evaluation.attribution.standing,
+        ].join(" | ") +
+        " |",
+    );
+  }
+  lines.push("");
+
+  // ---- Per-loop sub-diagnostics: repository context, tool ingestion, retry ----
+  lines.push(
+    "#### Inside `tokens per loop` — repository context, tool ingestion, retry volume",
+    "",
+    "Per-loop tokens are a SUM of billing categories, not a product, so the category shares below are computed in LINEAR space (each category's share of the summed absolute per-loop discrepancy). Mixing a log decomposition of a product with a log decomposition of a sum would produce shares that add up to nothing.",
+    "",
+    "Retry volume is isolated by COUNTERFACTUAL: tokens-per-loop is recomposed from the estimate's own resolved components with the recorded retry factor (`1 + retriesObserved / loops`, core's own definition) substituted for the modeled one, everything else held fixed. The review-iteration multiplier has no recorded counterpart and stays at its modeled value, so this isolates the retry half of the iteration term only.",
+    "",
+    "| fixture | repo context /loop | tool /loop | uncached /loop | output /loop | retry modeled → recorded | retry share of token error | measures |",
+    "|---|---|---|---|---|---|---:|---|",
+  );
+  for (const evaluation of report.evaluations) {
+    const perLoop = evaluation.attribution.perLoop;
+    const component = (key: string) => {
+      const row = perLoop.components.find((c) => c.component === key);
+      if (!row) return "—";
+      return row.status === "unavailable"
+        ? "**unavailable**"
+        : `${foldCell(row.logRatio)} (${shareCell(row.shareOfPerLoopDiscrepancy)})`;
+    };
+    const retry = perLoop.retry;
+    lines.push(
+      "| " +
+        [
+          `\`${evaluation.fixtureId}\``,
+          component("repository_context"),
+          component("tool_context"),
+          component("uncached_input"),
+          component("output"),
+          retry.recordedRetryFactor === null
+            ? "**unavailable**"
+            : `${retry.predictedRetryFactor.toFixed(3)} → ${retry.recordedRetryFactor.toFixed(3)}`,
+          retry.signedShareOfTokenError === null
+            ? "unavailable"
+            : `${(retry.signedShareOfTokenError * 100).toFixed(0)}%${retry.majorityOfTokenError ? " **(majority)**" : ""}`,
+          evaluation.attribution.standing,
+        ].join(" | ") +
+        " |",
+    );
+  }
+  lines.push("");
+
+  // ---- The sentences, per fixture ----
+  lines.push(
+    "#### What the attribution says, per fixture",
+    "",
+    "Every sentence below is assembled from the numbers above — direction from the sign of a log-ratio, magnitude from its exponential, culprit from whichever factor holds the largest share. There is no list of candidate phrases to select from, so a corpus in which a different link carried the error produces a different sentence with no code change.",
+    "",
+  );
+  for (const evaluation of report.evaluations) {
+    const attributed: FixtureAttribution = evaluation.attribution;
+    lines.push(
+      `**\`${attributed.fixtureId}\`** — ${attributed.syntheticAuthoring ? "**SYNTHETIC**" : "recorded"}, reading measures ${attributed.standing}.`,
+      "",
+    );
+    for (const statement of attributed.statements) {
+      lines.push(`- ${statement}`);
+    }
+    lines.push("");
+  }
+
   return lines;
 }
 
@@ -491,6 +710,9 @@ export function renderAiAccuracyReport(report: AiAccuracyReport): string {
     );
   }
   lines.push("");
+
+  // ---- Error-source attribution ----
+  lines.push(...attributionSection(report));
 
   // ---- Groupings ----
   lines.push("### Error breakdowns", "");

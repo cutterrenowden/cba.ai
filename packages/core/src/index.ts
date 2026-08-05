@@ -5,6 +5,9 @@ export * from "./safety";
 export * from "./plan/triplet";
 export * from "./plan/types";
 export * from "./plan/ai-usage";
+// Layer 1's seven stages, individually inspectable. `MIN_AGENT_HOURS_PER_AI_ITEM`
+// is public through ai-usage.ts only, so these two exports do not collide.
+export * from "./plan/layer1";
 export * from "./plan/ai-environment";
 export * from "./plan/ai-drivers";
 export * from "./plan/ai-topdown";

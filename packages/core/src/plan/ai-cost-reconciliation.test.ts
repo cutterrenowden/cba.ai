@@ -36,16 +36,59 @@ import { describe, expect, it } from "vitest";
 import {
   AI_TOKEN_CATEGORIES,
   calculateAiCost,
+  DEFAULT_AI_USAGE_BENCHMARKS,
   reconcileAiUsage,
   resolveAiCostProfile,
   type AiWorkload,
 } from "./ai-usage";
+import { runLayer1Pipeline } from "./layer1";
+import type { Assignment, WorkPacket } from "./types";
 
 const t = (optimistic: number, expected: number, pessimistic: number) => ({
   optimistic,
   expected,
   pessimistic,
 });
+
+/**
+ * The stage record Layer 1 now carries on every workload.
+ *
+ * This file's fixture is a stored payload reproduced verbatim to pin the
+ * PRICING arithmetic, and the stages take no part in that — nothing below
+ * reads them. Rather than restate a seven-stage record as literal data, it is
+ * reconstructed from the same shape the payload describes: five AI-executed
+ * items carrying the 520 human-equivalent effort-hours the analysis recorded,
+ * four staffed agents, no repository. The pipeline independently reproduces
+ * the payload's 1,040 agent-hours and its loop rate of 8, which is a small
+ * free check that the decomposition agrees with the number it decomposes.
+ */
+function stages() {
+  const packets: WorkPacket[] = Array.from({ length: 5 }, (_, i) => ({
+    id: `p${i + 1}`,
+    taskRefs: [],
+    category: "backend",
+    effortHours: t(74.2, 104, 145.6),
+    aiSuitability: 0.9,
+    requiredSkills: [],
+    securitySensitivity: "none" as const,
+    dependencies: [],
+  }));
+  const assignments: Assignment[] = packets.map((p) => ({
+    packetId: p.id,
+    resourceRef: "ai",
+    share: 1,
+    executionMode: "ai_generation" as const,
+  }));
+  return runLayer1Pipeline({
+    templateId: "ai_heavy",
+    packets,
+    assignments,
+    durationWeeks: t(20.6, 20.6, 20.6),
+    agentQuantity: 4,
+    benchmarks: DEFAULT_AI_USAGE_BENCHMARKS,
+    modelId: "anthropic/claude-sonnet-5",
+  });
+}
 
 /** The rendered analysis's workload, verbatim from its stored payload. */
 function workload(): AiWorkload {
@@ -135,6 +178,7 @@ function workload(): AiWorkload {
       sizedTheContext: false,
       basis: "No repository was connected when this analysis ran.",
     },
+    layer1: stages(),
   };
 }
 

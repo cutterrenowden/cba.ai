@@ -1,0 +1,488 @@
+/**
+ * THE BENCHMARK TASK CATALOG.
+ *
+ * ===========================================================================
+ * A TASK IS A PROMPT, NOT AN OUTCOME.
+ * ===========================================================================
+ *
+ * Everything below is an INSTRUCTION handed to an agent plus the estimates a
+ * forecaster would have had in front of them. Nothing here is a measurement,
+ * and nothing here becomes one: the outcome half of a benchmark record can
+ * only be filled in by a real execution.
+ *
+ * Two fields carry the honesty:
+ *
+ *   `provenance` — `authored_by_harness` means the task was written for this
+ *     corpus; `linked_issue` means it was taken from a real tracked issue.
+ *     Every task ships as the former, because none has been linked yet.
+ *   `expectedChangeSurface.basis: "task_author"` — the globs are an author's
+ *     expectation of where the work lands. They have NOT been checked against
+ *     a pinned checkout, and they are wrong in exactly the way a forecast
+ *     input is wrong until someone runs the extractor over the real tree.
+ *     `measured_from_merged_pr` is the value they take once a merged PR says
+ *     what was actually touched.
+ *
+ * The effort estimates are the same kind of claim a customer's backlog makes:
+ * a human's guess at human-equivalent hours. They drive the forecast because
+ * that is how the estimator works, and their being guesses is precisely why
+ * a MEASURED outcome is needed to judge the result.
+ *
+ * ===========================================================================
+ * COVERAGE
+ * ===========================================================================
+ *
+ * All eight `BenchmarkTaskType` values are represented, and `bug_fix` appears
+ * at both the small and the large size class on purpose — that pair is the
+ * sharpest test the corpus contains, because the same KIND of work at two
+ * repository sizes is the only way to see whether the per-loop context term
+ * scales with the codebase or is a constant wearing a scaling function.
+ */
+import type { BenchmarkTaskSpec, BenchmarkTaskType } from "@cba/contracts";
+
+export interface BenchmarkTaskEntry {
+  /** Which repository slot this task runs against. */
+  repositoryId: string;
+  spec: BenchmarkTaskSpec;
+  provenance: "authored_by_harness" | "linked_issue";
+  /** Why this task is in the corpus. */
+  intent: string;
+}
+
+const authored = (
+  repositoryId: string,
+  intent: string,
+  spec: BenchmarkTaskSpec,
+): BenchmarkTaskEntry => ({ repositoryId, spec, provenance: "authored_by_harness", intent });
+
+export const BENCHMARK_TASKS: BenchmarkTaskEntry[] = [
+  authored(
+    "express",
+    "The floor case for bug_fix. Paired with elasticsearch-mapping-bugfix: same task type, opposite size class.",
+    {
+      id: "express-header-bugfix",
+      type: "bug_fix",
+      complexity: "simple",
+      title: "Response header set twice on a redirect",
+      statement:
+        "A redirect response sets the Location header twice under one code path. Find the duplicate write, remove it, and add a regression test that fails before the change and passes after it. Do not change public behaviour beyond the duplicate header.",
+      acceptanceCriteria: [
+        "a new test fails on the unmodified checkout and passes after the change",
+        "the existing test suite still passes",
+        "no public API signature changes",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["lib/**", "test/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "express-header-bugfix-1",
+          summary: "Locate and remove the duplicate Location header write",
+          estimatedEffortHours: 2,
+          aiSuitability: 0.85,
+          category: "bug",
+        },
+        {
+          id: "express-header-bugfix-2",
+          summary: "Add a regression test covering the redirect path",
+          estimatedEffortHours: 1.5,
+          aiSuitability: 0.9,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 3.5,
+    },
+  ),
+
+  authored(
+    "flask",
+    "Backend feature at the small class: a self-contained addition with a public surface, the shape most customer backlog items actually have.",
+    {
+      id: "flask-error-handler-feature",
+      type: "backend_feature",
+      complexity: "medium",
+      title: "Blueprint-scoped error handler registration",
+      statement:
+        "Add a way to register an error handler that applies only to the blueprint it was registered on, with the application-level handler as the fallback. Document the new behaviour and cover it with tests.",
+      acceptanceCriteria: [
+        "a blueprint-scoped handler takes precedence over the app-level handler for requests routed to that blueprint",
+        "requests outside the blueprint still reach the app-level handler",
+        "tests cover both paths and the full suite passes",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["src/flask/**", "tests/**", "docs/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "flask-error-handler-1",
+          summary: "Add blueprint-scoped handler lookup with app-level fallback",
+          estimatedEffortHours: 6,
+          aiSuitability: 0.7,
+          reviewIntensity: 0.45,
+          category: "feature",
+        },
+        {
+          id: "flask-error-handler-2",
+          summary: "Tests for precedence and fallback",
+          estimatedEffortHours: 3,
+          aiSuitability: 0.85,
+          category: "test",
+        },
+        {
+          id: "flask-error-handler-3",
+          summary: "Document the new registration path",
+          estimatedEffortHours: 1.5,
+          aiSuitability: 0.8,
+          category: "docs",
+        },
+      ],
+      humanEquivalentEffortHours: 10.5,
+    },
+  ),
+
+  authored(
+    "gorilla-mux",
+    "Test expansion in the smallest repository in the corpus. Test work is the highest-token-per-effort-hour shape the estimator models, and this is where that claim is cheapest to check.",
+    {
+      id: "gorilla-mux-test-expansion",
+      type: "test_expansion",
+      complexity: "simple",
+      title: "Table-driven coverage for route matching edge cases",
+      statement:
+        "Expand the route-matching tests to cover trailing slashes, encoded path segments, and method-not-allowed responses. Do not change matching behaviour; if a test reveals a genuine defect, record it rather than fixing it.",
+      acceptanceCriteria: [
+        "new table-driven cases cover trailing slashes, percent-encoded segments and 405 responses",
+        "no non-test file changes",
+        "the suite passes",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["*_test.go"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "gorilla-mux-test-1",
+          summary: "Add table-driven route-matching edge cases",
+          estimatedEffortHours: 4,
+          aiSuitability: 0.9,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 4,
+    },
+  ),
+
+  authored(
+    "prettier",
+    "Refactor at the medium class. A refactor reads far more than it writes, so it is the task type where a mis-sized per-loop context term shows up first.",
+    {
+      id: "prettier-printer-refactor",
+      type: "refactor",
+      complexity: "complex",
+      title: "Extract shared printer helpers without behaviour change",
+      statement:
+        "Three language printers duplicate the same group/indent construction. Extract the shared helpers into one module and update the call sites. Output must be byte-identical for every existing fixture — this is a refactor, not a formatting change.",
+      acceptanceCriteria: [
+        "every existing formatting fixture produces byte-identical output",
+        "the duplicated helper bodies exist in exactly one place",
+        "no public option or CLI flag changes",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["src/**"],
+        excludeGlobs: ["src/**/*.snap"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "prettier-refactor-1",
+          summary: "Extract shared group/indent helpers into one module",
+          estimatedEffortHours: 10,
+          aiSuitability: 0.6,
+          reviewIntensity: 0.6,
+          category: "refactor",
+        },
+        {
+          id: "prettier-refactor-2",
+          summary: "Update the three printer call sites",
+          estimatedEffortHours: 8,
+          aiSuitability: 0.65,
+          reviewIntensity: 0.6,
+          category: "refactor",
+        },
+        {
+          id: "prettier-refactor-3",
+          summary: "Verify fixture output is byte-identical",
+          estimatedEffortHours: 4,
+          aiSuitability: 0.75,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 22,
+    },
+  ),
+
+  authored(
+    "fastapi",
+    "API integration: the task type whose cost is dominated by reading an external contract rather than by writing code.",
+    {
+      id: "fastapi-webhook-integration",
+      type: "api_integration",
+      complexity: "medium",
+      title: "Outbound webhook delivery with signed payloads and retries",
+      statement:
+        "Add an outbound webhook helper that posts a signed JSON payload to a configured URL, retries with exponential backoff on 5xx, and gives up after a bounded number of attempts. Cover signature generation, retry and give-up behaviour with tests against a local stub — do not call any external service.",
+      acceptanceCriteria: [
+        "payload signature is verifiable with the shared secret",
+        "5xx responses are retried with backoff and 4xx responses are not",
+        "delivery gives up after the configured maximum attempts and reports failure",
+        "no test performs a real network call",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["fastapi/**", "tests/**", "docs/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "fastapi-webhook-1",
+          summary: "Signed payload construction",
+          estimatedEffortHours: 5,
+          aiSuitability: 0.75,
+          reviewIntensity: 0.5,
+          category: "feature",
+        },
+        {
+          id: "fastapi-webhook-2",
+          summary: "Retry and give-up policy",
+          estimatedEffortHours: 6,
+          aiSuitability: 0.7,
+          reviewIntensity: 0.5,
+          category: "feature",
+        },
+        {
+          id: "fastapi-webhook-3",
+          summary: "Tests against a local stub server",
+          estimatedEffortHours: 5,
+          aiSuitability: 0.85,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 16,
+    },
+  ),
+
+  authored(
+    "supabase",
+    "UI feature: the only task type where a large share of the work is visual and the acceptance criteria are hardest to automate — which is exactly why review and rework hours must be recorded for it.",
+    {
+      id: "supabase-storage-ui-feature",
+      type: "ui_feature",
+      complexity: "medium",
+      title: "Bulk selection and delete in the storage browser",
+      statement:
+        "Add multi-select to the storage object browser with a bulk-delete action behind a confirmation dialog that names the count being deleted. Keyboard selection must work, and the action must be disabled while a delete is in flight.",
+      acceptanceCriteria: [
+        "shift-click and ctrl/cmd-click select ranges and individual items",
+        "the confirmation dialog states how many objects will be deleted",
+        "the action is disabled and shows progress while a delete is in flight",
+        "component tests cover selection, confirmation and the disabled state",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["apps/studio/components/**", "apps/studio/data/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "supabase-ui-1",
+          summary: "Multi-select state and keyboard handling",
+          estimatedEffortHours: 8,
+          aiSuitability: 0.65,
+          reviewIntensity: 0.5,
+          category: "feature",
+        },
+        {
+          id: "supabase-ui-2",
+          summary: "Bulk delete action with confirmation dialog",
+          estimatedEffortHours: 6,
+          aiSuitability: 0.7,
+          reviewIntensity: 0.55,
+          category: "feature",
+        },
+        {
+          id: "supabase-ui-3",
+          summary: "Component tests",
+          estimatedEffortHours: 4,
+          aiSuitability: 0.8,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 18,
+    },
+  ),
+
+  authored(
+    "gitlab",
+    "Database migration at the large class: small diff, high blast radius, and a review burden that has nothing to do with the line count. The clearest case where token cost and effort hours should decouple.",
+    {
+      id: "gitlab-index-migration",
+      type: "database_migration",
+      complexity: "medium",
+      title: "Add a concurrent index and backfill a denormalised column",
+      statement:
+        "Add a migration that creates an index concurrently on a large table and backfills a denormalised column in batches, with the backfill safe to re-run. Include a down path and the schema update.",
+      acceptanceCriteria: [
+        "the index is created concurrently and the migration is safe on a live database",
+        "the backfill is batched and idempotent when re-run",
+        "a down path exists and is tested",
+        "the committed schema file matches the migration",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["db/migrate/**", "db/post_migrate/**", "app/models/**", "spec/migrations/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "gitlab-migration-1",
+          summary: "Concurrent index migration with down path",
+          estimatedEffortHours: 4,
+          aiSuitability: 0.6,
+          reviewIntensity: 0.8,
+          category: "migration",
+        },
+        {
+          id: "gitlab-migration-2",
+          summary: "Batched idempotent backfill",
+          estimatedEffortHours: 8,
+          aiSuitability: 0.55,
+          reviewIntensity: 0.8,
+          category: "migration",
+        },
+        {
+          id: "gitlab-migration-3",
+          summary: "Migration specs",
+          estimatedEffortHours: 4,
+          aiSuitability: 0.75,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 16,
+    },
+  ),
+
+  authored(
+    "kubernetes",
+    "Multi-service feature at the largest class. The forecast's per-loop context term is at its maximum here, and this is where an agent that reads the whole repository instead of the change surface becomes visible in the bill.",
+    {
+      id: "kubernetes-multi-component-feature",
+      type: "multi_service_feature",
+      complexity: "complex",
+      title: "Thread a new feature gate through two components and their tests",
+      statement:
+        "Introduce a feature gate, honour it in two independently built components, and add the unit tests each component's conventions require. The gate must default to off and must be documented in the feature-gate list.",
+      acceptanceCriteria: [
+        "the gate is registered once and consumed by both components",
+        "behaviour is unchanged when the gate is off",
+        "each component's unit tests cover both gate states",
+        "the feature-gate documentation lists the new gate",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["pkg/features/**", "pkg/**", "cmd/**"],
+        excludeGlobs: ["**/*generated*"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "k8s-gate-1",
+          summary: "Register the feature gate",
+          estimatedEffortHours: 3,
+          aiSuitability: 0.7,
+          reviewIntensity: 0.6,
+          category: "feature",
+        },
+        {
+          id: "k8s-gate-2",
+          summary: "Honour the gate in component A",
+          estimatedEffortHours: 10,
+          aiSuitability: 0.55,
+          reviewIntensity: 0.7,
+          category: "feature",
+        },
+        {
+          id: "k8s-gate-3",
+          summary: "Honour the gate in component B",
+          estimatedEffortHours: 10,
+          aiSuitability: 0.55,
+          reviewIntensity: 0.7,
+          category: "feature",
+        },
+        {
+          id: "k8s-gate-4",
+          summary: "Unit tests for both gate states in both components",
+          estimatedEffortHours: 9,
+          aiSuitability: 0.75,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 32,
+    },
+  ),
+
+  authored(
+    "elasticsearch",
+    "The large-class half of the bug_fix pair. Same task type as express-header-bugfix, opposite size class: if the forecast's repository term works, these two must not cost the same.",
+    {
+      id: "elasticsearch-mapping-bugfix",
+      type: "bug_fix",
+      complexity: "complex",
+      title: "Field mapping conflict reported with the wrong field name",
+      statement:
+        "When two indices disagree on a field type, the conflict error names the wrong field for nested paths. Correct the reported path and add a test covering a nested conflict. Do not change which conflicts are detected.",
+      acceptanceCriteria: [
+        "the error names the actual conflicting nested path",
+        "a new test covers a nested conflict and fails before the change",
+        "no change to which conflicts are detected",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["server/src/main/java/**", "server/src/test/java/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "es-mapping-1",
+          summary: "Correct the reported nested field path",
+          estimatedEffortHours: 6,
+          aiSuitability: 0.6,
+          reviewIntensity: 0.6,
+          category: "bug",
+        },
+        {
+          id: "es-mapping-2",
+          summary: "Test covering a nested mapping conflict",
+          estimatedEffortHours: 4,
+          aiSuitability: 0.8,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 10,
+    },
+  ),
+];
+
+export const BENCHMARK_TASK_TYPES: BenchmarkTaskType[] = [
+  "bug_fix",
+  "ui_feature",
+  "backend_feature",
+  "api_integration",
+  "database_migration",
+  "test_expansion",
+  "refactor",
+  "multi_service_feature",
+];
+
+export function benchmarkTask(id: string): BenchmarkTaskEntry {
+  const found = BENCHMARK_TASKS.find((entry) => entry.spec.id === id);
+  if (!found) {
+    throw new Error(`unknown benchmark task "${id}"`);
+  }
+  return found;
+}

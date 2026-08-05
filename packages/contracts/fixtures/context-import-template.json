@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.11.0",
+  "schemaVersion": "1.12.0",
   "org": {
     "goals": ["Ship the v2 customer portal before the fall conference", "Cut infrastructure cost 15%"],
     "strategy": "Win mid-market accounts with faster onboarding.",

@@ -79,6 +79,31 @@ function main(): void {
     `  Historical backtest records: ${report.datasetSeparation.marketAccuracyEvidence} ` +
       `(categories: ${report.corpus.byCategory.map((c) => `${c.category}=${c.count}`).join(", ")})`,
   );
+
+  // WHICH LINK CARRIED THE ERROR. Printed here because it is the one reading a
+  // caller most often wants without opening the file: a final error number
+  // says how wrong, and this says which intermediate prediction made it so.
+  const attribution = report.errorAttribution;
+  console.log(
+    `  ERROR ATTRIBUTION — link carrying the largest share of the token error: ` +
+      (attribution.dominantFactorCounts.length > 0
+        ? attribution.dominantFactorCounts.map((d) => `${d.factor}=${d.records}`).join(", ")
+        : "none measurable"),
+  );
+  for (const row of attribution.bySource) {
+    console.log(
+      `    ${row.source}: compared ${row.comparedOn}/${row.n}` +
+        (row.comparedAgainstInputOn > 0 ? ` (input-only ${row.comparedAgainstInputOn})` : "") +
+        `, median fold ${row.foldError === null ? "unavailable" : `${row.foldError.toFixed(2)}x`}`,
+    );
+  }
+  console.log(
+    `  ERROR ATTRIBUTION — evidence-eligible records ${attribution.evidenceRecords}, claim ` +
+      (attribution.claim.emitted ? "EMITTED" : "WITHHELD") +
+      (attribution.chainsThatDoNotClose.length > 0
+        ? `, CHAINS THAT DO NOT CLOSE: ${attribution.chainsThatDoNotClose.length}`
+        : ", every chain closes"),
+  );
   // One line per (defect, evidence world). Never one line per defect: the
   // status and the ledger belong to a single run, and collapsing the two
   // worlds into one line is exactly how this probe once reported a Layer 3

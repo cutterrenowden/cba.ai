@@ -15,6 +15,56 @@
  * no repeated repository context, no cache/tool/reasoning tokens, no
  * concurrency, and no coupling to project duration.
  *
+ * ---------------------------------------------------------------------------
+ * LAYER 1'S INTERIOR — SEVEN STAGES, NOT ONE FUNCTION (plan/layer1/)
+ * ---------------------------------------------------------------------------
+ *
+ * Layer 1 is still ONE layer. Inside it, `inferAiWorkload` used to be ~900
+ * interleaved lines making seven distinct predictions in one scope, sharing
+ * local variables, with no way to test one without running all seven. They are
+ * now seven named functions, each returning a structured result:
+ *
+ *   1 classifyProject          archetype, task mix, complexity, dependency
+ *                              structure, security/policy sensitivity
+ *   2 classifyRepository       size, file count, language mix, package and
+ *                              service count, test density, dependency count,
+ *                              monorepo complexity, expected change surface
+ *   3 deriveEngineeringEffort  the backlog's hours, and WHICH route produced
+ *                              them (declared, story points, engine default)
+ *   4 classifyAiSuitability    per TASK: what AI can perform, assist with, or
+ *                              cannot take — and the AI-addressable share
+ *   5 planAiExecution          agents, concurrency, model mix, workflow type,
+ *                              active hours, review/handoff pattern
+ *   6 deriveAgentIntensity     active agent-hours per AI-supported hour
+ *   7 deriveTokenBurn          tokens per active agent-hour, split into fresh
+ *                              input, cached reads, cache writes, tool/test
+ *                              context and output
+ *
+ * and Layer 2 multiplies the last four out, deterministically and visibly:
+ *
+ *   AI-supported effort = effort x AI-addressable share       (3 x 4)
+ *   agent-hours         = AI-supported effort x intensity      (x 6)
+ *   tokens              = agent-hours x burn per agent-hour    (x 7)
+ *
+ * Every predicted quantity in those stages records where it came from, from
+ * one closed set: repository_metadata, customer_data, company_history,
+ * benchmark, project_class_default, layer1_inference, unavailable. A benchmark
+ * cannot be labeled company history — the guard requires a measurement to name
+ * its sample size and forbids a benchmark from quoting one — and stage defects
+ * join `driverProblems`, which Layer 3 raises as `DRIVER_INTEGRITY`.
+ *
+ * THE SPLIT MOVED NO NUMBER. Every load-bearing expression in the stages is
+ * the expression this function already evaluated, in the same order, so the
+ * results are identical rather than equivalent. `layer1.invariance.test.ts`
+ * pins each stage output against the finished workload on a matrix of shapes,
+ * with exact equality rather than a tolerance, so a clarification that quietly
+ * became a retune fails a test instead of shipping.
+ *
+ * Several readings the stages now produce — task type, test density,
+ * dependency structure, change surface, language mix — are REPORTED and not
+ * multiplied, each with the reason stated on the fact itself. Wiring any of
+ * them in would move published numbers on evidence this system does not hold.
+ *
  * WORK-BOUND OPERATING HOURS (plan-engine-v8). Agent-hours are a function
  * of the AI WORK and nothing else:
  *
@@ -179,17 +229,16 @@ import {
   type AiDriver,
   type DriverOrigin,
 } from "./ai-drivers";
-import {
-  repositoryContextPerLoop,
-  repositoryScaleClass,
-  type RepositorySignals,
-} from "./repo-signals";
+import type { RepositoryScaleClass, RepositorySignals } from "./repo-signals";
 import { combineIndependentSpreads, relativeSpread } from "./ai-conditioning";
 import {
   computeTopDown,
   OPERATING_HOURS_PER_ITEM,
   type TopDownResult,
 } from "./ai-topdown";
+import { MIN_AGENT_HOURS_PER_AI_ITEM } from "./layer1/constants";
+import { meanComplexityBand } from "./layer1/project-classification";
+import { runLayer1Pipeline, type Layer1Pipeline } from "./layer1/pipeline";
 
 // ---------------------------------------------------------------------------
 // Benchmarks (Layer 1 defaults — labeled, overridable, never "history")
@@ -295,15 +344,13 @@ const COST_CEIL_USD_PER_AGENT_HOUR = 50;
  */
 const AGENT_HOURS_PER_EFFORT_HOUR_CEIL = 5;
 /**
- * Floor on work-driven operating hours: no AI-assigned item is delivered,
- * verified, and revised in under an hour of agent operating time. Keeps
- * zero/near-zero effort estimates from collapsing the workload to nothing.
- *
- * Exported because the SCHEDULER honors the same floor (timeline.ts): a
- * plan may not schedule an AI item in less operating time than the estimate
- * bills for it, or the schedule and the feasibility read disagree.
+ * Floor on work-driven operating hours, declared with the intensity stage that
+ * applies it (`layer1/constants.ts`) and re-exported here because that is the
+ * path the scheduler already imports it from (timeline.ts): a plan may not
+ * schedule an AI item in less operating time than the estimate bills for it,
+ * or the schedule and the feasibility read disagree.
  */
-export const MIN_AGENT_HOURS_PER_AI_ITEM = 1;
+export { MIN_AGENT_HOURS_PER_AI_ITEM };
 const TOP_DOWN_BAND = 5;
 const MAX_SAFE_TOKENS = 2 ** 50;
 const MAX_REVISIONS = 3;
@@ -537,8 +584,17 @@ export interface AiWorkloadInputs {
    * and the benchmark is kept and labeled as one.
    */
   repositorySignals?: RepositorySignals;
-  /** Company-history calibration: measured sustained burn per agent-hour. */
-  calibration?: { tokensPerAgentHour: number };
+  /**
+   * Company-history calibration: measured sustained burn per agent-hour.
+   *
+   * `sampleSize` is optional and is not supplied by `scenario.ts` today. Layer
+   * 1 cannot label a rate as measured company history without it — the
+   * provenance guard requires a measurement to name the observations behind it
+   * — so a calibration that arrives without one is labeled as this
+   * workspace's data rather than as measured history. That is a reporting
+   * difference only; the rate calibrates the burn either way.
+   */
+  calibration?: { tokensPerAgentHour: number; sampleSize?: number };
   /** Layer-3 revision knobs; never set by callers directly. */
   revision?: {
     /** Uniform scale on the per-loop token components. */
@@ -715,49 +771,36 @@ export interface AiWorkload {
    * are what Layer 2 multiplies out of it.
    */
   driverSet: AiDriver[];
-  /** Structural defects in `driverSet`. Non-empty is a Layer-1 bug. */
+  /**
+   * Structural defects in `driverSet` OR in the seven Layer-1 stages below.
+   * Non-empty is a Layer-1 bug, and Layer 3 raises it as `DRIVER_INTEGRITY`.
+   */
   driverProblems: string[];
   /** What the repository said, and whether it was known at all. */
   repository: {
-    scale: ReturnType<typeof repositoryScaleClass>;
+    scale: RepositoryScaleClass;
     linesOfCode: number | null;
     /** True when repository metadata sized the per-loop codebase context. */
     sizedTheContext: boolean;
     basis: string;
   };
-}
-
-function meanComplexityBand(
-  packets: WorkPacket[],
-  aiPacketIds: Set<string>,
-): "simple" | "medium" | "complex" {
-  const relevant = packets.filter((p) => aiPacketIds.has(p.id));
-  if (relevant.length === 0) return "medium";
-  // Proxy: reviewIntensity (0-1) tracks how demanding the work is; the
-  // engine default (1/3) lands in "medium". Complexity is not stored on
-  // packets, so this is a labeled derivation, not a measurement.
-  const mean =
-    relevant.reduce((sum, p) => sum + (p.reviewIntensity ?? 1 / 3), 0) / relevant.length;
-  if (mean < 0.25) return "simple";
-  if (mean < 0.5) return "medium";
-  return "complex";
-}
-
-/**
- * Expected per-loop tokens INCLUDING the retry/review multipliers on the
- * non-cached components — the burn a calibration target or a Layer-3
- * revision must reproduce.
- */
-function expectedPerLoopTokens(benchmarks: AiUsageBenchmarks): number {
-  const per = benchmarks.perLoopTokens;
-  const iterations =
-    benchmarks.retryDebugMultiplier.expected * benchmarks.reviewIterationMultiplier.expected;
-  return (
-    per.uncachedInput.expected * iterations +
-    per.cachedRead.expected * (1 + benchmarks.cacheWriteFractionOfCachedRead) +
-    per.tool.expected * iterations +
-    per.output.expected * iterations
-  );
+  /**
+   * THE SEVEN STAGES THIS WORKLOAD WAS INFERRED BY, individually inspectable.
+   *
+   * Layer 1 is still ONE layer; this is its interior made explicit. Each stage
+   * is a separate function in `plan/layer1/` with its own result and its own
+   * tests: project classification, repository classification, engineering
+   * effort, AI suitability, AI execution plan, agent intensity, token burn.
+   * Every predicted quantity in them carries a provenance from one closed
+   * vocabulary, and a benchmark cannot be labeled company history — the guard
+   * requires a measurement to name its sample size, and forbids a benchmark
+   * from quoting one.
+   *
+   * Purely additive: every field above is computed from these stages, and
+   * `layer1.invariance.test.ts` pins the two against each other so the
+   * decomposition cannot drift away from the total it decomposes.
+   */
+  layer1: Layer1Pipeline;
 }
 
 export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
@@ -765,8 +808,37 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   const aiAssignments = inputs.assignments.filter((a) => a.executionMode === "ai_generation");
   if (aiAssignments.length === 0 || inputs.agentQuantity <= 0) return null;
 
-  const packetById = new Map(inputs.packets.map((p) => [p.id, p]));
   const aiPacketIds = new Set(aiAssignments.map((a) => a.packetId));
+
+  // -------------------------------------------------------------------------
+  // THE SEVEN STAGES (plan/layer1/).
+  //
+  // Layer 1 is still ONE layer. This runs its interior as seven named,
+  // individually testable functions instead of ~900 interleaved lines: what
+  // kind of project this is, what kind of codebase it lands in, how much
+  // engineering it takes, how much of that an agent can do, how the agents are
+  // operated, how hard they run, and what a running hour costs in tokens.
+  //
+  // Every load-bearing expression in them is the expression this function
+  // already evaluated, moved rather than rewritten, so the numbers below are
+  // the numbers this function has always produced. What is new is that each
+  // one is now attributable: `layer1.facts` carries a provenance from one
+  // closed vocabulary for every predicted quantity, and `layer1.problems` is
+  // non-empty exactly when a stage claims a strength its evidence cannot
+  // support.
+  // -------------------------------------------------------------------------
+  const layer1 = runLayer1Pipeline({
+    templateId: inputs.templateId,
+    packets: inputs.packets,
+    assignments: inputs.assignments,
+    durationWeeks: inputs.durationWeeks,
+    agentQuantity: inputs.agentQuantity,
+    benchmarks,
+    ...(inputs.modelId ? { modelId: inputs.modelId } : {}),
+    ...(inputs.repositorySignals ? { repositorySignals: inputs.repositorySignals } : {}),
+    ...(inputs.calibration ? { calibration: inputs.calibration } : {}),
+    ...(inputs.revision ? { revision: inputs.revision } : {}),
+  });
 
   // -------------------------------------------------------------------------
   // THE BAND HAS TO CONTAIN THE UNCERTAINTY THE PAGE ADMITS TO.
@@ -786,23 +858,20 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   // AI effort (from the packets' OWN optimistic/pessimistic effort, which the
   // backlog already carries — not an invented spread), operating hours per
   // effort-hour, and loops per hour. Expected values are untouched.
-  const aiEffort = { optimistic: 0, expected: 0, pessimistic: 0 };
-  let totalEffortHours = 0;
-  for (const assignment of inputs.assignments) {
-    const packet = packetById.get(assignment.packetId);
-    if (!packet) continue;
-    totalEffortHours += packet.effortHours.expected * assignment.share;
-    if (assignment.executionMode !== "ai_generation") continue;
-    aiEffort.optimistic += packet.effortHours.optimistic * assignment.share;
-    aiEffort.expected += packet.effortHours.expected * assignment.share;
-    aiEffort.pessimistic += packet.effortHours.pessimistic * assignment.share;
-  }
+  //
+  // Stage 3 accumulates it, and stage 4 divides it by the plan total to get
+  // the AI-addressable share — the first multiplier in Layer 2's chain.
+  const aiEffort = layer1.effort.aiAssignedEffort;
+  const totalEffortHours = layer1.effort.totalEffortHours;
   const aiEffortHours = aiEffort.expected;
-  const aiEffortShare = totalEffortHours > 0 ? aiEffortHours / totalEffortHours : 0;
+  const aiEffortShare = layer1.suitability.addressableShare;
 
-  const agents = Math.max(1, Math.min(inputs.agentQuantity, benchmarks.maxConcurrentAgents));
-  const sustained = inputs.templateId === "ai_heavy";
-  const workingDays = Math.max(1, Math.ceil(inputs.durationWeeks.expected * 5));
+  // Stage 5: how the agents are operated. Concurrency capped by the engine
+  // benchmark; working days are the schedule's elapsed days and are
+  // INFORMATION only — nothing below scales with them.
+  const agents = layer1.execution.concurrentAgents;
+  const sustained = layer1.execution.strategy === "sustained";
+  const workingDays = layer1.execution.workingDays;
 
   // -------------------------------------------------------------------------
   // PHASE DECOMPOSITION
@@ -843,16 +912,9 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
           },
         ];
 
-  const effortByPacket = new Map<string, { ai: number; human: number }>();
-  for (const assignment of inputs.assignments) {
-    const packet = packetById.get(assignment.packetId);
-    if (!packet) continue;
-    const hours = packet.effortHours.expected * assignment.share;
-    const entry = effortByPacket.get(assignment.packetId) ?? { ai: 0, human: 0 };
-    if (assignment.executionMode === "ai_generation") entry.ai += hours;
-    else entry.human += hours;
-    effortByPacket.set(assignment.packetId, entry);
-  }
+  // Per-packet effort, split by who executes it. Stage 3 accumulates it; the
+  // phase decomposition below reads it.
+  const effortByPacket = layer1.effort.effortByPacket;
 
   interface PhaseShape {
     band: AiPhaseBandInput;
@@ -936,7 +998,7 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
     };
   }
 
-  // Agent operating hours come from the WORK, in both directions.
+  // Agent operating hours come from the WORK, in both directions (stage 6).
   //
   // Only the work term enters the billed figure. The calendar term is
   // computed alongside it as information: it says whether the plan's
@@ -946,17 +1008,15 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   // unchanged work), exactly as using it as the sole driver did whenever
   // the schedule stretched. Idle calendar time is not agent operating
   // time; neither is a short calendar a discount on the work.
-  const calendarCapacityHours = agents * benchmarks.activeHoursPerDay * workingDays;
-  const workDrivenAgentHours = Math.max(
-    aiEffortHours * benchmarks.agentHoursPerEffortHour.expected,
-    aiPacketIds.size * MIN_AGENT_HOURS_PER_AI_ITEM,
-  );
-  const agentHours = Math.min(workDrivenAgentHours, inputs.revision?.maxAgentHours ?? Infinity);
-  const exceedsCalendarCapacity = agentHours > calendarCapacityHours + 1e-9;
-  const executionDays = agentHours / Math.max(1e-9, agents * benchmarks.activeHoursPerDay);
+  const calendarCapacityHours = layer1.execution.calendarCapacityHours;
+  const workDrivenAgentHours = layer1.intensity.workDrivenAgentHours;
+  const agentHours = layer1.intensity.agentHours;
+  const exceedsCalendarCapacity = layer1.intensity.exceedsCalendarCapacity;
+  const executionDays = layer1.intensity.executionDays;
 
-  const band = meanComplexityBand(inputs.packets, aiPacketIds);
-  const loopsPerHour = benchmarks.loopsPerHourByComplexity[band];
+  // Stage 1 reads the complexity; stage 7 turns it into a loop rate.
+  const band = layer1.project.complexity.aiAssignedBand;
+  const loopsPerHour = layer1.burn.loopsPerHour;
   const rawLoops = agentHours * loopsPerHour;
   const minLoops = inputs.revision?.minLoops ?? 0;
   const loops = Math.max(rawLoops, minLoops);
@@ -969,22 +1029,15 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   // MORE tokens, so the optimistic end takes the low operating-hours
   // multiplier and the slow (complex-work) loop rate, and the pessimistic end
   // takes the high multiplier and the fast (simple-work) rate.
-  // The POPULATION band. Project-specific conditioning of this value was
-  // implemented, measured once against the evaluation corpus, and did NOT
-  // reduce forecast error — see the report. It is not applied.
-  const ahpeh = benchmarks.agentHoursPerEffortHour;
+  // The operating-hours band is the POPULATION band. Project-specific
+  // conditioning of that value was implemented, measured once against the
+  // evaluation corpus, and did NOT reduce forecast error — see the report. It
+  // is not applied, and stage 6 says so on the driver itself.
   const loopRates = benchmarks.loopsPerHourByComplexity;
-  const perItemFloor = aiPacketIds.size * MIN_AGENT_HOURS_PER_AI_ITEM;
-  const cap = inputs.revision?.maxAgentHours ?? Infinity;
-  // Same rule as the token band: the backlog's effort uncertainty and the
-  // operating-hours multiplier are independent, so their spreads combine in
-  // quadrature rather than by chaining extremes.
-  const hoursSpread = combineIndependentSpreads([relativeSpread(aiEffort), relativeSpread(ahpeh)]);
-  const agentHoursRange: Triplet = {
-    optimistic: Math.min(cap, Math.max(agentHours * hoursSpread.low, perItemFloor)),
-    expected: agentHours,
-    pessimistic: Math.min(cap, Math.max(agentHours * hoursSpread.high, perItemFloor)),
-  };
+  // Stage 6 combines the backlog's effort uncertainty and the operating-hours
+  // multiplier in quadrature rather than by chaining extremes, on the same
+  // rule the token band uses: they are independent sources of error.
+  const agentHoursRange: Triplet = layer1.intensity.agentHoursRange;
   const loopsRange: Triplet = {
     optimistic: Math.max(agentHoursRange.optimistic * loopRates.complex, minLoops),
     expected: loops,
@@ -1023,11 +1076,7 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   // labeled as a benchmark. Nothing is defaulted: an unknown repository
   // produces the constant it always produced, and says so.
   // -------------------------------------------------------------------------
-  const repositoryContext = repositoryContextPerLoop(inputs.repositorySignals);
-  const benchmarkPerLoop = benchmarks.perLoopTokens;
-  const per = repositoryContext
-    ? { ...benchmarkPerLoop, cachedRead: repositoryContext.perLoopCachedRead }
-    : benchmarkPerLoop;
+  const repositoryContext = layer1.repository.contextPerLoop;
   if (repositoryContext) {
     assumptions.push({
       text: `${repositoryContext.basis} Codebase size comes from the connected repository; how that size maps to context per loop is still a benchmark.`,
@@ -1047,29 +1096,21 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   // first and calibrating after keeps both, and the baseline burn below is
   // computed from the repository-adjusted sizes so the measured rate is still
   // reproduced exactly.
-  let scale = 1;
-  if (inputs.calibration?.tokensPerAgentHour !== undefined) {
-    const baselineBurn = expectedPerLoopTokens({ ...benchmarks, perLoopTokens: per }) * loopsPerHour;
-    if (baselineBurn > 0 && inputs.calibration.tokensPerAgentHour > 0) {
-      scale = inputs.calibration.tokensPerAgentHour / baselineBurn;
-      assumptions.push({
-        text: `Per-loop token sizes calibrated to measured company burn of ${Math.round(inputs.calibration.tokensPerAgentHour / 1000)}k tokens per active agent-hour.`,
-        source: "company_history",
-      });
-    }
+  const scale = layer1.burn.burnScale;
+  if (layer1.burn.calibration.applied) {
+    assumptions.push({
+      text: `Per-loop token sizes calibrated to measured company burn of ${Math.round(layer1.burn.calibration.measuredTokensPerAgentHour! / 1000)}k tokens per active agent-hour.`,
+      source: "company_history",
+    });
   }
-  scale *= inputs.revision?.burnScale ?? 1;
 
-  const retry = benchmarks.retryDebugMultiplier;
-  const review = benchmarks.reviewIterationMultiplier;
-  let iterations = T.mul(retry, review);
+  const retry = layer1.burn.retryDebugMultiplier;
+  const review = layer1.burn.reviewIterationMultiplier;
   // A Layer-3 `floor_iterations` revision raises an estimate that models no
   // rework at all to an independent minimum, preserving the benchmark's
   // optimistic/pessimistic spread.
+  const iterations = layer1.burn.iterationMultiplier;
   const minIterations = inputs.revision?.minIterationMultiplier;
-  if (minIterations !== undefined && iterations.expected > 0 && iterations.expected < minIterations) {
-    iterations = T.scale(iterations, minIterations / iterations.expected);
-  }
 
   // The five categories are a PARTITION (see the module header): each output
   // below is produced by exactly one benchmark knob, and no benchmark
@@ -1081,11 +1122,11 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
   // Cached components scale with loops; non-cached components also scale
   // with retry/review iterations (see the stated convention in the module
   // header, and the alternative reading it documents).
-  const perLoopUncachedInput = T.scale(per.uncachedInput, scale);
-  const perLoopCachedRead = T.scale(per.cachedRead, scale);
-  const perLoopCacheWrite = T.scale(perLoopCachedRead, benchmarks.cacheWriteFractionOfCachedRead);
-  const perLoopTool = T.scale(per.tool, scale);
-  const perLoopOutput = T.scale(per.output, scale);
+  const perLoopUncachedInput = layer1.burn.perLoopTokens.uncachedInput;
+  const perLoopCachedRead = layer1.burn.perLoopTokens.cachedRead;
+  const perLoopCacheWrite = layer1.burn.perLoopTokens.cacheWrite;
+  const perLoopTool = layer1.burn.perLoopTokens.tool;
+  const perLoopOutput = layer1.burn.perLoopTokens.output;
 
   /**
    * Tokens for a given loop count. Every category is LINEAR in loops, which is
@@ -1529,7 +1570,18 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
     }),
   ];
 
-  const driverProblems = assertDriverIntegrity(driverSet);
+  // Driver defects AND stage defects, in one list. Both are Layer-1 bugs of
+  // the same kind — a claim stronger than its evidence — and Layer 3 raises
+  // either as `DRIVER_INTEGRITY`.
+  //
+  // Computed on first read, and cached. Checking the stages means building
+  // their prose, and this function runs several times per published estimate:
+  // once for the estimate, four more for Layer 3's monotonicity probes, once
+  // per revision. Only the workloads that reach validation are checked, which
+  // is every workload anyone can see.
+  let driverProblemsCache: string[] | undefined;
+  const driverProblems = () =>
+    (driverProblemsCache ??= [...assertDriverIntegrity(driverSet), ...layer1.problems]);
   const driverByKey = new Map(driverSet.map((d) => [d.key, d]));
 
   const phases: AiPhaseWorkload[] = shapes.map((shape, index) => {
@@ -1656,15 +1708,18 @@ export function inferAiWorkload(inputs: AiWorkloadInputs): AiWorkload | null {
     ],
     phases,
     driverSet,
-    driverProblems,
+    get driverProblems() {
+      return driverProblems();
+    },
     repository: {
-      scale: repositoryScaleClass(inputs.repositorySignals),
+      scale: layer1.repository.scale,
       linesOfCode: repositoryContext?.linesOfCode ?? null,
       sizedTheContext: repositoryContext !== null,
       basis:
         repositoryContext?.basis ??
         "No repository is connected and no codebase size was declared, so the largest term in this forecast is a flat benchmark that no project attribute varies.",
     },
+    layer1,
   };
 }
 

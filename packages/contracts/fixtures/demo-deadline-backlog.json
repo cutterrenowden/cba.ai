@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.11.0",
+  "schemaVersion": "1.12.0",
   "data": {
     "goal": "Demo: ship the client portal rebuild in 16 weeks",
     "constraints": {

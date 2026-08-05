@@ -12,7 +12,12 @@ import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { extractRepositorySignals, fixtureRepositoryExtractor, localRepositoryExtractor } from "./extract";
+import {
+  extractRepositorySignals,
+  fixtureRepositoryExtractor,
+  globToRegExp,
+  localRepositoryExtractor,
+} from "./extract";
 
 let root: string;
 
@@ -124,9 +129,186 @@ describe("local repository extraction", () => {
     const notes = (signals.notes ?? []).join(" ");
     expect(notes).toContain("exclude dependency trees");
     expect(notes).toContain("snapshot of size, not of activity");
-    // Not implemented, and therefore absent rather than zero.
+    // Still not implemented, and therefore absent rather than zero.
     expect(signals.changedLinesLast90Days).toBeUndefined();
+    // Nobody asked for a change surface, so there is none — the pre-existing
+    // behaviour for every caller that does not opt in.
     expect(signals.changeSurfaceFileCount).toBeUndefined();
+    expect(notes).toContain("change surface of the planned work was not requested");
+  });
+
+  it("reports no deployment marker as NOT KNOWN rather than as zero services", async () => {
+    const signals = await extractRepositorySignals({ rootPath: root, capturedAt: "2026-08-03" });
+    expect(signals.deployableServiceCount).toBeUndefined();
+    expect((signals.notes ?? []).join(" ")).toContain("not known rather than zero");
+  });
+
+  it("reports an unnameable package graph as NOT KNOWN rather than as depth zero", async () => {
+    // None of this tree's manifests declare a `name`, so there is no graph to
+    // measure — and an unmeasurable depth must not arrive as a number.
+    const signals = await extractRepositorySignals({ rootPath: root, capturedAt: "2026-08-03" });
+    expect(signals.dependencyDepth).toBeUndefined();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// The change surface of a planned task
+// ---------------------------------------------------------------------------
+
+describe("expected change surface", () => {
+  const surface = (includeGlobs: string[], excludeGlobs?: string[]) =>
+    extractRepositorySignals({
+      rootPath: root,
+      capturedAt: "2026-08-03",
+      changeSurface: { includeGlobs, excludeGlobs },
+    });
+
+  it("counts the files a task is expected to touch, and only those", async () => {
+    // packages/api/src holds server.ts, routes.ts, server.test.ts — plus
+    // schema.generated.ts and types.d.ts, which the exclusion policy drops.
+    const signals = await surface(["packages/api/src/**"]);
+    expect(signals.changeSurfaceFileCount).toBe(3);
+  });
+
+  it("honours exclude globs", async () => {
+    const signals = await surface(["packages/api/src/**"], ["**/*.test.ts"]);
+    expect(signals.changeSurfaceFileCount).toBe(2);
+  });
+
+  it("takes a WIDER extension policy than the source counts", async () => {
+    // README.md is not source and is not in linesOfCodeByLanguage, but a
+    // documentation task genuinely touches it — a change surface that dropped
+    // everything the language table does not know would under-count the one
+    // signal capable of bounding TOTAL consumption.
+    const signals = await surface(["**/*.md"]);
+    expect(signals.changeSurfaceFileCount).toBe(1);
+    expect(signals.linesOfCodeByLanguage).toEqual({ typescript: 180, python: 100 });
+  });
+
+  it("keeps the SAME exclusion policy: no vendored, built, minified or generated file", async () => {
+    // Every .js in this tree is inside node_modules, dist, coverage, or is a
+    // minified bundle. If any exclusion regressed for the change surface, this
+    // is 1,000+ instead of 0.
+    const signals = await surface(["**/*.js"]);
+    expect(signals.changeSurfaceFileCount).toBe(0);
+  });
+
+  it("still carries no path, even though paths were the input", async () => {
+    const signals = await surface(["packages/api/src/**"], ["**/*.test.ts"]);
+    const serialised = JSON.stringify(signals);
+    expect(serialised).not.toContain("packages/api/src");
+    expect(serialised).not.toContain("server.ts");
+    expect(serialised).not.toContain("*");
+  });
+
+  it("is deterministic and additive: the other counts do not move", async () => {
+    const without = await extractRepositorySignals({ rootPath: root, capturedAt: "2026-08-03" });
+    const with_ = await surface(["packages/api/src/**"]);
+    expect(with_.totalLinesOfCode).toBe(without.totalLinesOfCode);
+    expect(with_.sourceFileCount).toBe(without.sourceFileCount);
+    expect(with_.dependencyCount).toBe(without.dependencyCount);
+    expect((await surface(["packages/api/src/**"])).changeSurfaceFileCount).toBe(
+      with_.changeSurfaceFileCount,
+    );
+  });
+
+  it("compiles the glob grammar it documents", () => {
+    expect(globToRegExp("src/**").test("src/a/b.ts")).toBe(true);
+    expect(globToRegExp("src/**").test("srcx/a.ts")).toBe(false);
+    expect(globToRegExp("**/*.sql").test("db/migrations/001.sql")).toBe(true);
+    expect(globToRegExp("**/*.sql").test("001.sql")).toBe(true);
+    // `*` does not cross a directory boundary; `**` does.
+    expect(globToRegExp("src/*.ts").test("src/a/b.ts")).toBe(false);
+    expect(globToRegExp("packages/*/src/**").test("packages/api/src/a.ts")).toBe(true);
+    expect(globToRegExp("packages/*/src/**").test("packages/a/b/src/x.ts")).toBe(false);
+    // A trailing slash means "this directory and everything under it".
+    expect(globToRegExp("apps/web/").test("apps/web/page.tsx")).toBe(true);
+    // Regex metacharacters in a path are literal, not operators.
+    expect(globToRegExp("a.b/*.ts").test("axb/c.ts")).toBe(false);
+    expect(globToRegExp("a.b/*.ts").test("a.b/c.ts")).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Deployable services and internal package depth
+// ---------------------------------------------------------------------------
+
+describe("multi-service and workspace shape", () => {
+  let services: string;
+
+  beforeAll(async () => {
+    services = await mkdtemp(join(tmpdir(), "cba-repo-services-"));
+    const write = async (relative: string, content: string) => {
+      const full = join(services, relative);
+      await mkdir(join(full, ".."), { recursive: true });
+      await writeFile(full, content, "utf8");
+    };
+
+    // Three deployable services; the gateway carries two markers and is still
+    // one service. `shared` is a library: no marker, not a service.
+    await write("services/api/Dockerfile", "FROM node:20\n");
+    await write("services/api/package.json", JSON.stringify({ name: "@acme/api", dependencies: { "@acme/shared": "workspace:*", express: "^4" } }));
+    await write("services/api/src/index.ts", lines(40));
+
+    await write("services/gateway/Dockerfile", "FROM node:20\n");
+    await write("services/gateway/Chart.yaml", "name: gateway\n");
+    await write("services/gateway/package.json", JSON.stringify({ name: "@acme/gateway", dependencies: { "@acme/api": "workspace:*" } }));
+    await write("services/gateway/src/index.ts", lines(30));
+
+    await write("services/worker/Procfile", "worker: node index.js\n");
+    await write("services/worker/package.json", JSON.stringify({ name: "@acme/worker", dependencies: { "@acme/shared": "workspace:*" } }));
+
+    await write("packages/shared/package.json", JSON.stringify({ name: "@acme/shared", dependencies: { zod: "^3" } }));
+    await write("packages/shared/src/index.ts", lines(25));
+
+    // Markers inside excluded directories must not create phantom services.
+    await write("node_modules/some-dep/Dockerfile", "FROM scratch\n");
+    await write("dist/Dockerfile", "FROM scratch\n");
+  });
+
+  afterAll(async () => {
+    await rm(services, { recursive: true, force: true });
+  });
+
+  it("counts a directory with a deployment marker once, however many markers it has", async () => {
+    const signals = await extractRepositorySignals({
+      rootPath: services,
+      capturedAt: "2026-08-03",
+    });
+    // api, gateway (two markers, one service), worker. `shared` is a library.
+    expect(signals.deployableServiceCount).toBe(3);
+  });
+
+  it("does not invent services out of vendored or built content", async () => {
+    const signals = await extractRepositorySignals({
+      rootPath: services,
+      capturedAt: "2026-08-03",
+    });
+    // node_modules/some-dep and dist both carry a Dockerfile; neither counts.
+    expect(signals.deployableServiceCount).toBe(3);
+  });
+
+  it("measures the longest internal package-to-package chain", async () => {
+    const signals = await extractRepositorySignals({
+      rootPath: services,
+      capturedAt: "2026-08-03",
+    });
+    // gateway -> api -> shared is three packages deep. `zod` and `express` are
+    // external and are not part of the chain.
+    expect(signals.dependencyDepth).toBe(3);
+    expect(signals.packageCount).toBe(4);
+    expect(signals.monorepo).toBe(true);
+  });
+
+  it("surfaces no package NAME, only the depth", async () => {
+    const signals = await extractRepositorySignals({
+      rootPath: services,
+      capturedAt: "2026-08-03",
+    });
+    const serialised = JSON.stringify(signals);
+    for (const name of ["@acme/api", "@acme/gateway", "@acme/worker", "@acme/shared", "zod", "express"]) {
+      expect(serialised, `${name} must not survive`).not.toContain(name);
+    }
   });
 
   it("returns an empty-but-valid reading for a directory with no source", async () => {

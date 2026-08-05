@@ -35,10 +35,37 @@
  * Layer 1 consumes the result. A hosted-provider extractor would implement the
  * same interface against a tree API; nothing else would change.
  *
- * Also not implemented here: `changedLinesLast90Days` and
- * `changeSurfaceFileCount`, which need commit history and a backlog-to-code
- * link respectively. They are declared on the contract and left undefined, so
- * they read as "not known" rather than as zero.
+ * Still not implemented here: `changedLinesLast90Days`, which needs commit
+ * history. It is declared on the contract and left undefined, so it reads as
+ * "not known" rather than as zero.
+ *
+ * WHAT THE BENCHMARK HARNESS ADDED (2026-08-04)
+ *
+ * Three signals the contract already declared and this extractor did not
+ * produce. Each is computed from the tree, each is a COUNT, and each stays
+ * UNDEFINED when the tree cannot answer — never zero, because "no marker
+ * found" and "measured zero" are different claims and only one of them is
+ * true here.
+ *
+ *  - `changeSurfaceFileCount` — how many files a GIVEN TASK is expected to
+ *    touch, from glob patterns the caller supplies. Only computed when a
+ *    caller asks; absent otherwise, exactly as before. This is the only
+ *    signal in the whole set that is about the planned work rather than
+ *    about the repository, and the only one that could bound a project's
+ *    TOTAL consumption rather than its per-loop context.
+ *  - `deployableServiceCount` — distinct directories carrying a deployment
+ *    marker. The `multi_service_feature` benchmark task type is defined by
+ *    this number being greater than one, so a harness that could not read it
+ *    could not tell a multi-service repository from a single-service one.
+ *  - `dependencyDepth` — longest internal package-to-package chain, for
+ *    package.json workspaces. Package NAMES are read to build the graph and
+ *    discarded immediately; only the depth survives, on the same discipline
+ *    as `dependencyCount`.
+ *
+ * The glob patterns are an INPUT. Nothing derived from them appears in the
+ * output except a count, so the policy guarantee is unchanged: a caller who
+ * asks "how many files match src/api/**" learns a number, and the result
+ * still carries no path.
  */
 import { readFile, readdir, stat } from "node:fs/promises";
 import { extname, join } from "node:path";
@@ -176,11 +203,107 @@ const BYTES_PER_LINE = 40;
 /** Depth limit, so a symlink cycle cannot walk forever. */
 const MAX_DEPTH = 24;
 
+/**
+ * File names that mark a directory as an independently deployable service.
+ *
+ * Deliberately a short list of unambiguous markers. A generic `app.yaml` or a
+ * bare `Makefile` would classify half a monorepo as a service, and a count
+ * that is wrong in the direction of "more services" makes every repository
+ * look multi-service — which is precisely the distinction the benchmark's
+ * `multi_service_feature` task type depends on.
+ *
+ * A `docker-compose.yml` is NOT here: it describes several services from one
+ * file, so counting it as one directory would understate, and parsing it to
+ * count them would mean reading its contents for names.
+ */
+const DEPLOYABLE_SERVICE_MARKERS = new Set([
+  "Dockerfile",
+  "Containerfile",
+  "Procfile",
+  "serverless.yml",
+  "serverless.yaml",
+  "fly.toml",
+  "Chart.yaml",
+]);
+
+/**
+ * The change surface of the planned work, as glob patterns.
+ *
+ * Matched against POSIX-style paths relative to the checkout root:
+ *   `src/api/**`        everything under src/api
+ *   `**\/*.sql`         any .sql file at any depth  (no backslash in real use)
+ *   `packages/*\/src/**` one level of package, then everything under its src
+ * A pattern ending in `/` is treated as that directory and everything under
+ * it. `*` does not cross a directory boundary; `**` does.
+ *
+ * The counted set uses the SAME exclusion policy as the rest of the extractor
+ * (no dependency trees, build output, lockfiles, minified bundles or
+ * generated code) but a WIDER extension policy: a database migration touches
+ * `.sql`, a CI change touches `.yaml`, and a change surface that silently
+ * dropped everything the language table does not know would under-count the
+ * one signal capable of bounding total consumption.
+ */
+export interface ChangeSurfaceQuery {
+  includeGlobs: string[];
+  excludeGlobs?: string[];
+}
+
 export interface LocalExtractOptions {
   /** Absolute path to the checkout root. */
   rootPath: string;
   /** ISO date recorded with the signals. Passed in so the result is pure. */
   capturedAt: string;
+  /**
+   * The planned work's expected change surface. Absent means no caller asked,
+   * and `changeSurfaceFileCount` stays undefined — which is what every
+   * existing caller gets, unchanged.
+   */
+  changeSurface?: ChangeSurfaceQuery;
+}
+
+/**
+ * Compile one glob to an anchored RegExp. Pure, and no dependency: the three
+ * constructs the change surface needs (`*`, `**`, `?`) are the whole grammar,
+ * and pulling a glob library in for them would add a supply-chain surface to
+ * a module whose selling point is that it can run inside a customer network.
+ */
+export function globToRegExp(glob: string): RegExp {
+  const normalised = glob.endsWith("/") ? `${glob}**` : glob;
+  let out = "";
+  for (let i = 0; i < normalised.length; i += 1) {
+    const char = normalised[i];
+    if (char === "*") {
+      if (normalised[i + 1] === "*") {
+        if (normalised[i + 2] === "/") {
+          // `**/` matches any number of leading directories, including none.
+          out += "(?:.*/)?";
+          i += 2;
+        } else {
+          out += ".*";
+          i += 1;
+        }
+      } else {
+        out += "[^/]*";
+      }
+    } else if (char === "?") {
+      out += "[^/]";
+    } else if (".+^${}()|[]\\".includes(char)) {
+      out += `\\${char}`;
+    } else {
+      out += char;
+    }
+  }
+  return new RegExp(`^${out}$`);
+}
+
+function compileChangeSurface(
+  query: ChangeSurfaceQuery | undefined,
+): { include: RegExp[]; exclude: RegExp[] } | null {
+  if (!query || query.includeGlobs.length === 0) return null;
+  return {
+    include: query.includeGlobs.map(globToRegExp),
+    exclude: (query.excludeGlobs ?? []).map(globToRegExp),
+  };
 }
 
 /**
@@ -199,9 +322,18 @@ export async function extractRepositorySignals(
   let estimatedFiles = 0;
   const buildSystems = new Set<string>();
   const manifestPaths: string[] = [];
+  const serviceDirectories = new Set<string>();
+  let changeSurfaceFiles = 0;
   let truncated = false;
 
-  async function walk(dir: string, depth: number, inTestDir: boolean): Promise<void> {
+  const surface = compileChangeSurface(options.changeSurface);
+
+  async function walk(
+    dir: string,
+    relativeDir: string,
+    depth: number,
+    inTestDir: boolean,
+  ): Promise<void> {
     if (depth > MAX_DEPTH) {
       truncated = true;
       return;
@@ -217,6 +349,7 @@ export async function extractRepositorySignals(
 
     for (const entry of entries) {
       const full = join(dir, entry);
+      const relative = relativeDir ? `${relativeDir}/${entry}` : entry;
       let info;
       try {
         info = await stat(full);
@@ -226,7 +359,12 @@ export async function extractRepositorySignals(
 
       if (info.isDirectory()) {
         if (EXCLUDED_DIRECTORIES.has(entry)) continue;
-        await walk(full, depth + 1, inTestDir || TEST_DIRECTORIES.has(entry.toLowerCase()));
+        await walk(
+          full,
+          relative,
+          depth + 1,
+          inTestDir || TEST_DIRECTORIES.has(entry.toLowerCase()),
+        );
         continue;
       }
       if (!info.isFile()) continue;
@@ -238,8 +376,25 @@ export async function extractRepositorySignals(
           manifestPaths.push(full);
         }
       }
+      if (DEPLOYABLE_SERVICE_MARKERS.has(entry)) {
+        // The DIRECTORY is the service, not the marker file: a service with
+        // both a Dockerfile and a Chart.yaml is one service.
+        serviceDirectories.add(relativeDir);
+      }
 
       if (EXCLUDED_FILE_PATTERNS.some((pattern) => pattern.test(entry))) continue;
+
+      // The change surface is counted BEFORE the language filter: see the
+      // ChangeSurfaceQuery doc for why it takes a wider extension policy than
+      // the source counts do.
+      if (
+        surface &&
+        surface.include.some((re) => re.test(relative)) &&
+        !surface.exclude.some((re) => re.test(relative))
+      ) {
+        changeSurfaceFiles += 1;
+      }
+
       const language = LANGUAGE_BY_EXTENSION[extname(entry).toLowerCase()];
       if (!language) continue;
 
@@ -266,9 +421,9 @@ export async function extractRepositorySignals(
     }
   }
 
-  await walk(options.rootPath, 0, false);
+  await walk(options.rootPath, "", 0, false);
 
-  const { packageCount, dependencyCount } = await readManifests(manifestPaths);
+  const { packageCount, dependencyCount, dependencyDepth } = await readManifests(manifestPaths);
   if (estimatedFiles > 0) {
     notes.push(
       `${estimatedFiles} very large file(s) had their line counts estimated from size rather than read.`,
@@ -280,9 +435,26 @@ export async function extractRepositorySignals(
   notes.push(
     "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
   );
+  if (surface) {
+    notes.push(
+      "The change-surface count applies the same exclusions but a wider extension policy than the source counts, so a migration's .sql and a pipeline's .yaml are inside it.",
+    );
+  } else {
+    notes.push("The change surface of the planned work was not requested and was not counted.");
+  }
+  if (serviceDirectories.size === 0) {
+    notes.push(
+      "No deployment marker (Dockerfile, Procfile, serverless, Chart.yaml, fly.toml) was found; the deployable-service count is not known rather than zero.",
+    );
+  }
+  if (dependencyDepth === undefined) {
+    notes.push(
+      "No package manifest declared a name, so the internal package dependency depth could not be determined.",
+    );
+  }
   // Stated rather than left to be inferred from an absent field.
   notes.push(
-    "Change history and the change surface of the planned work were not read; this is a snapshot of size, not of activity.",
+    "Change history was not read; this is a snapshot of size, not of activity.",
   );
 
   return {
@@ -294,8 +466,13 @@ export async function extractRepositorySignals(
     packageCount,
     monorepo: packageCount > 1,
     dependencyCount,
+    dependencyDepth,
+    // Absent, not zero: a repository with no deployment marker has not been
+    // shown to have no services.
+    deployableServiceCount: serviceDirectories.size > 0 ? serviceDirectories.size : undefined,
     testFileCount,
     buildSystems: [...buildSystems].sort(),
+    changeSurfaceFileCount: surface ? changeSurfaceFiles : undefined,
     notes,
   };
 }
@@ -311,15 +488,22 @@ function countLines(content: string): number {
 }
 
 /**
- * Package and dependency counts from the manifests found during the walk.
- * Dependency NAMES are counted and immediately discarded — only the count
- * survives, because a dependency list can identify a company's stack and no
- * field exists to carry it.
+ * Package and dependency counts from the manifests found during the walk,
+ * plus the longest internal package-to-package chain.
+ *
+ * Dependency NAMES are read and immediately discarded — only counts and a
+ * depth survive, because a dependency list can identify a company's stack and
+ * no field exists to carry it. The internal graph is built from names for
+ * exactly as long as it takes to measure it, and then dropped with the rest.
  */
-async function readManifests(
-  paths: string[],
-): Promise<{ packageCount: number; dependencyCount: number }> {
+async function readManifests(paths: string[]): Promise<{
+  packageCount: number;
+  dependencyCount: number;
+  dependencyDepth: number | undefined;
+}> {
   const dependencies = new Set<string>();
+  /** name -> declared dependency names, for manifests that declare a name. */
+  const named = new Map<string, string[]>();
   let packageCount = 0;
 
   for (const path of paths) {
@@ -327,12 +511,19 @@ async function readManifests(
       const raw = await readFile(path, "utf8");
       if (path.endsWith(".json")) {
         const parsed = JSON.parse(raw) as {
+          name?: string;
           dependencies?: Record<string, string>;
           devDependencies?: Record<string, string>;
         };
         packageCount += 1;
-        for (const name of Object.keys(parsed.dependencies ?? {})) dependencies.add(name);
-        for (const name of Object.keys(parsed.devDependencies ?? {})) dependencies.add(name);
+        const declared = [
+          ...Object.keys(parsed.dependencies ?? {}),
+          ...Object.keys(parsed.devDependencies ?? {}),
+        ];
+        for (const name of declared) dependencies.add(name);
+        if (typeof parsed.name === "string" && parsed.name.length > 0) {
+          named.set(parsed.name, declared);
+        }
       } else {
         packageCount += 1;
       }
@@ -341,7 +532,44 @@ async function readManifests(
       // and far better than a fabricated one.
     }
   }
-  return { packageCount: Math.max(1, packageCount), dependencyCount: dependencies.size };
+
+  return {
+    packageCount: Math.max(1, packageCount),
+    dependencyCount: dependencies.size,
+    dependencyDepth: longestInternalChain(named),
+  };
+}
+
+/**
+ * Longest chain of internal packages, counted in PACKAGES (a lone package is
+ * depth 1, `a -> b` is depth 2).
+ *
+ * Returns undefined when no manifest declared a name: the depth is then not
+ * unknown-because-zero, it is unknown-because-unreadable, and a repository
+ * with no npm workspace has no answer here at all. Cycles are survivable — a
+ * package on the current path is not re-entered, so a cyclic graph yields the
+ * longest ACYCLIC chain rather than looping forever.
+ */
+function longestInternalChain(graph: Map<string, string[]>): number | undefined {
+  if (graph.size === 0) return undefined;
+  const internal = new Set(graph.keys());
+
+  const walkFrom = (name: string, onPath: Set<string>): number => {
+    let best = 1;
+    for (const dependency of graph.get(name) ?? []) {
+      if (!internal.has(dependency) || onPath.has(dependency)) continue;
+      onPath.add(dependency);
+      best = Math.max(best, 1 + walkFrom(dependency, onPath));
+      onPath.delete(dependency);
+    }
+    return best;
+  };
+
+  let depth = 1;
+  for (const name of graph.keys()) {
+    depth = Math.max(depth, walkFrom(name, new Set([name])));
+  }
+  return depth;
 }
 
 /** The extractor interface, implemented against the local filesystem. */

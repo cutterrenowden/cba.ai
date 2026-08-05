@@ -1,0 +1,26 @@
+{
+  "accuracyClaim": "No measured execution record exists in this corpus. No forecast-accuracy claim may be made from it, at any sample size, however many synthetic records it contains.",
+  "coverage": {
+    "repositoryClasses": {
+      "large": 0,
+      "medium": 0,
+      "small": 0
+    },
+    "taskTypes": {
+      "api_integration": 0,
+      "backend_feature": 0,
+      "bug_fix": 0,
+      "database_migration": 0,
+      "multi_service_feature": 0,
+      "refactor": 0,
+      "test_expansion": 0,
+      "ui_feature": 0
+    }
+  },
+  "indexVersion": "1.0.0",
+  "measuredEvidenceCount": 0,
+  "recordCount": 0,
+  "runIds": [],
+  "syntheticRecordCount": 0,
+  "unavailableOutcomeCount": 0
+}

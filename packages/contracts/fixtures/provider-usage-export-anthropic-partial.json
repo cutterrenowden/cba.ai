@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.11.0",
+  "schemaVersion": "1.12.0",
   "fixtureNote": "SYNTHETIC usage-export fixture (partial-columns variant) for parseProviderUsageExport tests. ARCHITECT has no live provider ingestion — real export ingestion is future work gated on the trust-readiness workstream. Some rows omit cache token columns and per-day cost, as real exports sometimes do; the parser must degrade honestly (lower-bound totals, no invented spend).",
   "export": {
     "provider": "anthropic",

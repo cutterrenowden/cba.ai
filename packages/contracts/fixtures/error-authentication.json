@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.11.0",
+  "schemaVersion": "1.12.0",
   "error": {
     "code": "UNAUTHORIZED",
     "message": "No valid session. Sign in and retry.",

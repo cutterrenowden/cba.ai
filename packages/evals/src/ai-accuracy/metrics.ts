@@ -102,6 +102,12 @@ import {
   MATERIAL_WAPE_EXCESS,
   type SkewMetrics,
 } from "./skew-metrics";
+import {
+  buildAttributionSummary,
+  buildFixtureAttribution,
+  type AttributionSummary,
+  type FixtureAttribution,
+} from "./attribution";
 
 /**
  * Qualifying samples required before ANY headline accuracy claim is emitted.
@@ -121,6 +127,16 @@ export const MIN_SAMPLES_FOR_COVERAGE_PERCENTAGE = 20;
 
 /** |signed error| above which a forecast counts as materially wrong. */
 export const MATERIAL_ERROR_THRESHOLD = 0.5;
+
+/**
+ * The SAME threshold, restated in log space for the error-source attribution.
+ *
+ * DERIVED, never chosen: `ln(1 + MATERIAL_ERROR_THRESHOLD)` is the log-ratio of
+ * a forecast that is wrong by exactly the framework's existing material-error
+ * threshold. Picking a second, independent number here would let the report
+ * call a forecast material in one section and immaterial in another.
+ */
+export const MATERIAL_LOG_RATIO = Math.log(1 + MATERIAL_ERROR_THRESHOLD);
 
 /**
  * TOKEN-SCALE BUCKETS, keyed on the RECORDED actual, never on the forecast.
@@ -253,6 +269,17 @@ export interface FixtureEvaluation {
   /** The independent top-down reading, with its number, not only its verdict. */
   topDown: FixtureTopDownReading;
   errors: Record<MetricFamily, ErrorPoint>;
+  /**
+   * WHICH LINK CARRIED THE ERROR.
+   *
+   * The eight quantities of the forecast chain, each compared against its own
+   * recorded actual where one exists, plus an exact log-space attribution of
+   * the final token and cost errors to the factors that produced them. See
+   * attribution.ts — in particular why `unavailable` is never inferred from
+   * the total, and why every statement on an authored record carries the
+   * fixture-authoring label in its own sentence.
+   */
+  attribution: FixtureAttribution;
   /** QUESTION A — the multiplication check. */
   reconciles: boolean;
   /** QUESTION B — the scale ledger. */
@@ -452,6 +479,17 @@ export interface AiAccuracyReport {
     scalePassedWhileForecastMateriallyWrong: number;
     statements: string[];
   };
+  /**
+   * WHICH INTERMEDIATE PREDICTION CAUSED THE FINAL ERROR.
+   *
+   * The eight quantities rolled up over the corpus, the exact log-space
+   * attribution, and an explicit statement of what this corpus can and cannot
+   * answer for each. Kept OUT of `overall` and out of every headline: an
+   * attribution computed on authored outcomes measures the authoring, and its
+   * claim path is handed a filtered array from which authored records have
+   * already been removed.
+   */
+  errorAttribution: AttributionSummary;
   /** WAPE vs MdAPE, plus the largest-actual fixtures named individually. */
   largeProjectGuard: LargeProjectGuard;
   /** Which defects Layer 3 can actually catch, measured by injection. */
@@ -708,6 +746,12 @@ export function evaluateFixture(
     },
     revisions: scored.validation.revisions,
     errors,
+    // Built from the SCORED estimate — the bare forecast this report scores —
+    // so the attribution explains the error the rest of the report prints,
+    // never a different run's.
+    attribution: buildFixtureAttribution(fixture, scored, {
+      materialLogRatio: MATERIAL_LOG_RATIO,
+    }),
     reconciles: reconciliation.reconciles,
     scale,
     scalePassedWhileForecastMateriallyWrong: failed === 0 && materiallyWrong,
@@ -1600,11 +1644,18 @@ export function computeAiAccuracyReport(
     `Token-scale coverage: the corpus spans ${Math.round(Math.min(...evaluations.map((e) => e.actualTotalTokens)) / 1e6)}M to ${Math.round(Math.max(...evaluations.map((e) => e.actualTotalTokens)) / 1e6)}M recorded tokens. Bands with no fixture are reported as absent, and nothing is claimed about them — an untested order of magnitude is not a passing one.`,
     "Model mix is not forecastable: Layer 1 hard-codes a single-model mix, so a completed project that ran two models (the fixture contract can now record one) is priced entirely at one rate. Per-model error figures in this report are confounded with company, project type and provider at this sample size and cannot be attributed to a model.",
     "MdAPE and WAPE are reported side by side precisely because either alone can be quoted misleadingly. Neither is a headline claim, and both are suppressed as headlines while the corpus is synthetic.",
+    "Error-source attribution says which LINK of the chain moved, not whether the link's value is right in the world. On an authored corpus it identifies which quantity the fixture author chose to move, and every sentence it produces says so in its own words rather than relying on the banner above.",
+    "Two links of the chain — total delivered engineering effort and the AI-addressable share — have no recorded actual anywhere in the completed-project contract. Only their product is recorded, so a scope error and a share error cannot be told apart, and neither is inferred from the total.",
+    "Project classification and phase decomposition have no recorded outcome at all: nothing records the operating regime the agents actually ran in, the repository the agents actually read, or the phases the project actually ran. The complexity band is compared against a DECLARED backlog, which checks internal consistency and is not an accuracy reading.",
   ];
 
   const largeProjectGuard = buildLargeProjectGuard(evaluations, overall);
   const datasetSeparation = buildDatasetSeparation(corpus);
   const defectDetectability = buildDefectDetectability(corpus, evaluations);
+  const errorAttribution = buildAttributionSummary(
+    evaluations.map((e) => e.attribution),
+    MIN_SAMPLES_FOR_HEADLINE,
+  );
 
   const arithmeticReconciliation = {
     passed: reconciled,
@@ -1711,6 +1762,12 @@ export function computeAiAccuracyReport(
           );
         }),
         ...largeProjectGuard.statements,
+        // WHICH LINK CARRIED IT. Placed inside reading 3 rather than as a
+        // sixth reading on purpose: an attribution of error to intermediate
+        // predictions is a DIAGNOSIS of this reading's numbers, and inherits
+        // this reading's standing — on an authored corpus it describes which
+        // link the author moved.
+        ...errorAttribution.statements,
       ],
     },
     {
@@ -1773,6 +1830,17 @@ export function computeAiAccuracyReport(
         ...largeProjectGuard.byFamily
           .filter((f) => f.materialDivergence)
           .map((f) => `UNRESOLVED SCALE DEPENDENCE — ${f.statement}`),
+        // Every link of the chain that no record can currently speak to. These
+        // are open questions about the DATA, not results: each names the field
+        // that would close it, and none of them is filled in by inference.
+        ...errorAttribution.bySource
+          .filter((row) => row.comparedOn === 0)
+          .map(
+            (row) =>
+              `ERROR SOURCE NOT SEPARABLE — ${row.label}: ${row.comparedOn} of ${row.n} record(s) supply a comparison. ` +
+              `${row.unavailableReasons.join(" ")} Until a record carries ${row.requiredFields.join(", ") || "an outcome field that does not yet exist"}, an error at this link is indistinguishable from an error at the link below it.`,
+          ),
+        `THE SPLIT ABOVE AI EFFORT-HOURS IS UNRESOLVED. Total delivered engineering effort times AI-addressable share equals the AI effort-hours the chain starts from; the PRODUCT is recorded and the SPLIT is not, so a scope error and a share error are the same number in this report. Inferring one from the plan's own forecast total would make the term a restatement of the forecast and is refused.`,
       ],
     },
   ];
@@ -1806,6 +1874,7 @@ export function computeAiAccuracyReport(
       scalePassedWhileForecastMateriallyWrong: blindPasses,
       statements: scaleStatements,
     },
+    errorAttribution,
     largeProjectGuard,
     defectDetectability,
     benchmarkLedger: buildBenchmarkLedger(corpus, evaluations),
