@@ -80,7 +80,25 @@
  */
 import { z } from "zod";
 
+import { AgentExecutionEnvelopeSchema } from "./agent-run";
 import { TripletSchema } from "./common";
+import {
+  BenchmarkEvidenceClassSchema,
+  BenchmarkEvidenceTierSchema,
+  BenchmarkMeasurementSourceSchema,
+  evidenceTierAgreesWithClass,
+} from "./evidence";
+
+export {
+  BenchmarkEvidenceClassSchema,
+  BenchmarkEvidenceTierSchema,
+  BenchmarkMeasurementSourceSchema,
+} from "./evidence";
+export type {
+  BenchmarkEvidenceClass,
+  BenchmarkEvidenceTier,
+  BenchmarkMeasurementSource,
+} from "./evidence";
 
 // ---------------------------------------------------------------------------
 // Primitives
@@ -145,38 +163,14 @@ export type BenchmarkTaskType = z.infer<typeof BenchmarkTaskTypeSchema>;
 export const BenchmarkTaskComplexitySchema = z.enum(["simple", "medium", "complex"]);
 export type BenchmarkTaskComplexity = z.infer<typeof BenchmarkTaskComplexitySchema>;
 
-/**
- * Where a measurement came from. Ordered loosely by how directly the number
- * was observed; nothing in this file ranks them, because a `manual_entry`
- * copied off an invoice can be more trustworthy than telemetry pointed at
- * the wrong workspace, and pretending otherwise would encourage mislabelling.
+/*
+ * `BenchmarkMeasurementSourceSchema` (where a number was read from),
+ * `BenchmarkEvidenceClassSchema` (guarantee 1: whether it was measured at all)
+ * and `BenchmarkEvidenceTierSchema` (whose execution produced it) live in
+ * `evidence.ts` and are re-exported above. They are shared with `agent-run.ts`,
+ * which describes how a record is OBTAINED and therefore cannot import this
+ * file without a cycle.
  */
-export const BenchmarkMeasurementSourceSchema = z.enum([
-  /** Parsed from a provider's billing/usage export. */
-  "provider_usage_export",
-  /** Emitted by the agent runtime itself (per-request usage, tool traces). */
-  "agent_telemetry",
-  /** A number the customer looked at and confirmed. */
-  "customer_confirmed",
-  /** Derived from repository history: PRs, commits, review threads. */
-  "github_derived",
-  /** Derived from an issue tracker: scope, completion, rework. */
-  "jira_derived",
-  /** Typed by a human from a console, an invoice or a stopwatch. */
-  "manual_entry",
-]);
-export type BenchmarkMeasurementSource = z.infer<typeof BenchmarkMeasurementSourceSchema>;
-
-/**
- * What a record's numbers ARE. Guarantee 1 in the module header.
- *
- * `measured` — the numbers were observed from a real execution.
- * `synthetic_fixture` — the numbers were authored to exercise arithmetic,
- *   invariants or validation. Never evidence about forecast accuracy, at any
- *   sample size, for any reader.
- */
-export const BenchmarkEvidenceClassSchema = z.enum(["measured", "synthetic_fixture"]);
-export type BenchmarkEvidenceClass = z.infer<typeof BenchmarkEvidenceClassSchema>;
 
 /**
  * Optional measurement groups, by name. This list is the vocabulary of
@@ -911,6 +905,16 @@ export const BenchmarkExecutionRecordSchema = z
     /** Guarantee 1: what these numbers ARE. Required, never defaulted. */
     evidenceClass: BenchmarkEvidenceClassSchema,
     /**
+     * WHOSE execution produced these numbers — the second, independent axis.
+     *
+     * OPTIONAL, and the optionality is deliberate rather than lazy: records
+     * frozen before this field existed do not carry it, and back-filling one
+     * would be asserting a tier for a run nobody classified. Absent means
+     * UNCLASSIFIED, and the calibration dataset REFUSES an unclassified record
+     * rather than defaulting it to the most convenient tier.
+     */
+    evidenceTier: BenchmarkEvidenceTierSchema.optional(),
+    /**
      * Required on a synthetic record, forbidden on a measured one. A fixture
      * states that it is a fixture in its own payload, so the disclaimer
      * survives the record being copied out of this repository.
@@ -919,6 +923,19 @@ export const BenchmarkExecutionRecordSchema = z
     recordedAt: timestamp,
     preExecution: BenchmarkPreExecutionSchema,
     outcome: BenchmarkOutcomeSchema,
+    /**
+     * How this record was OBTAINED: the isolated checkout, the agent session,
+     * the billing slice it claims, whether that slice was contaminated,
+     * whether two token sources agreed, what the acceptance commands did, and
+     * what an independent evaluator concluded.
+     *
+     * Separate from `outcome` because the outcome is the six numbers a
+     * forecast is scored against and must stay readable by someone who does
+     * not care how the run was orchestrated. Optional because a record
+     * transcribed by a human from a console has no envelope and should not
+     * have to invent one.
+     */
+    execution: AgentExecutionEnvelopeSchema.optional(),
     notes: z.array(z.string().max(1000)).max(50).optional(),
   })
   .strict()
@@ -955,6 +972,22 @@ export const BenchmarkExecutionRecordSchema = z
           "a measured outcome requires a pinned commitSha; an unpinned run cannot be reproduced or re-forecast",
         );
       }
+    }
+
+    if (value.evidenceTier !== undefined && !evidenceTierAgreesWithClass(value.evidenceTier, value.evidenceClass)) {
+      issue(
+        ["evidenceTier"],
+        `evidenceTier "${value.evidenceTier}" contradicts evidenceClass "${value.evidenceClass}"; the synthetic tier and the synthetic class are the same fact stated on two axes`,
+      );
+    }
+
+    // A dry run executed nothing. A measured outcome sitting on top of one is
+    // the exact shape of a fabricated measurement, and it fails here.
+    if (value.execution?.mode === "dry_run" && value.outcome.status === "measured") {
+      issue(
+        ["outcome", "status"],
+        "this record's execution envelope says the run was a dry run, so no agent executed and no provider was called; a measured outcome cannot rest on it",
+      );
     }
 
     if (value.outcome.status === "measured") {

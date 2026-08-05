@@ -26,3 +26,10 @@ coverage
 .DS_Store
 packages/db/prisma/*.db
 packages/db/prisma/*.db-journal
+
+# Isolated benchmark checkouts. `benchmark:run` clones the repository at a
+# pinned commit into one of these per run, installs dependencies, and lets an
+# agent edit it. They are throwaway working copies of a commit that is already
+# in history — committing one would commit a second copy of the repository plus
+# whatever the agent did to it.
+.benchmark-checkouts

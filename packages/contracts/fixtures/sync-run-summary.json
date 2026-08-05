@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.12.0",
+  "schemaVersion": "1.13.0",
   "data": {
     "id": "syncrun_example_01",
     "provider": "jira",

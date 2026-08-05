@@ -1,0 +1,1306 @@
+/**
+ * THE AUTOMATED RUNNER, EXERCISED WITHOUT SPENDING ANYTHING.
+ *
+ * Every test in this file runs the real pipeline code against a fake host.
+ * Nothing here spawns a process, opens a socket, reads an environment variable
+ * from the machine, or reads a clock — which is the only way a suite for a
+ * component whose job is to spend money can be run in CI.
+ */
+import { describe, expect, it } from "vitest";
+
+import {
+  BenchmarkExecutionRecordSchema,
+  type BenchmarkExecutionRecord,
+} from "@cba/contracts";
+
+import {
+  BatchBudget,
+  DEFAULT_MAX_COST_PER_BATCH_USD,
+  DEFAULT_MAX_COST_PER_RUN_USD,
+  authorizePaidExecution,
+} from "./cost-guard";
+import { detectCredentials, missingCapabilityStatements, redactSecrets } from "./credentials";
+import { createFakeHost } from "./fake-host";
+import { prepareIsolatedCheckout, verifyFrozenRecord } from "./workspace";
+import { buildAgentInvocation, parseStreamJson, renderInvocation } from "./claude-code";
+import { attributeUsage, readUsageRow, type AdminUsageFetch } from "./admin-usage";
+import { reconcileUsage } from "./reconcile";
+import { hoursBetween, measureActiveAgentHours } from "./agent-hours";
+import { buildAcceptancePlan, globMatches, parseTestCount, runAcceptance } from "./acceptance";
+import {
+  assertNoSessionReuse,
+  buildEvaluatorInvocation,
+  buildEvaluatorPrompt,
+  extractJsonBlock,
+  parseEvaluatorVerdict,
+} from "./evaluator";
+import { compareBenchmarkRecord, summarizeComparisons } from "./comparison";
+import { mergeCriteria, runBenchmarkPipeline, usageWindowFor } from "./pipeline";
+import { frozenRecordFixture, scriptFor } from "./test-fixtures";
+
+// ===========================================================================
+// The cost guard
+// ===========================================================================
+
+const baseRequest = {
+  runId: "repo--task--r1",
+  estimatedCostUsdPessimistic: 9.34,
+  batchSpentUsd: 0,
+  limits: { perRunUsd: 10, perBatchUsd: 20 },
+  paidBenchmarksEnvValue: "true",
+  confirmation: "repo--task--r1",
+  declaredBillingMode: "api_credits" as const,
+  apiKeyPresent: true,
+};
+
+describe("cost guard", () => {
+  it("authorises a dry run with nothing configured, and says nothing will execute", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "dry_run",
+      limits: {},
+      paidBenchmarksEnvValue: undefined,
+      confirmation: undefined,
+      declaredBillingMode: undefined,
+    });
+    expect(decision.authorized).toBe(true);
+    expect(decision.mode).toBe("dry_run");
+    expect(decision.summary).toContain("no agent will execute");
+  });
+
+  it("authorises a live run only when all four conditions are met", () => {
+    const decision = authorizePaidExecution({ ...baseRequest, mode: "live" });
+    expect(decision.authorized).toBe(true);
+    expect(decision.refusals).toEqual([]);
+    expect(decision.limits).toEqual({ perRunUsd: 10, perBatchUsd: 20 });
+  });
+
+  it("refuses a live run when RUN_PAID_BENCHMARKS is not exactly true", () => {
+    for (const value of [undefined, "", "1", "TRUE", "yes"]) {
+      const decision = authorizePaidExecution({
+        ...baseRequest,
+        mode: "live",
+        paidBenchmarksEnvValue: value,
+      });
+      expect(decision.authorized).toBe(false);
+      expect(decision.refusals.join(" ")).toContain("RUN_PAID_BENCHMARKS");
+    }
+  });
+
+  it("refuses a live run with no per-run ceiling, and names the recommended value rather than applying it", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      limits: { perBatchUsd: 20 },
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain(String(DEFAULT_MAX_COST_PER_RUN_USD));
+    expect(decision.refusals.join(" ")).toContain("not defaulted");
+  });
+
+  it("refuses a live run with no batch ceiling", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      limits: { perRunUsd: 10 },
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain(String(DEFAULT_MAX_COST_PER_BATCH_USD));
+  });
+
+  it("refuses a confirmation that does not name this run", () => {
+    for (const confirmation of [undefined, "", "yes", "some-other-run--r1"]) {
+      const decision = authorizePaidExecution({ ...baseRequest, mode: "live", confirmation });
+      expect(decision.authorized).toBe(false);
+      expect(decision.refusals.join(" ")).toMatch(/confirm/i);
+    }
+  });
+
+  it("aborts before execution when the worst case exceeds the per-run ceiling", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      estimatedCostUsdPessimistic: 12,
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("per-run ceiling");
+  });
+
+  it("aborts when this run would carry the batch over its ceiling", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      batchSpentUsd: 15,
+      estimatedCostUsdPessimistic: 9,
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("batch ceiling");
+  });
+
+  it("refuses to switch from subscription usage to API credits because a key happened to be exported", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      declaredBillingMode: "subscription",
+      apiKeyPresent: true,
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("will not switch budgets");
+  });
+
+  it("refuses api_credits when no key is present, rather than falling back to the subscription", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      declaredBillingMode: "api_credits",
+      apiKeyPresent: false,
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("subscription usage instead");
+  });
+
+  it("requires a billing mode to be declared at all", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      declaredBillingMode: undefined,
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("no billing mode was declared");
+  });
+
+  it("tracks a batch budget and settles a worst case down to the actual", () => {
+    const budget = new BatchBudget(20);
+    budget.charge(9.34);
+    expect(budget.remainingUsd).toBeCloseTo(10.66, 6);
+    budget.settle(9.34, 1.2);
+    expect(budget.spentUsd).toBeCloseTo(1.2, 6);
+    expect(budget.remainingUsd).toBeCloseTo(18.8, 6);
+  });
+});
+
+// ===========================================================================
+// Credentials
+// ===========================================================================
+
+describe("credential detection", () => {
+  it("reports presence and never a value", () => {
+    const report = detectCredentials((name) =>
+      name === "ANTHROPIC_API_KEY" ? "sk-ant-secret-value-here" : undefined,
+    );
+    expect(report.presenceMap.ANTHROPIC_API_KEY).toBe(true);
+    expect(report.presenceMap.ANTHROPIC_ADMIN_KEY).toBe(false);
+    expect(JSON.stringify(report)).not.toContain("secret-value-here");
+  });
+
+  it("treats an exported-but-empty variable as absent", () => {
+    const report = detectCredentials((name) => (name === "ANTHROPIC_ADMIN_KEY" ? "   " : undefined));
+    expect(report.presenceMap.ANTHROPIC_ADMIN_KEY).toBe(false);
+  });
+
+  it("accepts a documented alias for the admin key", () => {
+    const report = detectCredentials((name) =>
+      name === "ANTHROPIC_ADMIN_API_KEY" ? "sk-ant-admin-x" : undefined,
+    );
+    const admin = report.credentials.find((c) => c.envVar === "ANTHROPIC_ADMIN_KEY");
+    expect(admin?.present).toBe(true);
+    expect(admin?.resolvedFrom).toBe("ANTHROPIC_ADMIN_API_KEY");
+  });
+
+  it("names the missing variable AND the consequence of its absence", () => {
+    const report = detectCredentials(() => undefined);
+    const statements = missingCapabilityStatements(report);
+    expect(statements.join(" ")).toContain("ANTHROPIC_ADMIN_KEY");
+    expect(statements.join(" ")).toContain("single_source");
+  });
+
+  it("redacts credentials that arrive in text from outside", () => {
+    const redacted = redactSecrets(
+      "401 unauthorized for x-api-key: sk-ant-admin-abcdefgh12345678 (Bearer abcdefghijklmnop)",
+    );
+    expect(redacted).not.toContain("abcdefgh12345678");
+    expect(redacted).not.toContain("abcdefghijklmnop");
+    expect(redacted).toContain("REDACTED");
+  });
+});
+
+// ===========================================================================
+// Preparation
+// ===========================================================================
+
+const RECORD_PATH = "/repo/results/run.json";
+
+function frozenFiles(record: BenchmarkExecutionRecord): Record<string, string> {
+  return { [RECORD_PATH]: JSON.stringify(record) };
+}
+
+describe("frozen-record verification", () => {
+  const record = frozenRecordFixture();
+
+  it("accepts a record git has, unmodified, with no outcome yet", async () => {
+    const host = createFakeHost({
+      files: frozenFiles(record),
+      commands: [
+        { match: (r) => r.includes("ls-files"), result: { exitCode: 0 } },
+        { match: (r) => r.includes("status"), result: { exitCode: 0, stdout: "" } },
+        { match: (r) => r.includes("log"), result: { exitCode: 0, stdout: "abc1234\n" } },
+      ],
+    });
+    const verification = await verifyFrozenRecord(host, {
+      recordPath: RECORD_PATH,
+      repoRoot: "/repo",
+    });
+    expect(verification.usable).toBe(true);
+    expect(verification.lastCommitSha).toBe("abc1234");
+  });
+
+  it("refuses a record git has never heard of, even though status reports it clean", async () => {
+    const host = createFakeHost({
+      files: frozenFiles(record),
+      commands: [
+        { match: (r) => r.includes("ls-files"), result: { exitCode: 1, stderr: "did not match" } },
+        { match: (r) => r.includes("status"), result: { exitCode: 0, stdout: "" } },
+        { match: (r) => r.includes("log"), result: { exitCode: 0, stdout: "" } },
+      ],
+    });
+    const verification = await verifyFrozenRecord(host, {
+      recordPath: RECORD_PATH,
+      repoRoot: "/repo",
+    });
+    expect(verification.usable).toBe(false);
+    expect(verification.refusals.join(" ")).toContain("not tracked by git");
+  });
+
+  it("refuses a modified record", async () => {
+    const host = createFakeHost({
+      files: frozenFiles(record),
+      commands: [
+        { match: (r) => r.includes("ls-files"), result: { exitCode: 0 } },
+        { match: (r) => r.includes("status"), result: { exitCode: 0, stdout: " M results/run.json" } },
+        { match: (r) => r.includes("log"), result: { exitCode: 0, stdout: "abc1234\n" } },
+      ],
+    });
+    const verification = await verifyFrozenRecord(host, {
+      recordPath: RECORD_PATH,
+      repoRoot: "/repo",
+    });
+    expect(verification.usable).toBe(false);
+    expect(verification.refusals.join(" ")).toContain("uncommitted or modified");
+  });
+
+  it("refuses to attach a second outcome to a record that already has one", async () => {
+    const measured = BenchmarkExecutionRecordSchema.parse({
+      ...record,
+      outcome: {
+        status: "measured",
+        actualTotalTokens: 1000,
+        actualAiCostUsd: 1,
+        actualActiveAgentHours: 1,
+        actualDurationHours: 1,
+        completedScopeFraction: 1,
+        source: "agent_telemetry",
+      },
+    });
+    const host = createFakeHost({
+      files: frozenFiles(measured),
+      commands: [
+        { match: (r) => r.includes("ls-files"), result: { exitCode: 0 } },
+        { match: (r) => r.includes("status"), result: { exitCode: 0, stdout: "" } },
+        { match: (r) => r.includes("log"), result: { exitCode: 0, stdout: "abc1234\n" } },
+      ],
+    });
+    const verification = await verifyFrozenRecord(host, {
+      recordPath: RECORD_PATH,
+      repoRoot: "/repo",
+    });
+    expect(verification.usable).toBe(false);
+    expect(verification.refusals.join(" ")).toContain("already carries a measured outcome");
+  });
+});
+
+describe("isolated checkout", () => {
+  it("plans every step in a dry run and runs none of them", async () => {
+    const host = createFakeHost({});
+    const checkout = await prepareIsolatedCheckout(host, {
+      source: "/repo",
+      destination: "/tmp/bench",
+      commitSha: "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+      mode: "dry_run",
+    });
+    expect(host.ranCommands).toEqual([]);
+    expect(checkout.prepared).toBe(false);
+    expect(checkout.steps.map((s) => s.args.join(" ")).join("|")).toContain("--frozen-lockfile");
+    expect(checkout.steps.map((s) => s.args.join(" ")).join("|")).toContain("--detach");
+  });
+
+  it("refuses a destination that already exists rather than reusing or deleting it", async () => {
+    const host = createFakeHost({ directories: ["/tmp/bench"] });
+    const checkout = await prepareIsolatedCheckout(host, {
+      source: "/repo",
+      destination: "/tmp/bench",
+      commitSha: "55b3ef1",
+      mode: "live",
+    });
+    expect(checkout.prepared).toBe(false);
+    expect(checkout.refusals.join(" ")).toContain("will not reuse a directory");
+    expect(host.ranCommands).toEqual([]);
+  });
+
+  it("verifies HEAD rather than assuming the checkout worked", async () => {
+    const host = createFakeHost({
+      commands: [
+        { match: (r) => r.includes("rev-parse"), result: { stdout: "deadbeef\n" } },
+        { match: () => true, result: { exitCode: 0 } },
+      ],
+    });
+    const checkout = await prepareIsolatedCheckout(host, {
+      source: "/repo",
+      destination: "/tmp/bench",
+      commitSha: "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+      mode: "live",
+    });
+    expect(checkout.prepared).toBe(false);
+    expect(checkout.refusals.join(" ")).toContain("is not the pinned commit");
+  });
+});
+
+// ===========================================================================
+// Agent invocation and output
+// ===========================================================================
+
+const agentConfig = {
+  agentId: "claude-code",
+  agentVersion: "2.1.222",
+  modelId: "anthropic/claude-sonnet-5",
+  maxConcurrentAgents: 1,
+  toolsEnabled: ["read", "edit", "write", "bash", "grep", "glob"],
+  promptCachingEnabled: true,
+  configDigest: "0123456789abcdef",
+};
+
+describe("agent invocation", () => {
+  it("passes the recorded model, tools and prompt, and asks for structured output", () => {
+    const invocation = buildAgentInvocation({
+      agentConfig,
+      prompt: "do the thing",
+      cwd: "/tmp/bench",
+      maxTurns: 40,
+    });
+    expect(invocation.refusals).toEqual([]);
+    expect(invocation.spec.args).toContain("--model");
+    expect(invocation.spec.args).toContain("anthropic/claude-sonnet-5");
+    expect(invocation.spec.args).toContain("stream-json");
+    expect(invocation.spec.args).toContain("--max-turns");
+    expect(invocation.spec.args).toContain("do the thing");
+  });
+
+  it("refuses to run when the record says caching is off, because it cannot enforce that", () => {
+    const invocation = buildAgentInvocation({
+      agentConfig: { ...agentConfig, promptCachingEnabled: false },
+      prompt: "do the thing",
+      cwd: "/tmp/bench",
+      maxTurns: 40,
+    });
+    expect(invocation.refusals.join(" ")).toContain("no way to disable prompt caching");
+    expect(
+      invocation.mappings.find((m) => m.configField === "promptCachingEnabled")?.honouring,
+    ).toBe("refused");
+  });
+
+  it("marks multi-agent concurrency declared_only rather than claiming it enforced one", () => {
+    const invocation = buildAgentInvocation({
+      agentConfig: { ...agentConfig, maxConcurrentAgents: 4 },
+      prompt: "x",
+      cwd: "/tmp/bench",
+      maxTurns: 40,
+    });
+    expect(
+      invocation.mappings.find((m) => m.configField === "maxConcurrentAgents")?.honouring,
+    ).toBe("declared_only");
+  });
+
+  it("elides the prompt when rendering the command for a human to check", () => {
+    const invocation = buildAgentInvocation({
+      agentConfig,
+      prompt: "a very long task statement that should not be printed in full",
+      cwd: "/tmp/bench",
+      maxTurns: 40,
+    });
+    expect(invocation.rendered).not.toContain("very long task statement");
+    expect(invocation.rendered).toContain("<task statement from the frozen record>");
+  });
+
+  it("redacts a credential that turns up in an argv", () => {
+    expect(
+      renderInvocation({ command: "claude", args: ["--key", "sk-ant-abcdefgh12345"] }),
+    ).not.toContain("abcdefgh12345");
+  });
+});
+
+describe("structured output parsing", () => {
+  const stream = [
+    JSON.stringify({ type: "system", subtype: "init", session_id: "sess-1" }),
+    JSON.stringify({
+      type: "assistant",
+      message: { usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: "tool_use", name: "Read" }] },
+    }),
+    "not json at all",
+    JSON.stringify({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      num_turns: 12,
+      total_cost_usd: 1.23,
+      duration_ms: 600_000,
+      duration_api_ms: 300_000,
+      session_id: "sess-1",
+      usage: {
+        input_tokens: 1_000,
+        cache_read_input_tokens: 900_000,
+        cache_creation_input_tokens: 50_000,
+        output_tokens: 20_000,
+      },
+    }),
+  ].join("\n");
+
+  it("prefers the result event's usage and counts unparsed lines", () => {
+    const parsed = parseStreamJson(stream, { exitCode: 0, timedOut: false });
+    expect(parsed.sessionId).toBe("sess-1");
+    expect(parsed.turnCount).toBe(12);
+    expect(parsed.reportedCostUsd).toBe(1.23);
+    expect(parsed.usage?.totalTokens).toBe(971_000);
+    expect(parsed.unparsedLineCount).toBe(1);
+    expect(parsed.exitStatus).toBe("completed");
+    expect(parsed.toolCallsByName).toEqual({ Read: 1 });
+  });
+
+  it("reports no usage as absent rather than as a row of zeroes", () => {
+    const parsed = parseStreamJson(
+      JSON.stringify({ type: "result", subtype: "success", session_id: "s" }),
+      { exitCode: 0, timedOut: false },
+    );
+    expect(parsed.usage).toBeNull();
+    expect(parsed.warnings.join(" ")).toContain("would read as a session that consumed nothing");
+  });
+
+  it("separates a turn-limit stop from an error", () => {
+    const parsed = parseStreamJson(
+      JSON.stringify({ type: "result", subtype: "error_max_turns", session_id: "s" }),
+      { exitCode: 1, timedOut: false },
+    );
+    expect(parsed.exitStatus).toBe("limit_reached");
+  });
+
+  it("falls back to per-message usage and says it may double count", () => {
+    const parsed = parseStreamJson(
+      [
+        JSON.stringify({ type: "assistant", session_id: "s", message: { usage: { input_tokens: 4 } } }),
+        JSON.stringify({ type: "assistant", session_id: "s", message: { usage: { input_tokens: 6 } } }),
+      ].join("\n"),
+      { exitCode: 0, timedOut: false },
+    );
+    expect(parsed.usage?.totalTokens).toBe(10);
+    expect(parsed.warnings.join(" ")).toContain("double count");
+  });
+});
+
+// ===========================================================================
+// Provider usage and contamination
+// ===========================================================================
+
+function fetched(rows: Parameters<typeof attributeUsage>[0]["rows"]): AdminUsageFetch {
+  return { ok: true, rows, pagesFetched: 1, error: null, requests: [] };
+}
+
+const ourRow = {
+  apiKeyId: "apikey_bench",
+  workspaceId: "wrk_bench",
+  model: "anthropic/claude-sonnet-5",
+  uncachedInputTokens: 1_000,
+  cacheCreationInputTokens: 50_000,
+  cacheReadInputTokens: 900_000,
+  outputTokens: 20_000,
+};
+
+describe("usage attribution", () => {
+  it("reads a nested cache_creation split as well as a flat field", () => {
+    const nested = readUsageRow({
+      cache_creation: { ephemeral_5m_input_tokens: 30, ephemeral_1h_input_tokens: 12 },
+      uncached_input_tokens: 1,
+      output_tokens: 2,
+    });
+    expect(nested?.cacheCreationInputTokens).toBe(42);
+    const flat = readUsageRow({ cache_creation_input_tokens: 42 });
+    expect(flat?.cacheCreationInputTokens).toBe(42);
+  });
+
+  it("accepts a window containing only this run's rows", () => {
+    const attribution = attributeUsage(fetched([ourRow]), {
+      apiKeyId: "apikey_bench",
+      workspaceId: "wrk_bench",
+    });
+    expect(attribution.contamination).toBe("clean");
+    expect(attribution.totalTokens).toBe(971_000);
+    expect(attribution.rejectionReason).toBeNull();
+  });
+
+  it("REJECTS a window that also billed somebody else's work", () => {
+    const attribution = attributeUsage(
+      fetched([ourRow, { ...ourRow, apiKeyId: "apikey_someone_else", outputTokens: 5 }]),
+      { apiKeyId: "apikey_bench" },
+    );
+    expect(attribution.contamination).toBe("contaminated");
+    expect(attribution.rejectionReason).toContain("belong to a different API key");
+    expect(attribution.foreignTokens).toBeGreaterThan(0);
+  });
+
+  it("refuses a window with no isolating identity rather than assuming it is clean", () => {
+    const attribution = attributeUsage(fetched([ourRow]), {});
+    expect(attribution.contamination).toBe("unknown");
+    expect(attribution.rejectionReason).toContain("neither an API key id nor a workspace id");
+  });
+
+  it("treats an empty window as a mis-set window, not a zero-token run", () => {
+    const attribution = attributeUsage(fetched([]), { apiKeyId: "apikey_bench" });
+    expect(attribution.contamination).toBe("unknown");
+    expect(attribution.rejectionReason).toContain("not a zero-token execution");
+  });
+
+  it("carries no field for the API key's name", () => {
+    const attribution = attributeUsage(fetched([ourRow]), { apiKeyId: "apikey_bench" });
+    expect(JSON.stringify(attribution)).not.toContain("api_key_name");
+  });
+});
+
+// ===========================================================================
+// Reconciliation
+// ===========================================================================
+
+describe("usage reconciliation", () => {
+  it("records both sources and chooses the provider when the window is clean", () => {
+    const reconciliation = reconcileUsage({
+      agentReportedTotalTokens: 971_000,
+      adminApiTotalTokens: 975_000,
+      attributionWindowUsable: true,
+    });
+    expect(reconciliation.agreement).toBe("agree");
+    expect(reconciliation.agentReportedTotalTokens).toBe(971_000);
+    expect(reconciliation.adminApiTotalTokens).toBe(975_000);
+    expect(reconciliation.chosenTotalTokens).toBe(975_000);
+    expect(reconciliation.chosenBecause).toBeTruthy();
+  });
+
+  it("records a disagreement instead of hiding it behind the chosen figure", () => {
+    const reconciliation = reconcileUsage({
+      agentReportedTotalTokens: 1_000_000,
+      adminApiTotalTokens: 3_000_000,
+      attributionWindowUsable: true,
+    });
+    expect(reconciliation.agreement).toBe("disagree");
+    expect(reconciliation.relativeDifference).toBeCloseTo(2 / 3, 4);
+    expect(reconciliation.notes?.join(" ")).toContain("was NOT discarded");
+  });
+
+  it("reports a single source as single-sourced rather than as agreement", () => {
+    const reconciliation = reconcileUsage({
+      agentReportedTotalTokens: 971_000,
+      adminApiTotalTokens: null,
+      attributionWindowUsable: false,
+      adminUnavailableReason: "ANTHROPIC_ADMIN_KEY is not set",
+    });
+    expect(reconciliation.agreement).toBe("single_source");
+    expect(reconciliation.chosenSource).toBe("agent_telemetry");
+    expect(reconciliation.notes?.join(" ")).toContain("ANTHROPIC_ADMIN_KEY");
+  });
+
+  it("does not choose a provider figure whose window was refused", () => {
+    const reconciliation = reconcileUsage({
+      agentReportedTotalTokens: 971_000,
+      adminApiTotalTokens: 5_000_000,
+      attributionWindowUsable: false,
+    });
+    expect(reconciliation.adminApiTotalTokens).toBe(5_000_000);
+    expect(reconciliation.chosenTotalTokens).toBe(971_000);
+    expect(reconciliation.notes?.join(" ")).toContain("was NOT chosen");
+  });
+
+  it("chooses nothing when neither source produced a number", () => {
+    const reconciliation = reconcileUsage({
+      agentReportedTotalTokens: null,
+      adminApiTotalTokens: null,
+      attributionWindowUsable: false,
+    });
+    expect(reconciliation.agreement).toBe("no_source");
+    expect(reconciliation.chosenTotalTokens).toBeNull();
+  });
+});
+
+// ===========================================================================
+// Agent-hours
+// ===========================================================================
+
+describe("active agent-hours", () => {
+  it("sums concurrent sessions rather than spanning them", () => {
+    const measurement = measureActiveAgentHours([
+      { elapsedHours: 1, apiHours: 0.5 },
+      { elapsedHours: 1, apiHours: 0.25 },
+    ]);
+    expect(measurement.activeAgentHours).toBe(2);
+    expect(measurement.apiOnlyHours).toBe(0.75);
+    expect(measurement.apiTimeShare).toBeCloseTo(0.375, 6);
+    expect(measurement.notes.join(" ")).toContain("summed rather than spanned");
+  });
+
+  it("reports API-only hours as unavailable rather than as a partial sum", () => {
+    const measurement = measureActiveAgentHours([{ elapsedHours: 1, apiHours: 0.5 }, { elapsedHours: 1 }]);
+    expect(measurement.apiOnlyHours).toBeNull();
+    expect(measurement.notes.join(" ")).toContain("partial total");
+  });
+
+  it("refuses to produce a zero denominator from no sessions", () => {
+    const measurement = measureActiveAgentHours([]);
+    expect(measurement.basis).toBe("declared");
+    expect(measurement.notes.join(" ")).toContain("denominator");
+  });
+
+  it("refuses a span that ends before it starts", () => {
+    expect(() => hoursBetween("2026-08-04T10:00:00Z", "2026-08-04T09:00:00Z")).toThrow(
+      /cannot finish/,
+    );
+  });
+});
+
+// ===========================================================================
+// Acceptance
+// ===========================================================================
+
+describe("glob matching for the change surface", () => {
+  it("matches a nested file under a directory pattern", () => {
+    expect(globMatches("packages/integrations/src/repository/extract.test.ts", "packages/integrations/src/repository/**")).toBe(true);
+  });
+
+  it("does not let a single star cross a separator", () => {
+    expect(globMatches("a/b/c.ts", "a/*.ts")).toBe(false);
+    expect(globMatches("a/b.ts", "a/*.ts")).toBe(true);
+  });
+
+  it("lets a leading **/ match zero directories", () => {
+    expect(globMatches("b.ts", "**/b.ts")).toBe(true);
+    expect(globMatches("a/x/b.ts", "**/b.ts")).toBe(true);
+  });
+
+  it("treats a regex metacharacter in the pattern literally", () => {
+    expect(globMatches("a+b.ts", "a+b.ts")).toBe(true);
+    expect(globMatches("aab.ts", "a+b.ts")).toBe(false);
+  });
+
+  it("matches everything beneath a pattern that ends in a separator", () => {
+    expect(globMatches("lib/deep/nested/file.ts", "lib/")).toBe(true);
+  });
+});
+
+describe("deterministic acceptance", () => {
+  const record = frozenRecordFixture();
+
+  it("registers commands and checks for the one runnable task, and one criterion only a reader can judge", () => {
+    const plan = buildAcceptancePlan(record);
+    expect(plan.unavailableReason).toBeNull();
+    expect(plan.commands).toHaveLength(3);
+    expect(plan.checks.map((c) => c.criterionIndex)).toEqual([0, 1, 2, 3]);
+    expect(plan.evaluatorOnly.map((e) => e.criterionIndex)).toEqual([4]);
+  });
+
+  it("registers no plan for a task whose repository is not checked out, rather than guessing one", () => {
+    const other = BenchmarkExecutionRecordSchema.parse({
+      ...record,
+      preExecution: {
+        ...record.preExecution,
+        task: { ...record.preExecution.task, id: "express-header-bugfix" },
+      },
+    });
+    const plan = buildAcceptancePlan(other);
+    expect(plan.commands).toHaveLength(0);
+    expect(plan.unavailableReason).toContain("No acceptance plan is registered");
+  });
+
+  it("separates a command exiting zero from the criterion it is supposed to prove", async () => {
+    const host = createFakeHost({
+      commands: [
+        {
+          match: (r) => r.includes("@cba/integrations test"),
+          result: { exitCode: 0, stdout: "Tests  46 passed (46)" },
+        },
+        { match: (r) => r.includes("run build"), result: { exitCode: 0 } },
+        {
+          match: (r) => r.includes("diff --name-only"),
+          result: { exitCode: 0, stdout: "packages/integrations/src/repository/extract.test.ts\n" },
+        },
+      ],
+    });
+    const run = await runAcceptance(host, {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["packages/integrations/src/repository/extract.test.ts"],
+      mode: "live",
+    });
+    expect(run.acceptance.allPassed).toBe(true);
+    expect(run.criteria[0].status).toBe("passed");
+    // The suite exited zero with 46 tests; the criterion asks for 50.
+    expect(run.criteria[1].status).toBe("failed");
+    expect(run.criteria[1].evidence).toContain("46");
+  });
+
+  it("passes the count criterion once the count is there", async () => {
+    const host = createFakeHost({
+      commands: [
+        {
+          match: (r) => r.includes("@cba/integrations test"),
+          result: { exitCode: 0, stdout: "Tests  50 passed (50)" },
+        },
+        { match: (r) => r.includes("run build"), result: { exitCode: 0 } },
+        {
+          match: (r) => r.includes("diff --name-only"),
+          result: { exitCode: 0, stdout: "packages/integrations/src/repository/extract.test.ts\n" },
+        },
+      ],
+    });
+    const run = await runAcceptance(host, {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["packages/integrations/src/repository/extract.test.ts"],
+      mode: "live",
+    });
+    expect(run.criteria[1].status).toBe("passed");
+    expect(run.criteria[2].status).toBe("passed");
+    expect(run.criteria[4].status).toBe("not_evaluated");
+  });
+
+  it("fails the change-surface criterion when a second file was touched", async () => {
+    const host = createFakeHost({
+      commands: [
+        { match: (r) => r.includes("@cba/integrations test"), result: { exitCode: 0, stdout: "Tests  51 passed (51)" } },
+        { match: (r) => r.includes("run build"), result: { exitCode: 0 } },
+        {
+          match: (r) => r.includes("diff --name-only"),
+          result: {
+            exitCode: 0,
+            stdout: "packages/integrations/src/repository/extract.test.ts\npackages/integrations/src/repository/extract.ts\n",
+          },
+        },
+      ],
+    });
+    const run = await runAcceptance(host, {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: [
+        "packages/integrations/src/repository/extract.test.ts",
+        "packages/integrations/src/repository/extract.ts",
+      ],
+      mode: "live",
+    });
+    expect(run.criteria[2].status).toBe("failed");
+  });
+
+  it("runs nothing and scores nothing in a dry run", async () => {
+    const host = createFakeHost({});
+    const run = await runAcceptance(host, {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: [],
+      mode: "dry_run",
+    });
+    expect(host.ranCommands).toEqual([]);
+    expect(run.criteria.every((c) => c.status === "not_evaluated")).toBe(true);
+    expect(run.notes.join(" ")).toContain("NOT executed");
+  });
+
+  it("reads a test count out of more than one reporter spelling", () => {
+    expect(parseTestCount("Tests  51 passed (51)")).toBe(51);
+    expect(parseTestCount("Tests: 12 passed, 12 total")).toBe(12);
+    expect(parseTestCount("nothing here")).toBeNull();
+  });
+});
+
+// ===========================================================================
+// The independent evaluator
+// ===========================================================================
+
+describe("independent evaluation", () => {
+  const record = frozenRecordFixture();
+  const briefing = {
+    taskTitle: record.preExecution.task.title,
+    taskStatement: record.preExecution.task.statement,
+    acceptanceCriteria: [...record.preExecution.task.acceptanceCriteria],
+    startingCommitSha: "55b3ef1",
+    diff: "--- a\n+++ b\n",
+    changedFiles: ["packages/integrations/src/repository/extract.test.ts"],
+    acceptanceCommands: ["pnpm --filter @cba/integrations test"],
+    checkoutPath: "/tmp/bench",
+  };
+
+  it("tells the evaluator the implementer's account is unavailable to it", () => {
+    const prompt = buildEvaluatorPrompt(briefing);
+    expect(prompt).toContain("deliberately unavailable to you");
+    expect(prompt).toContain("Judge the artifact, not the story");
+  });
+
+  it("gives the evaluator read tools and only the acceptance commands as bash", () => {
+    const spec = buildEvaluatorInvocation({
+      briefing,
+      modelId: "anthropic/claude-sonnet-5",
+      allowedTestCommands: ["pnpm --filter @cba/integrations test"],
+    });
+    const tools = spec.args[spec.args.indexOf("--allowedTools") + 1];
+    expect(tools).toContain("Read");
+    expect(tools).toContain("Bash(pnpm --filter @cba/integrations test)");
+    expect(tools).not.toMatch(/(^|,)Bash(,|$)/);
+    expect(tools).not.toContain("Edit");
+    expect(tools).not.toContain("Write");
+  });
+
+  it("refuses an evaluator invocation that would attach to an existing conversation", () => {
+    expect(() =>
+      assertNoSessionReuse({ command: "claude", args: ["-p", "x", "--resume", "sess-1"] }),
+    ).toThrow(/not independent/);
+  });
+
+  it("extracts the last fenced json block", () => {
+    expect(extractJsonBlock('prose\n```json\n{"a":1}\n```\nmore\n```json\n{"a":2}\n```')).toBe(
+      '{"a":2}',
+    );
+  });
+
+  const verdictInputs = {
+    sessionId: "eval-sess-1",
+    evaluatorModelId: "anthropic/claude-sonnet-5",
+    evaluatedAt: "2026-08-04T10:00:00Z",
+    criteriaCount: 5,
+    criteriaText: record.preExecution.task.acceptanceCriteria,
+    inputsProvided: ["task_statement", "final_diff"] as const,
+  };
+
+  it("produces no evaluation when the reply carries no verdict", () => {
+    const attempt = parseEvaluatorVerdict({
+      ...verdictInputs,
+      inputsProvided: [...verdictInputs.inputsProvided],
+      replyText: "I think it looks fine overall.",
+    });
+    expect(attempt.evaluation).toBeNull();
+    expect(attempt.unavailableReason).toContain("no JSON verdict");
+  });
+
+  it("refuses to record independence it cannot demonstrate", () => {
+    const attempt = parseEvaluatorVerdict({
+      ...verdictInputs,
+      inputsProvided: [...verdictInputs.inputsProvided],
+      sessionId: null,
+      replyText: '```json\n{"taskCompleted":true,"criteria":[],"findings":["x"]}\n```',
+    });
+    expect(attempt.evaluation).toBeNull();
+    expect(attempt.unavailableReason).toContain("separate session");
+  });
+
+  it("sets the structural fields itself and ignores what the model claims about them", () => {
+    const attempt = parseEvaluatorVerdict({
+      ...verdictInputs,
+      inputsProvided: [...verdictInputs.inputsProvided],
+      replyText: JSON.stringify({
+        taskCompleted: true,
+        completedScopeFraction: 1,
+        reusedImplementationSession: true,
+        sawImplementerSelfAssessment: true,
+        criteria: [0, 1, 2, 3, 4].map((index) => ({ index, status: "passed", evidence: "checked" })),
+        unrelatedFileChanges: [],
+        findings: ["the diff adds four cases"],
+      }),
+    });
+    expect(attempt.evaluation?.reusedImplementationSession).toBe(false);
+    expect(attempt.evaluation?.sawImplementerSelfAssessment).toBe(false);
+    expect(attempt.evaluation?.taskCompleted).toBe(true);
+  });
+
+  it("records unscored criteria rather than reporting a verdict over criteria nobody looked at", () => {
+    const attempt = parseEvaluatorVerdict({
+      ...verdictInputs,
+      inputsProvided: [...verdictInputs.inputsProvided],
+      replyText: JSON.stringify({
+        taskCompleted: true,
+        criteria: [{ index: 0, status: "passed", evidence: "tests exit zero" }],
+        findings: ["only one criterion was checked"],
+      }),
+    });
+    expect(attempt.evaluation?.criteria).toHaveLength(5);
+    expect(attempt.evaluation?.criteria.filter((c) => c.status === "not_evaluated")).toHaveLength(4);
+    expect(attempt.notes.join(" ")).toContain("not scored");
+  });
+
+  it("takes the criteria as authoritative over a contradicting verdict", () => {
+    const attempt = parseEvaluatorVerdict({
+      ...verdictInputs,
+      inputsProvided: [...verdictInputs.inputsProvided],
+      replyText: JSON.stringify({
+        taskCompleted: true,
+        criteria: [
+          { index: 0, status: "passed", evidence: "ok" },
+          { index: 1, status: "failed", evidence: "only 46 tests" },
+        ],
+        findings: ["the count did not move"],
+      }),
+    });
+    expect(attempt.evaluation?.taskCompleted).toBe(false);
+    expect(attempt.notes.join(" ")).toContain("criteria were taken as authoritative");
+  });
+});
+
+// ===========================================================================
+// Merging the two verdicts
+// ===========================================================================
+
+describe("merging deterministic and independent verdicts", () => {
+  it("takes the command and records the disagreement rather than resolving it silently", () => {
+    const merged = mergeCriteria(
+      [
+        { index: 0, criterion: "a", status: "failed", evidence: "exit 1" },
+        { index: 1, criterion: "b", status: "not_evaluated", evidence: "no command" },
+      ],
+      {
+        evaluatorId: "e",
+        evaluatorSessionId: "s",
+        evaluatorModelId: "m",
+        evaluatedAt: "t",
+        reusedImplementationSession: false,
+        sawImplementerSelfAssessment: false,
+        toolPolicy: "read_only_plus_tests",
+        taskCompleted: false,
+        criteria: [
+          { index: 0, criterion: "a", status: "passed", evidence: "looks right to me" },
+          { index: 1, criterion: "b", status: "passed", evidence: "the diff shows it" },
+        ],
+        completedScopeFraction: 1,
+        unrelatedFileChanges: [],
+        findings: ["x"],
+        inputsProvided: ["final_diff"],
+      },
+    );
+    expect(merged[0].status).toBe("failed");
+    expect(merged[0].decidedBy).toBe("deterministic_command");
+    expect(merged[0].disagreement).toContain("The command was taken");
+    expect(merged[1].status).toBe("passed");
+    expect(merged[1].decidedBy).toBe("independent_evaluator");
+  });
+});
+
+// ===========================================================================
+// The attribution window
+// ===========================================================================
+
+describe("usage window", () => {
+  it("aligns to the minute without padding", () => {
+    const window = usageWindowFor("2026-08-04T09:00:31.500Z", "2026-08-04T09:24:12.000Z");
+    expect(window.from).toBe("2026-08-04T09:00:00.000Z");
+    expect(window.to).toBe("2026-08-04T09:25:00.000Z");
+  });
+});
+
+// ===========================================================================
+// The pipeline
+// ===========================================================================
+
+describe("the pipeline, dry run", () => {
+  it("walks every step, spawns no agent, and writes an unavailable record", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true }),
+    });
+    const result = await runBenchmarkPipeline(host, {
+      mode: "dry_run",
+      recordPath: RECORD_PATH,
+      repoRoot: "/repo",
+      checkoutSource: "/repo",
+      checkoutDestination: "/tmp/bench",
+      limits: {},
+    });
+
+    expect(result.abortedBecause).toBeNull();
+    expect(result.record?.outcome.status).toBe("unavailable");
+    expect(result.record?.execution?.mode).toBe("dry_run");
+    // Three git checks on the frozen record, and nothing else.
+    expect(host.ranCommands.filter((c) => c.startsWith("claude"))).toEqual([]);
+    expect(host.requestedUrls).toEqual([]);
+    expect(result.blockers.join(" ")).toContain("dry run");
+    expect(result.log.join("\n")).toContain("<task statement from the frozen record>");
+  });
+
+  it("produces a record the contract refuses to call measured", () => {
+    const record = frozenRecordFixture();
+    expect(() =>
+      BenchmarkExecutionRecordSchema.parse({
+        ...record,
+        execution: {
+          runnerId: "r",
+          runnerVersion: "1",
+          mode: "dry_run",
+          startingCommitSha: "55b3ef1",
+        },
+        outcome: {
+          status: "measured",
+          actualTotalTokens: 1,
+          actualAiCostUsd: 1,
+          actualActiveAgentHours: 1,
+          actualDurationHours: 1,
+          completedScopeFraction: 1,
+          source: "agent_telemetry",
+        },
+      }),
+    ).toThrow(/dry run/);
+  });
+});
+
+describe("the pipeline, live", () => {
+  const liveEnv = {
+    RUN_PAID_BENCHMARKS: "true",
+    ANTHROPIC_API_KEY: "sk-ant-not-a-real-key",
+    ANTHROPIC_ADMIN_KEY: "sk-ant-admin-not-a-real-key",
+    ANTHROPIC_BENCHMARK_API_KEY_ID: "apikey_bench",
+    ANTHROPIC_BENCHMARK_WORKSPACE_ID: "wrk_bench",
+  };
+
+  const liveOptions = {
+    mode: "live" as const,
+    recordPath: RECORD_PATH,
+    repoRoot: "/repo",
+    checkoutSource: "/repo",
+    checkoutDestination: "/tmp/bench",
+    limits: { perRunUsd: 10, perBatchUsd: 20 },
+    declaredBillingMode: "api_credits" as const,
+  };
+
+  it("produces a measured record when every gate is satisfied", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true }),
+      requests: [{ match: (url) => url.includes("usage_report"), response: { status: 200, body: usageBody() } }],
+      clock: [
+        "2026-08-04T09:00:00.000Z",
+        "2026-08-04T09:24:00.000Z",
+        "2026-08-04T09:30:00.000Z",
+        "2026-08-04T09:31:00.000Z",
+      ],
+    });
+    const result = await runBenchmarkPipeline(host, {
+      ...liveOptions,
+      confirmation: record.runId,
+    });
+
+    expect(result.abortedBecause).toBeNull();
+    expect(result.blockers).toEqual([]);
+    expect(result.record?.outcome.status).toBe("measured");
+    expect(result.record?.evidenceTier).toBe("local_same_agent");
+    const outcome = result.record?.outcome as { actualTotalTokens: number; source: string };
+    expect(outcome.actualTotalTokens).toBe(971_000);
+    expect(outcome.source).toBe("provider_usage_export");
+    expect(result.record?.execution?.evaluation?.reusedImplementationSession).toBe(false);
+    expect(result.record?.execution?.attributionWindow?.contamination).toBe("clean");
+  });
+
+  it("passes the admin key in a header and stores it nowhere", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true }),
+      requests: [{ match: (url) => url.includes("usage_report"), response: { status: 200, body: usageBody() } }],
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    expect(host.sentHeaderValues).toContain("sk-ant-admin-not-a-real-key");
+    const serialized = JSON.stringify(result.record);
+    expect(serialized).not.toContain("sk-ant-admin-not-a-real-key");
+    expect(serialized).not.toContain("sk-ant-not-a-real-key");
+    expect(result.log.join("\n")).not.toContain("sk-ant-admin-not-a-real-key");
+  });
+
+  it("refuses to measure a run whose billing window also billed someone else", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true }),
+      requests: [
+        {
+          match: (url) => url.includes("usage_report"),
+          response: { status: 200, body: usageBody({ contaminate: true }) },
+        },
+      ],
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    expect(result.record?.outcome.status).toBe("unavailable");
+    const outcome = result.record?.outcome as { blockedOn: string[] };
+    expect(outcome.blockedOn.join(" ")).toContain("contaminated");
+  });
+
+  it("refuses to measure a run the evaluator could not judge", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true, evaluatorReplies: "no verdict here" }),
+      requests: [{ match: (url) => url.includes("usage_report"), response: { status: 200, body: usageBody() } }],
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    expect(result.record?.outcome.status).toBe("unavailable");
+    const outcome = result.record?.outcome as { blockedOn: string[] };
+    expect(outcome.blockedOn.join(" ")).toContain("independent evaluation");
+  });
+
+  it("refuses to measure a session that stopped at its turn ceiling", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({
+        gitClean: true,
+        agentSucceeds: true,
+        testsPass: true,
+        agentSubtype: "error_max_turns",
+      }),
+      requests: [{ match: (url) => url.includes("usage_report"), response: { status: 200, body: usageBody() } }],
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    expect(result.record?.outcome.status).toBe("unavailable");
+    const outcome = result.record?.outcome as { blockedOn: string[] };
+    expect(outcome.blockedOn.join(" ")).toContain("truncation");
+  });
+
+  it("stops before cloning anything when the cost guard refuses", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: { ...liveEnv, RUN_PAID_BENCHMARKS: "false" },
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true }),
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    expect(result.record).toBeNull();
+    expect(result.abortedBecause).toContain("cost guard refused");
+    expect(host.ranCommands.some((c) => c.includes("clone"))).toBe(false);
+  });
+});
+
+// ===========================================================================
+// Comparison
+// ===========================================================================
+
+describe("predicted against actual", () => {
+  it("decomposes the token error exactly into hours and burn", () => {
+    const record = measuredRecordFixture({ tokens: 6_000_000, hours: 8 });
+    const comparison = compareBenchmarkRecord(record);
+    const tokens = comparison.chains.find((c) => c.terminal === "tokens");
+    expect(tokens?.closes).toBe(true);
+    expect(Math.abs(tokens?.residualLogRatio ?? 1)).toBeLessThan(1e-9);
+    expect(tokens?.factors.map((f) => f.factor)).toEqual([
+      "active_agent_hours",
+      "tokens_per_agent_hour",
+    ]);
+  });
+
+  it("reports every one of the five required comparisons", () => {
+    const comparison = compareBenchmarkRecord(measuredRecordFixture({ tokens: 3_000_000, hours: 4 }));
+    expect(comparison.metrics.map((m) => m.metric)).toEqual([
+      "active_agent_hours",
+      "tokens_per_agent_hour",
+      "total_tokens",
+      "cost_usd",
+      "duration_hours",
+    ]);
+  });
+
+  it("reports interval coverage alongside point error", () => {
+    const record = frozenRecordFixture();
+    const inside = measuredRecordFixture({
+      tokens: record.preExecution.forecast.totalTokens.expected,
+      hours: 4,
+    });
+    const tokenRow = compareBenchmarkRecord(inside).metrics.find((m) => m.metric === "total_tokens");
+    expect(tokenRow?.insideBand).toBe(true);
+
+    const outside = measuredRecordFixture({ tokens: 90_000_000, hours: 4 });
+    const outsideRow = compareBenchmarkRecord(outside).metrics.find((m) => m.metric === "total_tokens");
+    expect(outsideRow?.insideBand).toBe(false);
+  });
+
+  it("reports everything as unavailable, and says so, when there is no outcome", () => {
+    const comparison = compareBenchmarkRecord(frozenRecordFixture());
+    expect(comparison.isEvidence).toBe(false);
+    expect(comparison.metrics.every((m) => m.status === "unavailable")).toBe(true);
+    expect(comparison.standing).toContain("NOT EVIDENCE");
+  });
+
+  it("excludes non-evidence from a rollup", () => {
+    const summary = summarizeComparisons([
+      compareBenchmarkRecord(measuredRecordFixture({ tokens: 3_000_000, hours: 4 })),
+      compareBenchmarkRecord(frozenRecordFixture()),
+    ]);
+    expect(summary.evidenceCount).toBe(1);
+    expect(summary.nonEvidenceCount).toBe(1);
+    expect(summary.claim).toContain("1 measured execution record");
+  });
+
+  it("says nothing may be claimed from a corpus with no evidence", () => {
+    const summary = summarizeComparisons([compareBenchmarkRecord(frozenRecordFixture())]);
+    expect(summary.claim).toContain("No measured execution record exists");
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Fixtures used above
+// ---------------------------------------------------------------------------
+
+function usageBody(options: { contaminate?: boolean } = {}): string {
+  const results = [
+    {
+      api_key_id: "apikey_bench",
+      workspace_id: "wrk_bench",
+      model: "anthropic/claude-sonnet-5",
+      uncached_input_tokens: 1_000,
+      cache_creation_input_tokens: 50_000,
+      cache_read_input_tokens: 900_000,
+      output_tokens: 20_000,
+    },
+    ...(options.contaminate
+      ? [
+          {
+            api_key_id: "apikey_someone_else",
+            workspace_id: "wrk_other",
+            model: "anthropic/claude-sonnet-5",
+            uncached_input_tokens: 500_000,
+            output_tokens: 10_000,
+          },
+        ]
+      : []),
+  ];
+  return JSON.stringify({ data: [{ results }], has_more: false });
+}
+
+function measuredRecordFixture(options: { tokens: number; hours: number }): BenchmarkExecutionRecord {
+  const frozen = frozenRecordFixture();
+  return BenchmarkExecutionRecordSchema.parse({
+    ...frozen,
+    evidenceTier: "local_same_agent",
+    outcome: {
+      status: "measured",
+      actualTotalTokens: options.tokens,
+      actualAiCostUsd: 4.5,
+      actualActiveAgentHours: options.hours,
+      actualDurationHours: options.hours,
+      completedScopeFraction: 1,
+      source: "provider_usage_export",
+    },
+  });
+}

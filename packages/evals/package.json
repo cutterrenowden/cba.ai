@@ -11,6 +11,10 @@
     "benchmark:scan": "tsx scripts/benchmark-scan-repository.ts",
     "benchmark:freeze": "tsx scripts/benchmark-freeze-run.ts",
     "benchmark:record": "tsx scripts/benchmark-record-outcome.ts",
+    "benchmark:run": "tsx scripts/benchmark-run.ts",
+    "benchmark:compare": "tsx scripts/benchmark-compare.ts",
+    "public-data:report": "tsx scripts/public-data-report.ts",
+    "calibrate:offline": "tsx scripts/calibration-offline.ts",
     "jira:run": "tsx scripts/jira-workflow-run.ts",
     "jira:evaluate": "tsx scripts/jira-workflow-evaluate.ts",
     "jira:report": "tsx scripts/jira-workflow-report.ts"

@@ -1,0 +1,469 @@
+/**
+ * THE INDEPENDENT EVALUATOR — a second session that never met the first.
+ *
+ * ===========================================================================
+ * WHAT INDEPENDENCE MEANS HERE, MECHANICALLY
+ * ===========================================================================
+ *
+ * Not "we asked it to be objective". Four mechanisms:
+ *
+ * 1. A SEPARATE PROCESS WITH NO RESUME. The evaluator is a fresh `claude`
+ *    invocation. `--resume` and `--continue` are never passed, and
+ *    `assertNoSessionReuse` refuses an argv containing either — so a future
+ *    edit that "optimises" the second call by continuing the first one fails
+ *    loudly instead of quietly destroying the independence.
+ *
+ * 2. A BRIEFING TYPE THAT CANNOT CARRY THE IMPLEMENTER'S OPINION.
+ *    `EvaluatorBriefing` has fields for the task, the starting commit, the
+ *    diff and the acceptance criteria. It has NO field for the implementing
+ *    agent's session, its summary, its self-assessment or its exit status.
+ *    A caller cannot pass one in, because there is nowhere to put it.
+ *
+ * 3. READ-ONLY TOOLS PLUS TESTS. The evaluator may read the checkout and run
+ *    the acceptance commands. It has no Edit or Write, so it cannot make a
+ *    failing criterion pass while checking it.
+ *
+ * 4. THE VERDICT IS PARSED, NOT SUMMARISED. The evaluator returns JSON that is
+ *    validated against `IndependentEvaluationSchema`. Output that does not
+ *    parse produces NO evaluation and a stated reason — never a verdict
+ *    inferred from prose.
+ *
+ * ===========================================================================
+ * THE ORDER IS PART OF THE GUARANTEE
+ * ===========================================================================
+ *
+ * "Write the measured outcome only after the independent evaluator and
+ * deterministic tests finish." The pipeline enforces it by construction: the
+ * outcome is assembled from an envelope, and `envelopeBlockers` refuses one
+ * with no evaluation on it. There is no path from a finished agent session
+ * straight to a measured record.
+ */
+import {
+  IndependentEvaluationSchema,
+  type BenchmarkExecutionRecord,
+  type IndependentEvaluation,
+} from "@cba/contracts";
+
+import type { CommandSpec, RunnerHost } from "./host";
+import { parseStreamJson } from "./claude-code";
+import { redactSecrets } from "./credentials";
+
+export const EVALUATOR_ID = "cba-benchmark-independent-evaluator";
+
+/**
+ * Tools the evaluator may use.
+ *
+ * `Bash` is scoped to the acceptance commands. The scoping is what makes
+ * "read-only except for running tests" true rather than aspirational: an
+ * unscoped Bash is a write tool with extra steps.
+ */
+export const EVALUATOR_READ_TOOLS = ["Read", "Grep", "Glob"] as const;
+
+/**
+ * Everything the evaluator is allowed to see.
+ *
+ * The absence of a field for the implementer's output is the point. See
+ * mechanism 2 in the module header.
+ */
+export interface EvaluatorBriefing {
+  taskTitle: string;
+  taskStatement: string;
+  acceptanceCriteria: string[];
+  startingCommitSha: string;
+  /** Unified diff of everything the run changed. */
+  diff: string;
+  /** Files the run touched, so "unrelated change" is checkable against a list. */
+  changedFiles: string[];
+  /** Commands the evaluator may run to check the criteria itself. */
+  acceptanceCommands: string[];
+  checkoutPath: string;
+}
+
+export function buildEvaluatorBriefing(options: {
+  record: BenchmarkExecutionRecord;
+  diff: string;
+  changedFiles: string[];
+  acceptanceCommands: string[];
+  checkoutPath: string;
+}): EvaluatorBriefing {
+  const task = options.record.preExecution.task;
+  return {
+    taskTitle: task.title,
+    taskStatement: task.statement,
+    acceptanceCriteria: [...task.acceptanceCriteria],
+    startingCommitSha: options.record.preExecution.repository.commitSha ?? "",
+    diff: options.diff,
+    changedFiles: [...options.changedFiles],
+    acceptanceCommands: [...options.acceptanceCommands],
+    checkoutPath: options.checkoutPath,
+  };
+}
+
+/**
+ * The evaluator's prompt.
+ *
+ * Says explicitly that the implementing agent's own account is unavailable —
+ * so the evaluator does not go looking for it, and so a reader of the prompt
+ * can see the isolation rather than infer it.
+ */
+export function buildEvaluatorPrompt(briefing: EvaluatorBriefing): string {
+  const criteria = briefing.acceptanceCriteria
+    .map((criterion, index) => `  [${index}] ${criterion}`)
+    .join("\n");
+  const commands = briefing.acceptanceCommands.length
+    ? briefing.acceptanceCommands.map((command) => `  ${command}`).join("\n")
+    : "  (none registered; judge from the diff and the checkout)";
+
+  return [
+    "You are evaluating a change another agent made to a repository. You did not make it, you have no record of how it was made, and the implementing agent's own account of its work is deliberately unavailable to you. Judge the artifact, not the story.",
+    "",
+    `TASK TITLE: ${briefing.taskTitle}`,
+    "",
+    "TASK AS IT WAS GIVEN TO THE IMPLEMENTER:",
+    briefing.taskStatement,
+    "",
+    "ACCEPTANCE CRITERIA (score every one by index):",
+    criteria,
+    "",
+    `STARTING COMMIT: ${briefing.startingCommitSha}`,
+    `CHECKOUT: ${briefing.checkoutPath}`,
+    "",
+    "FILES THE RUN CHANGED:",
+    briefing.changedFiles.map((file) => `  ${file}`).join("\n") || "  (none)",
+    "",
+    "COMMANDS YOU MAY RUN TO CHECK THE CRITERIA YOURSELF:",
+    commands,
+    "",
+    "THE DIFF:",
+    "```diff",
+    briefing.diff,
+    "```",
+    "",
+    "Do all of the following:",
+    "  1. Decide whether the task was completed. A task is completed only if every acceptance criterion that can be checked is met.",
+    "  2. Score EACH criterion by index as passed, failed, or not_evaluated, with evidence that names what you observed — a command's exit code, a line of the diff, a file that is or is not present. Do not cite the task statement as evidence that the task was done.",
+    "  3. List any file changed that is not required by the task. A change outside the task's scope is a finding even if the tests pass.",
+    "  4. Give a completed-scope fraction between 0 and 1.",
+    "",
+    "Reply with ONE fenced json block and nothing else after it:",
+    "```json",
+    "{",
+    '  "taskCompleted": true,',
+    '  "completedScopeFraction": 1,',
+    '  "criteria": [{"index": 0, "status": "passed", "evidence": "..."}],',
+    '  "unrelatedFileChanges": [],',
+    '  "findings": ["..."]',
+    "}",
+    "```",
+  ].join("\n");
+}
+
+// ---------------------------------------------------------------------------
+// Invocation
+// ---------------------------------------------------------------------------
+
+export interface EvaluatorInvocationOptions {
+  briefing: EvaluatorBriefing;
+  modelId: string;
+  binary?: string;
+  timeoutMs?: number;
+  /** Bash invocations the evaluator is allowed. Scoped, never bare `Bash`. */
+  allowedTestCommands: string[];
+}
+
+export function buildEvaluatorInvocation(options: EvaluatorInvocationOptions): CommandSpec {
+  const tools = [
+    ...EVALUATOR_READ_TOOLS,
+    ...options.allowedTestCommands.map((command) => `Bash(${command})`),
+  ];
+  return {
+    command: options.binary ?? "claude",
+    args: [
+      "-p",
+      buildEvaluatorPrompt(options.briefing),
+      "--output-format",
+      "json",
+      "--model",
+      options.modelId,
+      "--allowedTools",
+      tools.join(","),
+    ],
+    cwd: options.briefing.checkoutPath,
+    timeoutMs: options.timeoutMs,
+  };
+}
+
+/**
+ * Mechanism 1, as a check rather than a convention.
+ *
+ * Throws on any flag that would attach this invocation to an existing
+ * conversation. A future caller who adds `--resume` to save tokens gets an
+ * exception, not a quietly non-independent evaluation.
+ */
+export function assertNoSessionReuse(spec: CommandSpec): void {
+  const forbidden = ["--resume", "--continue", "-c", "--session-id"];
+  const found = spec.args.filter((arg) => forbidden.includes(arg));
+  if (found.length > 0) {
+    throw new Error(
+      `the independent evaluator was invoked with ${found.join(", ")}, which would attach it to an existing conversation. The evaluation must start from nothing; an evaluator that can see the implementation transcript is not independent.`,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Verdict
+// ---------------------------------------------------------------------------
+
+export interface EvaluationAttempt {
+  evaluation: IndependentEvaluation | null;
+  /** Why there is no evaluation. Null when there is one. */
+  unavailableReason: string | null;
+  /** The evaluator's session id, when the runtime reported one. */
+  sessionId: string | null;
+  notes: string[];
+}
+
+/** Pull the last fenced json block out of a reply. */
+export function extractJsonBlock(text: string): string | null {
+  const fences = [...text.matchAll(/```(?:json)?\s*\n([\s\S]*?)```/g)];
+  if (fences.length > 0) return fences[fences.length - 1][1].trim();
+  const start = text.indexOf("{");
+  const end = text.lastIndexOf("}");
+  return start >= 0 && end > start ? text.slice(start, end + 1) : null;
+}
+
+/**
+ * Build a validated evaluation from the evaluator's reply.
+ *
+ * Every structural field — the two `false` literals, the tool policy, the
+ * evaluator's identity — is set HERE, by the harness, from what the harness
+ * actually did. None of them is read from the model's output, because a model
+ * asserting its own independence is not evidence of it.
+ */
+export function parseEvaluatorVerdict(options: {
+  replyText: string;
+  sessionId: string | null;
+  evaluatorModelId: string;
+  evaluatedAt: string;
+  criteriaCount: number;
+  criteriaText: string[];
+  inputsProvided: IndependentEvaluation["inputsProvided"];
+}): EvaluationAttempt {
+  const notes: string[] = [];
+  const block = extractJsonBlock(options.replyText);
+  if (block === null) {
+    return {
+      evaluation: null,
+      unavailableReason:
+        "the evaluator's reply contained no JSON verdict. No verdict was inferred from its prose; an evaluation read out of a paragraph is an interpretation, not a score.",
+      sessionId: options.sessionId,
+      notes,
+    };
+  }
+
+  let payload: unknown;
+  try {
+    payload = JSON.parse(block);
+  } catch (error) {
+    return {
+      evaluation: null,
+      unavailableReason: `the evaluator's JSON verdict did not parse: ${(error as Error).message}`,
+      sessionId: options.sessionId,
+      notes,
+    };
+  }
+
+  if (options.sessionId === null) {
+    return {
+      evaluation: null,
+      unavailableReason:
+        "the evaluator runtime reported no session id, so it cannot be shown to have been a separate session from the implementation. Independence that cannot be demonstrated is not recorded as achieved.",
+      sessionId: null,
+      notes,
+    };
+  }
+
+  const raw = payload as Record<string, unknown>;
+  const rawCriteria = Array.isArray(raw.criteria) ? raw.criteria : [];
+  const seen = new Set<number>();
+  const criteria = rawCriteria
+    .map((entry) => {
+      const row = entry as Record<string, unknown>;
+      const index = typeof row.index === "number" ? row.index : -1;
+      if (index < 0 || index >= options.criteriaCount || seen.has(index)) return null;
+      seen.add(index);
+      const status = row.status;
+      return {
+        index,
+        criterion: options.criteriaText[index],
+        status:
+          status === "passed" || status === "failed" || status === "not_evaluated"
+            ? status
+            : "not_evaluated",
+        evidence: redactSecrets(
+          typeof row.evidence === "string" && row.evidence.trim().length > 0
+            ? row.evidence.trim()
+            : "the evaluator returned this criterion without evidence",
+        ).slice(0, 2000),
+      };
+    })
+    .filter((entry): entry is NonNullable<typeof entry> => entry !== null);
+
+  // Criteria the evaluator did not return are recorded as unscored rather than
+  // dropped: a verdict over four of five criteria that reports five is a
+  // verdict about a task nobody scored.
+  for (let index = 0; index < options.criteriaCount; index += 1) {
+    if (seen.has(index)) continue;
+    criteria.push({
+      index,
+      criterion: options.criteriaText[index],
+      status: "not_evaluated" as const,
+      evidence: "the evaluator returned no result for this criterion",
+    });
+    notes.push(`criterion ${index} was not scored by the evaluator and is recorded not_evaluated`);
+  }
+  criteria.sort((a, b) => a.index - b.index);
+
+  const findingsRaw = Array.isArray(raw.findings) ? raw.findings : [];
+  const findings = findingsRaw
+    .filter((entry): entry is string => typeof entry === "string" && entry.trim().length > 0)
+    .map((entry) => redactSecrets(entry.trim()).slice(0, 2000));
+  if (findings.length === 0) {
+    findings.push(
+      "The evaluator returned no findings. Recorded as such; the verdict below rests on the criterion evidence alone.",
+    );
+  }
+
+  const scoreFraction =
+    typeof raw.completedScopeFraction === "number" &&
+    raw.completedScopeFraction >= 0 &&
+    raw.completedScopeFraction <= 1
+      ? raw.completedScopeFraction
+      : null;
+  if (scoreFraction === null) {
+    notes.push(
+      "the evaluator gave no usable completed-scope fraction; it was derived from the criteria it scored",
+    );
+  }
+  const scored = criteria.filter((c) => c.status !== "not_evaluated");
+  const derivedFraction =
+    scored.length === 0 ? 0 : scored.filter((c) => c.status === "passed").length / scored.length;
+
+  const anyFailed = criteria.some((c) => c.status === "failed");
+  const claimedCompleted = raw.taskCompleted === true;
+  if (claimedCompleted && anyFailed) {
+    notes.push(
+      "the evaluator claimed the task was completed while marking at least one criterion failed; the criteria were taken as authoritative and the verdict recorded as not completed",
+    );
+  }
+
+  try {
+    const evaluation = IndependentEvaluationSchema.parse({
+      evaluatorId: EVALUATOR_ID,
+      evaluatorSessionId: options.sessionId,
+      evaluatorModelId: options.evaluatorModelId,
+      evaluatedAt: options.evaluatedAt,
+      reusedImplementationSession: false,
+      sawImplementerSelfAssessment: false,
+      toolPolicy: "read_only_plus_tests",
+      taskCompleted: claimedCompleted && !anyFailed,
+      criteria,
+      completedScopeFraction: round4(scoreFraction ?? derivedFraction),
+      unrelatedFileChanges: (Array.isArray(raw.unrelatedFileChanges)
+        ? raw.unrelatedFileChanges
+        : []
+      )
+        .filter((entry): entry is string => typeof entry === "string" && entry.length > 0)
+        .slice(0, 200),
+      findings,
+      inputsProvided: options.inputsProvided,
+    });
+    return { evaluation, unavailableReason: null, sessionId: options.sessionId, notes };
+  } catch (error) {
+    return {
+      evaluation: null,
+      unavailableReason: `the evaluator's verdict did not satisfy the evaluation contract: ${(error as Error).message}`,
+      sessionId: options.sessionId,
+      notes,
+    };
+  }
+}
+
+/**
+ * Run the evaluator.
+ *
+ * In a dry run nothing is invoked and the attempt says so — the evaluation is
+ * a paid session like the implementation, and the whole point of the dry-run
+ * mode is that neither happens.
+ */
+export async function runIndependentEvaluation(
+  host: RunnerHost,
+  options: EvaluatorInvocationOptions & {
+    mode: "dry_run" | "live";
+    evaluatedAt: string;
+    criteriaText: string[];
+  },
+): Promise<EvaluationAttempt & { spec: CommandSpec }> {
+  const spec = buildEvaluatorInvocation(options);
+  assertNoSessionReuse(spec);
+
+  if (options.mode !== "live") {
+    return {
+      spec,
+      evaluation: null,
+      unavailableReason:
+        "dry run: the independent evaluator was not invoked, because an evaluator session is a paid model call like the implementation it evaluates.",
+      sessionId: null,
+      notes: [],
+    };
+  }
+
+  const result = await host.run(spec);
+  const parsed = parseStreamJson(result.stdout, {
+    exitCode: result.exitCode,
+    timedOut: result.timedOut,
+  });
+
+  // Under `--output-format json` the reply text is the `result` field of the
+  // single returned object; fall back to the whole stdout when the shape
+  // differs, so a runtime change degrades to "could not parse" rather than to
+  // a wrong verdict.
+  let replyText = result.stdout;
+  try {
+    const payload = JSON.parse(result.stdout) as Record<string, unknown>;
+    if (typeof payload.result === "string") replyText = payload.result;
+  } catch {
+    /* keep stdout */
+  }
+
+  if (result.exitCode !== 0) {
+    return {
+      spec,
+      evaluation: null,
+      unavailableReason: `the evaluator session exited ${result.exitCode}: ${redactSecrets(result.stderr).slice(0, 600)}`,
+      sessionId: parsed.sessionId,
+      notes: parsed.warnings,
+    };
+  }
+
+  const attempt = parseEvaluatorVerdict({
+    replyText,
+    sessionId: parsed.sessionId,
+    evaluatorModelId: options.modelId,
+    evaluatedAt: options.evaluatedAt,
+    criteriaCount: options.criteriaText.length,
+    criteriaText: options.criteriaText,
+    inputsProvided: [
+      "task_statement",
+      "acceptance_criteria",
+      "starting_commit",
+      "final_diff",
+      "repository_checkout",
+    ],
+  });
+  return { ...attempt, spec, notes: [...attempt.notes, ...parsed.warnings] };
+}
+
+function round4(value: number): number {
+  return Math.round(value * 10_000) / 10_000;
+}

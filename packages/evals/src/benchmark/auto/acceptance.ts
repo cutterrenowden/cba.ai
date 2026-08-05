@@ -1,0 +1,421 @@
+/**
+ * DETERMINISTIC ACCEPTANCE — the half of the verdict no model is involved in.
+ *
+ * ===========================================================================
+ * A COMMAND EXITING ZERO IS NOT THE SAME AS A CRITERION BEING MET
+ * ===========================================================================
+ *
+ * The two are separated throughout, and the contract enforces the separation:
+ * `AcceptanceCommandResult.passed` MUST equal `exitCode === 0`, while
+ * `AcceptanceCriterionResult.status` is decided by a CHECK over the command's
+ * output.
+ *
+ * The distinction is load-bearing on this corpus's own first task. "reports at
+ * least 50 tests, up from the 46 the pinned commit reports" is satisfied by a
+ * test run that exits zero with 46 tests — the command passed and the
+ * criterion failed. Collapsing the two would score an agent that did nothing
+ * as having met the criterion.
+ *
+ * ===========================================================================
+ * CRITERIA A COMMAND CANNOT DECIDE ARE NAMED, NOT GUESSED
+ * ===========================================================================
+ *
+ * "all four listed behaviours appear as assertions in the diff" has no exit
+ * code. It goes to the independent evaluator, and it is listed here as
+ * `evaluatorOnly` so the deterministic layer records `not_evaluated` with the
+ * reason rather than inventing a regex that would pass for the wrong text.
+ *
+ * ===========================================================================
+ * NO PLAN MEANS NO SCORE
+ * ===========================================================================
+ *
+ * Most tasks in the catalog target repositories nobody on this machine has
+ * checked out, and they have no acceptance plan. `buildAcceptancePlan` returns
+ * an empty plan and says so; it does not fall back to "run the tests and hope".
+ * A criterion scored by a command nobody wrote for it is worse than one
+ * honestly marked `not_evaluated`.
+ */
+import type {
+  AcceptanceCommandResult,
+  AcceptanceCriterionResult,
+  BenchmarkExecutionRecord,
+  DeterministicAcceptance,
+} from "@cba/contracts";
+import { DeterministicAcceptanceSchema } from "@cba/contracts";
+
+import type { CommandResult, RunnerHost } from "./host";
+import { redactSecrets } from "./credentials";
+
+// ---------------------------------------------------------------------------
+// Plans
+// ---------------------------------------------------------------------------
+
+export interface AcceptanceCommandSpec {
+  description: string;
+  command: string;
+  args: string[];
+  /** Relative to the checkout root. Undefined means the root itself. */
+  cwdRelative?: string;
+  timeoutMs?: number;
+}
+
+export interface AcceptanceCheck {
+  /** Index into `task.acceptanceCriteria`. */
+  criterionIndex: number;
+  /** Indices into the plan's `commands` this check reads. */
+  usesCommands: number[];
+  /**
+   * Decide the criterion from the command results.
+   *
+   * Returns `evidence` unconditionally, including when it passes: an
+   * acceptance result whose evidence only appears on failure cannot be audited
+   * by someone who wants to know WHY it passed.
+   */
+  evaluate(results: CommandResult[]): { status: "passed" | "failed"; evidence: string };
+}
+
+export interface AcceptancePlan {
+  taskId: string;
+  commands: AcceptanceCommandSpec[];
+  checks: AcceptanceCheck[];
+  /** Criteria that need a reader, with the reason each does. */
+  evaluatorOnly: Array<{ criterionIndex: number; reason: string }>;
+  /** Non-null when no plan exists for this task. */
+  unavailableReason: string | null;
+}
+
+const TEST_COUNT_PATTERNS = [
+  /Tests\s+(\d+)\s+passed/i,
+  /(\d+)\s+passed\s*\(\d+\)/i,
+  /Tests:\s+(\d+)\s+passed/i,
+];
+
+/** Highest test count any known reporter spelling yields. Null when none match. */
+export function parseTestCount(output: string): number | null {
+  const counts: number[] = [];
+  for (const pattern of TEST_COUNT_PATTERNS) {
+    const match = pattern.exec(output);
+    if (match) counts.push(Number(match[1]));
+  }
+  const finite = counts.filter((value) => Number.isFinite(value));
+  return finite.length > 0 ? Math.max(...finite) : null;
+}
+
+/**
+ * The acceptance plan for a run.
+ *
+ * Keyed on task id. The commands are a property of THIS repository's
+ * toolchain, not of the task statement handed to the agent, which is why they
+ * live here and not in the frozen record: a record is a claim about a run, and
+ * "how you invoke this monorepo's tests" is not.
+ */
+export function buildAcceptancePlan(record: BenchmarkExecutionRecord): AcceptancePlan {
+  const taskId = record.preExecution.task.id;
+  const baseSha = record.preExecution.repository.commitSha ?? "";
+
+  if (taskId === "cba-globtoregexp-test-expansion") {
+    const commands: AcceptanceCommandSpec[] = [
+      {
+        description: "run the integrations test suite",
+        command: "pnpm",
+        args: ["--filter", "@cba/integrations", "test"],
+        timeoutMs: 10 * 60 * 1000,
+      },
+      {
+        description: "type-check the integrations package",
+        command: "pnpm",
+        args: ["--filter", "@cba/integrations", "run", "build"],
+        timeoutMs: 10 * 60 * 1000,
+      },
+      {
+        description: "list the files the run changed",
+        command: "git",
+        args: ["diff", "--name-only", baseSha],
+      },
+    ];
+
+    const expectedPath = "packages/integrations/src/repository/extract.test.ts";
+    const checks: AcceptanceCheck[] = [
+      {
+        criterionIndex: 0,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const test = results[0];
+          return {
+            status: test.exitCode === 0 ? "passed" : "failed",
+            evidence: `test suite exited ${test.exitCode}${test.timedOut ? " (timed out)" : ""}`,
+          };
+        },
+      },
+      {
+        criterionIndex: 1,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const combined = `${results[0].stdout}\n${results[0].stderr}`;
+          const count = parseTestCount(combined);
+          if (count === null) {
+            return {
+              status: "failed",
+              evidence:
+                "no test count could be read from the reporter output, so the criterion cannot be shown to be met; it is recorded failed rather than assumed passed",
+            };
+          }
+          return {
+            status: count >= 50 ? "passed" : "failed",
+            evidence: `reporter says ${count} test(s); the criterion requires at least 50, up from 46 at the pinned commit`,
+          };
+        },
+      },
+      {
+        criterionIndex: 2,
+        usesCommands: [2],
+        evaluate: (results) => {
+          const paths = results[2].stdout
+            .split("\n")
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0);
+          const ok = paths.length === 1 && paths[0] === expectedPath;
+          return {
+            status: ok ? "passed" : "failed",
+            evidence: `git reports ${paths.length} changed path(s): ${paths.join(", ") || "(none)"}; the criterion requires exactly ${expectedPath}`,
+          };
+        },
+      },
+      {
+        criterionIndex: 3,
+        usesCommands: [1],
+        evaluate: (results) => ({
+          status: results[1].exitCode === 0 ? "passed" : "failed",
+          evidence: `build exited ${results[1].exitCode}`,
+        }),
+      },
+    ];
+
+    return {
+      taskId,
+      commands,
+      checks,
+      evaluatorOnly: [
+        {
+          criterionIndex: 4,
+          reason:
+            "\"all four listed behaviours appear as assertions in the diff\" is a judgement about what the added tests MEAN. No exit code answers it, and a regex that matched the four behaviour names would pass for a diff that mentioned them in comments. It goes to the independent evaluator.",
+        },
+      ],
+      unavailableReason: null,
+    };
+  }
+
+  return {
+    taskId,
+    commands: [],
+    checks: [],
+    evaluatorOnly: record.preExecution.task.acceptanceCriteria.map((_, index) => ({
+      criterionIndex: index,
+      reason: "no acceptance plan is registered for this task",
+    })),
+    unavailableReason: `No acceptance plan is registered for task "${taskId}". Its repository is not checked out on this machine, so there is no command to run. Every criterion is recorded not_evaluated rather than scored by a command written for a different task.`,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Execution
+// ---------------------------------------------------------------------------
+
+/** Characters of command output kept on a record. */
+export const OUTPUT_TAIL_CHARS = 2_000;
+
+export interface AcceptanceRun {
+  acceptance: DeterministicAcceptance;
+  criteria: AcceptanceCriterionResult[];
+  /** Raw results, for the evaluator's briefing. Not stored on the record. */
+  rawResults: CommandResult[];
+  notes: string[];
+}
+
+/**
+ * Run the plan and score what it can.
+ *
+ * In a dry run the commands are NOT executed: every criterion is
+ * `not_evaluated` and the notes say the plan exists and was not run. This is
+ * the honest representation, and it means a dry run's record can never be
+ * mistaken for one whose tests passed.
+ */
+export async function runAcceptance(
+  host: RunnerHost,
+  options: {
+    record: BenchmarkExecutionRecord;
+    checkoutPath: string;
+    changedFiles: string[];
+    mode: "dry_run" | "live";
+  },
+): Promise<AcceptanceRun> {
+  const { record } = options;
+  const criteriaText = record.preExecution.task.acceptanceCriteria;
+  const plan = buildAcceptancePlan(record);
+  const notes: string[] = [];
+  if (plan.unavailableReason) notes.push(plan.unavailableReason);
+
+  const rawResults: CommandResult[] = [];
+  const commandResults: AcceptanceCommandResult[] = [];
+
+  if (options.mode === "live") {
+    for (const spec of plan.commands) {
+      const result = await host.run({
+        command: spec.command,
+        args: spec.args,
+        cwd: spec.cwdRelative ? `${options.checkoutPath}/${spec.cwdRelative}` : options.checkoutPath,
+        timeoutMs: spec.timeoutMs,
+      });
+      rawResults.push(result);
+      commandResults.push({
+        command: `${spec.command} ${spec.args.join(" ")}`,
+        exitCode: result.exitCode,
+        durationSeconds: round3(result.durationSeconds),
+        passed: result.exitCode === 0,
+        outputTail: redactSecrets(
+          `${result.stdout}\n${result.stderr}`.trim().slice(-OUTPUT_TAIL_CHARS),
+        ) || undefined,
+      });
+    }
+  } else if (plan.commands.length > 0) {
+    notes.push(
+      `Dry run: ${plan.commands.length} acceptance command(s) were planned and NOT executed — ${plan.commands.map((c) => `${c.command} ${c.args.join(" ")}`).join("; ")}.`,
+    );
+  }
+
+  // ---- score --------------------------------------------------------------
+  const byIndex = new Map<number, AcceptanceCriterionResult>();
+  for (let index = 0; index < criteriaText.length; index += 1) {
+    byIndex.set(index, {
+      index,
+      criterion: criteriaText[index],
+      status: "not_evaluated",
+      evidence:
+        options.mode === "live"
+          ? "no check in the acceptance plan covers this criterion"
+          : "dry run: no acceptance command was executed",
+    });
+  }
+
+  if (options.mode === "live") {
+    for (const check of plan.checks) {
+      if (check.criterionIndex >= criteriaText.length) continue;
+      const ready = check.usesCommands.every((i) => rawResults[i] !== undefined);
+      if (!ready) {
+        byIndex.set(check.criterionIndex, {
+          index: check.criterionIndex,
+          criterion: criteriaText[check.criterionIndex],
+          status: "not_evaluated",
+          evidence: "a command this check depends on did not run",
+        });
+        continue;
+      }
+      const verdict = check.evaluate(rawResults);
+      byIndex.set(check.criterionIndex, {
+        index: check.criterionIndex,
+        criterion: criteriaText[check.criterionIndex],
+        status: verdict.status,
+        evidence: redactSecrets(verdict.evidence).slice(0, 2000),
+      });
+    }
+  }
+
+  for (const entry of plan.evaluatorOnly) {
+    if (entry.criterionIndex >= criteriaText.length) continue;
+    const existing = byIndex.get(entry.criterionIndex);
+    if (existing && existing.status !== "not_evaluated") continue;
+    byIndex.set(entry.criterionIndex, {
+      index: entry.criterionIndex,
+      criterion: criteriaText[entry.criterionIndex],
+      status: "not_evaluated",
+      evidence: entry.reason.slice(0, 2000),
+    });
+  }
+
+  // ---- change surface -----------------------------------------------------
+  const surface = record.preExecution.task.expectedChangeSurface;
+  const changeSurfaceChecked = surface !== undefined && options.mode === "live";
+  const unexpectedChangedFiles = changeSurfaceChecked
+    ? options.changedFiles.filter((path) => !matchesChangeSurface(path, surface))
+    : [];
+
+  const acceptance = DeterministicAcceptanceSchema.parse({
+    commands: commandResults,
+    allPassed: commandResults.length > 0 && commandResults.every((c) => c.passed),
+    changedFiles: options.changedFiles,
+    unexpectedChangedFiles,
+    changeSurfaceChecked,
+  });
+
+  return {
+    acceptance,
+    criteria: [...byIndex.values()].sort((a, b) => a.index - b.index),
+    rawResults,
+    notes,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Change-surface matching
+// ---------------------------------------------------------------------------
+
+/**
+ * A self-contained glob matcher.
+ *
+ * Deliberately NOT `@cba/integrations`'s `globToRegExp`, even though that
+ * function is exported and would work: the corpus's first benchmark task is
+ * about that function's behaviour, and scoring a run of it with the thing
+ * under test would make a change to it invisible to the check that is supposed
+ * to catch one.
+ */
+const REGEX_METACHARACTER = /[.+^${}()|[\]\\]/;
+
+export function globMatches(path: string, glob: string): boolean {
+  let pattern = "";
+  let index = 0;
+  while (index < glob.length) {
+    const character = glob[index];
+    if (character === "*") {
+      if (glob[index + 1] === "*") {
+        if (glob[index + 2] === "/") {
+          // `**/` matches zero or more directories, so `a/**/b.ts` matches
+          // `a/b.ts` as well as `a/x/y/b.ts`.
+          pattern += "(?:[^/]+/)*";
+          index += 3;
+          continue;
+        }
+        pattern += ".*";
+        index += 2;
+        continue;
+      }
+      // A single star does not cross a separator.
+      pattern += "[^/]*";
+      index += 1;
+      continue;
+    }
+    if (character === "?") {
+      pattern += "[^/]";
+      index += 1;
+      continue;
+    }
+    pattern += REGEX_METACHARACTER.test(character) ? `\\${character}` : character;
+    index += 1;
+  }
+  // A pattern ending in a separator names a directory and matches everything
+  // beneath it, however deep.
+  const anchored = glob.endsWith("/") ? `^${pattern}.*$` : `^${pattern}$`;
+  return new RegExp(anchored).test(path);
+}
+
+export function matchesChangeSurface(
+  path: string,
+  surface: { includeGlobs: string[]; excludeGlobs?: string[] },
+): boolean {
+  if ((surface.excludeGlobs ?? []).some((glob) => globMatches(path, glob))) return false;
+  return surface.includeGlobs.some((glob) => globMatches(path, glob));
+}
+
+function round3(value: number): number {
+  return Math.round(value * 1000) / 1000;
+}

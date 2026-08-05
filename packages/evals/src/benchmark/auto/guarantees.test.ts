@@ -1,0 +1,178 @@
+/**
+ * THE GUARANTEES, ASSERTED AGAINST THE SOURCE ITSELF.
+ *
+ * Every claim in this directory's module headers that is a property of the
+ * CODE rather than of a value is checked here by reading the code. A comment
+ * saying "only node-host.ts spawns a process" is worth nothing the day
+ * somebody adds a second one; a scan that enumerates the directory keeps
+ * covering it.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+
+import { ACTIVE_AGENT_HOURS_DEFINITION } from "./agent-hours";
+import { CREDENTIAL_SPECS } from "./credentials";
+
+const HERE = new URL("./", import.meta.url);
+
+function sourceFiles(): string[] {
+  return readdirSync(HERE).filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"));
+}
+
+function read(file: string): string {
+  return readFileSync(new URL(`./${file}`, HERE), "utf8");
+}
+
+/** Comments stripped, so a module doc explaining a ban does not trip it. */
+function stripComments(source: string): string {
+  return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+}
+
+describe("only one file in this directory can have an effect", () => {
+  const EFFECTFUL = "node-host.ts";
+
+  it("enumerates the directory rather than checking a hard-coded list", () => {
+    const files = sourceFiles();
+    expect(files.length).toBeGreaterThanOrEqual(12);
+    expect(files).toContain(EFFECTFUL);
+    expect(files).toContain("pipeline.ts");
+    expect(files).toContain("cost-guard.ts");
+  });
+
+  it("spawns a process from nowhere else", () => {
+    for (const file of sourceFiles()) {
+      if (file === EFFECTFUL) continue;
+      const code = stripComments(read(file));
+      expect(code, file).not.toMatch(/node:child_process/);
+      expect(code, file).not.toMatch(/\bspawn\s*\(/);
+      expect(code, file).not.toMatch(/\bexecFileSync\b/);
+    }
+  });
+
+  it("opens a socket from nowhere else", () => {
+    for (const file of sourceFiles()) {
+      if (file === EFFECTFUL) continue;
+      const code = stripComments(read(file));
+      expect(code, file).not.toMatch(/\bfetch\s*\(/);
+      expect(code, file).not.toMatch(/node:https?\b/);
+    }
+  });
+
+  it("touches the filesystem from nowhere else", () => {
+    for (const file of sourceFiles()) {
+      if (file === EFFECTFUL) continue;
+      const code = stripComments(read(file));
+      expect(code, file).not.toMatch(/node:fs\b/);
+    }
+  });
+
+  it("reads a clock from nowhere else", () => {
+    // The pipeline gets every timestamp from `host.now()`. A second clock
+    // would make two runs of the same pipeline produce different records.
+    const allowed = new Set([EFFECTFUL, "agent-hours.ts", "pipeline.ts"]);
+    for (const file of sourceFiles()) {
+      if (allowed.has(file)) continue;
+      const code = stripComments(read(file));
+      expect(code, file).not.toMatch(/Date\.now\(/);
+      expect(code, file).not.toMatch(/new Date\b/);
+    }
+    // The two exceptions parse timestamps they were HANDED; neither reads the
+    // current time. `Date.now()` appears in neither.
+    for (const file of ["agent-hours.ts", "pipeline.ts"]) {
+      expect(stripComments(read(file)), file).not.toMatch(/Date\.now\(/);
+    }
+  });
+
+  it("uses no randomness anywhere", () => {
+    for (const file of sourceFiles()) {
+      expect(stripComments(read(file)), file).not.toMatch(/Math\.random\(/);
+    }
+  });
+});
+
+describe("no credential can be stored", () => {
+  it("keeps every secret out of every returned shape", () => {
+    // The one legitimate read is the Admin key going straight into a request
+    // header in admin-usage.ts. Everywhere else, a credential name may appear
+    // (they are public) but never a value assigned to a field.
+    for (const file of sourceFiles()) {
+      if (file === "admin-usage.ts" || file === "credentials.ts") continue;
+      const code = stripComments(read(file));
+      expect(code, file).not.toMatch(/host\.env\(\s*["'`]ANTHROPIC_ADMIN/);
+    }
+  });
+
+  it("declares which credentials are secret, and never returns one", () => {
+    const secrets = CREDENTIAL_SPECS.filter((spec) => spec.isSecret).map((spec) => spec.envVar);
+    expect(secrets).toContain("ANTHROPIC_API_KEY");
+    expect(secrets).toContain("ANTHROPIC_ADMIN_KEY");
+    // `CredentialPresence` has no field a value could live in. Checked
+    // structurally rather than by inspecting a returned object, because the
+    // guarantee is about the type.
+    const code = stripComments(read("credentials.ts"));
+    expect(code).toMatch(/interface CredentialPresence/);
+    expect(code).not.toMatch(/value\s*:\s*string/);
+  });
+
+  it("has no field anywhere for an API key's NAME", () => {
+    // Key names in the wild are people's names. The ID is an identifier; the
+    // name is not, and there is nowhere to put one.
+    for (const file of sourceFiles()) {
+      const code = stripComments(read(file));
+      expect(code, file).not.toMatch(/apiKeyName/);
+      expect(code, file).not.toMatch(/api_key_name/);
+    }
+  });
+});
+
+describe("nothing touches provider console settings", () => {
+  it("never enables or modifies auto-reload or top-up", () => {
+    for (const file of sourceFiles()) {
+      const code = stripComments(read(file));
+      expect(code, file).not.toMatch(/auto[-_]?reload/i);
+      expect(code, file).not.toMatch(/auto[-_]?top[-_]?up/i);
+      expect(code, file).not.toMatch(/billing[-_]?settings/i);
+    }
+  });
+
+  it("issues only GET requests to the provider", () => {
+    // The host interface has one HTTP method and it is a GET. There is no
+    // code path that could POST a settings change.
+    const host = stripComments(read("host.ts"));
+    expect(host).toMatch(/httpGet/);
+    expect(host).not.toMatch(/httpPost|method:\s*["'`]POST/);
+    for (const file of sourceFiles()) {
+      expect(stripComments(read(file)), file).not.toMatch(/method:\s*["'`]POST/);
+    }
+  });
+});
+
+describe("the paid-execution gate is the only way through", () => {
+  it("is consulted by the pipeline before anything is cloned or spawned", () => {
+    const pipeline = read("pipeline.ts");
+    const authorizeAt = pipeline.indexOf("authorizePaidExecution(");
+    const checkoutAt = pipeline.indexOf("prepareIsolatedCheckout(", authorizeAt);
+    const invokeAt = pipeline.indexOf("buildAgentInvocation(", authorizeAt);
+    expect(authorizeAt).toBeGreaterThan(0);
+    expect(checkoutAt).toBeGreaterThan(authorizeAt);
+    expect(invokeAt).toBeGreaterThan(authorizeAt);
+  });
+
+  it("returns early on a refusal, so a refused run reaches no later step", () => {
+    const pipeline = stripComments(read("pipeline.ts"));
+    expect(pipeline).toMatch(/if\s*\(!decision\.authorized\)\s*\{[\s\S]*?return\s*\{/);
+  });
+});
+
+describe("the agent-hours definition travels with the number", () => {
+  it("is one exported sentence, not a convention", () => {
+    expect(ACTIVE_AGENT_HOURS_DEFINITION).toContain("sum, over concurrently running agent sessions");
+    expect(ACTIVE_AGENT_HOURS_DEFINITION).toContain("excludes dependency installation");
+    expect(ACTIVE_AGENT_HOURS_DEFINITION).toContain("a sum, not a span");
+  });
+
+  it("is written onto every measured record the pipeline assembles", () => {
+    const pipeline = stripComments(read("pipeline.ts"));
+    expect(pipeline).toMatch(/hours\.definition/);
+  });
+});

@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.12.0",
+  "schemaVersion": "1.13.0",
   "fixtureNote": "SYNTHETIC usage-export fixture for parseProviderUsageExport tests and demos. ARCHITECT has no live provider ingestion — real export ingestion is future work gated on the trust-readiness workstream. All values are invented. Attribution columns (workspace_id, api_key_name) are ignored by the parser: workspace-level totals only, never per-person metering.",
   "export": {
     "provider": "anthropic",

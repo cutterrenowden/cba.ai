@@ -40,3 +40,4 @@ export * from "./runner";
 export * from "./telemetry";
 export * from "./store";
 export * from "./fixtures";
+export * from "./auto/index";

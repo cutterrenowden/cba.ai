@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.12.0",
+  "schemaVersion": "1.13.0",
   "data": {
     "id": "fx-pricing-unavailable",
     "goal": "Plan with pricing snapshot unavailable",
