@@ -50,6 +50,7 @@ import {
   PLAN_ENGINE_VERSION,
   runPlanSensitivity,
   T,
+  resolveAiPosture,
   type AiActualsSample,
   type PlanCostConfig,
   type PolicyContext,
@@ -94,6 +95,17 @@ export interface PlanningOptions {
 
 /** A run with no progress heartbeat for this long is treated as interrupted. */
 const RUNNING_STALE_MS = 10 * 60 * 1000;
+
+/**
+ * The concurrency the engine must schedule and price at: the company AI
+ * environment`s limit, narrowed by any project restriction, via the same
+ * resolver the customer-facing description uses. Null when none is declared,
+ * and then the engine`s own cap applies.
+ */
+function effectiveConcurrencyLimit(context: CompanyContext): number | null {
+  if (!context.org.aiEnvironment) return null;
+  return resolveAiPosture(context.org.aiEnvironment, undefined, undefined).maxConcurrentAgents;
+}
 
 interface NormalizedInputs {
   packets: WorkPacket[];
@@ -1024,6 +1036,14 @@ export async function recomputePlanningAnalysis(
     ...(context.org.repositorySignals
       ? { repositorySignals: context.org.repositorySignals }
       : {}),
+    // The company's concurrency limit, resolved through the SAME posture rule
+    // the customer surface prints it with. It used to be computed, displayed
+    // as "at most N agents at once", and then dropped: a company that had
+    // declared two agents was scheduled and priced at the engine's default of
+    // four. Replayed from the pinned snapshot, like everything else here.
+    ...(effectiveConcurrencyLimit(context) !== null
+      ? { maxConcurrentAgents: effectiveConcurrencyLimit(context)! }
+      : {}),
     // Recorded AI history is REPLAYED, not re-read. It calibrates the AI
     // estimate, so re-reading it here would make a recompute that changed
     // nothing else return different AI numbers whenever someone logged an
@@ -1769,6 +1789,14 @@ function buildScenarioInputs(args: {
     // and the forecast keeps its labeled benchmark and says so.
     ...(context.org.repositorySignals
       ? { repositorySignals: context.org.repositorySignals }
+      : {}),
+    // The company's concurrency limit, resolved through the SAME posture rule
+    // the customer surface prints it with. It used to be computed, displayed
+    // as "at most N agents at once", and then dropped: a company that had
+    // declared two agents was scheduled and priced at the engine's default of
+    // four. Replayed from the pinned snapshot, like everything else here.
+    ...(effectiveConcurrencyLimit(context) !== null
+      ? { maxConcurrentAgents: effectiveConcurrencyLimit(context)! }
       : {}),
     // …and this workspace's own recorded AI usage feeds Layer 1's
     // calibration and Layer 3's measured scale check. Without it every

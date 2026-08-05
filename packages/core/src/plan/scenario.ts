@@ -10,10 +10,12 @@
 import type { ResourceProfile, Triplet } from "@cba/contracts";
 
 import {
+  DEFAULT_AI_USAGE_BENCHMARKS,
   estimateAiUsage,
   reconcileAiUsage,
   resolveAiCostProfile,
   type AiCostProfileInput,
+  type AiUsageBenchmarks,
   type AiReconciliation,
   type AiScaleEvidence,
   type AiUsageEstimate,
@@ -76,6 +78,13 @@ export interface ScenarioInputs {
    * and every scale check that does run is a benchmark checking a benchmark.
    */
   aiActuals?: AiActualsSample[];
+  /**
+   * The company AI environment`s effective concurrency limit, already
+   * narrowed by any project restriction (). Absent means no
+   * limit was declared and the engine`s own cap applies. Can only LOWER the
+   * engine cap, never raise it.
+   */
+  maxConcurrentAgents?: number;
   /**
    * Aggregate repository metadata for the codebase this work lands in
    * (`repo-signals.ts`). Sizes the codebase context an agent re-reads each
@@ -1092,6 +1101,8 @@ function estimatePlanAiUsage(
   phaseBands: PhaseBand[],
   inputs: ScenarioInputs,
   costConfig: PlanCostConfig,
+  /** Already narrowed by the company's declared concurrency limit. */
+  benchmarks: AiUsageBenchmarks,
 ): { estimate: AiUsageEstimate; ledger: NonNullable<EvaluatedPlan["aiUsageLedger"]> } | undefined {
   const aiResources = plan.resources.filter((r) => r.profile.type === "ai_agent");
   if (aiResources.length === 0) return undefined;
@@ -1113,7 +1124,7 @@ function estimatePlanAiUsage(
     phases: phaseBands,
     agentQuantity: aiResources.reduce((sum, r) => sum + r.quantity, 0),
     modelId: aiResources[0].profile.aiModel?.id ?? plan.aiModelId,
-    benchmarks: costConfig.aiUsageBenchmarks,
+    benchmarks,
     costProfile: inputs.aiCostProfile,
     aiPricing: inputs.aiPricing,
     ...(inputs.repositorySignals ? { repositorySignals: inputs.repositorySignals } : {}),
@@ -1143,8 +1154,47 @@ function estimatePlanAiUsage(
   };
 }
 
+/**
+ * The benchmarks this plan is actually run at, after the company's own
+ * concurrency limit is applied.
+ *
+ * THE DEFECT THIS CLOSES. `resolveAiPosture` computed the effective
+ * concurrency — the lower of the company's declared limit and any project
+ * restriction — and `describeAiEnvironment` printed it to the customer as
+ * "at most N agents at once". Nothing then fed it into the engine. A company
+ * that had declared a limit of two was scheduled and priced at the engine's
+ * default of four: the number on the screen and the number in the arithmetic
+ * were different numbers.
+ *
+ * Resolved ONCE, here, because `costConfig.aiUsageBenchmarks` is the single
+ * input that reaches both the usage estimate and the scheduler. Lowering it
+ * in one place is what makes prediction, schedule and pricing agree by
+ * construction rather than by three callers remembering to.
+ *
+ * Only ever LOWERS. A company cannot raise the engine's cap by declaring a
+ * bigger number — that ceiling exists because coordination overhead
+ * outweighs added parallelism, which is a fact about agents and not a
+ * preference about them.
+ */
+function effectiveBenchmarks(
+  costConfig: PlanCostConfig,
+  declaredMaxConcurrentAgents: number | undefined,
+): AiUsageBenchmarks {
+  const base = costConfig.aiUsageBenchmarks ?? DEFAULT_AI_USAGE_BENCHMARKS;
+  if (
+    declaredMaxConcurrentAgents === undefined ||
+    !Number.isFinite(declaredMaxConcurrentAgents) ||
+    declaredMaxConcurrentAgents <= 0 ||
+    declaredMaxConcurrentAgents >= base.maxConcurrentAgents
+  ) {
+    return base;
+  }
+  return { ...base, maxConcurrentAgents: Math.floor(declaredMaxConcurrentAgents) };
+}
+
 function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): EvaluatedPlan {
   const costConfig = inputs.costConfig ?? DEFAULT_PLAN_COST_CONFIG;
+  const benchmarks = effectiveBenchmarks(costConfig, inputs.maxConcurrentAgents);
   // The schedule is built against the SAME AI staffing model the usage
   // estimate meters with, so a plan can never promise a date its agents
   // cannot deliver (timeline.ts: AiExecutionCapacity).
@@ -1152,7 +1202,7 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
     plan,
     {
       ...DEFAULT_TIMELINE_CONFIG,
-      aiExecution: aiExecutionCapacityFrom(costConfig.aiUsageBenchmarks),
+      aiExecution: aiExecutionCapacityFrom(benchmarks),
     },
     {
       // Targets, not constraints: nothing here changes a scheduled hour. They
@@ -1181,6 +1231,9 @@ function evaluatePlan(plan: ExecutionPlanInput, inputs: ScenarioInputs): Evaluat
     phaseBands,
     inputs,
     costConfig,
+    // The SAME benchmarks the scheduler above was built from, so the
+    // concurrency that sets the date is the concurrency that sets the bill.
+    benchmarks,
   );
   const aiUsage = aiUsageResult?.estimate;
   const cost = computePlanCost(

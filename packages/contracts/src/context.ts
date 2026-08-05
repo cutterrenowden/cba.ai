@@ -6,7 +6,7 @@ import {
   SensitivityLevelSchema,
   TripletSchema,
 } from "./common";
-import { RepositorySignalsSchema } from "./ai-environment";
+import { CompanyAiEnvironmentSchema, RepositorySignalsSchema } from "./ai-environment";
 import { AiCostProfileSchema } from "./plan";
 import { ResourceProfileSchema } from "./resources";
 
@@ -105,6 +105,12 @@ export const OrgContextInputSchema = z.object({
    * labeled benchmark and says so rather than assuming a size.
    */
   repositorySignals: RepositorySignalsSchema.optional(),
+  /**
+   * Approved AI tools, models, providers, commercial terms, operating limits
+   * and handling policy (added in 1.12.0). The concurrency limit here is the
+   * one the engine schedules and prices at.
+   */
+  aiEnvironment: CompanyAiEnvironmentSchema.optional(),
   techStack: z.array(z.string()).default([]),
   domainNotes: z.array(z.string()).default([]),
 });

@@ -379,3 +379,96 @@ export const UNAVAILABLE_REPOSITORY_SIGNALS: RepositorySignals = {
   provenance: "unavailable",
   notes: ["No repository has been connected to this workspace and no codebase size was declared."],
 };
+
+// ---------------------------------------------------------------------------
+// The calibration path this module's header promised
+// ---------------------------------------------------------------------------
+
+/**
+ * One completed project's MEASURED codebase context per loop.
+ *
+ * The contract is recovered rather than invented: `repositoryContextPerLoop`
+ * already accepts `{ baseContextTokens, sampleSize }`, and the anchor it
+ * replaces is the per-loop context AT `REFERENCE_LOC`. So an observation has
+ * to carry both halves — how much context a loop actually read, and how large
+ * the codebase was when it read it — or the anchor cannot be recovered from
+ * it. Recording tokens without the repository size measures nothing about the
+ * mapping.
+ *
+ * `cachedReadTokens / loops` is the measured per-loop figure; both are already
+ * on `AiActualsSample`. The repository size is the half that no recorded
+ * outcome carries today.
+ */
+export interface RepositoryContextObservation {
+  /** Measured cached-read tokens for the completed project. */
+  cachedReadTokens: number;
+  /** Execution loops those tokens were read across. */
+  loops: number;
+  /** Lines of source in the codebase at the time, same exclusions as the extractor. */
+  linesOfCode: number;
+}
+
+/** Observations required before a measurement replaces the benchmark anchor. */
+export const MIN_REPOSITORY_CONTEXT_OBSERVATIONS = 3;
+
+export interface RepositoryContextCalibration {
+  /** Ready to pass to `repositoryContextPerLoop`. Null when unavailable. */
+  calibration: { baseContextTokens: number; sampleSize: number } | null;
+  /** Observations that carried both halves. */
+  usable: number;
+  /** Why no calibration was produced, in words. Empty when one was. */
+  unavailableReason: string;
+}
+
+/**
+ * Recover the anchor from measured executions, by inverting the mapping.
+ *
+ * The forward mapping is
+ *   context = (base + SLOPE x log10(loc / REFERENCE_LOC)) x structural
+ * so with `structural` unknown per observation (it needs package counts the
+ * actuals do not carry) the inversion drops it, which is stated rather than
+ * hidden: the recovered anchor is therefore a slight UNDER-estimate for
+ * monorepo observations, and the note says so.
+ *
+ * Median, not mean, on the same reasoning as everywhere else here — one
+ * mis-logged export off by a factor of a thousand must not move the answer.
+ *
+ * Returns null below the sample floor. It returns null on every workspace
+ * today, because no recorded outcome carries the codebase size it ran
+ * against: `AiActualsSample` has tokens and loops, and nothing that says how
+ * big the repository was. That is the missing evidence, and it is the reason
+ * the header's promise had no implementation to point at.
+ */
+export function calibrateRepositoryContext(
+  observations: RepositoryContextObservation[],
+): RepositoryContextCalibration {
+  const anchors: number[] = [];
+  for (const o of observations) {
+    if (!(o.loops > 0) || !(o.cachedReadTokens > 0) || !(o.linesOfCode > 0)) continue;
+    if (![o.loops, o.cachedReadTokens, o.linesOfCode].every(Number.isFinite)) continue;
+    const measuredPerLoop = o.cachedReadTokens / o.loops;
+    // Invert: base = measured - SLOPE x log10(loc / REFERENCE_LOC)
+    const anchor =
+      measuredPerLoop - CONTEXT_SLOPE_PER_DECADE * Math.log10(o.linesOfCode / REFERENCE_LOC);
+    if (Number.isFinite(anchor) && anchor > 0) anchors.push(anchor);
+  }
+
+  if (anchors.length < MIN_REPOSITORY_CONTEXT_OBSERVATIONS) {
+    return {
+      calibration: null,
+      usable: anchors.length,
+      unavailableReason: `${anchors.length} of ${MIN_REPOSITORY_CONTEXT_OBSERVATIONS} required observations carry BOTH measured cached-read tokens per loop AND the codebase size they ran against. Recorded AI-usage actuals carry the tokens and the loops; nothing records how large the repository was, so the mapping from size to context cannot be measured. The benchmark anchor stands and is labeled as one.`,
+    };
+  }
+
+  const sorted = [...anchors].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  const median =
+    sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+
+  return {
+    calibration: { baseContextTokens: median, sampleSize: anchors.length },
+    usable: anchors.length,
+    unavailableReason: "",
+  };
+}
