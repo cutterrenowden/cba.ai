@@ -31,7 +31,11 @@ import {
 
 import { digestOf } from "./digest";
 import { benchmarkTask, type BenchmarkTaskEntry } from "./tasks";
-import { repositorySlot, type BenchmarkRepositorySlot } from "./repositories";
+import {
+  repositorySignalsFor,
+  repositorySlot,
+  type BenchmarkRepositorySlot,
+} from "./repositories";
 
 export const BENCHMARK_MANIFEST_VERSION = "1.0.0";
 
@@ -52,9 +56,13 @@ export interface BuildRunManifestOptions {
   strategy: Omit<BenchmarkExecutionStrategy, "repetitionIndex">;
   repetitionIndex: number;
   /**
-   * Repository signals from a scan. Defaults to an explicit `unavailable`
-   * reading — the honest default, and one the record schema refuses to let
-   * carry numbers.
+   * Repository signals from a scan.
+   *
+   * Defaults to whatever has actually been measured for this repository and
+   * task (`repositorySignalsFor`): the real counts for a scanned repository,
+   * and an explicit `unavailable` reading for a slot nobody has walked. The
+   * unavailable default is the honest one and the record schema refuses to let
+   * it carry numbers.
    */
   repositorySignals?: BenchmarkRepositorySignals;
   /** ISO timestamp. Supplied, never read from a clock. */
@@ -105,7 +113,8 @@ export function buildRunManifest(options: BuildRunManifestOptions): BenchmarkRun
       options.projectDescription ??
       `${entry.spec.title} in ${slot.ref.name} (${slot.ref.sizeClass} repository, ${entry.spec.type}). ${entry.intent}`,
     repository: { ...slot.ref, commitSha: options.commitSha },
-    repositorySignals: options.repositorySignals ?? { provenance: "unavailable" },
+    repositorySignals:
+      options.repositorySignals ?? repositorySignalsFor(slot.ref.id, entry.spec.id),
     task: entry.spec,
     agentConfig: { ...options.agentConfig, configDigest: agentConfigDigest(options.agentConfig) },
     executionStrategy: { ...options.strategy, repetitionIndex: options.repetitionIndex },

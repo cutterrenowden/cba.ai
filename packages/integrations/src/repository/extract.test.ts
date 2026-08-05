@@ -349,3 +349,29 @@ describe("the fixture extractor", () => {
     expect(extractor.id).toBe("fixture");
   });
 });
+
+describe("build-output directory families", () => {
+  it("excludes .next-* variants, not just .next", async () => {
+    // Found by scanning this repository two ways: a working-tree scan counted
+    // .next-build bundles as source, so the measured size varied with which
+    // build harnesses had run that week. Exact-name matching cannot cover a
+    // family that grows.
+    const tree = await mkdtemp(join(tmpdir(), "cba-repo-nextfam-"));
+    try {
+      const write = async (relative: string, content: string) => {
+        const full = join(tree, relative);
+        await mkdir(join(full, ".."), { recursive: true });
+        await writeFile(full, content, "utf8");
+      };
+      await write("src/app.ts", lines(40));
+      for (const dir of [".next", ".next-build", ".next-verify", ".next-e2e-fixture", ".next-measure"]) {
+        await write(`${dir}/static/chunk.js`, lines(5_000));
+      }
+      const signals = await extractRepositorySignals({ rootPath: tree, capturedAt: "2026-08-04" });
+      expect(signals.totalLinesOfCode).toBe(40);
+      expect(signals.sourceFileCount).toBe(1);
+    } finally {
+      await rm(tree, { recursive: true, force: true });
+    }
+  });
+});

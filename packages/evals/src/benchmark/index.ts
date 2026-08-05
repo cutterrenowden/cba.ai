@@ -7,6 +7,8 @@
  *
  * WHAT IS HERE
  *   repositories.ts  open-source repository SLOTS, small / medium / large
+ *   measured-repositories.ts  repositories that were REALLY scanned, pinned
+ *   repository-cases.ts       classification / sensitivity / invariant cases
  *   tasks.ts         eight task types, each a prompt and a set of estimates
  *   manifest.ts      the reproducibility unit; refuses an unpinned checkout
  *   forecast.ts      the deterministic forecast-before-execution step
@@ -19,11 +21,19 @@
  * WHAT IS NOT HERE, AND WILL NOT BE UNTIL SOMEONE RUNS IT
  *   No runner in this repository executes an agent, calls a provider, or
  *   observes a bill. The shipped runner records `unavailable` and lists what
- *   a human must do. There is no measured record in this repository.
+ *   a human must do. There is NO MEASURED EXECUTION RECORD in this
+ *   repository: the store holds one frozen pre-execution run whose outcome is
+ *   `unavailable`, and `measuredEvidenceCount` is zero.
+ *
+ *   Three repositories HAVE been scanned (`measured-repositories.ts`). A scan
+ *   is a measured INPUT, not a measured outcome, and `repository-cases.ts`
+ *   makes that distinction structural rather than editorial.
  */
 export * from "./digest";
+export * from "./measured-repositories";
 export * from "./repositories";
 export * from "./tasks";
+export * from "./repository-cases";
 export * from "./manifest";
 export * from "./forecast";
 export * from "./runner";

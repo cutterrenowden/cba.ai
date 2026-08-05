@@ -109,6 +109,26 @@ const EXCLUDED_DIRECTORIES = new Set([
   "__generated__",
 ]);
 
+/**
+ * Build output whose directory name is a PREFIX plus a suffix, not an exact
+ * name. This project alone carries .next-build, .next-verify, .next-eval,
+ * .next-e2e-fixture, .next-e2e-error, .next-measure and .next-fold, because
+ * each harness needs its own distDir so it cannot race a running dev server.
+ *
+ * Found by scanning this repository two ways: a working-tree scan counted
+ * those bundles as source, so the measured size varied with which build
+ * harnesses happened to have run that week. Exact-name matching cannot cover
+ * a family that grows, which is the same lesson the .gitignore learned.
+ */
+const EXCLUDED_DIRECTORY_PREFIXES = [".next-"];
+
+function isExcludedDirectory(name: string): boolean {
+  return (
+    EXCLUDED_DIRECTORIES.has(name) ||
+    EXCLUDED_DIRECTORY_PREFIXES.some((prefix) => name.startsWith(prefix))
+  );
+}
+
 /** File name patterns never counted as source, whatever their extension. */
 const EXCLUDED_FILE_PATTERNS: RegExp[] = [
   /\.min\.(js|css)$/i,
@@ -358,7 +378,7 @@ export async function extractRepositorySignals(
       }
 
       if (info.isDirectory()) {
-        if (EXCLUDED_DIRECTORIES.has(entry)) continue;
+        if (isExcludedDirectory(entry)) continue;
         await walk(
           full,
           relative,

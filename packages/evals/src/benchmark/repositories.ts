@@ -33,12 +33,29 @@
  *
  * Anyone may add or replace a slot: the harness asserts COVERAGE (every size
  * class populated, every task type hosted), never a specific repository.
+ *
+ * ===========================================================================
+ * THE OTHER CATALOG
+ * ===========================================================================
+ *
+ * `measured-repositories.ts` holds the repositories that HAVE been scanned:
+ * real checkouts on a real machine, pinned to the commit that was walked,
+ * carrying the counts the extractor returned. The two catalogs are kept apart
+ * on purpose — a reader looking at either one can tell at a glance whether
+ * they are reading an intention or a reading — and `repositorySlot` resolves
+ * across both, so a task may be hosted by either kind.
  */
 import type {
   BenchmarkRepositoryClass,
   BenchmarkRepositoryRef,
+  BenchmarkRepositorySignals,
   BenchmarkTaskType,
 } from "@cba/contracts";
+
+import {
+  BENCHMARK_MEASURED_REPOSITORIES,
+  measuredSignalsFor,
+} from "./measured-repositories";
 
 export interface BenchmarkRepositorySlot {
   ref: BenchmarkRepositoryRef;
@@ -200,12 +217,37 @@ export const BENCHMARK_REPOSITORY_CLASSES: BenchmarkRepositoryClass[] = [
   "large",
 ];
 
+/**
+ * Resolve a repository by id across BOTH catalogs — the unscanned slots above
+ * and the scanned repositories in `measured-repositories.ts`.
+ *
+ * A `MeasuredRepositorySlot` is structurally a `BenchmarkRepositorySlot` with
+ * measurements attached, so everything downstream (the manifest builder, the
+ * task catalog's host check) works on either without knowing which it has.
+ */
 export function repositorySlot(id: string): BenchmarkRepositorySlot {
-  const found = BENCHMARK_REPOSITORIES.find((entry) => entry.ref.id === id);
+  const found =
+    BENCHMARK_REPOSITORIES.find((entry) => entry.ref.id === id) ??
+    BENCHMARK_MEASURED_REPOSITORIES.find((entry) => entry.ref.id === id);
   if (!found) {
     throw new Error(`unknown benchmark repository "${id}"`);
   }
   return found;
+}
+
+/**
+ * The repository signals a manifest for this repository and task should carry.
+ *
+ * A scanned repository supplies its real counts; an unscanned slot supplies
+ * `{ provenance: "unavailable" }`, which is the reading the estimator needs in
+ * order to keep its labeled benchmark rather than substitute a number for a
+ * codebase nobody looked at.
+ */
+export function repositorySignalsFor(
+  repositoryId: string,
+  taskId?: string,
+): BenchmarkRepositorySignals {
+  return measuredSignalsFor(repositoryId, taskId) ?? { provenance: "unavailable" };
 }
 
 /**

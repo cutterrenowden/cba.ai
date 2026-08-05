@@ -466,6 +466,70 @@ export const BENCHMARK_TASKS: BenchmarkTaskEntry[] = [
       humanEquivalentEffortHours: 10,
     },
   ),
+
+  // -------------------------------------------------------------------------
+  // THE ONE TASK THAT CAN ACTUALLY BE RUN TODAY
+  // -------------------------------------------------------------------------
+  //
+  // Every task above proposes work in a repository nobody on this machine has
+  // checked out. This one runs against `cba-ai-layer1` — ARCHITECT's own
+  // monorepo, scanned and pinned in `measured-repositories.ts` — so its
+  // forecast is conditioned on real repository counts rather than on the
+  // engine's flat benchmark, and a human can execute it today.
+  //
+  // It is deliberately the SMALLEST useful task in the corpus. The first
+  // benchmark is infrastructure validation: it answers "does the flow from
+  // frozen forecast to written record work end to end", not "is the forecast
+  // accurate". A large first task would spend a real budget to answer a
+  // question one test file answers for a few cents.
+  //
+  // Its completion is checkable by command rather than by opinion, which is
+  // the property that makes it usable as a benchmark at all — see the
+  // acceptance criteria, every one of which is a shell command with a
+  // yes-or-no answer.
+  authored(
+    "cba-ai-layer1",
+    "The first executable benchmark task, and the only one whose repository has actually been scanned. Bounded, cheap, and objectively verifiable: a fixed number of new test cases in one named file, with the implementation under test explicitly off-limits.",
+    {
+      id: "cba-globtoregexp-test-expansion",
+      type: "test_expansion",
+      complexity: "simple",
+      title: "Direct test cases for globToRegExp's four documented behaviours",
+      statement:
+        "In the file packages/integrations/src/repository/extract.test.ts, add test cases for the exported function globToRegExp covering four behaviours its own documentation states and its tests do not exercise directly:\n" +
+        "(1) a pattern ending in a slash matches a file nested several directories below that directory;\n" +
+        "(2) a leading '**/' matches zero leading directories as well as one or more;\n" +
+        "(3) a single '*' does not cross a directory separator;\n" +
+        "(4) a regex metacharacter in the pattern — use '+' — is matched literally rather than as a quantifier.\n" +
+        "Modify no file other than packages/integrations/src/repository/extract.test.ts. In particular do not modify globToRegExp itself. If a case shows the implementation behaving differently from its documentation, write the assertion against the ACTUAL behaviour and add a comment naming the discrepancy; do not change the implementation to make an assertion pass. Leave every existing test in the file unchanged.",
+      acceptanceCriteria: [
+        "`pnpm --filter @cba/integrations test` passes with 0 failures",
+        "`pnpm --filter @cba/integrations test` reports at least 50 tests, up from the 46 the pinned commit reports",
+        "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly one path: packages/integrations/src/repository/extract.test.ts",
+        "`pnpm --filter @cba/integrations run build` is clean",
+        "all four listed behaviours appear as assertions in the diff",
+      ],
+      expectedChangeSurface: {
+        // Two files at the pinned commit, counted by the extractor rather than
+        // guessed: see BENCHMARK_MEASURED_CHANGE_SURFACES. The GLOBS are still
+        // an author's expectation, so `basis` stays `task_author` — measuring
+        // how many files match a guess sizes the guess, it does not verify it.
+        includeGlobs: ["packages/integrations/src/repository/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "cba-globtoregexp-1",
+          summary:
+            "Add the four table-driven globToRegExp cases to the existing integrations test file",
+          estimatedEffortHours: 2,
+          aiSuitability: 0.9,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 2,
+    },
+  ),
 ];
 
 export const BENCHMARK_TASK_TYPES: BenchmarkTaskType[] = [

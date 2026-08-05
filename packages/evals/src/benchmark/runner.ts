@@ -60,6 +60,17 @@ export interface BenchmarkRunContext {
   /** ISO timestamps, supplied by the caller. No runner reads a clock. */
   capturedAt: string;
   recordedAt: string;
+  /**
+   * Free-text notes stored on the record.
+   *
+   * For facts about the RUN that the schema has no field for and that a reader
+   * of the file would otherwise have to reconstruct — the commonest being
+   * where the pricing in the forecast came from. A cost forecast made at a
+   * published list rate and a cost forecast made at an operator's contracted
+   * rate are not comparable to the same invoice, and the record is the only
+   * place that distinction can travel.
+   */
+  notes?: string[];
 }
 
 export interface BenchmarkRunner {
@@ -108,6 +119,7 @@ export function assembleRecord(
       manifestDigest: manifestDigest(manifest),
     },
     outcome,
+    ...(context.notes && context.notes.length > 0 ? { notes: context.notes } : {}),
   };
   return BenchmarkExecutionRecordSchema.parse(record);
 }
@@ -151,23 +163,42 @@ export async function runBenchmark(
  * `unavailable` record is a tracked gap; an absent record is an oversight
  * nobody can see.
  */
-export const unavailableRunner: BenchmarkRunner = {
-  id: "unavailable",
-  evidenceClass: "measured",
-  capabilities: { executesRealAgents: true, automaticSources: [] },
-  execute: async (context) => ({
-    status: "unavailable" as const,
-    reason:
-      "No agent execution took place. This repository contains no runner that executes agents, calls a provider, or observes a bill; a measured outcome can only come from a real run performed outside it.",
-    blockedOn: [
-      `check out ${context.manifest.repository.name} at ${context.manifest.repository.commitSha ?? "an unpinned commit"} in an isolated environment`,
-      `run the agent configured as ${context.manifest.agentConfig.agentId}@${context.manifest.agentConfig.agentVersion} on model ${context.manifest.agentConfig.modelId} against the task statement`,
-      "export provider usage for the run window and ingest it with ingestProviderUsageExport",
-      "record active agent-hours, duration and completed scope, which no usage export contains",
-    ],
-    attemptedSources: [],
-  }),
-};
+/**
+ * The `unavailable` runner, with run-specific steps appended to the standard
+ * blocked-on list.
+ *
+ * Exists because "what a human must do next" is partly generic (check the
+ * repository out, run the agent, export usage) and partly specific to the run
+ * being frozen (verify THIS task's acceptance criteria with THIS command,
+ * isolate THIS workspace). A generic list in a specific record is the kind of
+ * instruction nobody follows, and appending is how the specific parts get in
+ * without a second copy of the generic ones drifting away from this one.
+ */
+export function unavailableRunnerWith(
+  options: { id?: string; reason?: string; blockedOn?: string[] } = {},
+): BenchmarkRunner {
+  return {
+    id: options.id ?? "unavailable",
+    evidenceClass: "measured",
+    capabilities: { executesRealAgents: true, automaticSources: [] },
+    execute: async (context) => ({
+      status: "unavailable" as const,
+      reason:
+        options.reason ??
+        "No agent execution took place. This repository contains no runner that executes agents, calls a provider, or observes a bill; a measured outcome can only come from a real run performed outside it.",
+      blockedOn: [
+        `check out ${context.manifest.repository.name} at ${context.manifest.repository.commitSha ?? "an unpinned commit"} in an isolated environment`,
+        `run the agent configured as ${context.manifest.agentConfig.agentId}@${context.manifest.agentConfig.agentVersion} on model ${context.manifest.agentConfig.modelId} against the task statement`,
+        "export provider usage for the run window and ingest it with ingestProviderUsageExport",
+        "record active agent-hours, duration and completed scope, which no usage export contains",
+        ...(options.blockedOn ?? []),
+      ],
+      attemptedSources: [],
+    }),
+  };
+}
+
+export const unavailableRunner: BenchmarkRunner = unavailableRunnerWith();
 
 // ---------------------------------------------------------------------------
 // The fixture runner

@@ -8,6 +8,9 @@
     "test:watch": "vitest",
     "build": "tsc -p tsconfig.json --noEmit",
     "ai:accuracy": "tsx scripts/ai-accuracy-report.ts",
+    "benchmark:scan": "tsx scripts/benchmark-scan-repository.ts",
+    "benchmark:freeze": "tsx scripts/benchmark-freeze-run.ts",
+    "benchmark:record": "tsx scripts/benchmark-record-outcome.ts",
     "jira:run": "tsx scripts/jira-workflow-run.ts",
     "jira:evaluate": "tsx scripts/jira-workflow-evaluate.ts",
     "jira:report": "tsx scripts/jira-workflow-report.ts"
