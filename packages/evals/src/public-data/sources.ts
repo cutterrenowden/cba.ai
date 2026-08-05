@@ -2,61 +2,55 @@
  * PUBLIC SOFTWARE-AGENT RUN DATA — the source registry.
  *
  * ===========================================================================
- * READ THIS BEFORE USING ANYTHING IN THIS FILE
+ * VERIFIED 2026-08-05. NOTHING IS IMPORTABLE, AND NOW WE KNOW WHY.
  * ===========================================================================
  *
- * EVERY entry below carries `verification: "unverified_model_knowledge"`, and
- * that is not a placeholder to be edited away. It is the accurate state:
- * these entries were populated from a language model's recollection of the
- * projects, and NOT ONE of them has been checked against the artifact it
- * describes. Licences change, dataset cards are revised, and a field that was
- * published in one release is dropped in the next.
+ * Every source below was checked against its own licence file, dataset card,
+ * repository listing or leaderboard page. The URLs read are in
+ * `VERIFICATION_STEPS` and the findings are in each entry's `notes`.
  *
- * The consequence is enforced rather than described:
+ * The result: SIX sources verified, ZERO importable, ZERO records imported.
+ * That is a real finding rather than an unfinished job, and it corrected three
+ * material errors in the recollection this registry was first populated from:
  *
- *   `sourceIsImportable` returns FALSE for every source here, because it
- *   requires `licence.verification === "verified_from_primary_source"`. No
- *   adapter can run. `adapterStatus` is `blocked` on all of them, and the
- *   contract refuses `implemented` without a verified licence.
+ *   - `swe-bench-experiments` was recorded as the highest-value source, with
+ *     per-task token usage "unknown". It has NO LICENCE AT ALL (the GitHub API
+ *     reports `license: null`) and publishes no standardised per-task token
+ *     field. Trajectories yes; token labels no.
+ *   - `swe-agent` was recorded as publishing per-task trajectories. Its
+ *     `trajectories/` directory is a placeholder: a README and an empty
+ *     `demonstrations/`. The scaffold is MIT; the repository publishes no runs.
+ *   - `openhands` was recorded as possibly carrying a per-instance accumulated
+ *     cost. Its `main` no longer has an `evaluation/` directory at all, and its
+ *     README does not mention SWE-bench or an evaluation harness.
  *
- * So this registry is, today, a RESEARCH PLAN with a verification gate in
- * front of it — not a dataset. `VERIFICATION_STEPS` below is the exact list of
- * what a human (or a pass authorised to make network requests) must read to
- * lift the gate on each source.
- *
- * ===========================================================================
- * WHY IT WAS NOT VERIFIED IN THIS PASS
- * ===========================================================================
- *
- * The pass that produced this file was run under an explicit cost-safety
- * instruction forbidding paid web-search requests alongside benchmark agents,
- * evaluator sessions and Admin API calls. Retrieving a licence file and a
- * dataset card is a network round trip that the instruction covers, so the
- * fields that would have come from those documents were left in the state that
- * says nobody read them. Recording a licence from memory and calling it
- * verified would have been the exact provenance failure this whole subsystem
- * exists to prevent — and it would have been invisible, because a recalled
- * MIT licence looks identical to a read one.
+ * Three of six wrong, all three in the direction of "there is more data here
+ * than there is". That is the whole argument for the gate.
  *
  * ===========================================================================
- * THREE RULES THIS REGISTRY ENCODES
+ * THE TWO INDEPENDENT REASONS A SOURCE IS BLOCKED
  * ===========================================================================
  *
- * 1. NO LEADERBOARD AGGREGATE BECOMES A PER-TASK LABEL. Sources that publish
- *    cost or tokens only as a mean over a benchmark carry `aggregate_only`,
- *    and `availabilityYieldsPerTaskValue` rejects it. `aider-polyglot-
- *    leaderboard` is in the registry SPECIFICALLY as the worked example of a
- *    source that is real, useful to a human, and unusable as a label.
+ * LICENCE. A permissive licence on a repository of CODE says nothing about the
+ * DATA distributed beside or under it. SWE-bench's harness is MIT; its dataset
+ * card on Hugging Face declares no licence in its card metadata at all, so the
+ * terms under which the task data may be redistributed or used to calibrate a
+ * commercial forecast are unestablished. Unestablished is not permissive.
  *
- * 2. A DIFFERENT AGENT IS A DIFFERENT QUANTITY. `evidenceTier` separates
- *    `public_same_agent` from `public_different_agent`, and the calibration
- *    dataset weights them differently. A SWE-agent trajectory and a Claude
- *    Code session differ in scaffold, stopping rule, tool surface and caching
- *    policy; pooling them would be pooling four confounds.
+ * CONTENT. Even a freely licensed source is unusable if it does not publish
+ * the quantity being calibrated. `sourceIsImportable` therefore requires both,
+ * and is defined as "no blockers" so the predicate and its explanation cannot
+ * drift apart.
  *
- * 3. AN ABSENT FIELD STAYS ABSENT. `fieldAvailability` must name every field
- *    in `PUBLIC_DATA_FIELDS`; the contract rejects an entry that omits one.
- *    "Unknown" is a value, and it is different from "absent".
+ * ===========================================================================
+ * THE AGGREGATE RULE, NOW WITH A VERIFIED EXAMPLE
+ * ===========================================================================
+ *
+ * The Aider polyglot leaderboard publishes a single cost figure per model over
+ * all 225 test cases, and prompt/completion tokens as totals. Confirmed by
+ * reading the page. Dividing that by 225 would produce a number for every task
+ * and a measurement of none, so the source is PERMANENTLY blocked rather than
+ * blocked pending verification.
  */
 import {
   PublicDataSourceSchema,
@@ -65,12 +59,12 @@ import {
   type PublicDataSource,
 } from "@cba/contracts";
 
-/**
- * The state every field in this file is in. Named once so a future pass that
- * verifies a source changes a constant reference to a literal and cannot
- * accidentally mark the rest verified along with it.
- */
-const UNVERIFIED = "unverified_model_knowledge" as const;
+/** Read from the artifact itself on the date in `VERIFIED_ON`. */
+const VERIFIED = "verified_from_primary_source" as const;
+/** Read from the source's own published documentation rather than the artifact. */
+const DOCUMENTED = "stated_by_source_documentation" as const;
+
+export const VERIFIED_ON = "2026-08-05";
 
 const sources: PublicDataSource[] = [
   PublicDataSourceSchema.parse({
@@ -79,20 +73,25 @@ const sources: PublicDataSource[] = [
     url: "https://github.com/SWE-bench/SWE-bench",
     paperUrl: "https://arxiv.org/abs/2310.06770",
     license: {
-      identifier: "unverified",
+      identifier: "MIT (code repository) / UNDECLARED (dataset)",
+      url: "https://github.com/SWE-bench/SWE-bench/blob/main/LICENSE",
+      // The CODE licence is MIT and was read. The DATA licence does not exist:
+      // the Hugging Face dataset card carries no licence in its metadata and
+      // the API returns no `cardData.license`. Reuse terms for the task data
+      // are therefore unestablished, and unestablished is not permissive.
       permitsReuse: null,
-      requiresAttribution: null,
-      verification: UNVERIFIED,
+      requiresAttribution: true,
+      verification: VERIFIED,
       notes: [
-        "The harness repository and the task dataset may carry different licences, and the dataset is distributed separately. Both must be read before anything is imported.",
+        'Repository LICENSE read: MIT, "Copyright (c) 2023 Carlos E Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir Press, Karthik R Narasimhan".',
+        "Hugging Face dataset card (princeton-nlp/SWE-bench) declares NO licence: neither YAML front matter nor the API's cardData carries one. The MIT licence covers the harness code, not the task data distributed separately.",
       ],
     },
     agentFramework: "not-agent-specific",
     modelIds: [],
-    // The benchmark itself is a task set, not an agent run. Tier is assigned
-    // by the SUBMISSION that ran it, which is why this entry can never be a
-    // source of runs on its own.
     evidenceTier: "public_different_agent",
+    // Verified against the dataset card: twelve columns, none of them a token,
+    // cost, timing or trajectory field.
     fieldAvailability: {
       task_identifier: "per_task",
       repository: "per_task",
@@ -111,28 +110,36 @@ const sources: PublicDataSource[] = [
       raw_trajectories: "absent",
       repeated_executions_of_same_task: "absent",
     },
-    metadataVerification: UNVERIFIED,
+    metadataVerification: VERIFIED,
     adapterStatus: "blocked",
     adapterBlockedReason:
-      "SWE-bench is a TASK SET, not a set of runs. It supplies repository, commit and issue text and carries no token, cost or timing outcome for anything. It is registered because it is the join key other sources' runs point at, and it is blocked because importing it would add task metadata with no observation attached.",
+      "Two independent blockers, both verified. (1) The dataset carries no declared licence, so redistribution and calibration terms are unestablished. (2) It is a TASK SET: the row schema is instance_id, patch, repo, base_commit, hints_text, created_at, test_patch, problem_statement, version, environment_setup_commit, FAIL_TO_PASS, PASS_TO_PASS. No token, cost, timing or trajectory field exists to import.",
     notes: [
-      "Useful as the task-side join: a run from another source names a SWE-bench instance id, and this is where the repository and base commit for that id live.",
+      "Useful as the task-side join key: a run published elsewhere names a SWE-bench instance id, and this is where the repository and base commit for that id live. That use reads structure, not outcomes, and still needs the licence question answered.",
+      "21,527 rows across dev (225) / test (2,290) / train (19,000).",
     ],
   }),
 
   PublicDataSourceSchema.parse({
     id: "swe-bench-verified",
     name: "SWE-bench Verified",
-    url: "https://openai.com/index/introducing-swe-bench-verified/",
+    url: "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified",
+    paperUrl: "https://openai.com/index/introducing-swe-bench-verified/",
     license: {
-      identifier: "unverified",
+      identifier: "UNDECLARED",
+      url: "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified",
       permitsReuse: null,
       requiresAttribution: null,
-      verification: UNVERIFIED,
+      verification: VERIFIED,
+      notes: [
+        "Dataset card read: the YAML front matter declares dataset_info and splits, and carries no licence field.",
+      ],
     },
     agentFramework: "not-agent-specific",
     modelIds: [],
     evidenceTier: "public_different_agent",
+    // Thirteen features, verified from the card. Same shape as SWE-bench plus
+    // `difficulty`; still no outcome quantity of any kind.
     fieldAvailability: {
       task_identifier: "per_task",
       repository: "per_task",
@@ -151,53 +158,59 @@ const sources: PublicDataSource[] = [
       raw_trajectories: "absent",
       repeated_executions_of_same_task: "absent",
     },
-    metadataVerification: UNVERIFIED,
+    metadataVerification: VERIFIED,
     adapterStatus: "blocked",
     adapterBlockedReason:
-      "Same reason as swe-bench: a human-validated task subset, not a set of runs. Registered because a run that names a Verified instance is a better-specified task than one that names an unfiltered instance, and that distinction matters when a forecast error is attributed to task ambiguity.",
+      "Same two blockers as swe-bench, both verified: no declared licence, and a 500-row task set with no token, cost or timing field. Its one addition over SWE-bench is a human-assigned `difficulty` label, which is a task property and not an outcome.",
+    notes: [
+      "500 test rows. The `difficulty` column would be genuinely useful as a task-complexity covariate if the licence question were ever settled.",
+    ],
   }),
 
   PublicDataSourceSchema.parse({
     id: "swe-bench-experiments",
-    name: "SWE-bench experiments (submission logs and trajectories)",
+    name: "SWE-bench experiments (leaderboard submission logs and trajectories)",
     url: "https://github.com/SWE-bench/experiments",
     license: {
-      identifier: "unverified",
-      permitsReuse: null,
+      identifier: "NONE",
+      permitsReuse: false,
       requiresAttribution: null,
-      verification: UNVERIFIED,
+      verification: VERIFIED,
       notes: [
-        "Submissions come from many groups. A repository-level licence may not cover every contributed trajectory directory, and per-submission terms have to be checked before a specific submission is imported.",
+        "The GitHub API reports `license: null` for this repository, and no LICENSE file exists at the repository root (raw fetch returns 404). Absent a licence, default copyright applies and the contributed submissions are not redistributable.",
       ],
     },
     agentFramework: "many",
     modelIds: [],
     evidenceTier: "public_different_agent",
+    // Verified from the repository README. A submission directory holds
+    // all_preds.jsonl, metadata.yaml, README.md, trajs/ and logs/. Trajectories
+    // are REQUIRED of submitters; a per-task token or cost field is not.
     fieldAvailability: {
       task_identifier: "per_task",
       repository: "per_task",
       commit: "per_task",
       task_description: "per_task",
       success_status: "per_task",
-      total_tokens: "unknown",
-      token_categories: "unknown",
-      cost: "unknown",
-      elapsed_time: "unknown",
+      total_tokens: "absent",
+      token_categories: "absent",
+      cost: "absent",
+      elapsed_time: "absent",
       agent_hours: "absent",
-      turn_count: "unknown",
+      turn_count: "absent",
       tool_configuration: "run_configuration",
-      caching_configuration: "unknown",
+      caching_configuration: "absent",
       retry_or_stopping_policy: "run_configuration",
       raw_trajectories: "per_task",
-      repeated_executions_of_same_task: "unknown",
+      repeated_executions_of_same_task: "absent",
     },
-    metadataVerification: UNVERIFIED,
+    metadataVerification: VERIFIED,
     adapterStatus: "blocked",
     adapterBlockedReason:
-      "The highest-value source in this registry and the one whose per-submission licensing and per-field availability most need reading before anything is taken from it. Token accounting differs between submissions; several publish resolution status and a trajectory with no usage at all.",
+      "This was recorded as the highest-value source in the registry and reading it corrected that. It has NO LICENCE (GitHub API: license null, no LICENSE file), so nothing in it may be redistributed or used to calibrate a commercial forecast. And the submission format — all_preds.jsonl, metadata.yaml, README.md, trajs/, logs/ — mandates reasoning traces but no standardised per-task token, cost or timing field, so even a licensed import would produce no token label.",
     notes: [
-      "This is where per-task trajectories for leaderboard submissions live. If any source in this registry turns out to carry per-task token counts for a large number of tasks, it is this one.",
-      "Verification must be per submission, not per repository: 'the repo is MIT' does not establish that a contributed directory is.",
+      "Submissions are organised as evaluation/<split>/<date>_<model>/ across lite, verified, multimodal, multilingual and test.",
+      "Individual submissions may embed usage inside their own trajectory format. That would be a per-submission import with per-submission licensing, not a source-level one, and it is not what this entry describes.",
     ],
   }),
 
@@ -207,76 +220,94 @@ const sources: PublicDataSource[] = [
     url: "https://github.com/SWE-agent/SWE-agent",
     paperUrl: "https://arxiv.org/abs/2405.15793",
     license: {
-      identifier: "unverified",
-      permitsReuse: null,
-      requiresAttribution: null,
-      verification: UNVERIFIED,
+      identifier: "MIT",
+      url: "https://github.com/SWE-agent/SWE-agent/blob/main/LICENSE",
+      permitsReuse: true,
+      requiresAttribution: true,
+      verification: VERIFIED,
+      notes: [
+        'LICENSE read: MIT, "Copyright (c) 2024 John Yang, Carlos E. Jimenez, Alexander Wettig, Shunyu Yao, Karthik Narasimhan, Ofir Press".',
+        "This licence is genuinely permissive and genuinely irrelevant to the blocker: it covers a scaffold, and the repository publishes no runs.",
+      ],
     },
     agentFramework: "swe-agent",
     modelIds: [],
     evidenceTier: "public_different_agent",
+    // Verified from the repository listing: `trajectories/` holds a 291-byte
+    // README and an empty `demonstrations/`. No committed run outputs.
     fieldAvailability: {
-      task_identifier: "per_task",
-      repository: "per_task",
-      commit: "per_task",
-      task_description: "per_task",
-      success_status: "per_task",
-      total_tokens: "unknown",
-      token_categories: "unknown",
-      cost: "unknown",
-      elapsed_time: "unknown",
+      task_identifier: "absent",
+      repository: "absent",
+      commit: "absent",
+      task_description: "absent",
+      success_status: "absent",
+      total_tokens: "absent",
+      token_categories: "absent",
+      cost: "absent",
+      elapsed_time: "absent",
       agent_hours: "absent",
-      turn_count: "per_task",
+      turn_count: "absent",
       tool_configuration: "run_configuration",
-      caching_configuration: "unknown",
+      caching_configuration: "absent",
       retry_or_stopping_policy: "run_configuration",
-      raw_trajectories: "per_task",
-      repeated_executions_of_same_task: "unknown",
+      raw_trajectories: "absent",
+      repeated_executions_of_same_task: "absent",
     },
-    metadataVerification: UNVERIFIED,
+    metadataVerification: VERIFIED,
     adapterStatus: "blocked",
     adapterBlockedReason:
-      "Licence and per-field availability unverified. Structurally the closest public analogue to this harness — a scaffolded agent editing a real repository at a pinned commit — but a DIFFERENT scaffold with a different tool surface and stopping rule, so its runs are a weak prior and never a same-agent observation.",
+      "The licence is MIT and verified — and there is nothing to import under it. The `trajectories/` directory is a placeholder: a README and an empty `demonstrations/`. SWE-agent publishes a scaffold, not a corpus of runs. This is the source that proves a licence-only importability check would be wrong, because it passes the licence test and has no data.",
     notes: [
-      "Agent-hours in the sense this harness means (summed session wall-clock) is not something SWE-agent publishes. Turn counts are the closest available quantity and are a different unit.",
+      "Structurally the closest public analogue to this harness — a scaffolded agent editing a real repository at a pinned commit — and still a DIFFERENT scaffold with a different tool surface and stopping rule. Even with runs it would be public_different_agent, never same-agent.",
     ],
   }),
 
   PublicDataSourceSchema.parse({
     id: "openhands",
-    name: "OpenHands (evaluation outputs)",
+    name: "OpenHands",
     url: "https://github.com/All-Hands-AI/OpenHands",
     license: {
-      identifier: "unverified",
-      permitsReuse: null,
-      requiresAttribution: null,
-      verification: UNVERIFIED,
+      identifier: "MIT",
+      url: "https://github.com/All-Hands-AI/OpenHands/blob/main/LICENSE",
+      permitsReuse: true,
+      requiresAttribution: true,
+      verification: VERIFIED,
+      notes: [
+        'LICENSE read: "The MIT License (MIT)", "Copyright © 2025 OpenHands contributors".',
+      ],
     },
     agentFramework: "openhands",
     modelIds: [],
     evidenceTier: "public_different_agent",
+    // Verified from the repository listing at v1.9.0: no `evaluation/`
+    // directory at the top level, and the README describes a self-hosted agent
+    // control centre with no mention of SWE-bench or an evaluation harness.
     fieldAvailability: {
-      task_identifier: "per_task",
-      repository: "per_task",
-      commit: "per_task",
-      task_description: "per_task",
-      success_status: "per_task",
-      total_tokens: "unknown",
-      token_categories: "unknown",
-      cost: "unknown",
-      elapsed_time: "unknown",
+      task_identifier: "absent",
+      repository: "absent",
+      commit: "absent",
+      task_description: "absent",
+      success_status: "absent",
+      total_tokens: "absent",
+      token_categories: "absent",
+      cost: "absent",
+      elapsed_time: "absent",
       agent_hours: "absent",
-      turn_count: "unknown",
+      turn_count: "absent",
       tool_configuration: "run_configuration",
-      caching_configuration: "unknown",
-      retry_or_stopping_policy: "run_configuration",
-      raw_trajectories: "unknown",
-      repeated_executions_of_same_task: "unknown",
+      caching_configuration: "absent",
+      retry_or_stopping_policy: "absent",
+      raw_trajectories: "absent",
+      repeated_executions_of_same_task: "absent",
     },
-    metadataVerification: UNVERIFIED,
+    metadataVerification: VERIFIED,
     adapterStatus: "blocked",
     adapterBlockedReason:
-      "Licence and the shape of published evaluation output both unverified. Some OpenHands evaluation runs are reported to carry an accumulated cost per instance, which would make it one of the few public sources with a per-task money figure — that is precisely the claim that must be checked rather than assumed.",
+      "Licence MIT and verified; no published run outputs to apply it to. The registry previously recorded that OpenHands evaluation output 'is reported to carry an accumulated cost per instance' — the current main (v1.9.0) has no evaluation directory at all and its README does not mention SWE-bench or evaluation. Whatever was true of an earlier layout, there is nothing at the verified URL to import today.",
+    notes: [
+      "The verification step that pointed at /tree/main/evaluation now returns 404. The step is kept, with this finding beside it, because a URL that stopped resolving is itself the answer.",
+      "If OpenHands evaluation outputs exist in a tagged release or a separate repository, that is a new source with its own id and its own licence question, not a revision of this entry.",
+    ],
   }),
 
   PublicDataSourceSchema.parse({
@@ -284,14 +315,20 @@ const sources: PublicDataSource[] = [
     name: "Aider polyglot benchmark leaderboard",
     url: "https://aider.chat/docs/leaderboards/",
     license: {
-      identifier: "unverified",
+      identifier: "UNDECLARED",
       permitsReuse: null,
       requiresAttribution: null,
-      verification: UNVERIFIED,
+      verification: VERIFIED,
+      notes: [
+        "Page read: it credits Paul Gauthier as author and states no licence or terms for the leaderboard data.",
+      ],
     },
     agentFramework: "aider",
     modelIds: [],
     evidenceTier: "public_different_agent",
+    // Verified from the page: one cost figure per model over all 225 test
+    // cases, and prompt/completion tokens as totals. No per-task rows, no
+    // downloadable trajectories.
     fieldAvailability: {
       task_identifier: "absent",
       repository: "absent",
@@ -299,9 +336,9 @@ const sources: PublicDataSource[] = [
       task_description: "absent",
       success_status: "aggregate_only",
       total_tokens: "aggregate_only",
-      token_categories: "absent",
+      token_categories: "aggregate_only",
       cost: "aggregate_only",
-      elapsed_time: "aggregate_only",
+      elapsed_time: "absent",
       agent_hours: "absent",
       turn_count: "absent",
       tool_configuration: "run_configuration",
@@ -310,12 +347,12 @@ const sources: PublicDataSource[] = [
       raw_trajectories: "absent",
       repeated_executions_of_same_task: "absent",
     },
-    metadataVerification: UNVERIFIED,
+    metadataVerification: VERIFIED,
     adapterStatus: "blocked",
     adapterBlockedReason:
-      "PERMANENTLY blocked, and not for want of verification: this source publishes cost and success as an AGGREGATE over a benchmark suite. Dividing a suite total by a task count produces a number for every task and a measurement of none, and a calibration fitted to it would be fitted to the suite's task mix rather than to any driver. It is registered as the worked example of the aggregate rule.",
+      "PERMANENTLY blocked, and now verified rather than assumed. The page publishes one cost figure per model across all 225 test cases (e.g. $29.08 for one entry) with prompt and completion tokens as totals. Dividing a suite total by a task count produces a number for every task and a measurement of none, so a calibration fitted to it would be fitted to the suite's task mix rather than to any driver. It additionally declares no licence.",
     notes: [
-      "Genuinely useful to a human comparing models. Unusable as a per-task label, which is a different question.",
+      "Genuinely useful to a human comparing models on cost. Unusable as a per-task label, which is a different question and the only one this registry asks.",
     ],
   }),
 ];
@@ -328,73 +365,101 @@ export function publicDataSource(id: string): PublicDataSource {
   return found;
 }
 
-/** Sources an adapter may read from. Empty today, by design and not by omission. */
+/** Sources an adapter may read from. Empty, and now for verified reasons. */
 export function importableSources(): PublicDataSource[] {
   return PUBLIC_DATA_SOURCES.filter(sourceIsImportable);
 }
 
 // ---------------------------------------------------------------------------
-// The verification gate
+// What was read
 // ---------------------------------------------------------------------------
 
 export interface VerificationStep {
   sourceId: string;
-  /** The document to read. A primary artifact, never a summary of one. */
+  /** The document read. A primary artifact, never a summary of one. */
   url: string;
-  /** What reading it establishes. */
+  /** What reading it established. */
   establishes: string;
+  /** What it actually said. */
+  finding: string;
 }
 
 /**
- * Exactly what has to be read to lift the gate.
+ * The documents read on `VERIFIED_ON`, and what each one said.
  *
- * Written as URLs and questions rather than as "verify the licence", because
- * the person doing this months from now needs to know WHICH file and WHICH
- * question, and because a checklist that cannot be executed without judgement
- * gets skipped.
+ * Kept as findings rather than as a to-do list, because the next person's
+ * question is not "what should I check" but "what did it say last time, and
+ * has it changed". A URL that stopped resolving is recorded as such.
  */
 export const VERIFICATION_STEPS: readonly VerificationStep[] = [
   {
     sourceId: "swe-bench",
     url: "https://github.com/SWE-bench/SWE-bench/blob/main/LICENSE",
-    establishes: "the harness repository's licence, and whether it covers the task dataset or only the code",
+    establishes: "the harness repository's licence",
+    finding:
+      "MIT, Copyright (c) 2023 Carlos E Jimenez, John Yang, Alexander Wettig, Shunyu Yao, Kexin Pei, Ofir Press, Karthik R Narasimhan. Covers the code.",
   },
   {
     sourceId: "swe-bench",
     url: "https://huggingface.co/datasets/princeton-nlp/SWE-bench",
-    establishes: "the DATASET card's licence and its stated terms of reuse, which may differ from the code repository's",
+    establishes: "the DATASET's licence and row schema, which may differ from the code repository's",
+    finding:
+      "No licence declared, in the card or in the API's cardData. Twelve columns; none is a token, cost, timing or trajectory field. 21,527 rows.",
   },
   {
     sourceId: "swe-bench-verified",
-    url: "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified",
-    establishes: "the Verified subset's licence and how its task filtering is described",
+    url: "https://huggingface.co/datasets/princeton-nlp/SWE-bench_Verified/raw/main/README.md",
+    establishes: "the Verified subset's licence and row schema",
+    finding:
+      "No licence field in the YAML front matter. Thirteen features (SWE-bench's twelve plus `difficulty`), 500 test rows, no token, cost or timing field.",
   },
   {
     sourceId: "swe-bench-experiments",
-    url: "https://github.com/SWE-bench/experiments/blob/main/LICENSE",
-    establishes: "the repository licence, and whether contributed per-submission directories are covered by it",
+    url: "https://api.github.com/repos/SWE-bench/experiments",
+    establishes: "whether the repository carries a licence at all",
+    finding: "`license` is null. No LICENSE file exists at the root (raw fetch 404).",
   },
   {
     sourceId: "swe-bench-experiments",
     url: "https://github.com/SWE-bench/experiments",
-    establishes:
-      "which submissions publish per-task token usage at all, and in which field; this is the field-availability question that decides whether the source is usable for calibration or only for success rates",
+    establishes: "which fields a submission publishes per task",
+    finding:
+      "A submission holds all_preds.jsonl (or preds.json), metadata.yaml, README.md, trajs/ and logs/. Reasoning traces are required per instance; no per-task token, cost or timing field is part of the format.",
   },
   {
     sourceId: "swe-agent",
     url: "https://github.com/SWE-agent/SWE-agent/blob/main/LICENSE",
-    establishes: "the licence covering the scaffold and any trajectories distributed with it",
+    establishes: "the licence covering the scaffold and anything distributed with it",
+    finding:
+      "MIT, Copyright (c) 2024 John Yang, Carlos E. Jimenez, Alexander Wettig, Shunyu Yao, Karthik Narasimhan, Ofir Press.",
+  },
+  {
+    sourceId: "swe-agent",
+    url: "https://api.github.com/repos/SWE-agent/SWE-agent/contents/trajectories",
+    establishes: "whether the repository actually publishes trajectories",
+    finding:
+      "It does not. The directory holds a 291-byte README and an empty `demonstrations/` subdirectory.",
   },
   {
     sourceId: "openhands",
     url: "https://github.com/All-Hands-AI/OpenHands/blob/main/LICENSE",
-    establishes: "the licence covering the framework and its published evaluation outputs",
+    establishes: "the licence covering the framework and anything published with it",
+    finding: 'The MIT License (MIT), Copyright © 2025 OpenHands contributors.',
   },
   {
     sourceId: "openhands",
     url: "https://github.com/All-Hands-AI/OpenHands/tree/main/evaluation",
     establishes:
-      "whether evaluation output carries a per-instance token or cost figure, and whether caching was enabled for the published runs",
+      "whether evaluation output carries a per-instance token or cost figure, and whether caching was enabled for published runs",
+    finding:
+      "404. There is no evaluation directory on main (v1.9.0), and the README describes a self-hosted agent control centre with no mention of SWE-bench or an evaluation harness.",
+  },
+  {
+    sourceId: "aider-polyglot-leaderboard",
+    url: "https://aider.chat/docs/leaderboards/",
+    establishes: "whether cost and tokens are published per task or only in aggregate",
+    finding:
+      "Aggregate only: one cost figure per model across all 225 test cases, with prompt and completion tokens as totals. No per-task rows or downloadable trajectories. No licence stated.",
   },
 ];
 
@@ -408,9 +473,10 @@ export function verificationStepsFor(sourceId: string): VerificationStep[] {
 
 export interface RegistryStatus {
   sourceCount: number;
+  verifiedCount: number;
   importableCount: number;
   blockedCount: number;
-  /** Per source, the reasons nothing may be imported from it yet. */
+  /** Per source, the reasons nothing may be imported from it. */
   blockers: Array<{ sourceId: string; reasons: string[] }>;
   /** What this registry may be used to claim, today. */
   claim: string;
@@ -425,14 +491,20 @@ export function registryStatus(): RegistryStatus {
     ],
   }));
   const importable = importableSources().length;
+  const verified = PUBLIC_DATA_SOURCES.filter(
+    (source) =>
+      source.license.verification === VERIFIED || source.license.verification === DOCUMENTED,
+  ).length;
+
   return {
     sourceCount: PUBLIC_DATA_SOURCES.length,
+    verifiedCount: verified,
     importableCount: importable,
     blockedCount: PUBLIC_DATA_SOURCES.length - importable,
     blockers,
     claim:
       importable === 0
-        ? "No public source in this registry has been verified against its primary artifact, so no public run has been imported and no public data contributes to any calibration. The registry is a research plan with a verification gate, not a dataset."
+        ? `All ${verified} registered source(s) were checked against their primary artifacts on ${VERIFIED_ON}, and none is importable. Two publish task sets with no outcome fields and no declared dataset licence; one has no licence at all and no per-task token field; two are permissively licensed and publish no runs; one publishes cost only as a suite aggregate. No public run has been imported and no public data contributes to any calibration.`
         : `${importable} source(s) verified and importable. Public runs remain a weak prior: they are weighted below locally measured same-agent runs and are never pooled with them.`,
   };
 }

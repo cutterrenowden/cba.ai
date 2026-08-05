@@ -18,6 +18,7 @@ import {
 
 import {
   PUBLIC_DATA_SOURCES,
+  VERIFIED_ON,
   registryStatus,
   verificationStepsFor,
 } from "../src/public-data/index";
@@ -31,7 +32,8 @@ function main(): void {
       "=".repeat(78),
       "PUBLIC SOFTWARE-AGENT RUN DATA — SOURCE REGISTRY",
       "=".repeat(78),
-      `  sources: ${status.sourceCount}    importable: ${status.importableCount}    blocked: ${status.blockedCount}`,
+      `  sources: ${status.sourceCount}    verified: ${status.verifiedCount}    importable: ${status.importableCount}    blocked: ${status.blockedCount}`,
+      `  verified against primary artifacts on ${VERIFIED_ON}`,
       "",
       `  ${status.claim}`,
       "",
@@ -78,9 +80,9 @@ function main(): void {
 
     const steps = verificationStepsFor(source.id);
     if (steps.length > 0) {
-      process.stdout.write("  to verify, read:\n");
+      process.stdout.write("  read:\n");
       for (const step of steps) {
-        process.stdout.write(`    ${step.url}\n      -> ${step.establishes}\n`);
+        process.stdout.write(`    ${step.url}\n      -> ${step.finding}\n`);
       }
     }
   }
@@ -89,9 +91,10 @@ function main(): void {
     [
       "",
       "=".repeat(78),
-      "  Nothing above has been read against its primary artifact. Every licence,",
-      "  and every claim about which fields a source publishes, is a recollection",
-      "  until somebody opens the URLs and records what they found.",
+      `  Every licence and every field claim above was read from the artifact on`,
+      `  ${VERIFIED_ON}. Re-read before relying on it: dataset cards are revised,`,
+      "  repositories are restructured, and one of the URLs above already stopped",
+      "  resolving between the registry being written and being verified.",
       "",
     ].join("\n"),
   );

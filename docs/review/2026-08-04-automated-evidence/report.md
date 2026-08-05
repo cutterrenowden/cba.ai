@@ -207,6 +207,11 @@ count produces a number for every task and a measurement of none.
 **If you want the verification done, say so and I will do it — it is one short
 pass.**
 
+> **Done on 2026-08-05.** All six were read against their primary artifacts.
+> Three of the recollections recorded in this section turned out to be
+> materially wrong, all in the direction of overstating what the sources
+> publish. See `docs/review/2026-08-05-evidence-collection/report.md` §4.
+
 ---
 
 ## 5. Workstream D — normalization and offline calibration

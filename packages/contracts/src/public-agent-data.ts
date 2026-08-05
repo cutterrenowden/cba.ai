@@ -262,15 +262,18 @@ export type PublicDataSource = z.infer<typeof PublicDataSourceSchema>;
 /**
  * May an adapter read from this source? Guarantee 2.
  *
- * Both halves are required and neither is inferable from the other: a licence
- * that permits reuse but was never checked is a guess, and a licence that was
- * checked and forbids reuse is a refusal.
+ * Defined as "nothing blocks it", so the predicate and the explanation cannot
+ * drift: a source is importable exactly when `sourceImportBlockers` is empty,
+ * and any new blocker automatically closes the gate.
+ *
+ * The licence is necessary and NOT sufficient. A permissively licensed
+ * scaffold that publishes no runs is freely reusable and has nothing to
+ * import; a licence-only predicate would answer "yes" for it and send an
+ * adapter looking for data that does not exist. Verified against three of the
+ * six registered sources, where exactly that turned out to be the case.
  */
 export function sourceIsImportable(source: PublicDataSource): boolean {
-  return (
-    source.license.verification === "verified_from_primary_source" &&
-    source.license.permitsReuse === true
-  );
+  return sourceImportBlockers(source).length === 0;
 }
 
 /** What stops this source being imported, in sentences. Empty when nothing does. */

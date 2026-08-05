@@ -18,6 +18,7 @@ import {
 import {
   PUBLIC_DATA_SOURCES,
   VERIFICATION_STEPS,
+  VERIFIED_ON,
   importableSources,
   publicDataSource,
   registryStatus,
@@ -37,10 +38,10 @@ describe("the source registry", () => {
     }
   });
 
-  it("records every source as unverified, because none has been read", () => {
+  it("records every source as read against its primary artifact", () => {
     for (const source of PUBLIC_DATA_SOURCES) {
-      expect(source.license.verification, source.id).toBe("unverified_model_knowledge");
-      expect(source.metadataVerification, source.id).toBe("unverified_model_knowledge");
+      expect(source.license.verification, source.id).toBe("verified_from_primary_source");
+      expect(source.metadataVerification, source.id).toBe("verified_from_primary_source");
     }
   });
 
@@ -48,17 +49,39 @@ describe("the source registry", () => {
     expect(importableSources()).toEqual([]);
     const status = registryStatus();
     expect(status.importableCount).toBe(0);
+    expect(status.verifiedCount).toBe(status.sourceCount);
     expect(status.blockedCount).toBe(status.sourceCount);
-    expect(status.claim).toContain("no public run has been imported");
-    expect(status.claim).toContain("research plan with a verification gate");
+    expect(status.claim).toContain("No public run has been imported");
+    expect(status.claim).toContain(VERIFIED_ON);
   });
 
-  it("names the licence as the first blocker on every source", () => {
+  it("keeps the importability predicate and its explanation in step", () => {
+    // `sourceIsImportable` is DEFINED as "no blockers", so a new blocker
+    // closes the gate without anybody remembering to update the predicate.
     for (const source of PUBLIC_DATA_SOURCES) {
-      expect(sourceIsImportable(source)).toBe(false);
-      expect(sourceImportBlockers(source).join(" "), source.id).toContain(
-        "read from the primary source",
+      expect(sourceIsImportable(source), source.id).toBe(
+        sourceImportBlockers(source).length === 0,
       );
+      expect(sourceIsImportable(source), source.id).toBe(false);
+    }
+  });
+
+  it("blocks two sources on licence and content, and two on content alone", () => {
+    // The distinction is the finding. swe-agent and openhands are MIT and
+    // verified — and publish no runs, so a licence-only gate would have opened
+    // for a source with nothing behind it.
+    const undeclared = ["swe-bench", "swe-bench-verified", "aider-polyglot-leaderboard"];
+    for (const id of undeclared) {
+      expect(publicDataSource(id).license.permitsReuse, id).toBeNull();
+    }
+    expect(publicDataSource("swe-bench-experiments").license.permitsReuse).toBe(false);
+    for (const id of ["swe-agent", "openhands"]) {
+      const source = publicDataSource(id);
+      expect(source.license.identifier, id).toBe("MIT");
+      expect(source.license.permitsReuse, id).toBe(true);
+      // Permissively licensed, and still blocked — on content.
+      expect(sourceIsImportable(source), id).toBe(false);
+      expect(sourceImportBlockers(source).join(" "), id).toContain("total_tokens is absent");
     }
   });
 
@@ -80,19 +103,26 @@ describe("the source registry", () => {
     expect(PUBLIC_DATA_SOURCES.filter((s) => s.evidenceTier === "public_same_agent")).toEqual([]);
   });
 
-  it("gives a verification step for every source that is not permanently blocked", () => {
-    const permanentlyBlocked = new Set(["aider-polyglot-leaderboard"]);
+  it("records what was read for every source, with no exceptions", () => {
     for (const source of PUBLIC_DATA_SOURCES) {
-      if (permanentlyBlocked.has(source.id)) continue;
       expect(verificationStepsFor(source.id).length, source.id).toBeGreaterThan(0);
     }
   });
 
-  it("points every verification step at a primary artifact", () => {
+  it("records a FINDING beside every document read, not just a to-do", () => {
     for (const step of VERIFICATION_STEPS) {
       expect(step.url).toMatch(/^https:\/\//);
       expect(step.establishes.length).toBeGreaterThan(20);
+      expect(step.finding.length, step.url).toBeGreaterThan(20);
     }
+  });
+
+  it("keeps the finding for a URL that stopped resolving", () => {
+    // A 404 is an answer. Dropping the step would lose the fact that the
+    // registry's earlier claim about OpenHands evaluation output pointed at a
+    // path that no longer exists.
+    const openhands = verificationStepsFor("openhands");
+    expect(openhands.some((step) => step.finding.includes("404"))).toBe(true);
   });
 });
 
