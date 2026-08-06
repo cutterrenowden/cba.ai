@@ -11,6 +11,7 @@
     "benchmark:scan": "tsx scripts/benchmark-scan-repository.ts",
     "benchmark:freeze": "tsx scripts/benchmark-freeze-run.ts",
     "benchmark:record": "tsx scripts/benchmark-record-outcome.ts",
+    "benchmark:preflight": "tsx scripts/benchmark-preflight.ts",
     "benchmark:run": "tsx scripts/benchmark-run.ts",
     "benchmark:compare": "tsx scripts/benchmark-compare.ts",
     "public-data:report": "tsx scripts/public-data-report.ts",

@@ -19,6 +19,13 @@ dist
 *.tsbuildinfo
 .env
 .env.local
+# Benchmark credentials, filled in by hand and read only by the benchmark
+# commands. Named EXPLICITLY: the `.env.local` line above does NOT cover it —
+# a gitignore pattern with no wildcard matches that exact name and nothing
+# else, so `.env.benchmark.local` was committable until this line existed.
+# The `.env.benchmark.example` template beside it is deliberately NOT ignored;
+# it holds placeholder names and no values, and is meant to be committed.
+.env.benchmark.local
 .vercel
 *.db
 *.db-journal

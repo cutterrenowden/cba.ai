@@ -28,6 +28,15 @@ function stripComments(source: string): string {
   return source.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
 }
 
+/** The declared body of one interface, so a check can be scoped to it. */
+function interfaceBody(code: string, name: string): string {
+  const start = code.indexOf(`interface ${name}`);
+  if (start < 0) throw new Error(`interface ${name} not found`);
+  const open = code.indexOf("{", start);
+  const close = code.indexOf("\n}", open);
+  return code.slice(open, close);
+}
+
 describe("only one file in this directory can have an effect", () => {
   const EFFECTFUL = "node-host.ts";
 
@@ -112,6 +121,27 @@ describe("no credential can be stored", () => {
     const code = stripComments(read("credentials.ts"));
     expect(code).toMatch(/interface CredentialPresence/);
     expect(code).not.toMatch(/value\s*:\s*string/);
+  });
+
+  it("gives the credential-file report no field a value could live in", () => {
+    // `EnvFileApplication` is printed to a terminal by two commands. Every
+    // field on it is a name, a count, a flag or a path — checked against the
+    // declared interface rather than against one constructed instance, because
+    // the guarantee is about what the type PERMITS.
+    const body = interfaceBody(stripComments(read("env-file.ts")), "EnvFileApplication");
+    expect(body).toMatch(/applied:\s*string\[\]/);
+    expect(body).not.toMatch(/\bvalue\b/);
+    expect(body).not.toMatch(/\bsecret\b/);
+    expect(body).not.toMatch(/Record</);
+  });
+
+  it("does not export the one function that sees credential values", () => {
+    // `parseAssignments` returns values. It is module-private so the only
+    // caller is the applier, which hands each straight to `set` and keeps none.
+    const code = stripComments(read("env-file.ts"));
+    expect(code).toMatch(/function parseAssignments/);
+    expect(code).not.toMatch(/export\s+function\s+parseAssignments/);
+    expect(code).not.toMatch(/export\s+function\s+normaliseValue/);
   });
 
   it("has no field anywhere for an API key's NAME", () => {

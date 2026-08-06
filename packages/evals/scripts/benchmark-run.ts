@@ -55,6 +55,9 @@ import {
   compareBenchmarkRecord,
   DEFAULT_MAX_COST_PER_BATCH_USD,
   DEFAULT_MAX_COST_PER_RUN_USD,
+  describeEnvFileApplication,
+  envFileWarnings,
+  loadBenchmarkEnvFile,
   nodeRunnerHost,
   readBenchmarkRecords,
   recordRelativePath,
@@ -95,6 +98,15 @@ async function main(): Promise<void> {
   const map = parseArgs(process.argv.slice(2));
   const dir = one(map, "dir") ?? BENCHMARK_RESULTS_DIR;
   const repoRoot = one(map, "repo-root") ?? process.cwd();
+
+  // Credentials are loaded BEFORE anything reads the environment: the host,
+  // the cost guard and the Admin query all read `process.env` at the moment
+  // they need it, so filling gaps here reaches all three. This cannot turn a
+  // dry run into a paid one — the file may carry credentials and nothing else,
+  // and `RUN_PAID_BENCHMARKS` in it is refused loudly rather than applied.
+  const envFile = loadBenchmarkEnvFile(repoRoot);
+  for (const warning of envFileWarnings(envFile)) process.stderr.write(`${warning}\n`);
+
   const live = map.has("live");
   const mode = live ? ("live" as const) : ("dry_run" as const);
 
@@ -132,6 +144,7 @@ async function main(): Promise<void> {
       `MODE: ${mode.toUpperCase()}${live ? "" : "  (nothing will be executed, called, or billed)"}`,
       `runs: ${runIds.join(", ")}`,
       `runner: ${AUTO_RUNNER_VERSION}`,
+      describeEnvFileApplication(envFile),
       "",
     ].join("\n"),
   );

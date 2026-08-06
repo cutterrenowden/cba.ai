@@ -9,6 +9,12 @@
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 
+import {
+  applyBenchmarkEnvFile,
+  benchmarkEnvFilePath,
+  emptyApplication,
+  type EnvFileApplication,
+} from "./env-file";
 import type { CommandResult, CommandSpec, HttpGetRequest, HttpResponse, RunnerHost } from "./host";
 
 const DEFAULT_COMMAND_TIMEOUT_MS = 30 * 60 * 1000;
@@ -21,6 +27,37 @@ function capture(chunks: string[], chunk: string, size: { total: number }): void
   if (size.total >= MAX_CAPTURED_BYTES) return;
   size.total += chunk.length;
   chunks.push(chunk);
+}
+
+/**
+ * Read `.env.benchmark.local`, if it is there, into this process.
+ *
+ * Lives in this file because it touches the filesystem, and this is the file
+ * that is allowed to. The DECISIONS — what may be set, what the environment
+ * already owns, what is refused — are all in `env-file.ts`, which is pure and
+ * tested; everything this function adds is the read and the two callbacks.
+ *
+ * Called ONLY by the benchmark commands (`benchmark:preflight`,
+ * `benchmark:run`). It is not called from `nodeRunnerHost`, because a host is
+ * constructed by tests and fixtures too, and loading credentials as a side
+ * effect of building a host would put a real key into runs that asked for
+ * neither.
+ *
+ * A missing file is not an error. It is the normal case for anyone who exports
+ * their credentials by hand, and the returned value says `found: false`.
+ */
+export function loadBenchmarkEnvFile(startDir: string = process.cwd()): EnvFileApplication {
+  const path = benchmarkEnvFilePath(startDir, existsSync);
+  if (!existsSync(path)) return emptyApplication(path, false);
+
+  return applyBenchmarkEnvFile({
+    path,
+    content: readFileSync(path, "utf8"),
+    read: (name) => process.env[name],
+    set: (name, value) => {
+      process.env[name] = value;
+    },
+  });
 }
 
 export function nodeRunnerHost(): RunnerHost {

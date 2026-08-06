@@ -3,6 +3,7 @@
  *
  *   cost-guard.ts   the paid-execution gate; four conditions, dry run default
  *   credentials.ts  presence detection and redaction; never a value
+ *   env-file.ts     the local credential file, parsed; the environment wins
  *   host.ts         every effect the runner can have, behind one interface
  *   node-host.ts    the only file here that touches a process or a socket
  *   workspace.ts    frozen-record verification and the isolated checkout
@@ -22,6 +23,7 @@
  */
 export * from "./cost-guard";
 export * from "./credentials";
+export * from "./env-file";
 export * from "./host";
 export * from "./node-host";
 export * from "./workspace";
