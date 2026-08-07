@@ -8,8 +8,9 @@
  *   node-host.ts    the only file here that touches a process or a socket
  *   workspace.ts    frozen-record verification and the isolated checkout
  *   claude-code.ts  argv construction and structured-output parsing
- *   admin-usage.ts  the provider-side count and the contamination check
- *   reconcile.ts    two token sources, both recorded, one chosen with a reason
+ *   direct-usage.ts every controlled response, counted and shown to be all
+ *   admin-usage.ts  the OPTIONAL provider-side count and its contamination check
+ *   reconcile.ts    up to three token sources, all recorded, one chosen with a reason
  *   agent-hours.ts  the definition of active agent-hours, written down once
  *   acceptance.ts   deterministic acceptance; no model involved
  *   evaluator.ts    a second session that never met the first
@@ -28,6 +29,7 @@ export * from "./host";
 export * from "./node-host";
 export * from "./workspace";
 export * from "./claude-code";
+export * from "./direct-usage";
 export * from "./admin-usage";
 export * from "./reconcile";
 export * from "./agent-hours";

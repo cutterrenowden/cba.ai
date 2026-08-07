@@ -12,19 +12,34 @@
  *   5. execute the agent             (recorded model, tools, caching, prompt)
  *   6. collect the diff              (tracked and untracked)
  *   7. deterministic acceptance      (commands; no model involved)
- *   8. provider usage                (unfiltered fetch, local partition)
- *   9. reconcile                     (two sources, both recorded)
- *  10. independent evaluation        (a separate session that never met 5)
+ *   8. provider usage                (OPTIONAL: unfiltered fetch, local partition)
+ *   9. independent evaluation        (a separate session that never met 5)
+ *  10. count and reconcile           (the ledger over 5 and 9; then the sources)
  *  11. assemble                      (measured only if nothing blocks it)
  *
  * Steps 2 and 3 come before 4 because verification is cheap and refuses, while
- * cloning is slow and costs disk. Step 10 comes after 7 because the evaluator
- * is asked to judge an artifact, and the artifact is not final until the
+ * cloning is slow and costs disk. Step 9 comes after 7 because the evaluator is
+ * asked to judge an artifact, and the artifact is not final until the
  * acceptance commands have stopped touching it. Step 11 cannot be reached
- * without 10: `envelopeBlockers` refuses a measured outcome with no evaluation
+ * without 9: `envelopeBlockers` refuses a measured outcome with no evaluation
  * on it, so "write the measured outcome only after the independent evaluator
  * and the deterministic tests finish" is a property of the type, not of this
  * function's control flow.
+ *
+ * Step 10 comes after 9 rather than beside 8, and that ordering is the point of
+ * this pass: the evaluator is a paid session the harness started, so it belongs
+ * in the ledger, so the ledger cannot be closed until it has finished.
+ *
+ * ===========================================================================
+ * STEP 8 IS OPTIONAL AND STEP 10 IS NOT
+ * ===========================================================================
+ *
+ * The provider-side query needs an organisation Admin key, which an Individual
+ * Console account cannot create; when it is absent, step 8 issues no request
+ * and writes no attribution window, because a window recorded for a check that
+ * never ran would be a finding about nothing. The measurement comes from step
+ * 10, which counts every model response the harness controlled — and refuses
+ * the run when it cannot show that it counted them all.
  *
  * ===========================================================================
  * A DRY RUN GOES THROUGH ALL ELEVEN
@@ -42,12 +57,14 @@ import {
   AgentExecutionEnvelopeSchema,
   AgentSessionTelemetrySchema,
   UsageAttributionWindowSchema,
+  directUsageIsMeasurable,
   envelopeBlockers,
   type AcceptanceCriterionResult,
   type AgentExecutionEnvelope,
   type AgentSessionTelemetry,
   type BenchmarkExecutionRecord,
   type BenchmarkMeasuredOutcome,
+  type DirectUsageLedger,
   type IndependentEvaluation,
   type UsageAttributionWindow,
   type UsageReconciliation,
@@ -70,6 +87,11 @@ import {
   type PaidExecutionDecision,
 } from "./cost-guard";
 import { detectCredentials, missingCapabilityStatements, redactSecrets } from "./credentials";
+import {
+  collectDirectUsage,
+  describeDirectUsage,
+  type ControlledSessionCapture,
+} from "./direct-usage";
 import { runIndependentEvaluation } from "./evaluator";
 import type { RunnerHost } from "./host";
 import { reconcileUsage } from "./reconcile";
@@ -235,6 +257,7 @@ export async function runBenchmarkPipeline(
   const invocation = buildAgentInvocation({
     agentConfig: record.preExecution.agentConfig,
     prompt: record.preExecution.task.statement,
+    runId: record.runId,
     cwd: checkout.path,
     binary: options.agentBinary,
     maxTurns: options.maxTurns ?? DEFAULT_MAX_TURNS,
@@ -247,6 +270,7 @@ export async function runBenchmarkPipeline(
 
   let session: AgentSessionTelemetry | undefined;
   let sessionFailure: string | null = null;
+  let implementerCapture: ControlledSessionCapture | null = null;
 
   if (invocation.refusals.length > 0) {
     sessionFailure = `the agent configuration cannot be honoured: ${invocation.refusals.join("; ")}`;
@@ -266,6 +290,18 @@ export async function runBenchmarkPipeline(
       exitCode: result.exitCode,
       timedOut: result.timedOut,
     });
+    // Captured before the session-id check below, so that a session that spent
+    // money and then failed to identify itself is still visible as consumption
+    // rather than vanishing from the accounting along with its telemetry.
+    implementerCapture = {
+      role: "implementer",
+      sessionId: parsed.sessionId,
+      responses: parsed.responses,
+      responsesWithoutUsage: parsed.responsesWithoutUsage,
+      rollupTotalTokens: parsed.rollupTotalTokens,
+      reportedCostUsd: parsed.reportedCostUsd,
+      declaredModelId: record.preExecution.agentConfig.modelId,
+    };
     if (parsed.sessionId === null) {
       sessionFailure =
         "the agent runtime reported no session id, so the execution cannot be described or correlated with its own logs";
@@ -329,10 +365,11 @@ export async function runBenchmarkPipeline(
   );
   for (const note of acceptanceRun.notes) say(note);
 
-  // ---- 8/9. provider usage and reconciliation ----------------------------
+  // ---- 8. the OPTIONAL provider-side cross-check -------------------------
   const adminKeyEnvVar = options.adminKeyEnvVar ?? DEFAULT_ADMIN_KEY_ENV_VAR;
   let attribution: UsageAttribution | null = null;
   let attributionWindow: UsageAttributionWindow | undefined;
+  let adminUnavailableReason: string | null = null;
   let reconciliation: UsageReconciliation | undefined;
 
   if (session !== undefined) {
@@ -351,44 +388,47 @@ export async function runBenchmarkPipeline(
         modelIds: [record.preExecution.agentConfig.modelId],
       },
     );
-    attribution = attributeUsage(fetched, {
-      apiKeyId,
-      workspaceId,
-      modelIds: [record.preExecution.agentConfig.modelId],
-    });
-    attributionWindow = UsageAttributionWindowSchema.parse({
-      from: window.from,
-      to: window.to,
-      ...(apiKeyId ? { apiKeyId } : {}),
-      ...(workspaceId ? { workspaceId } : {}),
-      modelIds: [record.preExecution.agentConfig.modelId],
-      isolationClaimed: apiKeyId !== undefined || workspaceId !== undefined,
-      contamination: attribution.contamination,
-      foreignRowCount: attribution.foreign.length,
-      ...(attribution.foreignTokens > 0 ? { foreignTokens: attribution.foreignTokens } : {}),
-      attributedRowCount: attribution.attributed.length,
-      rejectionReason: attribution.rejectionReason,
-      notes: attribution.notes,
-    });
-    say(
-      `usage window ${window.from}..${window.to}: ${attribution.contamination}${attribution.rejectionReason ? ` — ${attribution.rejectionReason}` : ""}`,
-    );
+    adminUnavailableReason = fetched.error;
 
-    reconciliation = reconcileUsage({
-      agentReportedTotalTokens: session.usage?.totalTokens ?? null,
-      adminApiTotalTokens: attribution.contamination === "unknown" && !fetched.ok ? null : attribution.totalTokens || null,
-      attributionWindowUsable: attribution.contamination === "clean",
-      adminUnavailableReason: fetched.error,
-    });
-    say(
-      `token reconciliation: ${reconciliation.agreement}${reconciliation.relativeDifference !== null ? ` (${(reconciliation.relativeDifference * 100).toFixed(2)}% apart)` : ""}; chose ${reconciliation.chosenSource ?? "nothing"}`,
-    );
+    if (!fetched.attempted) {
+      // No key, so no query, so NO WINDOW. Recording one with `contamination:
+      // "unknown"` would be a stated finding about a check that never ran, and
+      // `envelopeBlockers` would then have to distinguish "unknown because we
+      // looked and could not tell" from "unknown because we never looked".
+      say(
+        `provider-side cross-check not attempted: ${fetched.error ?? "no admin credential"} The run is measured from its own per-response ledger.`,
+      );
+    } else {
+      attribution = attributeUsage(fetched, {
+        apiKeyId,
+        workspaceId,
+        modelIds: [record.preExecution.agentConfig.modelId],
+      });
+      attributionWindow = UsageAttributionWindowSchema.parse({
+        from: window.from,
+        to: window.to,
+        ...(apiKeyId ? { apiKeyId } : {}),
+        ...(workspaceId ? { workspaceId } : {}),
+        modelIds: [record.preExecution.agentConfig.modelId],
+        isolationClaimed: apiKeyId !== undefined || workspaceId !== undefined,
+        contamination: attribution.contamination,
+        foreignRowCount: attribution.foreign.length,
+        ...(attribution.foreignTokens > 0 ? { foreignTokens: attribution.foreignTokens } : {}),
+        attributedRowCount: attribution.attributed.length,
+        rejectionReason: attribution.rejectionReason,
+        notes: attribution.notes,
+      });
+      say(
+        `usage window ${window.from}..${window.to}: ${attribution.contamination}${attribution.rejectionReason ? ` — ${attribution.rejectionReason}` : ""}`,
+      );
+    }
   }
 
-  // ---- 10. the independent evaluation ------------------------------------
+  // ---- 9. the independent evaluation --------------------------------------
   const evaluatorModelId = options.evaluatorModelId ?? record.preExecution.agentConfig.modelId;
   const evaluation = await runIndependentEvaluation(host, {
     mode: live && session !== undefined ? "live" : "dry_run",
+    runId: record.runId,
     briefing: {
       taskTitle: record.preExecution.task.title,
       taskStatement: record.preExecution.task.statement,
@@ -418,6 +458,33 @@ export async function runBenchmarkPipeline(
       : `independent evaluation unavailable: ${evaluation.unavailableReason}`,
   );
 
+  // ---- 10. count every controlled call, then reconcile the sources -------
+  let directUsage: DirectUsageLedger | undefined;
+  if (session !== undefined && implementerCapture !== null) {
+    directUsage = collectDirectUsage({
+      runId: record.runId,
+      sessions: [implementerCapture, ...(evaluation.capture ? [evaluation.capture] : [])],
+    });
+    say(describeDirectUsage(directUsage));
+
+    const directOk = directUsageIsMeasurable(directUsage);
+    reconciliation = reconcileUsage({
+      directMeasuredTotalTokens: directOk ? directUsage.totals.totalTokens : null,
+      directUsable: directOk,
+      directRefusal: directUsage.refusals[0] ?? null,
+      agentReportedTotalTokens: session.usage?.totalTokens ?? null,
+      adminApiTotalTokens:
+        attribution === null || (attribution.contamination === "unknown" && attribution.totalTokens === 0)
+          ? null
+          : attribution.totalTokens || null,
+      attributionWindowUsable: attribution?.contamination === "clean",
+      adminUnavailableReason: adminUnavailableReason,
+    });
+    say(
+      `token reconciliation: ${reconciliation.agreement}${reconciliation.relativeDifference !== null ? ` (${(reconciliation.relativeDifference * 100).toFixed(2)}% apart)` : ""}; chose ${reconciliation.chosenSource ?? "nothing"}`,
+    );
+  }
+
   // ---- 11. assemble -------------------------------------------------------
   const envelope = AgentExecutionEnvelopeSchema.parse({
     runnerId: AUTO_RUNNER_ID,
@@ -426,6 +493,7 @@ export async function runBenchmarkPipeline(
     ...(live ? { isolatedCheckoutPath: checkout.path } : {}),
     startingCommitSha: commitSha,
     ...(session ? { session } : {}),
+    ...(mode === "live" && directUsage ? { directUsage } : {}),
     ...(attributionWindow ? { attributionWindow } : {}),
     ...(mode === "live" && reconciliation ? { reconciliation } : {}),
     acceptance: acceptanceRun.acceptance,
@@ -444,7 +512,12 @@ export async function runBenchmarkPipeline(
   const merged = mergeCriteria(acceptanceRun.criteria, evaluation.evaluation);
 
   let assembled: BenchmarkExecutionRecord;
-  if (blockers.length === 0 && reconciliation?.chosenTotalTokens !== null && session !== undefined) {
+  if (
+    blockers.length === 0 &&
+    session !== undefined &&
+    reconciliation !== undefined &&
+    reconciliation.chosenTotalTokens !== null
+  ) {
     assembled = BenchmarkExecutionRecordSchema.parse({
       ...record,
       evidenceTier: "local_same_agent",
@@ -452,8 +525,9 @@ export async function runBenchmarkPipeline(
       execution: envelope,
       outcome: buildMeasuredOutcome({
         session,
-        reconciliation: reconciliation as UsageReconciliation,
+        reconciliation,
         attribution,
+        directUsage,
         criteria: merged,
         evaluation: evaluation.evaluation as IndependentEvaluation,
         acceptanceCommandCount: acceptanceRun.acceptance.commands.length,
@@ -464,7 +538,7 @@ export async function runBenchmarkPipeline(
     const allBlockers = [
       ...blockers,
       ...(reconciliation && reconciliation.chosenTotalTokens === null
-        ? ["neither source produced a token total, and none was substituted"]
+        ? ["no source produced a token total, and none was substituted"]
         : []),
       ...checkout.refusals,
       ...invocation.refusals,
@@ -481,7 +555,13 @@ export async function runBenchmarkPipeline(
             ? "DRY RUN. The pipeline planned and validated every step and executed none of them: no agent ran, no provider was called, and no number here was measured."
             : "The run did not produce a measurement. Nothing was defaulted; each blocker below names what is missing.",
         blockedOn: allBlockers.slice(0, 20),
-        attemptedSources: session ? ["agent_telemetry", "provider_usage_export"] : [],
+        attemptedSources: session
+          ? [
+              ...(directUsage ? (["direct_api_response"] as const) : []),
+              "agent_telemetry" as const,
+              ...(attributionWindow ? (["provider_usage_export"] as const) : []),
+            ]
+          : [],
       },
     });
     say(`assembled an UNAVAILABLE record for ${record.runId}: ${allBlockers.length} blocker(s)`);
@@ -558,13 +638,16 @@ function buildMeasuredOutcome(input: {
   session: AgentSessionTelemetry;
   reconciliation: UsageReconciliation;
   attribution: UsageAttribution | null;
+  directUsage: DirectUsageLedger | undefined;
   criteria: MergedCriterion[];
   evaluation: IndependentEvaluation;
   acceptanceCommandCount: number;
 }): BenchmarkMeasuredOutcome {
-  const { session, reconciliation, attribution, criteria, evaluation } = input;
+  const { session, reconciliation, attribution, directUsage, criteria, evaluation } = input;
   const totalTokens = reconciliation.chosenTotalTokens as number;
-  const fromProvider = reconciliation.chosenSource === "provider_usage_export";
+  const chosenSource = reconciliation.chosenSource ?? "agent_telemetry";
+  const fromDirect = chosenSource === "direct_api_response" && directUsage !== undefined;
+  const fromProvider = chosenSource === "provider_usage_export";
 
   const hours = measureActiveAgentHours([
     { elapsedHours: session.elapsedHours, ...(session.apiDurationHours !== undefined ? { apiHours: session.apiDurationHours } : {}) },
@@ -577,37 +660,54 @@ function buildMeasuredOutcome(input: {
   // The token breakdown must come from the SAME source as the chosen total, or
   // the contract's reconciliation check will (correctly) reject a breakdown
   // that does not sum to it.
-  const tokensByType = fromProvider
-    ? attribution
-      ? {
-          uncachedInput: attribution.byType.uncachedInput,
-          cachedRead: attribution.byType.cacheRead,
-          cacheWrite: attribution.byType.cacheWrite,
-          output: attribution.byType.output,
-        }
-      : undefined
-    : session.usage
-      ? {
-          ...(session.usage.uncachedInputTokens !== undefined
-            ? { uncachedInput: session.usage.uncachedInputTokens }
-            : {}),
-          ...(session.usage.cacheReadInputTokens !== undefined
-            ? { cachedRead: session.usage.cacheReadInputTokens }
-            : {}),
-          ...(session.usage.cacheCreationInputTokens !== undefined
-            ? { cacheWrite: session.usage.cacheCreationInputTokens }
-            : {}),
-          ...(session.usage.outputTokens !== undefined ? { output: session.usage.outputTokens } : {}),
-        }
-      : undefined;
+  const tokensByType = fromDirect
+    ? {
+        uncachedInput: directUsage.totals.uncachedInputTokens,
+        cachedRead: directUsage.totals.cacheReadInputTokens,
+        cacheWrite: directUsage.totals.cacheCreationInputTokens,
+        output: directUsage.totals.outputTokens,
+      }
+    : fromProvider
+      ? attribution
+        ? {
+            uncachedInput: attribution.byType.uncachedInput,
+            cachedRead: attribution.byType.cacheRead,
+            cacheWrite: attribution.byType.cacheWrite,
+            output: attribution.byType.output,
+          }
+        : undefined
+      : session.usage
+        ? {
+            ...(session.usage.uncachedInputTokens !== undefined
+              ? { uncachedInput: session.usage.uncachedInputTokens }
+              : {}),
+            ...(session.usage.cacheReadInputTokens !== undefined
+              ? { cachedRead: session.usage.cacheReadInputTokens }
+              : {}),
+            ...(session.usage.cacheCreationInputTokens !== undefined
+              ? { cacheWrite: session.usage.cacheCreationInputTokens }
+              : {}),
+            ...(session.usage.outputTokens !== undefined ? { output: session.usage.outputTokens } : {}),
+          }
+        : undefined;
 
-  const tokensByModel = fromProvider && attribution && attribution.byModel.length > 0
-    ? attribution.byModel.map((row) => ({ modelId: row.modelId, totalTokens: row.totalTokens }))
-    : undefined;
+  const tokensByModel = fromDirect
+    ? directUsage.byModel.length > 0
+      ? directUsage.byModel.map((row) => ({ modelId: row.modelId, totalTokens: row.totalTokens }))
+      : undefined
+    : fromProvider && attribution && attribution.byModel.length > 0
+      ? attribution.byModel.map((row) => ({ modelId: row.modelId, totalTokens: row.totalTokens }))
+      : undefined;
 
   const measurementNotes: string[] = [
     `Active agent-hours basis: ${hours.basis}. ${hours.definition}`,
     ...hours.notes,
+    ...(fromDirect
+      ? [
+          `Measured from ${directUsage.harnessTotals.requestCount} individual model response(s) across ${directUsage.sessions.length} session(s) the harness started, each associated with run ${directUsage.runId} at the moment it was issued. Source: direct_api_response, not an admin usage report.`,
+          ...(directUsage.notes ?? []),
+        ]
+      : []),
     ...(reconciliation.notes ?? []),
   ];
 
@@ -617,6 +717,11 @@ function buildMeasuredOutcome(input: {
   if (session.reportedCostUsd !== undefined) {
     measurementNotes.push(
       "Cost is the agent runtime's own estimate at its published rates. It is a rate multiplication, not an invoice; `costDetail.costBasis` records it as an internal compute rate, and a provider invoice would supersede it.",
+    );
+  }
+  if (directUsage?.reportedCostUsd != null && directUsage.reportedCostUsd > costUsd) {
+    measurementNotes.push(
+      `The figure above is the TASK's cost. Every controlled session together — the implementation and the independent evaluation — reported $${directUsage.reportedCostUsd.toFixed(2)}, which is what the batch ceiling is spent against. The forecast is scored on the task's share alone.`,
     );
   }
 
@@ -635,7 +740,7 @@ function buildMeasuredOutcome(input: {
     // is one agent-hour AND one elapsed hour.
     actualDurationHours: session.elapsedHours,
     completedScopeFraction,
-    source: fromProvider ? "provider_usage_export" : "agent_telemetry",
+    source: chosenSource,
     ...(tokensByType ? { tokensByType } : {}),
     ...(tokensByModel ? { tokensByModel } : {}),
     ...(session.observedConcurrentAgents !== undefined
@@ -667,8 +772,8 @@ function buildMeasuredOutcome(input: {
         input.acceptanceCommandCount > 0 ? ("acceptance_criteria" as const) : ("human_review" as const),
     },
     sourceByField: {
-      ...(tokensByType ? { tokensByType: fromProvider ? ("provider_usage_export" as const) : ("agent_telemetry" as const) } : {}),
-      ...(tokensByModel ? { tokensByModel: "provider_usage_export" as const } : {}),
+      ...(tokensByType ? { tokensByType: chosenSource } : {}),
+      ...(tokensByModel ? { tokensByModel: chosenSource } : {}),
       ...(session.toolCallCount !== undefined ? { toolCalls: "agent_telemetry" as const } : {}),
       ...(session.reportedCostUsd !== undefined ? { costDetail: "agent_telemetry" as const } : {}),
       durationDetail: "agent_telemetry" as const,

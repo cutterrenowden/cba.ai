@@ -102,58 +102,153 @@ export interface ScriptOptions {
   testsPass?: boolean;
   /** Raw text the evaluator session replies with. */
   evaluatorReplies?: string;
+  /** Ways the implementer's stream can be un-measurable. See `AgentStreamOptions`. */
+  agentStream?: AgentStreamOptions;
 }
 
 const CHANGED_FILE = "packages/integrations/src/repository/extract.test.ts";
 
-export function agentStreamJson(options: { subtype?: string } = {}): string {
-  return [
-    JSON.stringify({ type: "system", subtype: "init", session_id: "impl-session-1" }),
-    JSON.stringify({
-      type: "assistant",
-      session_id: "impl-session-1",
-      message: { content: [{ type: "tool_use", name: "Read" }, { type: "tool_use", name: "Edit" }] },
-    }),
+export const IMPL_SESSION_ID = "impl-session-1";
+export const EVAL_SESSION_ID = "eval-session-1";
+export const IMPL_MODEL_ID = "anthropic/claude-sonnet-5";
+
+/**
+ * The three responses the fixture implementer makes.
+ *
+ * They sum EXACTLY to the roll-up on the result event below, which is what lets
+ * `collectDirectUsage` call the capture complete. Every failure fixture in the
+ * suite is a deliberate departure from that identity.
+ */
+const IMPL_RESPONSES = [
+  { input_tokens: 400, cache_creation_input_tokens: 50_000, cache_read_input_tokens: 0, output_tokens: 5_000 },
+  { input_tokens: 300, cache_creation_input_tokens: 0, cache_read_input_tokens: 450_000, output_tokens: 7_000 },
+  { input_tokens: 300, cache_creation_input_tokens: 0, cache_read_input_tokens: 450_000, output_tokens: 8_000 },
+];
+
+/** 1_000 + 50_000 + 900_000 + 20_000. */
+export const IMPL_TOTAL_TOKENS = 971_000;
+
+const EVAL_USAGE = {
+  input_tokens: 200,
+  cache_creation_input_tokens: 0,
+  cache_read_input_tokens: 100_000,
+  output_tokens: 3_000,
+};
+export const EVAL_TOTAL_TOKENS = 103_200;
+
+export interface AgentStreamOptions {
+  subtype?: string;
+  /** Drop the usage block from one response: a call nobody can price. */
+  dropUsageFromOneResponse?: boolean;
+  /** Stamp one response with a session the harness never started. */
+  foreignSessionOnOneResponse?: boolean;
+  /** Leave one response carrying no session id at all. */
+  unassociatedOneResponse?: boolean;
+  /**
+   * Inflate the runtime's roll-up above what the rows sum to — the signature of
+   * model calls the stream did not surface.
+   */
+  hiddenCallTokens?: number;
+  /** Omit the roll-up entirely, so there is nothing to check the rows against. */
+  noRollup?: boolean;
+}
+
+export function agentStreamJson(options: AgentStreamOptions = {}): string {
+  const lines: string[] = [
+    JSON.stringify({ type: "system", subtype: "init", session_id: IMPL_SESSION_ID }),
+  ];
+
+  IMPL_RESPONSES.forEach((usage, index) => {
+    const foreign = options.foreignSessionOnOneResponse === true && index === 1;
+    const unassociated = options.unassociatedOneResponse === true && index === 1;
+    const dropped = options.dropUsageFromOneResponse === true && index === 1;
+    lines.push(
+      JSON.stringify({
+        type: "assistant",
+        ...(unassociated ? {} : { session_id: foreign ? "somebody-elses-session" : IMPL_SESSION_ID }),
+        message: {
+          id: `msg_${index}`,
+          model: IMPL_MODEL_ID,
+          ...(dropped ? {} : { usage }),
+          content: index === 0 ? [{ type: "tool_use", name: "Read" }, { type: "tool_use", name: "Edit" }] : [],
+        },
+      }),
+    );
+  });
+
+  const hidden = options.hiddenCallTokens ?? 0;
+  lines.push(
     JSON.stringify({
       type: "result",
       subtype: options.subtype ?? "success",
       is_error: (options.subtype ?? "success") !== "success",
-      session_id: "impl-session-1",
+      session_id: IMPL_SESSION_ID,
       num_turns: 18,
       total_cost_usd: 4.5,
       duration_ms: 1_440_000,
       duration_api_ms: 720_000,
-      usage: {
-        input_tokens: 1_000,
-        cache_read_input_tokens: 900_000,
-        cache_creation_input_tokens: 50_000,
-        output_tokens: 20_000,
-      },
+      ...(options.noRollup === true
+        ? {}
+        : {
+            usage: {
+              input_tokens: 1_000 + hidden,
+              cache_read_input_tokens: 900_000,
+              cache_creation_input_tokens: 50_000,
+              output_tokens: 20_000,
+            },
+          }),
     }),
+  );
+
+  return lines.join("\n");
+}
+
+export function evaluatorVerdictText(): string {
+  return [
+    "```json",
+    JSON.stringify({
+      taskCompleted: true,
+      completedScopeFraction: 1,
+      criteria: [0, 1, 2, 3, 4].map((index) => ({
+        index,
+        status: "passed",
+        evidence: "observed in the diff and the command output",
+      })),
+      unrelatedFileChanges: [],
+      findings: ["the diff adds four table-driven cases and touches one file"],
+    }),
+    "```",
   ].join("\n");
 }
 
-export function evaluatorVerdictJson(): string {
-  return JSON.stringify({
-    type: "result",
-    subtype: "success",
-    session_id: "eval-session-1",
-    result: [
-      "```json",
-      JSON.stringify({
-        taskCompleted: true,
-        completedScopeFraction: 1,
-        criteria: [0, 1, 2, 3, 4].map((index) => ({
-          index,
-          status: "passed",
-          evidence: "observed in the diff and the command output",
-        })),
-        unrelatedFileChanges: [],
-        findings: ["the diff adds four table-driven cases and touches one file"],
-      }),
-      "```",
-    ].join("\n"),
-  });
+/**
+ * The evaluator's stream.
+ *
+ * `--output-format stream-json` rather than the single-object `json` form, for
+ * the same reason the real invocation uses it: the evaluator is a paid session
+ * and the ledger has to be able to see each of its responses individually.
+ */
+export function evaluatorStreamJson(options: { replyText?: string } = {}): string {
+  return [
+    JSON.stringify({ type: "system", subtype: "init", session_id: EVAL_SESSION_ID }),
+    JSON.stringify({
+      type: "assistant",
+      session_id: EVAL_SESSION_ID,
+      message: { id: "msg_eval_0", model: IMPL_MODEL_ID, usage: EVAL_USAGE, content: [] },
+    }),
+    JSON.stringify({
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      session_id: EVAL_SESSION_ID,
+      num_turns: 3,
+      total_cost_usd: 0.4,
+      duration_ms: 180_000,
+      duration_api_ms: 90_000,
+      usage: EVAL_USAGE,
+      result: options.replyText ?? evaluatorVerdictText(),
+    }),
+  ].join("\n");
 }
 
 /**
@@ -165,28 +260,34 @@ export function evaluatorVerdictJson(): string {
  * argv would capture the evaluator session and hand it a test report instead
  * of letting it reply — which is exactly the bug this ordering exists to make
  * impossible.
+ *
+ * The two model sessions are no longer told apart by output format — both now
+ * ask for `stream-json`, because both are counted per response. They are told
+ * apart by the flags only one of them can have: the evaluator's read-only tool
+ * list, and the implementer's turn ceiling.
  */
 export function scriptFor(options: ScriptOptions = {}): ScriptedCommand[] {
-  const isAgent = (r: string) => r.startsWith("claude ") && r.includes("--output-format stream-json");
-  const isEvaluator = (r: string) => r.startsWith("claude ") && r.includes("--output-format json");
+  const isEvaluator = (r: string) =>
+    r.startsWith("claude ") && r.includes("--allowedTools Read,Grep,Glob");
+  const isAgent = (r: string) =>
+    r.startsWith("claude ") && r.includes("--max-turns") && !isEvaluator(r);
 
   return [
     // ---- model sessions, matched before anything that reads a prompt ----
     {
-      match: (r) => isAgent(r),
-      result: {
-        exitCode: options.agentSucceeds ? 0 : 1,
-        stdout: agentStreamJson({ subtype: options.agentSubtype }),
-      },
-    },
-    {
       match: (r) => isEvaluator(r),
       result: {
         exitCode: 0,
-        stdout:
-          options.evaluatorReplies === undefined
-            ? evaluatorVerdictJson()
-            : JSON.stringify({ session_id: "eval-session-1", result: options.evaluatorReplies }),
+        stdout: evaluatorStreamJson(
+          options.evaluatorReplies === undefined ? {} : { replyText: options.evaluatorReplies },
+        ),
+      },
+    },
+    {
+      match: (r) => isAgent(r),
+      result: {
+        exitCode: options.agentSucceeds ? 0 : 1,
+        stdout: agentStreamJson({ subtype: options.agentSubtype, ...options.agentStream }),
       },
     },
 

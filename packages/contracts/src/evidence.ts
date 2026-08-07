@@ -35,6 +35,23 @@ import { z } from "zod";
 export const BenchmarkMeasurementSourceSchema = z.enum([
   /** Parsed from a provider's billing/usage export or Admin Usage API. */
   "provider_usage_export",
+  /**
+   * Counted by the harness from the `usage` block of EVERY individual model
+   * response it controlled, each one associated with the run that issued it.
+   *
+   * Distinct from `agent_telemetry`, and the distinction is the point. Agent
+   * telemetry is the runtime's own end-of-session ROLL-UP: one number, computed
+   * by the thing being measured, with no way to check whether it covers every
+   * call. This is the per-response ledger the harness built itself — n rows, one
+   * per API response, which can be summed, attributed to a session, and checked
+   * against the roll-up. A gap between the two is a model call the harness did
+   * not see, and that is detectable here and invisible in `agent_telemetry`.
+   *
+   * Also distinct from `provider_usage_export`, which is what the ORGANISATION
+   * was billed over a time window and needs an Admin API key, a dedicated key id
+   * and a clean window to mean anything about one run.
+   */
+  "direct_api_response",
   /** Emitted by the agent runtime itself (per-request usage, tool traces). */
   "agent_telemetry",
   /** A number the customer looked at and confirmed. */

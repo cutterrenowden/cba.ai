@@ -50,7 +50,12 @@
  */
 import { dirname, join } from "node:path";
 
-import { CREDENTIAL_SPECS, detectCredentials, type EnvReader } from "./credentials";
+import {
+  CREDENTIAL_SPECS,
+  detectCredentials,
+  type CredentialRequirement,
+  type EnvReader,
+} from "./credentials";
 
 /** The private file. Gitignored; never committed; never printed. */
 export const BENCHMARK_ENV_FILE_NAME = ".env.benchmark.local";
@@ -275,10 +280,12 @@ export function applyBenchmarkEnvFile(options: EnvFileApplyOptions): EnvFileAppl
   return result;
 }
 
-/** One required credential's presence. `status` is the whole vocabulary. */
+/** One declared credential's presence. `status` is the whole vocabulary. */
 export interface RequiredCredentialStatus {
   envVar: string;
   status: "set" | "missing";
+  /** Whether its absence blocks anything, or only removes a cross-check. */
+  requirement: CredentialRequirement;
   /** The variable that actually carried it — primary name or alias. */
   resolvedFrom: string | null;
   /** True when this one holds a secret, so a reader knows what not to echo. */
@@ -288,15 +295,26 @@ export interface RequiredCredentialStatus {
 }
 
 export interface BenchmarkEnvValidation {
-  /** True only when all four are present. */
+  /**
+   * True when all four are present.
+   *
+   * NO LONGER THE GATE, and kept because "did the file fill everything in" is
+   * still a fair question. Since the runner measures from its own per-response
+   * ledger, three of the four buy a provider-side cross-check and nothing else;
+   * `missingForApiBilling` is the list that actually stops a run.
+   */
   complete: boolean;
   statuses: RequiredCredentialStatus[];
-  /** Names only. */
+  /** Every missing name. */
   missing: string[];
+  /** Missing names that would stop an `api_credits` run. Names only. */
+  missingForApiBilling: string[];
+  /** Missing names that only cost a cross-check. Names only. */
+  missingOptional: string[];
 }
 
 /**
- * Validate the four without displaying any of them.
+ * Validate the declared credentials without displaying any of them.
  *
  * Built on `detectCredentials`, so "present" means exactly what it means
  * everywhere else in the runner: a non-empty value under the primary name or
@@ -315,14 +333,25 @@ export function validateBenchmarkEnv(read: EnvReader): BenchmarkEnvValidation {
     return {
       envVar: spec.envVar,
       status: present ? ("set" as const) : ("missing" as const),
+      requirement: spec.requirement,
       resolvedFrom: presence?.resolvedFrom ?? null,
       isSecret: spec.isSecret,
       consequence: present ? "" : spec.withoutIt,
     };
   });
 
-  const missing = statuses.filter((entry) => entry.status === "missing").map((entry) => entry.envVar);
-  return { complete: missing.length === 0, statuses, missing };
+  const absent = statuses.filter((entry) => entry.status === "missing");
+  return {
+    complete: absent.length === 0,
+    statuses,
+    missing: absent.map((entry) => entry.envVar),
+    missingForApiBilling: absent
+      .filter((entry) => entry.requirement === "required_for_api_billing")
+      .map((entry) => entry.envVar),
+    missingOptional: absent
+      .filter((entry) => entry.requirement === "optional_reconciliation")
+      .map((entry) => entry.envVar),
+  };
 }
 
 /**

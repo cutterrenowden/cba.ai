@@ -29,6 +29,19 @@
  *    inferred from prose.
  *
  * ===========================================================================
+ * IT IS ALSO A PAID SESSION, SO IT IS COUNTED
+ * ===========================================================================
+ *
+ * The evaluator makes real model calls on the harness's instruction, which
+ * means "every controlled call is accounted for" is false if it is left out. It
+ * is invoked under `--output-format stream-json` for exactly that reason —
+ * `--output-format json` returns one object with a roll-up and no per-response
+ * breakdown, which is precisely the shape `direct-usage.ts` cannot verify — and
+ * its rows are recorded under the `evaluator` role, apart from the
+ * implementer's, because the forecast being scored is a forecast of doing the
+ * task rather than of checking it.
+ *
+ * ===========================================================================
  * THE ORDER IS PART OF THE GUARANTEE
  * ===========================================================================
  *
@@ -44,9 +57,15 @@ import {
   type IndependentEvaluation,
 } from "@cba/contracts";
 
-import type { CommandSpec, RunnerHost } from "./host";
+import {
+  BENCHMARK_ROLE_ENV_VAR,
+  BENCHMARK_RUN_ID_ENV_VAR,
+  type CommandSpec,
+  type RunnerHost,
+} from "./host";
 import { parseStreamJson } from "./claude-code";
 import { redactSecrets } from "./credentials";
+import type { ControlledSessionCapture } from "./direct-usage";
 
 export const EVALUATOR_ID = "cba-benchmark-independent-evaluator";
 
@@ -165,6 +184,8 @@ export function buildEvaluatorPrompt(briefing: EvaluatorBriefing): string {
 export interface EvaluatorInvocationOptions {
   briefing: EvaluatorBriefing;
   modelId: string;
+  /** The run this session's calls are charged to. See `direct-usage.ts`. */
+  runId: string;
   binary?: string;
   timeoutMs?: number;
   /** Bash invocations the evaluator is allowed. Scoped, never bare `Bash`. */
@@ -181,14 +202,22 @@ export function buildEvaluatorInvocation(options: EvaluatorInvocationOptions): C
     args: [
       "-p",
       buildEvaluatorPrompt(options.briefing),
+      // stream-json, not json: the single-object form carries a roll-up and no
+      // per-response breakdown, and an unbreakable-down total is one this
+      // harness cannot show to be complete.
       "--output-format",
-      "json",
+      "stream-json",
+      "--verbose",
       "--model",
       options.modelId,
       "--allowedTools",
       tools.join(","),
     ],
     cwd: options.briefing.checkoutPath,
+    env: {
+      [BENCHMARK_RUN_ID_ENV_VAR]: options.runId,
+      [BENCHMARK_ROLE_ENV_VAR]: "evaluator",
+    },
     timeoutMs: options.timeoutMs,
   };
 }
@@ -403,13 +432,14 @@ export async function runIndependentEvaluation(
     evaluatedAt: string;
     criteriaText: string[];
   },
-): Promise<EvaluationAttempt & { spec: CommandSpec }> {
+): Promise<EvaluationAttempt & { spec: CommandSpec; capture: ControlledSessionCapture | null }> {
   const spec = buildEvaluatorInvocation(options);
   assertNoSessionReuse(spec);
 
   if (options.mode !== "live") {
     return {
       spec,
+      capture: null,
       evaluation: null,
       unavailableReason:
         "dry run: the independent evaluator was not invoked, because an evaluator session is a paid model call like the implementation it evaluates.",
@@ -424,21 +454,37 @@ export async function runIndependentEvaluation(
     timedOut: result.timedOut,
   });
 
-  // Under `--output-format json` the reply text is the `result` field of the
-  // single returned object; fall back to the whole stdout when the shape
-  // differs, so a runtime change degrades to "could not parse" rather than to
-  // a wrong verdict.
-  let replyText = result.stdout;
-  try {
-    const payload = JSON.parse(result.stdout) as Record<string, unknown>;
-    if (typeof payload.result === "string") replyText = payload.result;
-  } catch {
-    /* keep stdout */
+  // The evaluator's own consumption, whatever its verdict turns out to be. A
+  // session that produced no usable verdict still spent money, and a ledger
+  // that only counted successful evaluations would understate every batch.
+  const capture: ControlledSessionCapture = {
+    role: "evaluator",
+    sessionId: parsed.sessionId,
+    responses: parsed.responses,
+    responsesWithoutUsage: parsed.responsesWithoutUsage,
+    rollupTotalTokens: parsed.rollupTotalTokens,
+    reportedCostUsd: parsed.reportedCostUsd,
+    declaredModelId: options.modelId,
+  };
+
+  // Under stream-json the reply is the final `result` event's `result` field.
+  // The single-object `--output-format json` shape is still accepted, so a
+  // runtime that changes back degrades to "could not parse" rather than to a
+  // wrong verdict; raw stdout is the last resort.
+  let replyText = parsed.resultText ?? result.stdout;
+  if (parsed.resultText === null) {
+    try {
+      const payload = JSON.parse(result.stdout) as Record<string, unknown>;
+      if (typeof payload.result === "string") replyText = payload.result;
+    } catch {
+      /* keep stdout */
+    }
   }
 
   if (result.exitCode !== 0) {
     return {
       spec,
+      capture,
       evaluation: null,
       unavailableReason: `the evaluator session exited ${result.exitCode}: ${redactSecrets(result.stderr).slice(0, 600)}`,
       sessionId: parsed.sessionId,
@@ -461,7 +507,7 @@ export async function runIndependentEvaluation(
       "repository_checkout",
     ],
   });
-  return { ...attempt, spec, notes: [...attempt.notes, ...parsed.warnings] };
+  return { ...attempt, spec, capture, notes: [...attempt.notes, ...parsed.warnings] };
 }
 
 function round4(value: number): number {

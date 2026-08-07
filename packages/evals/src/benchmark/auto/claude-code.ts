@@ -39,6 +39,22 @@
  * not do is substitute zero for a field the stream did not carry: a run whose
  * usage the runtime never reported has `usage: null`, not a row of zeroes,
  * because a zero here reads as "this session consumed nothing".
+ *
+ * ===========================================================================
+ * EVERY RESPONSE IS KEPT, NOT JUST THE TOTAL
+ * ===========================================================================
+ *
+ * The stream carries one `assistant` event per API response, each with that
+ * response's own `usage`. `responses` keeps all of them, in order, and
+ * `rollupTotalTokens` keeps the runtime's separate end-of-session figure
+ * ALONGSIDE rather than instead.
+ *
+ * Two numbers computed two ways is the whole point: their difference is the
+ * only local evidence about whether the harness saw every call the session
+ * made. A roll-up larger than the sum of the responses means calls happened
+ * that the stream did not surface, and `direct-usage.ts` refuses the run on it.
+ * Keeping only the roll-up — which is what this parser used to do — makes that
+ * gap undetectable, and an undetectable gap reads exactly like a measurement.
  */
 import type {
   AgentReportedUsage,
@@ -46,7 +62,7 @@ import type {
   BenchmarkAgentConfig,
 } from "@cba/contracts";
 
-import type { CommandSpec } from "./host";
+import { BENCHMARK_ROLE_ENV_VAR, BENCHMARK_RUN_ID_ENV_VAR, type CommandSpec } from "./host";
 import { redactSecrets } from "./credentials";
 
 // ---------------------------------------------------------------------------
@@ -77,6 +93,12 @@ export interface BuildInvocationOptions {
   agentConfig: BenchmarkAgentConfig;
   /** The task statement, verbatim from the frozen record. */
   prompt: string;
+  /**
+   * The run this session's calls are charged to. Required, not optional: an
+   * unassociated session is one the ledger has to refuse, so there is no useful
+   * invocation without it.
+   */
+  runId: string;
   cwd: string;
   /** Binary name. Overridable so a test never depends on one being installed. */
   binary?: string;
@@ -205,10 +227,22 @@ export function buildAgentInvocation(options: BuildInvocationOptions): AgentInvo
     });
   }
 
+  if (options.runId.trim().length === 0) {
+    refusals.push(
+      "no run id was supplied for this session. Every model call this harness makes is charged to a run; a session nobody can associate with one cannot be measured, and starting it anyway would spend money on a number that has to be thrown away.",
+    );
+  }
+
   const spec: CommandSpec = {
     command: options.binary ?? DEFAULT_AGENT_BINARY,
     args,
     cwd: options.cwd,
+    // Identifiers, not credentials — and in the environment rather than argv,
+    // because argv is world-readable in the process table.
+    env: {
+      [BENCHMARK_RUN_ID_ENV_VAR]: options.runId,
+      [BENCHMARK_ROLE_ENV_VAR]: "implementer",
+    },
     timeoutMs: options.timeoutMs,
   };
 
@@ -239,6 +273,29 @@ export function renderInvocation(spec: CommandSpec): string {
 // Output -> telemetry
 // ---------------------------------------------------------------------------
 
+/**
+ * ONE MODEL RESPONSE, as the runtime reported it.
+ *
+ * Deliberately not `AgentReportedUsage`: every field here is REQUIRED and
+ * defaults to zero, because a per-response row is only useful if it can be
+ * summed, and an optional field would make every sum a judgement call. The
+ * absence of the whole row is how "the runtime told us nothing" is expressed.
+ */
+export interface CapturedResponse {
+  /** Position in the stream, 0-based. */
+  index: number;
+  /** The session the event claimed. Null when the event carried none. */
+  sessionId: string | null;
+  /** The provider's response id, when the event carried one. */
+  messageId: string | null;
+  modelId: string | null;
+  uncachedInputTokens: number;
+  cacheCreationInputTokens: number;
+  cacheReadInputTokens: number;
+  outputTokens: number;
+  totalTokens: number;
+}
+
 export interface ParsedAgentRun {
   sessionId: string | null;
   turnCount: number | null;
@@ -248,6 +305,21 @@ export interface ParsedAgentRun {
   exitStatus: AgentSessionExitStatus;
   /** Null when the stream carried no usage at all. Never a row of zeroes. */
   usage: AgentReportedUsage | null;
+  /** The final reply text, from the `result` event. Null when it carried none. */
+  resultText: string | null;
+  /** One row per API response the stream surfaced, in order. */
+  responses: CapturedResponse[];
+  /**
+   * Model responses the stream announced but reported no usage for. A gap in
+   * the ledger, counted rather than skipped.
+   */
+  responsesWithoutUsage: number;
+  /**
+   * The runtime's own end-of-session total, from the `result` event ALONE.
+   * Null when the result event carried no usage. Never the accumulated figure —
+   * the value of this field is that it was computed independently of the rows.
+   */
+  rollupTotalTokens: number | null;
   toolCallCount: number | null;
   toolCallsByName: Record<string, number> | null;
   /** Events successfully read. */
@@ -357,8 +429,52 @@ export function parseStreamJson(
 
   const result = [...events].reverse().find((event) => event.type === "result");
 
+  // ---- one row per response ------------------------------------------------
+  const responses: CapturedResponse[] = [];
+  let responsesWithoutUsage = 0;
+  for (const event of events) {
+    const message = event.message as Record<string, unknown> | undefined;
+    const block = readUsageBlock(message?.usage);
+    if (block === null) {
+      // An assistant event IS an API response. One that reported no usage is a
+      // call nobody can count, and it is counted as such.
+      if (event.type === "assistant") responsesWithoutUsage += 1;
+      continue;
+    }
+    const uncached = block.input_tokens ?? 0;
+    const cacheWrite = block.cache_creation_input_tokens ?? 0;
+    const cacheRead = block.cache_read_input_tokens ?? 0;
+    const output = block.output_tokens ?? 0;
+    const eventSession = event.session_id ?? event.sessionId;
+    responses.push({
+      index: responses.length,
+      sessionId: typeof eventSession === "string" && eventSession.length > 0 ? eventSession : null,
+      messageId: typeof message?.id === "string" && message.id.length > 0 ? message.id : null,
+      modelId: typeof message?.model === "string" && message.model.length > 0 ? message.model : null,
+      uncachedInputTokens: uncached,
+      cacheCreationInputTokens: cacheWrite,
+      cacheReadInputTokens: cacheRead,
+      outputTokens: output,
+      totalTokens: uncached + cacheWrite + cacheRead + output,
+    });
+  }
+  if (responsesWithoutUsage > 0) {
+    warnings.push(
+      `${responsesWithoutUsage} model response(s) in this stream carried no usage block. They are counted here rather than passed over, because a response nobody can price is a hole in the measurement, not a rounding error.`,
+    );
+  }
+
   // ---- usage --------------------------------------------------------------
-  let usageBlock: UsageBlock | null = result ? readUsageBlock(result.usage) : null;
+  const rollupBlock = result ? readUsageBlock(result.usage) : null;
+  const rollupTotalTokens =
+    rollupBlock === null
+      ? null
+      : (rollupBlock.input_tokens ?? 0) +
+        (rollupBlock.cache_creation_input_tokens ?? 0) +
+        (rollupBlock.cache_read_input_tokens ?? 0) +
+        (rollupBlock.output_tokens ?? 0);
+
+  let usageBlock: UsageBlock | null = rollupBlock;
   if (usageBlock === null) {
     const accumulated: UsageBlock = {};
     let any = false;
@@ -446,6 +562,10 @@ export function parseStreamJson(
     apiDurationMs: result ? numberOrNull(result.duration_api_ms) : null,
     exitStatus,
     usage,
+    resultText: typeof result?.result === "string" ? result.result : null,
+    responses,
+    responsesWithoutUsage,
+    rollupTotalTokens,
     toolCallCount: toolCallCount > 0 ? toolCallCount : null,
     toolCallsByName: toolCallCount > 0 ? toolCallsByName : null,
     eventCount: events.length,

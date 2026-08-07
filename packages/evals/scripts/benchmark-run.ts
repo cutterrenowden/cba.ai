@@ -27,13 +27,28 @@
  *     --run=cba-ai-layer1--cba-globtoregexp-test-expansion--r1 \
  *     --live \
  *     --max-cost-usd=10 \
- *     --batch-max-cost-usd=20 \
+ *     --batch-max-cost-usd=12 \
  *     --billing=api_credits \
  *     --confirm=cba-ai-layer1--cba-globtoregexp-test-expansion--r1
  *
  * The confirmation is the run id typed back, and it is checked against the
  * cost estimate that was computed from the frozen forecast's PESSIMISTIC
  * value. There is no `--yes`.
+ *
+ * ===========================================================================
+ * NO ADMIN API KEY IS NEEDED
+ * ===========================================================================
+ *
+ * The run measures itself: every model response it controls is counted at the
+ * response, associated with the run id, and checked against the runtime's own
+ * roll-up so a call the harness could not see is a REFUSAL rather than a
+ * quietly smaller number. `ANTHROPIC_ADMIN_KEY` and the two attribution
+ * identifiers add a provider-side second opinion when they exist — and an
+ * Individual Console account cannot create them, which no longer matters.
+ *
+ * Check what is set, without printing anything:
+ *
+ *   pnpm --filter @cba/evals run benchmark:preflight
  *
  * ===========================================================================
  * REPEATED RUNS

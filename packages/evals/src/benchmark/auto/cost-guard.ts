@@ -38,10 +38,15 @@
  * Condition 4 is why `authorizePaidExecution` takes the estimate and the
  * confirmation together rather than checking a flag set earlier: a
  * confirmation given before anybody knew the number is not a confirmation of
- * that number. The recommended ceilings are $10 per run and $20 per batch and
+ * that number. The recommended ceilings are $10 per run and $12 per batch and
  * are exported below, but they are NOT applied as silent defaults — a missing
  * ceiling is a refusal whose message names the recommended value, because a
  * limit the operator never typed is a limit nobody chose.
+ *
+ * THE BATCH CEILING COVERS THE EVALUATOR TOO. Each run starts two paid
+ * sessions: the implementation and the independent evaluation that judges it.
+ * `directUsage.harnessTotals` is what the batch actually spent, and the task's
+ * own share — the part the forecast is scored on — is smaller.
  *
  * ===========================================================================
  * THE ESTIMATE IS THE PESSIMISTIC BOUND, NOT THE EXPECTED VALUE
@@ -71,7 +76,7 @@
 
 /** Recommended ceilings. Named, exported, and never applied silently. */
 export const DEFAULT_MAX_COST_PER_RUN_USD = 10;
-export const DEFAULT_MAX_COST_PER_BATCH_USD = 20;
+export const DEFAULT_MAX_COST_PER_BATCH_USD = 12;
 
 /** The environment variable that must be exactly "true" for a live run. */
 export const PAID_BENCHMARK_ENV_VAR = "RUN_PAID_BENCHMARKS";

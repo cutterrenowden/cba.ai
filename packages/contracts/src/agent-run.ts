@@ -47,12 +47,23 @@
  *    not a run; the only honest thing to do with a window that also billed
  *    somebody's unrelated experiment is to refuse it.
  *
- * 4. TWO TOKEN SOURCES ARE RECONCILED, NEVER SILENTLY PICKED.
- *    `UsageReconciliationSchema` carries BOTH totals and the relative
+ * 4. TOKEN SOURCES ARE RECONCILED, NEVER SILENTLY PICKED.
+ *    `UsageReconciliationSchema` carries EVERY total it had and the relative
  *    difference between them. A reconciliation that names a chosen source
- *    without carrying the other side's number fails validation, so "the
+ *    without carrying the other sides' numbers fails validation, so "the
  *    Admin API said 3.1M" can never quietly become the record when the agent
  *    runtime said 5.8M.
+ *
+ * 5. A MEASUREMENT IS A LEDGER, NOT A TOTAL.
+ *    `DirectUsageLedgerSchema` holds one row per model response the harness
+ *    controlled — each row carrying the run id it belongs to and the session
+ *    that issued it — and the schema itself checks that the rows sum to the
+ *    totals. A ledger that cannot account for every call it knows about is
+ *    REQUIRED to say so in `completeness`/`contamination` and to carry a
+ *    refusal, and `envelopeBlockers` refuses to measure from it. That is what
+ *    makes provider-side billing an optional cross-check rather than the only
+ *    defensible source: the harness can count its own calls, and can show that
+ *    it counted all of them.
  */
 import { z } from "zod";
 
@@ -255,17 +266,286 @@ export function attributionWindowIsUsable(window: UsageAttributionWindow): boole
 }
 
 // ---------------------------------------------------------------------------
-// Two-source reconciliation
+// Direct per-response measurement
 // ---------------------------------------------------------------------------
 
 /**
- * How two independent token counts relate.
+ * Which harness-controlled session issued a request.
  *
- * `single_source` is honest and common — the Admin API needs credentials the
- * runtime does not, and the runtime reports usage the Admin API cannot break
- * down per session. `disagree` does NOT block a record: it records the
- * disagreement, both numbers, and which one was taken, because a silent pick
- * is the failure mode this schema exists to prevent.
+ * Both are paid model calls the runner started, so both must be accounted for
+ * (guarantee 5). They are kept APART because they measure different things: the
+ * implementer's tokens are the cost of the task, which is what the forecast is
+ * scored against, and the evaluator's tokens are the cost of checking the task,
+ * which is harness overhead. Summing them into one number would inflate every
+ * measured record by however much the checking happened to cost.
+ */
+export const ControlledSessionRoleSchema = z.enum(["implementer", "evaluator"]);
+export type ControlledSessionRole = z.infer<typeof ControlledSessionRoleSchema>;
+
+/** Token counts as one API response reported them. */
+const directTokenFields = {
+  uncachedInputTokens: tokenCount,
+  cacheCreationInputTokens: tokenCount,
+  cacheReadInputTokens: tokenCount,
+  outputTokens: tokenCount,
+  totalTokens: tokenCount,
+};
+
+/** Relative slack allowed when a set of rows is checked against its own total. */
+export const DIRECT_USAGE_SUM_TOLERANCE = 0.001;
+
+function checkPartsSumToTotal(
+  value: {
+    uncachedInputTokens: number;
+    cacheCreationInputTokens: number;
+    cacheReadInputTokens: number;
+    outputTokens: number;
+    totalTokens: number;
+  },
+  ctx: z.RefinementCtx,
+): void {
+  const sum =
+    value.uncachedInputTokens +
+    value.cacheCreationInputTokens +
+    value.cacheReadInputTokens +
+    value.outputTokens;
+  if (Math.abs(sum - value.totalTokens) > Math.max(1, value.totalTokens * DIRECT_USAGE_SUM_TOLERANCE)) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: ["totalTokens"],
+      message: `the token types sum to ${sum} but totalTokens says ${value.totalTokens}; a ledger whose own arithmetic does not close cannot be checked against anything else`,
+    });
+  }
+}
+
+/**
+ * ONE MODEL RESPONSE.
+ *
+ * `runId` is on every row rather than only on the ledger, and that is the
+ * mechanism behind "every controlled request is associated with the run": a row
+ * cannot be constructed without naming the run it belongs to, so a response the
+ * harness could not associate has nowhere to go except a refusal.
+ *
+ * There is no field for the request or response BODY, the prompt, the reply, or
+ * any header — the same rule guarantee 1 holds for credentials. This is an
+ * accounting row, not a transcript.
+ */
+export const DirectRequestUsageSchema = z
+  .object({
+    /** Position in the order the harness observed them, 0-based. */
+    index: count,
+    /** The benchmark run this call is charged to. Required; see guarantee 5. */
+    runId: z.string().min(1).max(120),
+    /** The harness-controlled session that issued it. */
+    sessionId: z.string().min(1).max(200),
+    role: ControlledSessionRoleSchema,
+    /** The provider's own id for the response, when the runtime surfaced it. */
+    messageId: z.string().min(1).max(200).optional(),
+    modelId: z.string().min(1).max(120),
+    ...directTokenFields,
+  })
+  .strict()
+  .superRefine(checkPartsSumToTotal);
+export type DirectRequestUsage = z.infer<typeof DirectRequestUsageSchema>;
+
+export const DirectUsageTotalsSchema = z
+  .object({ requestCount: count, ...directTokenFields })
+  .strict()
+  .superRefine(checkPartsSumToTotal);
+export type DirectUsageTotals = z.infer<typeof DirectUsageTotalsSchema>;
+
+export const DirectUsageByModelSchema = z
+  .object({ modelId: z.string().min(1).max(120), requestCount: count, ...directTokenFields })
+  .strict()
+  .superRefine(checkPartsSumToTotal);
+export type DirectUsageByModel = z.infer<typeof DirectUsageByModelSchema>;
+
+/**
+ * One session the harness started, and what it is known to have consumed.
+ *
+ * `rollupTotalTokens` is the runtime's own end-of-session figure, kept beside
+ * the ledger's sum precisely so the two can disagree visibly. A roll-up larger
+ * than the sum means the session made calls the harness did not see.
+ */
+export const ControlledSessionAccountSchema = z
+  .object({
+    sessionId: z.string().min(1).max(200),
+    role: ControlledSessionRoleSchema,
+    requestCount: count,
+    /** Sum over this session's ledger rows. */
+    ledgerTotalTokens: tokenCount,
+    /** The runtime's own roll-up for the same session. Null when it reported none. */
+    rollupTotalTokens: tokenCount.nullable(),
+    /** The runtime's own cost estimate. NOT a bill. Null when it reported none. */
+    reportedCostUsd: usd.nullable(),
+  })
+  .strict();
+export type ControlledSessionAccount = z.infer<typeof ControlledSessionAccountSchema>;
+
+/** Is every controlled call accounted for? `unknown` is treated as `incomplete`. */
+export const DirectUsageCompletenessSchema = z.enum(["complete", "incomplete", "unknown"]);
+export type DirectUsageCompleteness = z.infer<typeof DirectUsageCompletenessSchema>;
+
+/**
+ * THE LEDGER: every model response the harness controlled, counted at the
+ * response rather than inferred from a bill.
+ *
+ * This is what makes an Admin API key optional. The Admin Usage API answers
+ * "what did this organisation spend between these two times", which is only
+ * this run's number when nothing else was running — hence a dedicated key, a
+ * dedicated workspace, and a contamination check. The ledger answers "what did
+ * the calls I made cost", which needs no isolation at all, because a call the
+ * harness did not make is not in it.
+ *
+ * The two remaining risks are answered by the two verdicts:
+ *
+ *   `completeness`   did I see every call MY OWN sessions made? Checked against
+ *                    the runtime's roll-up, which is computed independently.
+ *   `contamination`  is every row I have actually mine? Checked by requiring
+ *                    each row to name a session the harness started.
+ */
+export const DirectUsageLedgerSchema = z
+  .object({
+    /** The run every row is charged to. */
+    runId: z.string().min(1).max(120),
+    /**
+     * Fixed. A ledger is `direct_api_response` by construction, and spelling it
+     * on the object means a reader of a serialised record does not have to know
+     * which producer wrote it to know what the number is.
+     */
+    measurementSource: z.literal("direct_api_response"),
+    /** Every session the harness started, whether or not it produced rows. */
+    sessions: z.array(ControlledSessionAccountSchema).max(20),
+    /** One row per captured response, in observation order. */
+    requests: z.array(DirectRequestUsageSchema).max(2000),
+    /**
+     * The TASK's consumption: rows whose role is `implementer`. This is the
+     * quantity a forecast of the task is scored against.
+     */
+    totals: DirectUsageTotalsSchema,
+    byModel: z.array(DirectUsageByModelSchema).max(50),
+    /**
+     * EVERY controlled call, implementer and evaluator together. What the batch
+     * actually spent, which is the figure a cost ceiling is about.
+     */
+    harnessTotals: DirectUsageTotalsSchema,
+    /** Roll-up of the runtime's own cost estimates. Null when none reported. */
+    reportedCostUsd: usd.nullable(),
+    completeness: DirectUsageCompletenessSchema,
+    contamination: UsageContaminationSchema,
+    /**
+     * Why this ledger may not be measured from. Required unless it is both
+     * complete and clean — the same rule `UsageAttributionWindowSchema` holds
+     * for a window, for the same reason.
+     */
+    refusals: z.array(z.string().min(1).max(2000)).max(20),
+    notes: z.array(z.string().max(1000)).max(40).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    const issue = (path: (string | number)[], message: string) =>
+      ctx.addIssue({ code: z.ZodIssueCode.custom, path, message });
+
+    if ((value.completeness !== "complete" || value.contamination !== "clean") && value.refusals.length === 0) {
+      issue(
+        ["refusals"],
+        `completeness is "${value.completeness}" and contamination is "${value.contamination}", but no refusal is recorded; a ledger that is not demonstrably whole must say what is missing from it`,
+      );
+    }
+    if (value.completeness === "complete" && value.contamination === "clean" && value.refusals.length > 0) {
+      issue(
+        ["refusals"],
+        "the ledger claims to be complete and clean while carrying refusals; one of the two is wrong",
+      );
+    }
+
+    if (value.requests.length !== value.harnessTotals.requestCount) {
+      issue(
+        ["harnessTotals", "requestCount"],
+        `harnessTotals.requestCount is ${value.harnessTotals.requestCount} but ${value.requests.length} row(s) are recorded; the total must be over the rows that are here, not over rows that were dropped`,
+      );
+    }
+
+    // Arithmetic. The rows are the evidence; the totals are a convenience, and
+    // a convenience that disagrees with its evidence is worse than no total.
+    const sumOf = (rows: DirectRequestUsage[]) => rows.reduce((a, row) => a + row.totalTokens, 0);
+    const harnessSum = sumOf(value.requests);
+    if (Math.abs(harnessSum - value.harnessTotals.totalTokens) > Math.max(1, harnessSum * DIRECT_USAGE_SUM_TOLERANCE)) {
+      issue(
+        ["harnessTotals", "totalTokens"],
+        `the ${value.requests.length} recorded row(s) sum to ${harnessSum} but harnessTotals says ${value.harnessTotals.totalTokens}`,
+      );
+    }
+    const implementerRows = value.requests.filter((row) => row.role === "implementer");
+    const implementerSum = sumOf(implementerRows);
+    if (Math.abs(implementerSum - value.totals.totalTokens) > Math.max(1, implementerSum * DIRECT_USAGE_SUM_TOLERANCE)) {
+      issue(
+        ["totals", "totalTokens"],
+        `the ${implementerRows.length} implementer row(s) sum to ${implementerSum} but totals says ${value.totals.totalTokens}`,
+      );
+    }
+    if (implementerRows.length !== value.totals.requestCount) {
+      issue(
+        ["totals", "requestCount"],
+        `totals.requestCount is ${value.totals.requestCount} but ${implementerRows.length} implementer row(s) are recorded`,
+      );
+    }
+
+    const byModelSum = value.byModel.reduce((a, entry) => a + entry.totalTokens, 0);
+    if (
+      value.byModel.length > 0 &&
+      Math.abs(byModelSum - value.totals.totalTokens) > Math.max(1, byModelSum * DIRECT_USAGE_SUM_TOLERANCE)
+    ) {
+      issue(
+        ["byModel"],
+        `byModel sums to ${byModelSum} which does not match totals.totalTokens ${value.totals.totalTokens}`,
+      );
+    }
+
+    // Every row must name a session the ledger declares. A row pointing at a
+    // session the harness never started is the shape of a foreign call, and it
+    // is caught by the type rather than by whoever reads the record next.
+    const declared = new Set(value.sessions.map((session) => session.sessionId));
+    for (const [index, row] of value.requests.entries()) {
+      if (row.runId !== value.runId) {
+        issue(
+          ["requests", index, "runId"],
+          `row ${index} is charged to run "${row.runId}" but this ledger is for "${value.runId}"`,
+        );
+      }
+      if (!declared.has(row.sessionId)) {
+        issue(
+          ["requests", index, "sessionId"],
+          `row ${index} names session "${row.sessionId}", which is not one of the sessions this run started; an unassociated call cannot be counted as this run's`,
+        );
+      }
+    }
+  });
+export type DirectUsageLedger = z.infer<typeof DirectUsageLedgerSchema>;
+
+/**
+ * May a measurement be taken from this ledger?
+ *
+ * The direct analogue of `attributionWindowIsUsable`, and deliberately just as
+ * strict: `unknown` is not a softer `complete`.
+ */
+export function directUsageIsMeasurable(ledger: DirectUsageLedger): boolean {
+  return ledger.completeness === "complete" && ledger.contamination === "clean";
+}
+
+// ---------------------------------------------------------------------------
+// Multi-source reconciliation
+// ---------------------------------------------------------------------------
+
+/**
+ * How the independent token counts relate.
+ *
+ * `single_source` is honest and common — the Admin API needs an organisation
+ * Admin key that an individual account cannot even provision, and the runtime
+ * reports a roll-up the Admin API cannot break down per session. `disagree`
+ * does NOT block a record: it records the disagreement, every number it had,
+ * and which one was taken, because a silent pick is the failure mode this
+ * schema exists to prevent.
  */
 export const UsageAgreementSchema = z.enum(["agree", "disagree", "single_source", "no_source"]);
 export type UsageAgreement = z.infer<typeof UsageAgreementSchema>;
@@ -275,14 +555,29 @@ export const USAGE_RECONCILE_TOLERANCE = 0.02;
 
 export const UsageReconciliationSchema = z
   .object({
-    /** What the agent runtime reported. Null when the runtime reported none. */
+    /**
+     * What the harness counted from every controlled response, one row at a
+     * time. Null when no usable ledger was built.
+     *
+     * OPTIONAL rather than required-and-nullable so that records frozen before
+     * per-response measurement existed still validate. Absent means the
+     * producer had no ledger concept at all; `null` means it had one and it
+     * yielded nothing.
+     */
+    directMeasuredTotalTokens: tokenCount.nullable().optional(),
+    /** The agent runtime's own end-of-session roll-up. Null when it reported none. */
     agentReportedTotalTokens: tokenCount.nullable(),
     /** What the provider's Admin Usage API returned. Null when unavailable. */
     adminApiTotalTokens: tokenCount.nullable(),
     agreement: UsageAgreementSchema,
     /**
-     * |a - b| / max(a, b). Null unless both sides are present. Reported even
-     * when the two agree, so "they agreed" is a number rather than a claim.
+     * The LARGEST pairwise |a - b| / max(a, b) among the totals that are
+     * present. Null unless at least two are. Reported even when they agree, so
+     * "they agreed" is a number rather than a claim.
+     *
+     * Largest rather than a single pair, because with three sources the useful
+     * question is "how far apart is my worst pair", and averaging would let one
+     * agreeing pair hide a disagreeing one.
      */
     relativeDifference: z.number().finite().min(0).nullable(),
     /** The number that went into the record. Null when neither source produced one. */
@@ -294,21 +589,33 @@ export const UsageReconciliationSchema = z
   })
   .strict()
   .superRefine((value, ctx) => {
-    const bothPresent =
-      value.agentReportedTotalTokens !== null && value.adminApiTotalTokens !== null;
-    if (bothPresent && value.relativeDifference === null) {
+    const presentCount = [
+      value.directMeasuredTotalTokens ?? null,
+      value.agentReportedTotalTokens,
+      value.adminApiTotalTokens,
+    ].filter((total) => total !== null).length;
+    const comparable = presentCount >= 2;
+    if (comparable && value.relativeDifference === null) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["relativeDifference"],
         message:
-          "both token sources are present but no relative difference is recorded; two sources must be reconciled rather than compared informally",
+          "more than one token source is present but no relative difference is recorded; sources must be reconciled rather than compared informally",
       });
     }
-    if ((value.agreement === "agree" || value.agreement === "disagree") && !bothPresent) {
+    if ((value.agreement === "agree" || value.agreement === "disagree") && !comparable) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ["agreement"],
         message: `agreement is "${value.agreement}" but only one source is present; that is "single_source"`,
+      });
+    }
+    if (value.chosenSource === "direct_api_response" && !value.directMeasuredTotalTokens) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["chosenSource"],
+        message:
+          "the chosen source is the per-response ledger, but no directMeasuredTotalTokens is recorded; the number a record rests on must be on the record",
       });
     }
     if (value.chosenTotalTokens !== null && value.chosenBecause === null) {
@@ -519,6 +826,16 @@ export const AgentExecutionEnvelopeSchema = z
     isolatedCheckoutPath: z.string().max(400).optional(),
     startingCommitSha: z.string().min(7).max(40),
     session: AgentSessionTelemetrySchema.optional(),
+    /**
+     * The per-response ledger. The PRIMARY measurement, and the reason a live
+     * run needs no Admin API key.
+     *
+     * Optional because a dry run has none and a record transcribed by a human
+     * has none. Its ABSENCE on a live run is a blocker (`envelopeBlockers`),
+     * not a shrug.
+     */
+    directUsage: DirectUsageLedgerSchema.optional(),
+    /** The provider-side cross-check, when an Admin key made one possible. */
     attributionWindow: UsageAttributionWindowSchema.optional(),
     reconciliation: UsageReconciliationSchema.optional(),
     acceptance: DeterministicAcceptanceSchema.optional(),
@@ -545,19 +862,51 @@ export const AgentExecutionEnvelopeSchema = z
         message: "a dry run reconciles nothing, because it queried nothing",
       });
     }
+    if (value.mode === "dry_run" && value.directUsage !== undefined) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["directUsage"],
+        message:
+          "a dry run has no per-response ledger, because it issued no responses to count",
+      });
+    }
+    if (value.directUsage && value.session && value.directUsage.sessions.length > 0) {
+      const known = new Set(value.directUsage.sessions.map((entry) => entry.sessionId));
+      if (!known.has(value.session.sessionId)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["directUsage", "sessions"],
+          message: `the ledger accounts for ${[...known].join(", ")} but the session telemetry describes "${value.session.sessionId}"; the run being measured and the run being counted must be the same run`,
+        });
+      }
+    }
   });
 export type AgentExecutionEnvelope = z.infer<typeof AgentExecutionEnvelopeSchema>;
 
 /**
  * May this envelope's run produce a MEASURED outcome?
  *
- * Four conditions, all structural: it really executed, the session finished
- * rather than being truncated by a limit, the billing slice was clean, and an
- * independent evaluator reached a verdict. Returns the reasons rather than a
- * boolean so a refusal can be recorded in the record's own `blockedOn`.
+ * All structural: it really executed, the session finished rather than being
+ * truncated by a limit, SOME token source is trustworthy, and an independent
+ * evaluator reached a verdict. Returns the reasons rather than a boolean so a
+ * refusal can be recorded in the record's own `blockedOn`.
+ *
+ * THE ADMIN WINDOW IS NO LONGER LOAD-BEARING, AND THAT IS THE POINT.
+ *
+ * A contaminated or unknown attribution window used to block unconditionally,
+ * which meant a run without an organisation Admin key could never be measured —
+ * and an Individual Console account cannot provision one at all. It now blocks
+ * only when the provider-side figure is the ONLY source: with a complete,
+ * uncontaminated per-response ledger the window is a cross-check that failed,
+ * and a failed cross-check is recorded rather than fatal. The strictness moved
+ * rather than loosened — it now sits on the ledger, which is checkable without
+ * anybody's permission.
  */
 export function envelopeBlockers(envelope: AgentExecutionEnvelope): string[] {
   const blockers: string[] = [];
+  const ledger = envelope.directUsage;
+  const directUsable = ledger !== undefined && directUsageIsMeasurable(ledger);
+
   if (envelope.mode === "dry_run") {
     blockers.push(
       "the run was a dry run: no agent executed, no provider was called, and nothing was measured",
@@ -571,9 +920,23 @@ export function envelopeBlockers(envelope: AgentExecutionEnvelope): string[] {
       "the agent session stopped at a configured limit, so its token total is a truncation rather than the cost of the task",
     );
   }
-  if (envelope.attributionWindow && !attributionWindowIsUsable(envelope.attributionWindow)) {
+  if (envelope.mode === "live" && envelope.session !== undefined && ledger === undefined) {
     blockers.push(
-      `the usage attribution window is ${envelope.attributionWindow.contamination}: ${envelope.attributionWindow.rejectionReason ?? "no reason recorded"}`,
+      "no per-response usage ledger was built, so the run's model calls cannot be shown to have been counted or associated with it; a total nobody can decompose into the calls that produced it is not a measurement",
+    );
+  }
+  if (ledger !== undefined && !directUsable) {
+    blockers.push(
+      `the per-response ledger is ${ledger.completeness}/${ledger.contamination}: ${ledger.refusals[0] ?? "no reason recorded"}`,
+    );
+  }
+  if (
+    envelope.attributionWindow &&
+    !attributionWindowIsUsable(envelope.attributionWindow) &&
+    !directUsable
+  ) {
+    blockers.push(
+      `the usage attribution window is ${envelope.attributionWindow.contamination} and there is no usable per-response ledger to fall back on: ${envelope.attributionWindow.rejectionReason ?? "no reason recorded"}`,
     );
   }
   if (envelope.evaluation === undefined) {

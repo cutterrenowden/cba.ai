@@ -155,6 +155,51 @@ describe("no credential can be stored", () => {
   });
 });
 
+describe("every controlled session is counted, and counted once", () => {
+  it("starts exactly two kinds of model session, and both are stamped with the run", () => {
+    // If a third `claude` invocation ever appears, it is a paid call nobody is
+    // charging to a run, and this fails rather than the ledger quietly
+    // under-reporting a batch.
+    const builders = ["claude-code.ts", "evaluator.ts"];
+    for (const file of builders) {
+      const code = stripComments(read(file));
+      expect(code, file).toMatch(/BENCHMARK_RUN_ID_ENV_VAR\]:/);
+      expect(code, file).toMatch(/BENCHMARK_ROLE_ENV_VAR\]:/);
+    }
+    const pipeline = stripComments(read("pipeline.ts"));
+    const invocations = pipeline.match(/build(Agent|Evaluator)Invocation\(|runIndependentEvaluation\(/g) ?? [];
+    expect(invocations.length).toBeLessThanOrEqual(2);
+  });
+
+  it("asks BOTH sessions for a stream it can count response by response", () => {
+    // `--output-format json` returns one roll-up and no per-response rows,
+    // which is precisely the shape the completeness check cannot verify.
+    const evaluator = stripComments(read("evaluator.ts"));
+    expect(evaluator).toMatch(/"stream-json"/);
+    expect(evaluator).not.toMatch(/"--output-format",\s*\n?\s*"json"/);
+  });
+
+  it("closes the ledger AFTER the evaluator has run, so the evaluator is in it", () => {
+    const pipeline = read("pipeline.ts");
+    const evaluatorAt = pipeline.indexOf("runIndependentEvaluation(");
+    const collectAt = pipeline.indexOf("collectDirectUsage(");
+    const reconcileAt = pipeline.indexOf("reconcileUsage(");
+    expect(evaluatorAt).toBeGreaterThan(0);
+    expect(collectAt).toBeGreaterThan(evaluatorAt);
+    expect(reconcileAt).toBeGreaterThan(collectAt);
+  });
+
+  it("gives a ledger row no field a prompt, a reply or a credential could reach", () => {
+    // The rows are an ACCOUNTING artifact. A transcript field on one would put
+    // the agent's output into a committed record by way of a token count.
+    const body = interfaceBody(stripComments(read("direct-usage.ts")), "ControlledSessionCapture");
+    expect(body).not.toMatch(/\bprompt\b/);
+    expect(body).not.toMatch(/\breply\b/);
+    expect(body).not.toMatch(/\bkey\b/i);
+    expect(body).not.toMatch(/\bstdout\b/);
+  });
+});
+
 describe("nothing touches provider console settings", () => {
   it("never enables or modifies auto-reload or top-up", () => {
     for (const file of sourceFiles()) {

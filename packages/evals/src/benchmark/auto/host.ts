@@ -22,6 +22,23 @@
  * changed between two identical runs could not be compared with itself.
  */
 
+/**
+ * The variable that tells a controlled child which benchmark run it belongs to.
+ *
+ * NOT a secret — it is a slug that already appears in the record's filename —
+ * and it is passed through the environment rather than argv anyway, alongside
+ * the credentials, for the same reason: the process table is public.
+ *
+ * It exists so that association is asserted BEFORE the calls happen rather than
+ * inferred afterwards. Every session the harness starts is stamped with it,
+ * every ledger row is charged to it, and anything that turns up in the ledger
+ * under a session the harness did not stamp is a call from somewhere else.
+ */
+export const BENCHMARK_RUN_ID_ENV_VAR = "CBA_BENCHMARK_RUN_ID";
+
+/** Which harness-controlled session a command is. */
+export const BENCHMARK_ROLE_ENV_VAR = "CBA_BENCHMARK_ROLE";
+
 export interface CommandSpec {
   command: string;
   args: string[];
@@ -29,7 +46,8 @@ export interface CommandSpec {
   /**
    * Additional environment for the child. The runner never puts a credential
    * in here — a child that needs one inherits it from the parent process, so
-   * no secret ever passes through a value this package constructed.
+   * no secret ever passes through a value this package constructed. What it
+   * DOES put here is the run id and the role, which are identifiers.
    */
   env?: Record<string, string>;
   timeoutMs?: number;

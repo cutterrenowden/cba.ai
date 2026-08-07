@@ -2,6 +2,22 @@
  * THE PROVIDER-SIDE TOKEN COUNT, AND THE CONTAMINATION CHECK THAT GUARDS IT.
  *
  * ===========================================================================
+ * OPTIONAL, SINCE `direct-usage.ts` EXISTS
+ * ===========================================================================
+ *
+ * This was once the only defensible token source, which made an organisation
+ * Admin key a hard requirement — and an Individual Console account cannot
+ * provision one, so on such an account the runner could never produce a
+ * measured record at all. The per-response ledger is now the primary source and
+ * this is a CROSS-CHECK: valuable when it is available, recorded when it
+ * disagrees, and fatal to nothing when it is absent.
+ *
+ * Nothing below is relaxed on that account. A window that cannot be attributed
+ * is still refused, still says why, and is still never quietly counted. What
+ * changed is what happens next: `envelopeBlockers` now stops the record only
+ * when the provider figure was the last source standing.
+ *
+ * ===========================================================================
  * WHY A USAGE QUERY IS DANGEROUS
  * ===========================================================================
  *
@@ -88,6 +104,17 @@ export function rowTotal(row: AdminUsageRow): number {
 
 export interface AdminUsageFetch {
   ok: boolean;
+  /**
+   * Whether a request was actually issued.
+   *
+   * Distinct from `ok`, and the distinction decides whether a record carries an
+   * attribution window at all. A query that was never attempted — no Admin key,
+   * on an account that cannot create one — produced no window, and writing a
+   * window with `contamination: "unknown"` for it would state a finding about a
+   * check that never ran. A query that was attempted and FAILED did produce a
+   * finding, and that one belongs on the record.
+   */
+  attempted: boolean;
   rows: AdminUsageRow[];
   pagesFetched: number;
   /** Non-null when the query could not be completed. Redacted. */
@@ -168,9 +195,10 @@ export async function fetchAdminUsage(
   if (typeof secret !== "string" || secret.trim().length === 0) {
     return {
       ok: false,
+      attempted: false,
       rows: [],
       pagesFetched: 0,
-      error: `${options.adminKeyEnvVar} is not set, so the provider-side token count is unavailable. Nothing was substituted for it.`,
+      error: `${options.adminKeyEnvVar} is not set, so the optional provider-side cross-check was not attempted. Nothing was substituted for it, and the run is measured from the per-response ledger instead.`,
       requests: [],
     };
   }
@@ -197,6 +225,7 @@ export async function fetchAdminUsage(
     } catch (error) {
       return {
         ok: false,
+        attempted: true,
         rows,
         pagesFetched,
         error: redactSecrets(`usage query failed: ${(error as Error).message}`),
@@ -207,6 +236,7 @@ export async function fetchAdminUsage(
     if (response.status !== 200) {
       return {
         ok: false,
+        attempted: true,
         rows,
         pagesFetched,
         error: redactSecrets(
@@ -222,6 +252,7 @@ export async function fetchAdminUsage(
     } catch {
       return {
         ok: false,
+        attempted: true,
         rows,
         pagesFetched,
         error: "usage query returned a body that is not JSON",
@@ -247,7 +278,7 @@ export async function fetchAdminUsage(
     page = nextPage;
   }
 
-  return { ok: true, rows, pagesFetched, error: null, requests };
+  return { ok: true, attempted: true, rows, pagesFetched, error: null, requests };
 }
 
 // ---------------------------------------------------------------------------

@@ -1,5 +1,13 @@
 # Evidence collection: one refused benchmark, six verified sources
 
+> **Superseded in part on 2026-08-06.** §2 of this report describes an Admin API
+> key and a clean attribution window as prerequisites for a measurable run. They
+> are no longer required: the runner now counts every model response it controls
+> and labels the result `direct_api_response`. The exact command in §2 still
+> works but exports three variables that are now optional. See
+> `docs/review/2026-08-06-direct-measurement/report.md`. Everything else here —
+> the six public-source findings, the cost-guard behaviour — stands.
+
 Branch `accuracy/layer1-calibration`. Local only. Nothing pushed, merged or
 deployed; no marketing or outreach file touched; no production or billing
 setting altered.

@@ -25,9 +25,24 @@
  *
  * So every credential is declared alongside the CAPABILITY it unlocks and the
  * consequence of its absence. A runner without an Admin key still runs, still
- * parses the agent's own usage, and records — in the record — that the
+ * counts every response it issued, and records — in the record — that the
  * provider-side cross-check was unavailable and why. What it never does is
  * substitute one source for the other silently.
+ *
+ * ===========================================================================
+ * ONLY ONE OF THESE IS REQUIRED, AND IT IS NOT AN ADMIN KEY
+ * ===========================================================================
+ *
+ * `requirement` says which. Three of the four are `optional_reconciliation`:
+ * they buy a provider-side cross-check of a number the harness already has from
+ * `direct-usage.ts`, which counts every model response at the response. An
+ * Individual Console account cannot provision an Admin key at all — the Admin
+ * Keys page does not exist for it — and a harness that could only measure runs
+ * on an Enterprise org would measure nothing here.
+ *
+ * The remaining one, `ANTHROPIC_API_KEY`, is required only to bill API credits
+ * rather than subscription usage. That is a BILLING choice, declared per run to
+ * the cost guard, not a measurement one.
  */
 
 /** Capabilities the automated runner can have, each gated on a credential. */
@@ -39,12 +54,25 @@ export const RUNNER_CAPABILITIES = [
 ] as const;
 export type RunnerCapability = (typeof RUNNER_CAPABILITIES)[number];
 
+/**
+ * Whether a run needs this credential, or is merely better off with it.
+ *
+ * `required_for_api_billing` — needed to spend API credits. A run declared
+ *   `subscription` does not need it either; what it may never do is switch
+ *   budgets by accident, which is the cost guard's business.
+ * `optional_reconciliation` — buys a second opinion on a number the harness
+ *   already measured itself. Absent, the record says `single_source` and stays
+ *   a measurement.
+ */
+export type CredentialRequirement = "required_for_api_billing" | "optional_reconciliation";
+
 export interface CredentialSpec {
   /** Environment variable name. The NAME is public; the value is not. */
   envVar: string;
   /** Alternative names accepted for the same credential. */
   aliases?: string[];
   capability: RunnerCapability;
+  requirement: CredentialRequirement;
   /** What the runner can do with it. */
   unlocks: string;
   /** What the runner does without it. Never "guess". */
@@ -60,40 +88,55 @@ export const CREDENTIAL_SPECS: readonly CredentialSpec[] = [
   {
     envVar: "ANTHROPIC_API_KEY",
     capability: "agent_execution",
+    requirement: "required_for_api_billing",
     unlocks:
       "Executing the agent against API credits, and isolating a benchmark batch onto a dedicated key.",
     withoutIt:
-      "The agent runs against subscription usage instead, which the cost guard requires the operator to declare rather than fall into.",
+      "The agent runs against subscription usage instead, which the cost guard requires the operator to declare rather than fall into. Measurement is unaffected: the per-response ledger counts what the session consumed regardless of which budget paid for it.",
     isSecret: true,
   },
   {
     envVar: "ANTHROPIC_ADMIN_KEY",
     aliases: ["ANTHROPIC_ADMIN_API_KEY"],
     capability: "admin_usage_api",
+    requirement: "optional_reconciliation",
     unlocks:
-      "Querying the Anthropic Admin Usage API for the run's time window, which is the only provider-side token count available.",
+      "Querying the Anthropic Admin Usage API for the run's time window, so the provider's count can be compared against the harness's own.",
     withoutIt:
-      "Token usage comes from the agent runtime's own report alone. The record states that it had one source rather than two, and the reconciliation is recorded as `single_source` rather than as agreement.",
+      "The run is measured from the per-response ledger alone. The record states that it had one source rather than two, and the reconciliation is recorded as `single_source` rather than as agreement. Requires an organisation Admin key, which an Individual Console account cannot create.",
     isSecret: true,
   },
   {
     envVar: "ANTHROPIC_BENCHMARK_API_KEY_ID",
     capability: "usage_attribution_by_key",
+    requirement: "optional_reconciliation",
     unlocks:
       "Filtering the Admin Usage API to the dedicated benchmark key, so the attribution window covers this run and nothing else.",
     withoutIt:
-      "The window can only be bounded by time, so any other activity on the account during the window contaminates it and the record is refused.",
+      "The provider-side window can only be bounded by time, so any other activity on the account during it contaminates it and the window is refused. The refusal no longer refuses the run: the per-response ledger does not depend on a time window at all.",
     isSecret: false,
   },
   {
     envVar: "ANTHROPIC_BENCHMARK_WORKSPACE_ID",
     capability: "usage_attribution_by_workspace",
+    requirement: "optional_reconciliation",
     unlocks: "Filtering the Admin Usage API to the dedicated benchmark workspace.",
     withoutIt:
-      "Attribution falls back to key-level or time-only filtering, with the same contamination consequence.",
+      "Provider-side attribution falls back to key-level or time-only filtering, with the same contamination consequence and the same absence of impact on the direct measurement.",
     isSecret: false,
   },
 ] as const;
+
+/**
+ * The sentence the preflight and the record both use for the thing that needs
+ * no credential at all.
+ *
+ * Written once, here, because it is the whole answer to "what can this harness
+ * still do on an account with no Admin access" and it should not exist in two
+ * slightly different wordings.
+ */
+export const DIRECT_MEASUREMENT_NEEDS_NO_CREDENTIAL =
+  "Per-response token measurement requires no credential. Every model response the harness controls carries its own usage, and the harness counts them as it receives them; the credentials below buy billing choices and a provider-side second opinion, not the measurement itself.";
 
 /** A credential's presence. Deliberately has no field that could hold a value. */
 export interface CredentialPresence {
@@ -110,7 +153,12 @@ export interface CredentialReport {
   /** Capabilities the runner has, given what is present. */
   available: RunnerCapability[];
   /** Capabilities it does not have, with the exact variable that would unlock each. */
-  missing: Array<{ capability: RunnerCapability; envVar: string; consequence: string }>;
+  missing: Array<{
+    capability: RunnerCapability;
+    envVar: string;
+    requirement: CredentialRequirement;
+    consequence: string;
+  }>;
   /** `{ ANTHROPIC_API_KEY: true, ... }` — booleans only, safe to commit. */
   presenceMap: Record<string, boolean>;
 }
@@ -151,6 +199,7 @@ export function detectCredentials(readEnv: EnvReader): CredentialReport {
       missing.push({
         capability: spec.capability,
         envVar: spec.envVar,
+        requirement: spec.requirement,
         consequence: spec.withoutIt,
       });
     }
@@ -177,8 +226,26 @@ export function hasCapability(report: CredentialReport, capability: RunnerCapabi
  */
 export function missingCapabilityStatements(report: CredentialReport): string[] {
   return report.missing.map(
-    (entry) => `${entry.envVar} is not set, so ${entry.capability} is unavailable. ${entry.consequence}`,
+    (entry) =>
+      `${entry.envVar} is not set, so ${entry.capability} is unavailable (${entry.requirement === "optional_reconciliation" ? "optional; the measurement does not depend on it" : "required only to bill API credits"}). ${entry.consequence}`,
   );
+}
+
+/**
+ * Credentials whose absence actually stops something, given what the run
+ * intends to spend.
+ *
+ * Separate from `missing` because the two questions have different answers and
+ * conflating them is what made an Admin key look mandatory: everything on this
+ * list blocks, and everything else is a capability the record will name and
+ * carry on without.
+ */
+export function blockingMissingCredentials(
+  report: CredentialReport,
+  intent: { billingMode: "subscription" | "api_credits" },
+): CredentialReport["missing"] {
+  if (intent.billingMode === "subscription") return [];
+  return report.missing.filter((entry) => entry.requirement === "required_for_api_billing");
 }
 
 /**

@@ -10,6 +10,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   BenchmarkExecutionRecordSchema,
+  UsageReconciliationSchema,
   type BenchmarkExecutionRecord,
 } from "@cba/contracts";
 
@@ -21,6 +22,7 @@ import {
 } from "./cost-guard";
 import { detectCredentials, missingCapabilityStatements, redactSecrets } from "./credentials";
 import { createFakeHost } from "./fake-host";
+import { BENCHMARK_ROLE_ENV_VAR, BENCHMARK_RUN_ID_ENV_VAR } from "./host";
 import { prepareIsolatedCheckout, verifyFrozenRecord } from "./workspace";
 import { buildAgentInvocation, parseStreamJson, renderInvocation } from "./claude-code";
 import { attributeUsage, readUsageRow, type AdminUsageFetch } from "./admin-usage";
@@ -36,7 +38,12 @@ import {
 } from "./evaluator";
 import { compareBenchmarkRecord, summarizeComparisons } from "./comparison";
 import { mergeCriteria, runBenchmarkPipeline, usageWindowFor } from "./pipeline";
-import { frozenRecordFixture, scriptFor } from "./test-fixtures";
+import {
+  EVAL_TOTAL_TOKENS,
+  IMPL_TOTAL_TOKENS,
+  frozenRecordFixture,
+  scriptFor,
+} from "./test-fixtures";
 
 // ===========================================================================
 // The cost guard
@@ -383,6 +390,7 @@ describe("agent invocation", () => {
     const invocation = buildAgentInvocation({
       agentConfig,
       prompt: "do the thing",
+      runId: "bench-run-1",
       cwd: "/tmp/bench",
       maxTurns: 40,
     });
@@ -398,6 +406,7 @@ describe("agent invocation", () => {
     const invocation = buildAgentInvocation({
       agentConfig: { ...agentConfig, promptCachingEnabled: false },
       prompt: "do the thing",
+      runId: "bench-run-1",
       cwd: "/tmp/bench",
       maxTurns: 40,
     });
@@ -411,6 +420,7 @@ describe("agent invocation", () => {
     const invocation = buildAgentInvocation({
       agentConfig: { ...agentConfig, maxConcurrentAgents: 4 },
       prompt: "x",
+      runId: "bench-run-1",
       cwd: "/tmp/bench",
       maxTurns: 40,
     });
@@ -423,6 +433,7 @@ describe("agent invocation", () => {
     const invocation = buildAgentInvocation({
       agentConfig,
       prompt: "a very long task statement that should not be printed in full",
+      runId: "bench-run-1",
       cwd: "/tmp/bench",
       maxTurns: 40,
     });
@@ -509,7 +520,7 @@ describe("structured output parsing", () => {
 // ===========================================================================
 
 function fetched(rows: Parameters<typeof attributeUsage>[0]["rows"]): AdminUsageFetch {
-  return { ok: true, rows, pagesFetched: 1, error: null, requests: [] };
+  return { ok: true, attempted: true, rows, pagesFetched: 1, error: null, requests: [] };
 }
 
 const ourRow = {
@@ -598,7 +609,76 @@ describe("usage reconciliation", () => {
     });
     expect(reconciliation.agreement).toBe("disagree");
     expect(reconciliation.relativeDifference).toBeCloseTo(2 / 3, 4);
-    expect(reconciliation.notes?.join(" ")).toContain("was NOT discarded");
+    expect(reconciliation.notes?.join(" ")).toContain("none was discarded");
+  });
+
+  it("prefers the per-response ledger over both other sources when it is usable", () => {
+    const reconciliation = reconcileUsage({
+      directMeasuredTotalTokens: 971_000,
+      directUsable: true,
+      agentReportedTotalTokens: 968_000,
+      adminApiTotalTokens: 975_000,
+      attributionWindowUsable: true,
+    });
+    expect(reconciliation.chosenSource).toBe("direct_api_response");
+    expect(reconciliation.chosenTotalTokens).toBe(971_000);
+    // Nothing was thrown away to get there.
+    expect(reconciliation.agentReportedTotalTokens).toBe(968_000);
+    expect(reconciliation.adminApiTotalTokens).toBe(975_000);
+    expect(reconciliation.agreement).toBe("agree");
+  });
+
+  it("reports the WIDEST pairwise gap, so an agreeing pair cannot hide a disagreeing one", () => {
+    const reconciliation = reconcileUsage({
+      directMeasuredTotalTokens: 1_000_000,
+      directUsable: true,
+      agentReportedTotalTokens: 1_000_000,
+      adminApiTotalTokens: 3_000_000,
+      attributionWindowUsable: true,
+    });
+    expect(reconciliation.relativeDifference).toBeCloseTo(2 / 3, 4);
+    expect(reconciliation.agreement).toBe("disagree");
+  });
+
+  it("measures from the ledger even when the provider window was refused", () => {
+    const reconciliation = reconcileUsage({
+      directMeasuredTotalTokens: 971_000,
+      directUsable: true,
+      agentReportedTotalTokens: 971_000,
+      adminApiTotalTokens: 5_000_000,
+      attributionWindowUsable: false,
+    });
+    expect(reconciliation.chosenSource).toBe("direct_api_response");
+    expect(reconciliation.adminApiTotalTokens).toBe(5_000_000);
+    expect(reconciliation.notes?.join(" ")).toContain("optional cross-check that failed");
+  });
+
+  it("falls back rather than using a ledger that refused itself", () => {
+    const reconciliation = reconcileUsage({
+      directMeasuredTotalTokens: null,
+      directUsable: false,
+      directRefusal: "2 response(s) reported no usage",
+      agentReportedTotalTokens: 971_000,
+      adminApiTotalTokens: null,
+      attributionWindowUsable: false,
+    });
+    expect(reconciliation.chosenSource).toBe("agent_telemetry");
+    expect(reconciliation.notes?.join(" ")).toContain("reported no usage");
+  });
+
+  it("is refused by the contract when it names the ledger without carrying its number", () => {
+    expect(() =>
+      UsageReconciliationSchema.parse({
+        directMeasuredTotalTokens: null,
+        agentReportedTotalTokens: 971_000,
+        adminApiTotalTokens: null,
+        agreement: "single_source",
+        relativeDifference: null,
+        chosenTotalTokens: 971_000,
+        chosenSource: "direct_api_response",
+        chosenBecause: "because I said so",
+      }),
+    ).toThrow(/no directMeasuredTotalTokens/);
   });
 
   it("reports a single source as single-sourced rather than as agreement", () => {
@@ -848,6 +928,7 @@ describe("independent evaluation", () => {
     const spec = buildEvaluatorInvocation({
       briefing,
       modelId: "anthropic/claude-sonnet-5",
+      runId: "bench-run-1",
       allowedTestCommands: ["pnpm --filter @cba/integrations test"],
     });
     const tools = spec.args[spec.args.indexOf("--allowedTools") + 1];
@@ -1072,7 +1153,7 @@ describe("the pipeline, live", () => {
     repoRoot: "/repo",
     checkoutSource: "/repo",
     checkoutDestination: "/tmp/bench",
-    limits: { perRunUsd: 10, perBatchUsd: 20 },
+    limits: { perRunUsd: 10, perBatchUsd: 12 },
     declaredBillingMode: "api_credits" as const,
   };
 
@@ -1100,10 +1181,146 @@ describe("the pipeline, live", () => {
     expect(result.record?.outcome.status).toBe("measured");
     expect(result.record?.evidenceTier).toBe("local_same_agent");
     const outcome = result.record?.outcome as { actualTotalTokens: number; source: string };
-    expect(outcome.actualTotalTokens).toBe(971_000);
-    expect(outcome.source).toBe("provider_usage_export");
+    expect(outcome.actualTotalTokens).toBe(IMPL_TOTAL_TOKENS);
+    // The harness's own count, not the admin usage report — even though the
+    // admin report was available, agreed, and is on the record beside it.
+    expect(outcome.source).toBe("direct_api_response");
+    expect(result.record?.execution?.reconciliation?.adminApiTotalTokens).toBe(IMPL_TOTAL_TOKENS);
     expect(result.record?.execution?.evaluation?.reusedImplementationSession).toBe(false);
     expect(result.record?.execution?.attributionWindow?.contamination).toBe("clean");
+  });
+
+  it("accounts for every controlled call, including the evaluator's, and separates them", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true }),
+      requests: [{ match: (url) => url.includes("usage_report"), response: { status: 200, body: usageBody() } }],
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    const ledger = result.record?.execution?.directUsage;
+    expect(ledger?.completeness).toBe("complete");
+    expect(ledger?.contamination).toBe("clean");
+    expect(ledger?.refusals).toEqual([]);
+
+    // Four responses: three from the implementer, one from the evaluator.
+    expect(ledger?.requests).toHaveLength(4);
+    expect(ledger?.requests.every((row) => row.runId === record.runId)).toBe(true);
+    expect(ledger?.sessions.map((s) => s.role).sort()).toEqual(["evaluator", "implementer"]);
+
+    // The task's tokens are the implementer's alone; the harness spent more.
+    expect(ledger?.totals.totalTokens).toBe(IMPL_TOTAL_TOKENS);
+    expect(ledger?.harnessTotals.totalTokens).toBe(IMPL_TOTAL_TOKENS + EVAL_TOTAL_TOKENS);
+    const outcome = result.record?.outcome as { actualTotalTokens: number };
+    expect(outcome.actualTotalTokens).toBe(IMPL_TOTAL_TOKENS);
+
+    // And the rows really do sum to what the totals claim.
+    const summed = (ledger?.requests ?? []).reduce((a, row) => a + row.totalTokens, 0);
+    expect(summed).toBe(ledger?.harnessTotals.totalTokens);
+  });
+
+  it("stamps the run id into the environment of every session it starts", async () => {
+    const record = frozenRecordFixture();
+    const specs: Array<Record<string, string> | undefined> = [];
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true }),
+      requests: [{ match: (url) => url.includes("usage_report"), response: { status: 200, body: usageBody() } }],
+    });
+    const wrapped = {
+      ...host,
+      run: async (spec: Parameters<typeof host.run>[0]) => {
+        if (spec.command === "claude") specs.push(spec.env);
+        return host.run(spec);
+      },
+    };
+    await runBenchmarkPipeline(wrapped, { ...liveOptions, confirmation: record.runId });
+
+    expect(specs).toHaveLength(2);
+    for (const env of specs) {
+      expect(env?.[BENCHMARK_RUN_ID_ENV_VAR]).toBe(record.runId);
+    }
+    expect(specs.map((env) => env?.[BENCHMARK_ROLE_ENV_VAR]).sort()).toEqual([
+      "evaluator",
+      "implementer",
+    ]);
+  });
+
+  it("MEASURES A RUN WITH NO ADMIN CREDENTIALS AT ALL, and calls no provider", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      // Only the key that decides which budget pays. No admin key, no key id,
+      // no workspace id — the state of an Individual Console account, which
+      // cannot create any of them.
+      env: { RUN_PAID_BENCHMARKS: "true", ANTHROPIC_API_KEY: "sk-ant-not-a-real-key" },
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true }),
+      // No scripted responses: any HTTP request at all would throw.
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    expect(host.requestedUrls).toEqual([]);
+    expect(result.blockers).toEqual([]);
+    expect(result.record?.outcome.status).toBe("measured");
+    const outcome = result.record?.outcome as { actualTotalTokens: number; source: string };
+    expect(outcome.source).toBe("direct_api_response");
+    expect(outcome.actualTotalTokens).toBe(IMPL_TOTAL_TOKENS);
+
+    // A window is not invented for a query that never ran.
+    expect(result.record?.execution?.attributionWindow).toBeUndefined();
+    expect(result.record?.execution?.reconciliation?.adminApiTotalTokens).toBeNull();
+    expect(result.record?.execution?.reconciliation?.agreement).toBe("agree");
+    // The gap is NAMED rather than hidden.
+    expect(result.record?.execution?.missingCapabilities?.join(" ")).toContain(
+      "ANTHROPIC_ADMIN_KEY is not set",
+    );
+  });
+
+  it("refuses a run whose stream hides calls from the ledger", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({
+        gitClean: true,
+        agentSucceeds: true,
+        testsPass: true,
+        // The roll-up knows about 400k tokens the per-response events never
+        // showed: model calls made outside what the harness could observe.
+        agentStream: { hiddenCallTokens: 400_000 },
+      }),
+      requests: [{ match: (url) => url.includes("usage_report"), response: { status: 200, body: usageBody() } }],
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    expect(result.record?.outcome.status).toBe("unavailable");
+    const outcome = result.record?.outcome as { blockedOn: string[] };
+    expect(outcome.blockedOn.join(" ")).toContain("Calls were made that this harness did not see");
+    expect(result.record?.execution?.directUsage?.completeness).toBe("incomplete");
+  });
+
+  it("refuses a run carrying a response it cannot associate with the run", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({
+        gitClean: true,
+        agentSucceeds: true,
+        testsPass: true,
+        agentStream: { foreignSessionOnOneResponse: true },
+      }),
+      requests: [{ match: (url) => url.includes("usage_report"), response: { status: 200, body: usageBody() } }],
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
+    expect(result.record?.outcome.status).toBe("unavailable");
+    expect(result.record?.execution?.directUsage?.contamination).toBe("contaminated");
+    const outcome = result.record?.outcome as { blockedOn: string[] };
+    expect(outcome.blockedOn.join(" ")).toContain("session id other than");
   });
 
   it("passes the admin key in a header and stores it nowhere", async () => {
@@ -1123,7 +1340,7 @@ describe("the pipeline, live", () => {
     expect(result.log.join("\n")).not.toContain("sk-ant-admin-not-a-real-key");
   });
 
-  it("refuses to measure a run whose billing window also billed someone else", async () => {
+  it("records a contaminated billing window, refuses to measure FROM it, and measures anyway", async () => {
     const record = frozenRecordFixture();
     const host = createFakeHost({
       env: liveEnv,
@@ -1138,9 +1355,46 @@ describe("the pipeline, live", () => {
     });
     const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
 
+    // The window's verdict is unchanged and still on the record.
+    expect(result.record?.execution?.attributionWindow?.contamination).toBe("contaminated");
+    expect(result.record?.execution?.attributionWindow?.rejectionReason).toContain(
+      "belong to a different API key",
+    );
+    // What changed is what follows from it. Somebody else's usage inside our
+    // time window says nothing about the calls WE made, and those we counted
+    // one by one — so the run is measured, and not from the window.
+    expect(result.record?.outcome.status).toBe("measured");
+    const outcome = result.record?.outcome as { source: string; actualTotalTokens: number };
+    expect(outcome.source).toBe("direct_api_response");
+    expect(outcome.actualTotalTokens).toBe(IMPL_TOTAL_TOKENS);
+    expect(result.record?.execution?.reconciliation?.chosenSource).toBe("direct_api_response");
+  });
+
+  it("still refuses when the window is the only source there is", async () => {
+    // A ledger that refused itself AND a contaminated window: nothing left.
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({
+        gitClean: true,
+        agentSucceeds: true,
+        testsPass: true,
+        agentStream: { dropUsageFromOneResponse: true },
+      }),
+      requests: [
+        {
+          match: (url) => url.includes("usage_report"),
+          response: { status: 200, body: usageBody({ contaminate: true }) },
+        },
+      ],
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+
     expect(result.record?.outcome.status).toBe("unavailable");
-    const outcome = result.record?.outcome as { blockedOn: string[] };
-    expect(outcome.blockedOn.join(" ")).toContain("contaminated");
+    const blocked = (result.record?.outcome as { blockedOn: string[] }).blockedOn.join(" ");
+    expect(blocked).toContain("reported no usage");
+    expect(blocked).toContain("no usable per-response ledger to fall back on");
   });
 
   it("refuses to measure a run the evaluator could not judge", async () => {
