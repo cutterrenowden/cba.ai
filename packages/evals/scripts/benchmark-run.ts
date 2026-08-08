@@ -314,7 +314,16 @@ async function main(): Promise<void> {
   }
 
   process.stdout.write(
-    `\n${"=".repeat(78)}\nbatch spend (authorised worst case, settled to actual where known): $${budget.spentUsd.toFixed(2)}\n`,
+    // ACTUAL, not an authorised worst case. The ledger settles inside the
+    // pipeline from each session's real reported cost, so this is what the
+    // batch spent — and in a dry run it is zero because nothing was spent.
+    `\n${"=".repeat(78)}\nbatch spend (actual, implementation + evaluator): $${budget.spentUsd.toFixed(2)}` +
+      // Reported against the ceilings the OPERATOR typed, not against the
+      // sentinels a dry run stands in for them — "of at most 9007199254740991"
+      // is a number nobody chose and reads as a limit.
+      `${combinedUsd !== undefined ? ` of $${combinedUsd.toFixed(2)}` : ""}` +
+      `; live runs started ${budget.liveRunsStarted}` +
+      `${maxLiveRuns !== undefined ? ` of at most ${maxLiveRuns}` : ""}\n`,
   );
 
   if (failures > 0) {

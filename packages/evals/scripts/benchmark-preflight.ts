@@ -245,7 +245,8 @@ async function main(): Promise<void> {
       "RESULT: ready. Every declared credential is present, so the run is measured\n" +
         "  directly AND cross-checked against the provider.\n\n" +
         "  Presence is not authorisation. A live run still requires RUN_PAID_BENCHMARKS=true,\n" +
-        "  --max-cost-usd, --batch-max-cost-usd and --confirm=<runId>, typed per run.\n",
+        "  --max-implementation-cost-usd, --max-evaluator-cost-usd, --max-combined-cost-usd,\n" +
+        "  --max-live-runs, --billing and --confirm=<runId>, all typed per run.\n",
     );
   } else {
     process.stdout.write(
@@ -255,7 +256,8 @@ async function main(): Promise<void> {
         "  issues; what is lost is the provider-side second opinion, and the record will\n" +
         "  say so rather than implying it had one.\n\n" +
         "  Presence is not authorisation. A live run still requires RUN_PAID_BENCHMARKS=true,\n" +
-        "  --max-cost-usd, --batch-max-cost-usd and --confirm=<runId>, typed per run.\n",
+        "  --max-implementation-cost-usd, --max-evaluator-cost-usd, --max-combined-cost-usd,\n" +
+        "  --max-live-runs, --billing and --confirm=<runId>, all typed per run.\n",
     );
   }
   process.stdout.write(`${RULE}\n`);
