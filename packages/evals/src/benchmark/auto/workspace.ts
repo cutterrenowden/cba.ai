@@ -164,6 +164,11 @@ export async function verifyFrozenRecord(
     refusals.push(`git reports no commit touching ${recordPath}`);
   }
 
+  if (record && record.supersededBy !== undefined) {
+    refusals.push(
+      `run "${record.runId}" was superseded by "${record.supersededBy}" and is invalid for execution: ${record.supersededReason ?? "no reason recorded"}. Run the record that replaced it.`,
+    );
+  }
   if (record && record.outcome.status === "measured") {
     refusals.push(
       `run "${record.runId}" already carries a measured outcome. Attaching a second one would overwrite a measurement; run the next repetition instead, which gets its own record.`,

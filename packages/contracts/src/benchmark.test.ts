@@ -256,6 +256,61 @@ describe("source honesty", () => {
 // Guarantee 1 — synthetic is a field
 // ---------------------------------------------------------------------------
 
+describe("a superseded record is invalid for execution, structurally", () => {
+  // A frozen record proves the forecast predates the outcome, so it may never
+  // be edited to fix a mistake IN it. The repair is a new record plus a pointer
+  // from the old one, and this is what stops the old one being run anyway.
+  const unavailable = {
+    status: "unavailable" as const,
+    reason: "superseded before it ever ran",
+    blockedOn: ["run the record that replaced it"],
+  };
+
+  it("accepts a supersession that names the replacement and the reason", () => {
+    const value = record({
+      outcome: unavailable,
+      supersededBy: "repo--task--r2",
+      supersededReason: "frozen with a model id the CLI cannot resolve",
+    });
+    expect(parse(value).success).toBe(true);
+  });
+
+  it("refuses a supersession with no reason", () => {
+    const value = record({ outcome: unavailable, supersededBy: "repo--task--r2" });
+    expect(parse(value).success).toBe(false);
+    expect(issues(value)).toContain("must say why, in its own payload");
+  });
+
+  it("refuses a reason with no replacement named", () => {
+    const value = record({ outcome: unavailable, supersededReason: "something was wrong" });
+    expect(parse(value).success).toBe(false);
+    expect(issues(value)).toContain("no superseding run is named");
+  });
+
+  it("refuses a record that supersedes itself", () => {
+    const value = record({
+      outcome: unavailable,
+      runId: "repo--task--r1",
+      supersededBy: "repo--task--r1",
+      supersededReason: "x",
+    });
+    expect(parse(value).success).toBe(false);
+    expect(issues(value)).toContain("cannot supersede itself");
+  });
+
+  it("REFUSES a measured outcome on a superseded record", () => {
+    // The measurement belongs on the record that replaced it. Without this a
+    // superseded record could still be handed an outcome by a caller who never
+    // read the field, and it would then count as evidence.
+    const value = record({
+      supersededBy: "repo--task--r2",
+      supersededReason: "frozen with a model id the CLI cannot resolve",
+    });
+    expect(parse(value).success).toBe(false);
+    expect(issues(value)).toContain("invalid for execution");
+  });
+});
+
 describe("synthetic and measured are told apart by a field", () => {
   it("refuses a synthetic record that does not say so in its own payload", () => {
     const value = record({ syntheticNote: undefined });

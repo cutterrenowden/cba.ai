@@ -957,6 +957,24 @@ export const BenchmarkExecutionRecordSchema = z
      * survives the record being copied out of this repository.
      */
     syntheticNote: z.string().min(1).max(2000).optional(),
+    /**
+     * The run that REPLACES this one, when this record was frozen with
+     * something that turned out to be unexecutable.
+     *
+     * A frozen record is the integrity anchor of a run: it proves the forecast
+     * predates the outcome, so it may never be edited to fix a mistake in it.
+     * The honest repair is a NEW record and a pointer from the old one — the
+     * defective forecast stays in history exactly as it was, and the audit
+     * trail shows what was wrong rather than hiding it.
+     *
+     * Presence makes the record INVALID FOR EXECUTION. `verifyFrozenRecord`
+     * refuses to run one, so a superseded record cannot quietly be executed by
+     * somebody who did not read the note, and the cross-check below stops it
+     * ever carrying a measured outcome.
+     */
+    supersededBy: slug.optional(),
+    /** Why it was superseded. Required whenever `supersededBy` is set. */
+    supersededReason: z.string().min(1).max(2000).optional(),
     recordedAt: timestamp,
     preExecution: BenchmarkPreExecutionSchema,
     outcome: BenchmarkOutcomeSchema,
@@ -991,6 +1009,30 @@ export const BenchmarkExecutionRecordSchema = z
         ["syntheticNote"],
         "a measured record must not carry a syntheticNote; if the numbers were authored, evidenceClass is synthetic_fixture",
       );
+    }
+
+    if (value.supersededBy !== undefined) {
+      if (value.supersededBy === value.runId) {
+        issue(["supersededBy"], "a record cannot supersede itself");
+      }
+      if (value.supersededReason === undefined) {
+        issue(
+          ["supersededReason"],
+          "a superseded record must say why, in its own payload; a pointer with no reason leaves the next reader to guess whether the old numbers were wrong or merely old",
+        );
+      }
+      // The whole point of the marker: it is invalid for execution, so it can
+      // never become evidence. Without this a superseded record could still be
+      // handed an outcome by a caller who never read the field.
+      if (value.outcome.status === "measured") {
+        issue(
+          ["outcome", "status"],
+          `this record was superseded by "${value.supersededBy}" and is invalid for execution, so it cannot carry a measured outcome; the measurement belongs on the record that replaced it`,
+        );
+      }
+    }
+    if (value.supersededReason !== undefined && value.supersededBy === undefined) {
+      issue(["supersededBy"], "a supersession reason is recorded but no superseding run is named");
     }
 
     if (value.evidenceClass === "measured") {
