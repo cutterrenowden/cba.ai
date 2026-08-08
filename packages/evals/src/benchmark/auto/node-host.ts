@@ -7,7 +7,8 @@
  * for a process directly would be a second, untested path to a paid call.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { dirname, isAbsolute, join } from "node:path";
 
 import {
   applyBenchmarkEnvFile,
@@ -27,6 +28,84 @@ function capture(chunks: string[], chunk: string, size: { total: number }): void
   if (size.total >= MAX_CAPTURED_BYTES) return;
   size.total += chunk.length;
   chunks.push(chunk);
+}
+
+/**
+ * WINDOWS: FIND THE REAL EXECUTABLE BEHIND A `.cmd` SHIM.
+ *
+ * `spawn` without a shell calls `CreateProcess`, which appends `.exe` and
+ * nothing else. Every tool this runner drives — `pnpm`, `claude` — is installed
+ * by npm as a `.cmd` shim, so on Windows all of them fail with ENOENT before a
+ * single model call is made. That is exactly how the first live run of this
+ * harness died: the checkout cloned, the agent never started.
+ *
+ * The obvious repair is `shell: true`, and it is the wrong one. It hands the
+ * whole command line to `cmd.exe` to re-parse, and this runner passes a task
+ * statement containing newlines and quotes plus tool grants of the literal form
+ * `Bash(pnpm --filter @cba/integrations test)`. Shell re-parsing would mangle
+ * the prompt — silently running a DIFFERENT task than the frozen record
+ * specifies — and would put an injection surface in front of a paid agent.
+ *
+ * So the shim is resolved instead, and `shell: false` is kept:
+ *
+ *   `<name>.exe` on PATH   spawn it directly.
+ *   `<name>.cmd` on PATH   read it and take the first quoted path that exists.
+ *                          An `.exe` is spawned directly; a `.cjs`/`.js` is run
+ *                          as `node <script>`, which is what the shim does.
+ *
+ * Every argument still reaches the child exactly as constructed. On any other
+ * platform this returns the command untouched.
+ */
+export interface ResolvedCommand {
+  file: string;
+  /** Arguments to place BEFORE the caller's, e.g. the script for `node`. */
+  prefixArgs: string[];
+}
+
+const SHIM_PATH = /"([^"]+\.(?:exe|cjs|js))"/gi;
+
+export function resolveExecutable(command: string): ResolvedCommand {
+  if (process.platform !== "win32") return { file: command, prefixArgs: [] };
+  if (command.includes("/") || command.includes("\\") || isAbsolute(command)) {
+    return { file: command, prefixArgs: [] };
+  }
+
+  const dirs = (process.env.PATH ?? "").split(";").filter((dir) => dir.length > 0);
+  for (const dir of dirs) {
+    const exe = join(dir, `${command}.exe`);
+    if (isFile(exe)) return { file: exe, prefixArgs: [] };
+
+    const cmd = join(dir, `${command}.cmd`);
+    if (!isFile(cmd)) continue;
+
+    let text: string;
+    try {
+      text = readFileSync(cmd, "utf8");
+    } catch {
+      continue;
+    }
+    // `%dp0%` and `%~dp0` are the shim's own directory, with a trailing slash.
+    const here = `${dirname(cmd)}\\`;
+    for (const match of text.matchAll(SHIM_PATH)) {
+      const target = match[1].replace(/%~?dp0%\\?/gi, here);
+      if (!isFile(target)) continue;
+      return target.toLowerCase().endsWith(".exe")
+        ? { file: target, prefixArgs: [] }
+        : { file: process.execPath, prefixArgs: [target] };
+    }
+  }
+
+  // Not found. Returned unchanged so the failure is the operating system's
+  // ENOENT naming the command, rather than a guess that fails less legibly.
+  return { file: command, prefixArgs: [] };
+}
+
+function isFile(path: string): boolean {
+  try {
+    return statSync(path).isFile();
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -120,8 +199,9 @@ export function nodeRunnerHost(): RunnerHost {
   return {
     async run(spec: CommandSpec): Promise<CommandResult> {
       const startedAt = Date.now();
+      const resolved = resolveExecutable(spec.command);
       return await new Promise<CommandResult>((resolve, reject) => {
-        const child = spawn(spec.command, spec.args, {
+        const child = spawn(resolved.file, [...resolved.prefixArgs, ...spec.args], {
           cwd: spec.cwd,
           // The child INHERITS the parent's environment. Credentials reach it
           // that way and never through a value this package constructed.

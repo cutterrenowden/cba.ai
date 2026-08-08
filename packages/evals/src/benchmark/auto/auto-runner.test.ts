@@ -6,6 +6,8 @@
  * from the machine, or reads a clock — which is the only way a suite for a
  * component whose job is to spend money can be run in CI.
  */
+import { existsSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -23,6 +25,7 @@ import {
 } from "./cost-guard";
 import { detectCredentials, missingCapabilityStatements, redactSecrets } from "./credentials";
 import { createFakeHost } from "./fake-host";
+import { resolveExecutable } from "./node-host";
 import { BENCHMARK_ROLE_ENV_VAR, BENCHMARK_RUN_ID_ENV_VAR } from "./host";
 import { prepareIsolatedCheckout, verifyFrozenRecord } from "./workspace";
 import { buildAgentInvocation, parseStreamJson, renderInvocation } from "./claude-code";
@@ -45,6 +48,57 @@ import {
   frozenRecordFixture,
   scriptFor,
 } from "./test-fixtures";
+
+// ===========================================================================
+// Launching a tool at all
+// ===========================================================================
+
+describe("resolving an executable without a shell", () => {
+  // The first live run of this harness died here: npm installs `pnpm` and
+  // `claude` as `.cmd` shims, `CreateProcess` appends only `.exe`, and every
+  // spawn failed with ENOENT before a single model call. The repair must not be
+  // `shell: true` — this runner passes a task statement containing newlines and
+  // quotes, and shell re-parsing would run a different task than the frozen
+  // record specifies.
+  const onWindows = process.platform === "win32";
+
+  it("passes a bare command through unchanged off Windows", () => {
+    if (onWindows) return;
+    expect(resolveExecutable("pnpm")).toEqual({ file: "pnpm", prefixArgs: [] });
+  });
+
+  it("resolves the shims the runner actually drives", () => {
+    if (!onWindows) return;
+    for (const command of ["git", "pnpm", "claude"]) {
+      const resolved = resolveExecutable(command);
+      expect(resolved.file, command).not.toBe(command);
+      expect(existsSync(resolved.file), `${command} -> ${resolved.file}`).toBe(true);
+      for (const arg of resolved.prefixArgs) expect(existsSync(arg), arg).toBe(true);
+    }
+  });
+
+  it("runs a script shim through node rather than through a shell", () => {
+    if (!onWindows) return;
+    const resolved = resolveExecutable("pnpm");
+    // Either a real .exe, or node plus the shim's own script. Never cmd.exe.
+    expect(resolved.file.toLowerCase()).not.toContain("cmd.exe");
+    if (resolved.prefixArgs.length > 0) {
+      expect(resolved.file).toBe(process.execPath);
+      expect(resolved.prefixArgs[0]).toMatch(/\.(cjs|js)$/);
+    }
+  });
+
+  it("leaves an unknown command alone, so the failure names it", () => {
+    const resolved = resolveExecutable("definitely-not-installed-anywhere");
+    expect(resolved.file).toBe("definitely-not-installed-anywhere");
+    expect(resolved.prefixArgs).toEqual([]);
+  });
+
+  it("does not try to resolve something that is already a path", () => {
+    const resolved = resolveExecutable("./node_modules/.bin/thing");
+    expect(resolved.file).toBe("./node_modules/.bin/thing");
+  });
+});
 
 // ===========================================================================
 // The cost guard
