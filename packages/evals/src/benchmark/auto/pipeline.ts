@@ -81,12 +81,14 @@ import {
 } from "./claude-code";
 import {
   authorizePaidExecution,
+  type BenchmarkBudget,
   type BenchmarkRunMode,
   type BillingMode,
   type CostLimits,
   type PaidExecutionDecision,
 } from "./cost-guard";
 import { detectCredentials, missingCapabilityStatements, redactSecrets } from "./credentials";
+import { anthropicTokenUsage, scaffoldDifferences } from "./provider-mapping";
 import {
   collectDirectUsage,
   describeDirectUsage,
@@ -120,6 +122,19 @@ export interface PipelineOptions {
   confirmation?: string;
   declaredBillingMode?: BillingMode;
   batchSpentUsd?: number;
+  /**
+   * The batch ledger, when one is threading through a loop.
+   *
+   * Optional so a single-run caller and the suite need not construct one. When
+   * present it is what makes the per-session ceilings terminal: the
+   * implementation's ACTUAL cost is settled against it before the evaluator is
+   * asked for, and a breach stops the evaluator from starting at all.
+   */
+  budget?: BenchmarkBudget;
+  /** How many live runs this batch has already started. */
+  liveRunsAlreadyStarted?: number;
+  /** Turn ceiling for the evaluator session. Its only advance bound. */
+  evaluatorMaxTurns?: number;
   /** Turn ceiling; the run's worst case is undefined without one. */
   maxTurns?: number;
   agentBinary?: string;
@@ -215,6 +230,7 @@ export async function runBenchmarkPipeline(
     estimatedCostUsdPessimistic: forecast.costUsd.pessimistic,
     batchSpentUsd: options.batchSpentUsd ?? 0,
     limits: options.limits,
+    liveRunsAlreadyStarted: options.liveRunsAlreadyStarted ?? options.budget?.liveRunsStarted ?? 0,
     paidBenchmarksEnvValue: host.env("RUN_PAID_BENCHMARKS"),
     confirmation: options.confirmation,
     declaredBillingMode: options.declaredBillingMode,
@@ -424,11 +440,39 @@ export async function runBenchmarkPipeline(
     }
   }
 
+  // ---- 8b. settle the implementation, then gate the SECOND paid session ---
+  //
+  // This is the point at which the implementation ceiling stops being a
+  // forecast check and becomes an enforced one: its real cost is known, and a
+  // breach here prevents the evaluator session rather than merely annotating
+  // the record after both have been paid for.
+  const budget = options.budget;
+  const budgetRefusals: string[] = [];
+  let evaluatorAuthorized = true;
+
+  if (live && session !== undefined && budget) {
+    const settlement = budget.settleImplementation(session.reportedCostUsd ?? 0);
+    say(
+      settlement.withinLimit
+        ? `implementation settled at $${settlement.actualUsd.toFixed(2)} of its $${settlement.ceilingUsd.toFixed(2)} ceiling; $${budget.remainingCombinedUsd.toFixed(2)} of the combined budget remains`
+        : `IMPLEMENTATION CEILING BREACHED: ${settlement.refusals.join("; ")}`,
+    );
+    budgetRefusals.push(...settlement.refusals);
+
+    const evaluatorGate = budget.authorizeEvaluator();
+    evaluatorAuthorized = evaluatorGate.allowed;
+    if (!evaluatorAuthorized) {
+      budgetRefusals.push(...evaluatorGate.refusals);
+      say(`evaluator NOT started: ${evaluatorGate.refusals.join("; ")}`);
+    }
+  }
+
   // ---- 9. the independent evaluation --------------------------------------
   const evaluatorModelId = options.evaluatorModelId ?? record.preExecution.agentConfig.modelId;
   const evaluation = await runIndependentEvaluation(host, {
-    mode: live && session !== undefined ? "live" : "dry_run",
+    mode: live && session !== undefined && evaluatorAuthorized ? "live" : "dry_run",
     runId: record.runId,
+    maxTurns: options.evaluatorMaxTurns,
     briefing: {
       taskTitle: record.preExecution.task.title,
       taskStatement: record.preExecution.task.statement,
@@ -467,6 +511,18 @@ export async function runBenchmarkPipeline(
     });
     say(describeDirectUsage(directUsage));
 
+    // The evaluator's own ceiling, settled the same way. Its overrun cannot be
+    // undone either, and recording it is what stops the next run in the batch.
+    if (live && budget && evaluation.capture?.reportedCostUsd != null) {
+      const settlement = budget.settleEvaluator(evaluation.capture.reportedCostUsd);
+      say(
+        settlement.withinLimit
+          ? `evaluator settled at $${settlement.actualUsd.toFixed(2)} of its $${settlement.ceilingUsd.toFixed(2)} ceiling`
+          : `EVALUATOR CEILING BREACHED: ${settlement.refusals.join("; ")}`,
+      );
+      budgetRefusals.push(...settlement.refusals);
+    }
+
     const directOk = directUsageIsMeasurable(directUsage);
     reconciliation = reconcileUsage({
       directMeasuredTotalTokens: directOk ? directUsage.totals.totalTokens : null,
@@ -501,6 +557,7 @@ export async function runBenchmarkPipeline(
     credentialsPresent: credentials.presenceMap,
     missingCapabilities: [
       ...missingCapabilityStatements(credentials),
+      ...budgetRefusals,
       ...(sessionFailure ? [sessionFailure] : []),
       ...(evaluation.unavailableReason ? [evaluation.unavailableReason] : []),
       ...checkout.refusals,
@@ -514,6 +571,10 @@ export async function runBenchmarkPipeline(
   let assembled: BenchmarkExecutionRecord;
   if (
     blockers.length === 0 &&
+    // A run that broke a cost ceiling does not become evidence. The money is
+    // spent either way; what a measured record would add is the implication
+    // that the run was the one that was authorised, and it was not.
+    budgetRefusals.length === 0 &&
     session !== undefined &&
     reconciliation !== undefined &&
     reconciliation.chosenTotalTokens !== null
@@ -531,12 +592,17 @@ export async function runBenchmarkPipeline(
         criteria: merged,
         evaluation: evaluation.evaluation as IndependentEvaluation,
         acceptanceCommandCount: acceptanceRun.acceptance.commands.length,
+        acceptancePassed: acceptanceRun.acceptance.commands.length > 0
+          ? acceptanceRun.acceptance.allPassed
+          : null,
+        record,
       }),
     });
     say(`assembled a MEASURED record for ${record.runId}`);
   } else {
     const allBlockers = [
       ...blockers,
+      ...budgetRefusals,
       ...(reconciliation && reconciliation.chosenTotalTokens === null
         ? ["no source produced a token total, and none was substituted"]
         : []),
@@ -642,6 +708,8 @@ function buildMeasuredOutcome(input: {
   criteria: MergedCriterion[];
   evaluation: IndependentEvaluation;
   acceptanceCommandCount: number;
+  acceptancePassed: boolean | null;
+  record: BenchmarkExecutionRecord;
 }): BenchmarkMeasuredOutcome {
   const { session, reconciliation, attribution, directUsage, criteria, evaluation } = input;
   const totalTokens = reconciliation.chosenTotalTokens as number;
@@ -781,6 +849,63 @@ function buildMeasuredOutcome(input: {
       success: "agent_telemetry" as const,
     },
     measurementNotes: measurementNotes.slice(0, 40),
+
+    // The provider-neutral block: the same execution, in the shape another
+    // provider's run of this task can be laid beside. Written only when the
+    // ledger is the source, because it is the only source that decomposes into
+    // per-response rows and names a model version.
+    ...(fromDirect
+      ? {
+          providerExecution: {
+            runId: input.record.runId,
+            taskId: input.record.preExecution.task.id,
+            repositoryId: input.record.preExecution.repository.id,
+            startingCommitSha: input.record.preExecution.repository.commitSha as string,
+            repetitionIndex: input.record.preExecution.executionStrategy.repetitionIndex,
+            identity: {
+              provider: "anthropic" as const,
+              modelId: session.modelId,
+              // The runtime reports the model it served on each response; the
+              // ledger's rows carry it, and a run that served more than one is
+              // a fact worth keeping rather than averaging away.
+              resolvedModelId: directUsage.byModel[0]?.modelId ?? null,
+              modelVersion: null,
+              agentFramework: session.agentId,
+              agentFrameworkVersion: session.agentVersion,
+            },
+            usage: anthropicTokenUsage({
+              uncachedInputTokens: directUsage.totals.uncachedInputTokens,
+              cacheCreationInputTokens: directUsage.totals.cacheCreationInputTokens,
+              cacheReadInputTokens: directUsage.totals.cacheReadInputTokens,
+              outputTokens: directUsage.totals.outputTokens,
+            }),
+            cost: {
+              amountUsd: session.reportedCostUsd ?? null,
+              basis:
+                session.reportedCostUsd === undefined
+                  ? ("unpriced" as const)
+                  : ("provider_reported" as const),
+              snapshotId: null,
+              snapshotCapturedAt: null,
+              notes: [
+                session.reportedCostUsd === undefined
+                  ? "The runtime published no cost for this session and none was computed."
+                  : "The agent runtime's own estimate at its published rates. A rate multiplication, not an invoice.",
+              ],
+            },
+            elapsedHours: session.elapsedHours,
+            activeAgentHours: hours.activeAgentHours,
+            acceptancePassed: input.acceptancePassed,
+            completedScopeFraction,
+            evaluatorTaskCompleted: evaluation.taskCompleted,
+            measuredRequestCount: directUsage.totals.requestCount,
+            measurementSource: "direct_api_response" as const,
+            // Empty for the provider this harness was built around. The
+            // OpenAI side fills it in, because its tooling cannot be identical.
+            configurationDifferences: scaffoldDifferences("anthropic"),
+          },
+        }
+      : {}),
   };
 }
 

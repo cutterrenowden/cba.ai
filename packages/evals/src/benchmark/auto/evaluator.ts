@@ -181,6 +181,17 @@ export function buildEvaluatorPrompt(briefing: EvaluatorBriefing): string {
 // Invocation
 // ---------------------------------------------------------------------------
 
+/**
+ * The evaluator's turn ceiling.
+ *
+ * Lower than the implementer's, because reading a diff and running the
+ * acceptance commands is a bounded job while writing the change is not. It
+ * exists at all because a session with no turn ceiling has no worst case, and
+ * the evaluator has no frozen forecast to check a ceiling against — this is the
+ * only thing making its cost finite in advance.
+ */
+export const DEFAULT_EVALUATOR_MAX_TURNS = 30;
+
 export interface EvaluatorInvocationOptions {
   briefing: EvaluatorBriefing;
   modelId: string;
@@ -188,6 +199,7 @@ export interface EvaluatorInvocationOptions {
   runId: string;
   binary?: string;
   timeoutMs?: number;
+  maxTurns?: number;
   /** Bash invocations the evaluator is allowed. Scoped, never bare `Bash`. */
   allowedTestCommands: string[];
 }
@@ -212,6 +224,9 @@ export function buildEvaluatorInvocation(options: EvaluatorInvocationOptions): C
       options.modelId,
       "--allowedTools",
       tools.join(","),
+      // A ceiling on the second paid session, so it has a worst case at all.
+      "--max-turns",
+      String(options.maxTurns ?? DEFAULT_EVALUATOR_MAX_TURNS),
     ],
     cwd: options.briefing.checkoutPath,
     env: {

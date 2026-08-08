@@ -26,14 +26,34 @@
  *   pnpm --filter @cba/evals run benchmark:run -- \
  *     --run=cba-ai-layer1--cba-globtoregexp-test-expansion--r1 \
  *     --live \
- *     --max-cost-usd=10 \
- *     --batch-max-cost-usd=12 \
+ *     --max-implementation-cost-usd=10 \
+ *     --max-evaluator-cost-usd=6 \
+ *     --max-combined-cost-usd=20 \
+ *     --max-live-runs=1 \
  *     --billing=api_credits \
  *     --confirm=cba-ai-layer1--cba-globtoregexp-test-expansion--r1
  *
  * The confirmation is the run id typed back, and it is checked against the
  * cost estimate that was computed from the frozen forecast's PESSIMISTIC
  * value. There is no `--yes`.
+ *
+ * ===========================================================================
+ * FOUR CEILINGS, BECAUSE ONE RUN IS TWO PAID SESSIONS
+ * ===========================================================================
+ *
+ * Each run starts an implementation session and then an evaluator session that
+ * judges it. A single combined figure cannot tell them apart, so a runaway
+ * implementation would eat the evaluator's budget and the batch's at once.
+ *
+ *   --max-implementation-cost-usd  one implementation session
+ *   --max-evaluator-cost-usd       one evaluator session
+ *   --max-combined-cost-usd        every session of every run
+ *   --max-live-runs                how many runs may execute at all
+ *
+ * The evaluator's ceiling is RESERVED out of the combined budget before the
+ * implementation starts, its actual cost is checked when it finishes, and a
+ * breach of either per-session ceiling stops the batch — including this run's
+ * own evaluator, which is the one session a post-hoc check can still prevent.
  *
  * ===========================================================================
  * NO ADMIN API KEY IS NEEDED
@@ -62,16 +82,21 @@
  */
 import { join } from "node:path";
 
+import { existsSync } from "node:fs";
+
 import {
   AUTO_RUNNER_VERSION,
-  BatchBudget,
+  BenchmarkBudget,
   BENCHMARK_RESULTS_DIR,
   buildBenchmarkIndex,
   compareBenchmarkRecord,
-  DEFAULT_MAX_COST_PER_BATCH_USD,
-  DEFAULT_MAX_COST_PER_RUN_USD,
+  DEFAULT_MAX_COMBINED_COST_USD,
+  DEFAULT_MAX_EVALUATOR_COST_USD,
+  DEFAULT_MAX_IMPLEMENTATION_COST_USD,
+  DEFAULT_MAX_LIVE_RUNS,
   describeEnvFileApplication,
   envFileWarnings,
+  findRepoRoot,
   loadBenchmarkEnvFile,
   nodeRunnerHost,
   readBenchmarkRecords,
@@ -112,7 +137,13 @@ function numberOrUndefined(map: Map<string, string[]>, key: string): number | un
 async function main(): Promise<void> {
   const map = parseArgs(process.argv.slice(2));
   const dir = one(map, "dir") ?? BENCHMARK_RESULTS_DIR;
-  const repoRoot = one(map, "repo-root") ?? process.cwd();
+  // NOT `process.cwd()`. Under `pnpm --filter @cba/evals` the cwd is the
+  // PACKAGE, and the isolated checkout clones from the repo root — `git clone`
+  // of a subdirectory is not a repository and fails at the first live run,
+  // after the cost guard has already authorised it. Walk up to the workspace
+  // marker, exactly as the credential file loader does.
+  const repoRoot =
+    one(map, "repo-root") ?? findRepoRoot(process.cwd(), (path) => existsSync(path)) ?? process.cwd();
 
   // Credentials are loaded BEFORE anything reads the environment: the host,
   // the cost guard and the Admin query all read `process.env` at the moment
@@ -135,11 +166,36 @@ async function main(): Promise<void> {
     );
   }
 
-  const perRunUsd = numberOrUndefined(map, "max-cost-usd");
-  const batchUsd = numberOrUndefined(map, "batch-max-cost-usd");
-  if (live && (perRunUsd === undefined || batchUsd === undefined)) {
+  // `--max-cost-usd` is accepted as the old spelling of the implementation
+  // ceiling, which is what it always meant. It is NOT read as the combined
+  // figure: silently widening an operator's known limit is the one migration
+  // this file must not perform.
+  const implementationUsd =
+    numberOrUndefined(map, "max-implementation-cost-usd") ?? numberOrUndefined(map, "max-cost-usd");
+  const evaluatorUsd = numberOrUndefined(map, "max-evaluator-cost-usd");
+  const combinedUsd =
+    numberOrUndefined(map, "max-combined-cost-usd") ?? numberOrUndefined(map, "batch-max-cost-usd");
+  const maxLiveRuns = numberOrUndefined(map, "max-live-runs");
+
+  if (
+    live &&
+    (implementationUsd === undefined ||
+      evaluatorUsd === undefined ||
+      combinedUsd === undefined ||
+      maxLiveRuns === undefined)
+  ) {
     throw new Error(
-      `a live run requires --max-cost-usd and --batch-max-cost-usd explicitly. The recommended values are ${DEFAULT_MAX_COST_PER_RUN_USD} and ${DEFAULT_MAX_COST_PER_BATCH_USD}; they are not applied for you, because a limit nobody typed is a limit nobody chose.`,
+      [
+        "a live run requires all four ceilings explicitly:",
+        `  --max-implementation-cost-usd  (recommended ${DEFAULT_MAX_IMPLEMENTATION_COST_USD})`,
+        `  --max-evaluator-cost-usd       (recommended ${DEFAULT_MAX_EVALUATOR_COST_USD})`,
+        `  --max-combined-cost-usd        (recommended ${DEFAULT_MAX_COMBINED_COST_USD})`,
+        `  --max-live-runs                (recommended ${DEFAULT_MAX_LIVE_RUNS})`,
+        "",
+        "None is applied for you, because a limit nobody typed is a limit nobody chose.",
+        "The implementation and the evaluator are separate paid sessions and need separate",
+        "ceilings; a combined figure alone cannot stop one from consuming the other's budget.",
+      ].join("\n"),
     );
   }
 
@@ -149,7 +205,13 @@ async function main(): Promise<void> {
   }
 
   const host = nodeRunnerHost();
-  const budget = new BatchBudget(batchUsd ?? Number.POSITIVE_INFINITY);
+  const limits = {
+    implementationUsd: implementationUsd ?? Number.POSITIVE_INFINITY,
+    evaluatorUsd: evaluatorUsd ?? Number.POSITIVE_INFINITY,
+    combinedUsd: combinedUsd ?? Number.POSITIVE_INFINITY,
+    maxLiveRuns: maxLiveRuns ?? Number.MAX_SAFE_INTEGER,
+  };
+  const budget = new BenchmarkBudget(limits);
   const records = readBenchmarkRecords(dir);
   const checkoutRoot = one(map, "checkout-root") ?? join(repoRoot, ".benchmark-checkouts");
 
@@ -186,11 +248,14 @@ async function main(): Promise<void> {
       // share a checkout: the second one would start from the first one's
       // edits, and its token count would describe a different task.
       checkoutDestination: join(checkoutRoot, runId),
-      limits: { perRunUsd, perBatchUsd: batchUsd },
+      limits: { implementationUsd, evaluatorUsd, combinedUsd, maxLiveRuns },
       confirmation: one(map, "confirm"),
       declaredBillingMode: billing as BillingMode | undefined,
       batchSpentUsd: budget.spentUsd,
+      budget: live ? budget : undefined,
+      liveRunsAlreadyStarted: budget.liveRunsStarted,
       maxTurns: numberOrUndefined(map, "max-turns"),
+      evaluatorMaxTurns: numberOrUndefined(map, "evaluator-max-turns"),
       agentBinary: one(map, "agent-binary"),
       evaluatorModelId: one(map, "evaluator-model"),
     });
@@ -213,12 +278,15 @@ async function main(): Promise<void> {
       continue;
     }
 
-    budget.charge(frozen.preExecution.forecast.costUsd.pessimistic);
-    if (result.record.outcome.status === "measured") {
-      budget.settle(
-        frozen.preExecution.forecast.costUsd.pessimistic,
-        result.record.outcome.actualAiCostUsd,
-      );
+    // The ledger settles inside the pipeline, where the ACTUAL per-session
+    // costs are known. A batch that breached a ceiling stops here rather than
+    // starting the next run.
+    if (budget.batchExhausted) {
+      for (const reason of budget.breachReasons) process.stderr.write(`
+  ${reason}
+`);
+      failures += 1;
+      break;
     }
 
     if (map.has("dry-write") || !live) {

@@ -60,6 +60,62 @@ export function loadBenchmarkEnvFile(startDir: string = process.cwd()): EnvFileA
   });
 }
 
+/**
+ * The real OpenAI transport.
+ *
+ * Lives here for the same reason `loadBenchmarkEnvFile` does: it opens a
+ * socket, and this is the file that may. `openai-usage.ts` builds the request
+ * and parses the reply and cannot do either, so the whole adapter is testable
+ * against fixtures with no key and no network.
+ *
+ * The credential is read HERE, at the call site, straight into a header. It is
+ * never returned, stored on an object, put in the body, or included in an
+ * error — the same rule `admin-usage.ts` follows for the Admin key.
+ *
+ * Not called anywhere yet. The OpenAI execution path is contract, adapter and
+ * transport in this pass; nothing invokes it, and nothing may until a run is
+ * authorised the same way an Anthropic one is.
+ */
+export function openAiTransport(options: { apiKeyEnvVar?: string; timeoutMs?: number } = {}) {
+  const envVar = options.apiKeyEnvVar ?? "OPENAI_API_KEY";
+  return async (request: { url: string; body: Record<string, unknown> }) => {
+    const secret = process.env[envVar];
+    if (typeof secret !== "string" || secret.trim().length === 0) {
+      throw new Error(
+        `${envVar} is not set, so no OpenAI request was made. Nothing was substituted for it.`,
+      );
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? DEFAULT_HTTP_TIMEOUT_MS);
+    try {
+      const response = await fetch(request.url, {
+        method: "POST",
+        headers: {
+          // The one place the secret is read.
+          authorization: `Bearer ${secret}`,
+          "content-type": "application/json",
+        },
+        body: JSON.stringify(request.body),
+        signal: controller.signal,
+      });
+      const text = await response.text();
+      let body: unknown = null;
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = null;
+      }
+      return {
+        status: response.status,
+        body,
+        requestId: response.headers.get("x-request-id"),
+      };
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
 export function nodeRunnerHost(): RunnerHost {
   return {
     async run(spec: CommandSpec): Promise<CommandResult> {

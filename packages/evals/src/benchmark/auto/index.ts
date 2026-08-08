@@ -9,6 +9,8 @@
  *   workspace.ts    frozen-record verification and the isolated checkout
  *   claude-code.ts  argv construction and structured-output parsing
  *   direct-usage.ts every controlled response, counted and shown to be all
+ *   provider-mapping.ts each provider's categories, mapped without conflating them
+ *   openai-usage.ts the second provider: requests, parsing, pinned pricing
  *   admin-usage.ts  the OPTIONAL provider-side count and its contamination check
  *   reconcile.ts    up to three token sources, all recorded, one chosen with a reason
  *   agent-hours.ts  the definition of active agent-hours, written down once
@@ -30,6 +32,8 @@ export * from "./node-host";
 export * from "./workspace";
 export * from "./claude-code";
 export * from "./direct-usage";
+export * from "./provider-mapping";
+export * from "./openai-usage";
 export * from "./admin-usage";
 export * from "./reconcile";
 export * from "./agent-hours";

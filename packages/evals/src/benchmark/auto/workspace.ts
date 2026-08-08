@@ -50,9 +50,26 @@ export interface PlannedStep {
   result?: CommandResult;
 }
 
+/**
+ * One planned step as a readable line.
+ *
+ * A `-p` prompt is ELIDED. The evaluator's prompt carries the task statement,
+ * every acceptance criterion and the whole diff, so printing it verbatim buries
+ * the flags an operator is reading this output to check — which is the only
+ * reason the line exists before a paid run.
+ */
 export function renderStep(step: PlannedStep): string {
   const prefix = step.cwd ? `(in ${step.cwd}) ` : "";
-  return `${prefix}${step.command} ${step.args.join(" ")}`;
+  const args: string[] = [];
+  for (let index = 0; index < step.args.length; index += 1) {
+    if (step.args[index] === "-p" && index + 1 < step.args.length) {
+      args.push("-p", "<prompt elided>");
+      index += 1;
+      continue;
+    }
+    args.push(step.args[index]);
+  }
+  return `${prefix}${step.command} ${args.join(" ")}`;
 }
 
 // ---------------------------------------------------------------------------

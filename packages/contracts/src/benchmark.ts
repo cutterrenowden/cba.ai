@@ -82,6 +82,7 @@ import { z } from "zod";
 
 import { AgentExecutionEnvelopeSchema } from "./agent-run";
 import { TripletSchema } from "./common";
+import { ProviderExecutionSchema } from "./provider-usage";
 import {
   BenchmarkEvidenceClassSchema,
   BenchmarkEvidenceTierSchema,
@@ -664,6 +665,19 @@ const benchmarkMeasuredOutcomeObject = z
      */
     sourceByField: z.record(z.string(), BenchmarkMeasurementSourceSchema).optional(),
     measurementNotes: z.array(z.string().max(1000)).max(40).optional(),
+
+    /**
+     * WHO ran it and what their own numbers looked like, in a shape another
+     * provider's execution of the same task can be laid beside.
+     *
+     * Deliberately NOT one of `BENCHMARK_DETAIL_GROUPS`: those are optional
+     * detail on a measurement whose source is declared once at the top, and
+     * this is a self-describing block that names its own provider, its own
+     * model version, its own raw token categories and its own measurement
+     * source. Optional because a record transcribed by a human from a console
+     * has no such block and must not have to invent one.
+     */
+    providerExecution: ProviderExecutionSchema.optional(),
   })
   .strict();
 
@@ -736,6 +750,29 @@ export function checkMeasuredOutcome(
   // ---- 2. Arithmetic -----------------------------------------------------
   const total = value.actualTotalTokens;
   const tokenTolerance = Math.max(1, total * RECONCILE_TOLERANCE);
+
+  // The provider block and the headline total describe the same execution. If
+  // they disagree, one of them is about a different run — and the comparison
+  // chart reads the provider block while the calibration reads the headline,
+  // so the two would silently tell different stories.
+  if (
+    value.providerExecution &&
+    Math.abs(value.providerExecution.usage.totalTokens - total) > tokenTolerance
+  ) {
+    issue(
+      at("providerExecution", "usage", "totalTokens"),
+      `providerExecution reports ${value.providerExecution.usage.totalTokens} tokens but actualTotalTokens is ${total}; the same execution cannot have two totals`,
+    );
+  }
+  if (
+    value.providerExecution &&
+    Math.abs(value.providerExecution.completedScopeFraction - value.completedScopeFraction) > 0.001
+  ) {
+    issue(
+      at("providerExecution", "completedScopeFraction"),
+      `providerExecution scores ${value.providerExecution.completedScopeFraction} of scope while the outcome says ${value.completedScopeFraction}`,
+    );
+  }
 
   const byType = tokensByTypeSum(value.tokensByType);
   if (byType) {

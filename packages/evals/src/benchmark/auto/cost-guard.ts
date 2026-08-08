@@ -38,15 +38,54 @@
  * Condition 4 is why `authorizePaidExecution` takes the estimate and the
  * confirmation together rather than checking a flag set earlier: a
  * confirmation given before anybody knew the number is not a confirmation of
- * that number. The recommended ceilings are $10 per run and $12 per batch and
- * are exported below, but they are NOT applied as silent defaults — a missing
- * ceiling is a refusal whose message names the recommended value, because a
- * limit the operator never typed is a limit nobody chose.
+ * that number. The recommended ceilings are exported below, but they are NOT
+ * applied as silent defaults — a missing ceiling is a refusal whose message
+ * names the recommended value, because a limit the operator never typed is a
+ * limit nobody chose.
  *
- * THE BATCH CEILING COVERS THE EVALUATOR TOO. Each run starts two paid
- * sessions: the implementation and the independent evaluation that judges it.
- * `directUsage.harnessTotals` is what the batch actually spent, and the task's
- * own share — the part the forecast is scored on — is smaller.
+ * ===========================================================================
+ * THREE CEILINGS, NOT ONE, BECAUSE A RUN IS TWO PAID SESSIONS
+ * ===========================================================================
+ *
+ * Every run starts an IMPLEMENTATION session and, after it, an independent
+ * EVALUATOR session. A single combined ceiling cannot tell them apart, so a
+ * runaway implementation would consume the evaluator's budget and the batch's
+ * at once, and the operator would learn about it from an invoice.
+ *
+ *   implementationUsd  one implementation session       (recommended $10)
+ *   evaluatorUsd       one evaluator session            (recommended $6)
+ *   combinedUsd        every session of every run       (recommended $20)
+ *   maxLiveRuns        how many runs may execute at all (recommended 1)
+ *
+ * ===========================================================================
+ * WHAT "ENFORCEABLE" HONESTLY MEANS HERE
+ * ===========================================================================
+ *
+ * This runner cannot stop a session mid-flight: it spawns a CLI, the CLI bills
+ * as it goes, and there is no cost flag it accepts. Claiming a hard mid-session
+ * cap would be a lie that reads as a safety feature. What IS enforceable, and
+ * what `BenchmarkBudget` implements, is three real mechanisms:
+ *
+ *   PREVENTIVE   a session is not started unless its own ceiling and the
+ *                remaining combined budget both cover its worst case. The
+ *                implementation is checked against the frozen forecast's
+ *                pessimistic cost; the evaluator is checked against the
+ *                combined budget left after the implementation's ACTUAL cost
+ *                is known, which is a stronger check than an estimate.
+ *   BOUNDING     each session carries a turn ceiling, so its worst case is
+ *                finite rather than a matter of hope.
+ *   TERMINAL     after each session the ACTUAL cost is checked against that
+ *                session's ceiling. A breach refuses the record, stops the
+ *                next paid session, and aborts the batch. It cannot un-spend
+ *                the overrun; it can and does stop the next one.
+ *
+ * `maxLiveRuns` is purely preventive and is the strongest of the four: it is
+ * checked before anything is spawned, so a batch that should have been one run
+ * cannot become six because a loop was written wrong.
+ *
+ * ===========================================================================
+ * TWO THINGS THIS FILE REFUSES TO DO QUIETLY
+ * ===========================================================================
  *
  * ===========================================================================
  * THE ESTIMATE IS THE PESSIMISTIC BOUND, NOT THE EXPECTED VALUE
@@ -75,8 +114,20 @@
  */
 
 /** Recommended ceilings. Named, exported, and never applied silently. */
-export const DEFAULT_MAX_COST_PER_RUN_USD = 10;
-export const DEFAULT_MAX_COST_PER_BATCH_USD = 12;
+export const DEFAULT_MAX_IMPLEMENTATION_COST_USD = 10;
+export const DEFAULT_MAX_EVALUATOR_COST_USD = 6;
+export const DEFAULT_MAX_COMBINED_COST_USD = 20;
+export const DEFAULT_MAX_LIVE_RUNS = 1;
+
+/**
+ * Kept as an alias of the implementation ceiling.
+ *
+ * `--max-cost-usd` has always meant "the ceiling on the run's own work", and
+ * that is now the implementation ceiling by name. The old spelling stays
+ * exported so an operator's muscle memory and any existing wrapper keep
+ * meaning the same thing rather than silently meaning the combined figure.
+ */
+export const DEFAULT_MAX_COST_PER_RUN_USD = DEFAULT_MAX_IMPLEMENTATION_COST_USD;
 
 /** The environment variable that must be exactly "true" for a live run. */
 export const PAID_BENCHMARK_ENV_VAR = "RUN_PAID_BENCHMARKS";
@@ -92,22 +143,36 @@ export type BenchmarkRunMode = "dry_run" | "live";
 export type BillingMode = "subscription" | "api_credits";
 
 export interface CostLimits {
-  /** Ceiling for THIS run, in USD. */
-  perRunUsd: number;
-  /** Ceiling for the whole batch, in USD. */
-  perBatchUsd: number;
+  /** Ceiling for ONE implementation session, in USD. */
+  implementationUsd: number;
+  /**
+   * Ceiling for ONE evaluator session, in USD. Separate from the above because
+   * a combined figure cannot stop one of the two from consuming the other's
+   * budget, and the evaluator is the session with no frozen forecast.
+   */
+  evaluatorUsd: number;
+  /** Ceiling for every session of every run in this batch, in USD. */
+  combinedUsd: number;
+  /**
+   * How many runs may execute live at all. Checked before anything is spawned,
+   * so a loop that should have run once cannot run six times.
+   */
+  maxLiveRuns: number;
 }
 
 export interface PaidExecutionRequest {
   mode: BenchmarkRunMode;
   runId: string;
   /**
-   * Worst-case cost of this run, in USD — the frozen forecast's PESSIMISTIC
-   * value. See the module header for why it is not the expected one.
+   * Worst-case cost of the IMPLEMENTATION session, in USD — the frozen
+   * forecast's PESSIMISTIC value. See the module header for why it is not the
+   * expected one.
    */
   estimatedCostUsdPessimistic: number;
-  /** USD already authorised earlier in this batch. */
+  /** USD already authorised or spent earlier in this batch, both sessions. */
   batchSpentUsd: number;
+  /** How many runs have already executed live in this batch. */
+  liveRunsAlreadyStarted?: number;
   limits: Partial<CostLimits>;
   /** Raw value of RUN_PAID_BENCHMARKS, as read from the environment. */
   paidBenchmarksEnvValue: string | undefined;
@@ -165,17 +230,52 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
     );
   }
 
-  // ---- conditions 2 and 3: explicit ceilings -----------------------------
-  const perRun = request.limits.perRunUsd;
-  const perBatch = request.limits.perBatchUsd;
-  if (typeof perRun !== "number" || !Number.isFinite(perRun) || perRun <= 0) {
+  // ---- conditions 2 and 3: explicit ceilings, one per paid session -------
+  const positive = (value: unknown): value is number =>
+    typeof value === "number" && Number.isFinite(value) && value > 0;
+
+  const implementationUsd = request.limits.implementationUsd;
+  const evaluatorUsd = request.limits.evaluatorUsd;
+  const combinedUsd = request.limits.combinedUsd;
+  const maxLiveRuns = request.limits.maxLiveRuns;
+
+  if (!positive(implementationUsd)) {
     refusals.push(
-      `no per-run MAX_COST_USD was supplied; pass one explicitly (the recommended value is ${DEFAULT_MAX_COST_PER_RUN_USD}). It is not defaulted, because a limit nobody typed is a limit nobody chose.`,
+      `no implementation ceiling was supplied; pass --max-implementation-cost-usd explicitly (the recommended value is ${DEFAULT_MAX_IMPLEMENTATION_COST_USD}). It is not defaulted, because a limit nobody typed is a limit nobody chose.`,
     );
   }
-  if (typeof perBatch !== "number" || !Number.isFinite(perBatch) || perBatch <= 0) {
+  if (!positive(evaluatorUsd)) {
     refusals.push(
-      `no total batch MAX_COST_USD was supplied; pass one explicitly (the recommended value is ${DEFAULT_MAX_COST_PER_BATCH_USD}).`,
+      `no evaluator ceiling was supplied; pass --max-evaluator-cost-usd explicitly (the recommended value is ${DEFAULT_MAX_EVALUATOR_COST_USD}). The evaluator is a second paid session with no frozen forecast of its own, so a combined ceiling alone cannot bound it.`,
+    );
+  }
+  if (!positive(combinedUsd)) {
+    refusals.push(
+      `no combined ceiling was supplied; pass --max-combined-cost-usd explicitly (the recommended value is ${DEFAULT_MAX_COMBINED_COST_USD}).`,
+    );
+  }
+  if (typeof maxLiveRuns !== "number" || !Number.isInteger(maxLiveRuns) || maxLiveRuns < 1) {
+    refusals.push(
+      `no live-run count limit was supplied; pass --max-live-runs explicitly (the recommended value is ${DEFAULT_MAX_LIVE_RUNS}). It is the only ceiling that is fully preventive, and it is what stops a mis-written batch.`,
+    );
+  }
+
+  // A combined ceiling that cannot fit one full run is a configuration nobody
+  // can satisfy, and finding that out after the implementation has been paid
+  // for is the expensive way to find it out.
+  if (positive(implementationUsd) && positive(evaluatorUsd) && positive(combinedUsd)) {
+    if (implementationUsd + evaluatorUsd > combinedUsd) {
+      refusals.push(
+        `the per-session ceilings ($${implementationUsd.toFixed(2)} implementation + $${evaluatorUsd.toFixed(2)} evaluator = $${(implementationUsd + evaluatorUsd).toFixed(2)}) exceed the combined ceiling $${combinedUsd.toFixed(2)}; one run could not complete both sessions within the batch budget`,
+      );
+    }
+  }
+
+  // ---- the live-run count, checked before anything is spawned ------------
+  const alreadyStarted = request.liveRunsAlreadyStarted ?? 0;
+  if (typeof maxLiveRuns === "number" && alreadyStarted >= maxLiveRuns) {
+    refusals.push(
+      `this batch has already executed ${alreadyStarted} live run(s) and the limit is ${maxLiveRuns}; nothing further will be started`,
     );
   }
 
@@ -197,15 +297,19 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
       "no usable pessimistic cost estimate was supplied; a run whose worst case is unknown cannot be checked against a ceiling",
     );
   } else {
-    if (typeof perRun === "number" && estimate > perRun) {
+    if (positive(implementationUsd) && estimate > implementationUsd) {
       refusals.push(
-        `estimated worst-case cost $${estimate.toFixed(2)} exceeds the per-run ceiling $${perRun.toFixed(2)}`,
+        `the frozen forecast's worst-case implementation cost $${estimate.toFixed(2)} exceeds the implementation ceiling $${implementationUsd.toFixed(2)}`,
       );
     }
-    const projected = request.batchSpentUsd + estimate;
-    if (typeof perBatch === "number" && projected > perBatch) {
+    // The evaluator's ceiling is RESERVED here rather than checked later. The
+    // evaluator has no forecast, so the only moment its budget can be
+    // guaranteed is before the implementation has spent any of it.
+    const reserved = positive(evaluatorUsd) ? evaluatorUsd : 0;
+    const projected = request.batchSpentUsd + estimate + reserved;
+    if (positive(combinedUsd) && projected > combinedUsd) {
       refusals.push(
-        `this run would bring batch spend to $${projected.toFixed(2)}, over the batch ceiling $${perBatch.toFixed(2)} (already authorised: $${request.batchSpentUsd.toFixed(2)})`,
+        `this run would bring batch spend to $${projected.toFixed(2)} — $${request.batchSpentUsd.toFixed(2)} already committed, $${estimate.toFixed(2)} worst-case implementation, $${reserved.toFixed(2)} reserved for its evaluator — over the combined ceiling $${combinedUsd.toFixed(2)}`,
       );
     }
   }
@@ -245,48 +349,185 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
     authorized: true,
     mode: "live",
     refusals: [],
-    limits: { perRunUsd: perRun as number, perBatchUsd: perBatch as number },
+    limits: {
+      implementationUsd: implementationUsd as number,
+      evaluatorUsd: evaluatorUsd as number,
+      combinedUsd: combinedUsd as number,
+      maxLiveRuns: maxLiveRuns as number,
+    },
     billingMode: declared as BillingMode,
     projectedBatchSpendUsd,
-    summary: `AUTHORISED: run "${request.runId}", worst case $${estimate.toFixed(2)} against a $${(perRun as number).toFixed(2)} per-run ceiling; batch would reach $${projectedBatchSpendUsd.toFixed(2)} of $${(perBatch as number).toFixed(2)}. Billing ${declared}.`,
+    summary: `AUTHORISED: run "${request.runId}" (${alreadyStarted + 1} of at most ${maxLiveRuns as number}), worst-case implementation $${estimate.toFixed(2)} against a $${(implementationUsd as number).toFixed(2)} ceiling, evaluator capped at $${(evaluatorUsd as number).toFixed(2)}; batch would reach $${projectedBatchSpendUsd.toFixed(2)} of $${(combinedUsd as number).toFixed(2)}. Billing ${declared}.`,
   };
 }
 
-/**
- * A batch ledger.
- *
- * The batch ceiling is only meaningful if something remembers what earlier
- * runs authorised. Holding it in an object the caller threads through the loop
- * — rather than in a module-level variable — means two batches in one process
- * cannot contaminate each other's budget, which matters as soon as the suite
- * runs two batches in the same worker.
- */
-export class BatchBudget {
-  private spent = 0;
+/** Whether a session may start, and why not. */
+export interface SessionAuthorization {
+  allowed: boolean;
+  /** The most this session may cost. */
+  ceilingUsd: number;
+  /** What is left of the combined budget before it starts. */
+  remainingCombinedUsd: number;
+  refusals: string[];
+}
 
-  constructor(private readonly ceilingUsd: number) {}
+/** What happened when a finished session's ACTUAL cost met its ceiling. */
+export interface SessionSettlement {
+  withinLimit: boolean;
+  actualUsd: number;
+  ceilingUsd: number;
+  /** True once a breach has poisoned the batch; nothing further may start. */
+  batchExhausted: boolean;
+  refusals: string[];
+}
+
+/**
+ * THE BATCH LEDGER — three ceilings and a run count, remembered across a loop.
+ *
+ * Held in an object the caller threads through the batch rather than in a
+ * module-level variable, so two batches in one process cannot contaminate each
+ * other's budget — which matters as soon as the suite runs two in one worker.
+ *
+ * The two halves do different jobs, and only together do they add up to a
+ * limit that means something (see the module header):
+ *
+ *   `authorize*` runs BEFORE a session and can prevent it. It is where the
+ *   per-session ceiling and the remaining combined budget actually bite.
+ *
+ *   `settle*` runs AFTER, with the real number from the per-response ledger.
+ *   It cannot un-spend an overrun. What it can do — and does — is refuse the
+ *   record, mark the batch exhausted, and stop every session that would have
+ *   come next, including this run's own evaluator.
+ */
+export class BenchmarkBudget {
+  private spent = 0;
+  private runsStarted = 0;
+  private exhausted = false;
+  private readonly breaches: string[] = [];
+
+  constructor(private readonly limits: CostLimits) {}
 
   get spentUsd(): number {
     return this.spent;
   }
 
-  get remainingUsd(): number {
-    return Math.max(0, this.ceilingUsd - this.spent);
+  get remainingCombinedUsd(): number {
+    return Math.max(0, this.limits.combinedUsd - this.spent);
   }
 
-  /** Record an authorised run's worst case against the batch. */
-  charge(estimatedUsd: number): void {
-    this.spent += estimatedUsd;
+  get liveRunsStarted(): number {
+    return this.runsStarted;
+  }
+
+  /** True once a ceiling was breached. Terminal for the whole batch. */
+  get batchExhausted(): boolean {
+    return this.exhausted;
+  }
+
+  get breachReasons(): string[] {
+    return [...this.breaches];
   }
 
   /**
-   * Reconcile against what a run really cost, once it is known.
+   * May another run start at all?
    *
-   * Replaces the worst case with the actual so a conservative estimate on run
-   * one does not exhaust the batch before run four. Never lowers the ledger
-   * below zero, and never raises the ceiling.
+   * The run-count check is here rather than in `authorizePaidExecution` as
+   * well as there: the guard sees one request at a time, and only the ledger
+   * knows how many have already gone through it.
    */
-  settle(estimatedUsd: number, actualUsd: number): void {
-    this.spent = Math.max(0, this.spent - estimatedUsd + actualUsd);
+  authorizeRun(estimatedImplementationUsd: number): SessionAuthorization {
+    const refusals: string[] = [];
+    if (this.exhausted) {
+      refusals.push(
+        `the batch is exhausted after a ceiling breach and will start nothing further: ${this.breaches[0] ?? "no reason recorded"}`,
+      );
+    }
+    if (this.runsStarted >= this.limits.maxLiveRuns) {
+      refusals.push(
+        `${this.runsStarted} live run(s) have already started and the limit is ${this.limits.maxLiveRuns}`,
+      );
+    }
+    // The evaluator's budget is reserved up front, so an implementation cannot
+    // spend the money its own evaluation will need.
+    const needed = estimatedImplementationUsd + this.limits.evaluatorUsd;
+    if (needed > this.remainingCombinedUsd) {
+      refusals.push(
+        `this run needs $${needed.toFixed(2)} (worst-case implementation plus its reserved evaluator ceiling) and only $${this.remainingCombinedUsd.toFixed(2)} of the combined budget remains`,
+      );
+    }
+    if (estimatedImplementationUsd > this.limits.implementationUsd) {
+      refusals.push(
+        `the worst-case implementation cost $${estimatedImplementationUsd.toFixed(2)} exceeds the implementation ceiling $${this.limits.implementationUsd.toFixed(2)}`,
+      );
+    }
+    if (refusals.length === 0) this.runsStarted += 1;
+    return {
+      allowed: refusals.length === 0,
+      ceilingUsd: this.limits.implementationUsd,
+      remainingCombinedUsd: this.remainingCombinedUsd,
+      refusals,
+    };
+  }
+
+  /** The implementation is finished and its real cost is known. */
+  settleImplementation(actualUsd: number): SessionSettlement {
+    return this.settle(actualUsd, this.limits.implementationUsd, "implementation");
+  }
+
+  /**
+   * May the evaluator start?
+   *
+   * Called AFTER the implementation has settled, which is the whole reason
+   * this is a stronger check than the pre-run reservation: by now the
+   * implementation's actual cost is a fact rather than a forecast.
+   */
+  authorizeEvaluator(): SessionAuthorization {
+    const refusals: string[] = [];
+    if (this.exhausted) {
+      refusals.push(
+        `the implementation breached a ceiling, so its evaluation will not be started: ${this.breaches[0] ?? "no reason recorded"}`,
+      );
+    }
+    if (this.limits.evaluatorUsd > this.remainingCombinedUsd) {
+      refusals.push(
+        `the evaluator ceiling $${this.limits.evaluatorUsd.toFixed(2)} exceeds the $${this.remainingCombinedUsd.toFixed(2)} left of the combined budget`,
+      );
+    }
+    return {
+      allowed: refusals.length === 0,
+      ceilingUsd: this.limits.evaluatorUsd,
+      remainingCombinedUsd: this.remainingCombinedUsd,
+      refusals,
+    };
+  }
+
+  /** The evaluator is finished and its real cost is known. */
+  settleEvaluator(actualUsd: number): SessionSettlement {
+    return this.settle(actualUsd, this.limits.evaluatorUsd, "evaluator");
+  }
+
+  private settle(actualUsd: number, ceilingUsd: number, kind: string): SessionSettlement {
+    const spent = Number.isFinite(actualUsd) && actualUsd > 0 ? actualUsd : 0;
+    this.spent += spent;
+    const refusals: string[] = [];
+    if (spent > ceilingUsd) {
+      const reason = `the ${kind} session cost $${spent.toFixed(2)}, over its $${ceilingUsd.toFixed(2)} ceiling. The overrun cannot be undone; the batch is stopped so that nothing further is spent.`;
+      refusals.push(reason);
+      this.breaches.push(reason);
+      this.exhausted = true;
+    }
+    if (this.spent > this.limits.combinedUsd) {
+      const reason = `batch spend reached $${this.spent.toFixed(2)}, over the combined ceiling $${this.limits.combinedUsd.toFixed(2)}. Nothing further will be started.`;
+      refusals.push(reason);
+      this.breaches.push(reason);
+      this.exhausted = true;
+    }
+    return {
+      withinLimit: refusals.length === 0,
+      actualUsd: spent,
+      ceilingUsd,
+      batchExhausted: this.exhausted,
+      refusals,
+    };
   }
 }

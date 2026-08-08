@@ -45,9 +45,12 @@
  * the cost guard, not a measurement one.
  */
 
+import type { AgentProvider } from "@cba/contracts";
+
 /** Capabilities the automated runner can have, each gated on a credential. */
 export const RUNNER_CAPABILITIES = [
   "agent_execution",
+  "openai_agent_execution",
   "admin_usage_api",
   "usage_attribution_by_key",
   "usage_attribution_by_workspace",
@@ -71,6 +74,14 @@ export interface CredentialSpec {
   envVar: string;
   /** Alternative names accepted for the same credential. */
   aliases?: string[];
+  /**
+   * Which provider's execution this credential is for.
+   *
+   * A run targets ONE provider, so an OpenAI key missing during an Anthropic
+   * run blocks nothing and vice versa. Without this axis the preflight would
+   * have to demand every provider's credentials for every run.
+   */
+  provider: AgentProvider;
   capability: RunnerCapability;
   requirement: CredentialRequirement;
   /** What the runner can do with it. */
@@ -87,6 +98,7 @@ export interface CredentialSpec {
 export const CREDENTIAL_SPECS: readonly CredentialSpec[] = [
   {
     envVar: "ANTHROPIC_API_KEY",
+    provider: "anthropic",
     capability: "agent_execution",
     requirement: "required_for_api_billing",
     unlocks:
@@ -98,6 +110,7 @@ export const CREDENTIAL_SPECS: readonly CredentialSpec[] = [
   {
     envVar: "ANTHROPIC_ADMIN_KEY",
     aliases: ["ANTHROPIC_ADMIN_API_KEY"],
+    provider: "anthropic",
     capability: "admin_usage_api",
     requirement: "optional_reconciliation",
     unlocks:
@@ -108,6 +121,7 @@ export const CREDENTIAL_SPECS: readonly CredentialSpec[] = [
   },
   {
     envVar: "ANTHROPIC_BENCHMARK_API_KEY_ID",
+    provider: "anthropic",
     capability: "usage_attribution_by_key",
     requirement: "optional_reconciliation",
     unlocks:
@@ -118,12 +132,24 @@ export const CREDENTIAL_SPECS: readonly CredentialSpec[] = [
   },
   {
     envVar: "ANTHROPIC_BENCHMARK_WORKSPACE_ID",
+    provider: "anthropic",
     capability: "usage_attribution_by_workspace",
     requirement: "optional_reconciliation",
     unlocks: "Filtering the Admin Usage API to the dedicated benchmark workspace.",
     withoutIt:
       "Provider-side attribution falls back to key-level or time-only filtering, with the same contamination consequence and the same absence of impact on the direct measurement.",
     isSecret: false,
+  },
+  {
+    envVar: "OPENAI_API_KEY",
+    provider: "openai",
+    capability: "openai_agent_execution",
+    requirement: "required_for_api_billing",
+    unlocks:
+      "Executing the same frozen task through an OpenAI coding agent, so a forecast can be checked against more than one provider's scaffold.",
+    withoutIt:
+      "No OpenAI execution can run. Anthropic runs are unaffected: a run targets one provider, and the other provider's credential is not its business. The comparison chart then shows one bar per task instead of two, and says so.",
+    isSecret: true,
   },
 ] as const;
 
@@ -156,6 +182,7 @@ export interface CredentialReport {
   missing: Array<{
     capability: RunnerCapability;
     envVar: string;
+    provider: AgentProvider;
     requirement: CredentialRequirement;
     consequence: string;
   }>;
@@ -199,6 +226,7 @@ export function detectCredentials(readEnv: EnvReader): CredentialReport {
       missing.push({
         capability: spec.capability,
         envVar: spec.envVar,
+        provider: spec.provider,
         requirement: spec.requirement,
         consequence: spec.withoutIt,
       });
@@ -225,10 +253,15 @@ export function hasCapability(report: CredentialReport, capability: RunnerCapabi
  * missing, not which shell variable was unset on somebody's laptop.
  */
 export function missingCapabilityStatements(report: CredentialReport): string[] {
-  return report.missing.map(
-    (entry) =>
-      `${entry.envVar} is not set, so ${entry.capability} is unavailable (${entry.requirement === "optional_reconciliation" ? "optional; the measurement does not depend on it" : "required only to bill API credits"}). ${entry.consequence}`,
-  );
+  return report.missing.map((entry) => {
+    const scope =
+      entry.requirement === "optional_reconciliation"
+        ? "optional; the measurement does not depend on it"
+        : entry.provider === "anthropic"
+          ? "required only to bill API credits rather than subscription usage"
+          : `required for a ${entry.provider} run; irrelevant to any other provider's`;
+    return `${entry.envVar} is not set, so ${entry.capability} is unavailable (${scope}). ${entry.consequence}`;
+  });
 }
 
 /**
@@ -242,10 +275,17 @@ export function missingCapabilityStatements(report: CredentialReport): string[] 
  */
 export function blockingMissingCredentials(
   report: CredentialReport,
-  intent: { billingMode: "subscription" | "api_credits" },
+  intent: { billingMode: "subscription" | "api_credits"; provider: AgentProvider },
 ): CredentialReport["missing"] {
-  if (intent.billingMode === "subscription") return [];
-  return report.missing.filter((entry) => entry.requirement === "required_for_api_billing");
+  // Another provider's missing key blocks nothing: a run targets one provider,
+  // and demanding every provider's credentials for every run would make the
+  // preflight fail for reasons that have nothing to do with what is about to
+  // execute.
+  const mine = report.missing.filter((entry) => entry.provider === intent.provider);
+  // Only Anthropic can bill a subscription; an OpenAI execution has no
+  // subscription path, so its key is required whatever was declared.
+  if (intent.billingMode === "subscription" && intent.provider === "anthropic") return [];
+  return mine.filter((entry) => entry.requirement === "required_for_api_billing");
 }
 
 /**

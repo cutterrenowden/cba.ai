@@ -15,9 +15,10 @@ import {
 } from "@cba/contracts";
 
 import {
-  BatchBudget,
-  DEFAULT_MAX_COST_PER_BATCH_USD,
-  DEFAULT_MAX_COST_PER_RUN_USD,
+  BenchmarkBudget,
+  DEFAULT_MAX_COMBINED_COST_USD,
+  DEFAULT_MAX_EVALUATOR_COST_USD,
+  DEFAULT_MAX_IMPLEMENTATION_COST_USD,
   authorizePaidExecution,
 } from "./cost-guard";
 import { detectCredentials, missingCapabilityStatements, redactSecrets } from "./credentials";
@@ -53,7 +54,7 @@ const baseRequest = {
   runId: "repo--task--r1",
   estimatedCostUsdPessimistic: 9.34,
   batchSpentUsd: 0,
-  limits: { perRunUsd: 10, perBatchUsd: 20 },
+  limits: { implementationUsd: 10, evaluatorUsd: 6, combinedUsd: 20, maxLiveRuns: 1 },
   paidBenchmarksEnvValue: "true",
   confirmation: "repo--task--r1",
   declaredBillingMode: "api_credits" as const,
@@ -75,11 +76,16 @@ describe("cost guard", () => {
     expect(decision.summary).toContain("no agent will execute");
   });
 
-  it("authorises a live run only when all four conditions are met", () => {
+  it("authorises a live run only when every condition is met", () => {
     const decision = authorizePaidExecution({ ...baseRequest, mode: "live" });
     expect(decision.authorized).toBe(true);
     expect(decision.refusals).toEqual([]);
-    expect(decision.limits).toEqual({ perRunUsd: 10, perBatchUsd: 20 });
+    expect(decision.limits).toEqual({
+      implementationUsd: 10,
+      evaluatorUsd: 6,
+      combinedUsd: 20,
+      maxLiveRuns: 1,
+    });
   });
 
   it("refuses a live run when RUN_PAID_BENCHMARKS is not exactly true", () => {
@@ -94,25 +100,62 @@ describe("cost guard", () => {
     }
   });
 
-  it("refuses a live run with no per-run ceiling, and names the recommended value rather than applying it", () => {
+  it("REQUIRES A SEPARATE CEILING FOR EACH PAID SESSION, not just a combined one", () => {
+    // The whole point: a combined figure cannot stop the implementation from
+    // consuming the evaluator's budget, so supplying only the combined one is
+    // refused rather than accepted as sufficient.
     const decision = authorizePaidExecution({
       ...baseRequest,
       mode: "live",
-      limits: { perBatchUsd: 20 },
+      limits: { combinedUsd: 20, maxLiveRuns: 1 },
     });
     expect(decision.authorized).toBe(false);
-    expect(decision.refusals.join(" ")).toContain(String(DEFAULT_MAX_COST_PER_RUN_USD));
-    expect(decision.refusals.join(" ")).toContain("not defaulted");
+    const said = decision.refusals.join(" ");
+    expect(said).toContain("--max-implementation-cost-usd");
+    expect(said).toContain("--max-evaluator-cost-usd");
+    expect(said).toContain(String(DEFAULT_MAX_IMPLEMENTATION_COST_USD));
+    expect(said).toContain(String(DEFAULT_MAX_EVALUATOR_COST_USD));
+    expect(said).toContain("not defaulted");
   });
 
-  it("refuses a live run with no batch ceiling", () => {
+  it("refuses a live run with no combined ceiling", () => {
     const decision = authorizePaidExecution({
       ...baseRequest,
       mode: "live",
-      limits: { perRunUsd: 10 },
+      limits: { implementationUsd: 10, evaluatorUsd: 6, maxLiveRuns: 1 },
     });
     expect(decision.authorized).toBe(false);
-    expect(decision.refusals.join(" ")).toContain(String(DEFAULT_MAX_COST_PER_BATCH_USD));
+    expect(decision.refusals.join(" ")).toContain(String(DEFAULT_MAX_COMBINED_COST_USD));
+  });
+
+  it("refuses a live run with no limit on how many runs may execute", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      limits: { implementationUsd: 10, evaluatorUsd: 6, combinedUsd: 20 },
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("--max-live-runs");
+  });
+
+  it("refuses ceilings that cannot fit one whole run inside the combined budget", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      limits: { implementationUsd: 10, evaluatorUsd: 6, combinedUsd: 12, maxLiveRuns: 1 },
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("could not complete both sessions");
+  });
+
+  it("stops a batch that has already run its allowance", () => {
+    const decision = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      liveRunsAlreadyStarted: 1,
+    });
+    expect(decision.authorized).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("already executed 1 live run");
   });
 
   it("refuses a confirmation that does not name this run", () => {
@@ -123,17 +166,32 @@ describe("cost guard", () => {
     }
   });
 
-  it("aborts before execution when the worst case exceeds the per-run ceiling", () => {
+  it("aborts before execution when the worst case exceeds the implementation ceiling", () => {
     const decision = authorizePaidExecution({
       ...baseRequest,
       mode: "live",
       estimatedCostUsdPessimistic: 12,
     });
     expect(decision.authorized).toBe(false);
-    expect(decision.refusals.join(" ")).toContain("per-run ceiling");
+    expect(decision.refusals.join(" ")).toContain("implementation ceiling");
   });
 
-  it("aborts when this run would carry the batch over its ceiling", () => {
+  it("RESERVES the evaluator ceiling out of the combined budget before starting", () => {
+    // $9.34 implementation + $6 reserved evaluator = $15.34, which fits in $20
+    // but not in $15 — and the reservation is what makes that true.
+    const fits = authorizePaidExecution({ ...baseRequest, mode: "live" });
+    expect(fits.authorized).toBe(true);
+
+    const doesNot = authorizePaidExecution({
+      ...baseRequest,
+      mode: "live",
+      limits: { ...baseRequest.limits, combinedUsd: 15 },
+    });
+    expect(doesNot.authorized).toBe(false);
+    expect(doesNot.refusals.join(" ")).toContain("reserved for its evaluator");
+  });
+
+  it("aborts when this run would carry the batch over its combined ceiling", () => {
     const decision = authorizePaidExecution({
       ...baseRequest,
       mode: "live",
@@ -141,7 +199,7 @@ describe("cost guard", () => {
       estimatedCostUsdPessimistic: 9,
     });
     expect(decision.authorized).toBe(false);
-    expect(decision.refusals.join(" ")).toContain("batch ceiling");
+    expect(decision.refusals.join(" ")).toContain("combined ceiling");
   });
 
   it("refuses to switch from subscription usage to API credits because a key happened to be exported", () => {
@@ -175,14 +233,67 @@ describe("cost guard", () => {
     expect(decision.authorized).toBe(false);
     expect(decision.refusals.join(" ")).toContain("no billing mode was declared");
   });
+});
 
-  it("tracks a batch budget and settles a worst case down to the actual", () => {
-    const budget = new BatchBudget(20);
-    budget.charge(9.34);
-    expect(budget.remainingUsd).toBeCloseTo(10.66, 6);
-    budget.settle(9.34, 1.2);
-    expect(budget.spentUsd).toBeCloseTo(1.2, 6);
-    expect(budget.remainingUsd).toBeCloseTo(18.8, 6);
+describe("the batch ledger enforces each ceiling separately", () => {
+  const limits = { implementationUsd: 10, evaluatorUsd: 6, combinedUsd: 20, maxLiveRuns: 1 };
+
+  it("counts runs and refuses the second when only one is allowed", () => {
+    const budget = new BenchmarkBudget(limits);
+    expect(budget.authorizeRun(9.34).allowed).toBe(true);
+    const second = budget.authorizeRun(9.34);
+    expect(second.allowed).toBe(false);
+    expect(second.refusals.join(" ")).toContain("limit is 1");
+  });
+
+  it("reserves the evaluator budget so an implementation cannot spend it", () => {
+    const budget = new BenchmarkBudget({ ...limits, combinedUsd: 12, maxLiveRuns: 3 });
+    const decision = budget.authorizeRun(9.34);
+    expect(decision.allowed).toBe(false);
+    expect(decision.refusals.join(" ")).toContain("reserved evaluator ceiling");
+  });
+
+  it("lets the evaluator start when the implementation came in under budget", () => {
+    const budget = new BenchmarkBudget(limits);
+    budget.authorizeRun(9.34);
+    const settled = budget.settleImplementation(4.5);
+    expect(settled.withinLimit).toBe(true);
+    expect(budget.spentUsd).toBeCloseTo(4.5, 6);
+    expect(budget.authorizeEvaluator().allowed).toBe(true);
+  });
+
+  it("STOPS THE EVALUATOR when the implementation broke its own ceiling", () => {
+    // The overrun cannot be undone. What a post-hoc check can still do is stop
+    // the second paid session, and this is the test that it does.
+    const budget = new BenchmarkBudget(limits);
+    budget.authorizeRun(9.34);
+    const settled = budget.settleImplementation(11.2);
+    expect(settled.withinLimit).toBe(false);
+    expect(settled.refusals.join(" ")).toContain("over its $10.00 ceiling");
+    expect(budget.batchExhausted).toBe(true);
+
+    const gate = budget.authorizeEvaluator();
+    expect(gate.allowed).toBe(false);
+    expect(gate.refusals.join(" ")).toContain("will not be started");
+  });
+
+  it("stops the batch when the evaluator breaks its own ceiling", () => {
+    const budget = new BenchmarkBudget({ ...limits, maxLiveRuns: 3 });
+    budget.authorizeRun(9.34);
+    budget.settleImplementation(4.5);
+    const settled = budget.settleEvaluator(7.1);
+    expect(settled.withinLimit).toBe(false);
+    expect(settled.refusals.join(" ")).toContain("over its $6.00 ceiling");
+    expect(budget.authorizeRun(1).allowed).toBe(false);
+  });
+
+  it("stops the batch when the combined ceiling is passed even within per-session limits", () => {
+    const budget = new BenchmarkBudget({ ...limits, combinedUsd: 12, maxLiveRuns: 3 });
+    budget.settleImplementation(9.5);
+    const settled = budget.settleEvaluator(5.5);
+    expect(settled.withinLimit).toBe(false);
+    expect(settled.refusals.join(" ")).toContain("combined ceiling");
+    expect(budget.batchExhausted).toBe(true);
   });
 });
 
@@ -1153,7 +1264,7 @@ describe("the pipeline, live", () => {
     repoRoot: "/repo",
     checkoutSource: "/repo",
     checkoutDestination: "/tmp/bench",
-    limits: { perRunUsd: 10, perBatchUsd: 12 },
+    limits: { implementationUsd: 10, evaluatorUsd: 6, combinedUsd: 20, maxLiveRuns: 1 },
     declaredBillingMode: "api_credits" as const,
   };
 

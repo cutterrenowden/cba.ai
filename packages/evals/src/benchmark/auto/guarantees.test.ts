@@ -210,15 +210,34 @@ describe("nothing touches provider console settings", () => {
     }
   });
 
-  it("issues only GET requests to the provider", () => {
-    // The host interface has one HTTP method and it is a GET. There is no
-    // code path that could POST a settings change.
+  it("keeps the host interface read-only", () => {
+    // The interface every module holds has one HTTP method and it is a GET, so
+    // the pipeline itself has no way to write anything to a provider.
     const host = stripComments(read("host.ts"));
     expect(host).toMatch(/httpGet/);
     expect(host).not.toMatch(/httpPost|method:\s*["'`]POST/);
-    for (const file of sourceFiles()) {
-      expect(stripComments(read(file)), file).not.toMatch(/method:\s*["'`]POST/);
-    }
+  });
+
+  it("confines the one POST to running a model, in the one effectful file", () => {
+    // This assertion used to be "no POST anywhere". Executing an OpenAI agent
+    // requires POSTing to the Responses endpoint — creating a model response,
+    // which is the thing the harness exists to do — so the guarantee is now
+    // the narrower true one: exactly one file may POST, and only to an
+    // endpoint that runs a model.
+    const posting = sourceFiles().filter((file) =>
+      /method:\s*["'`]POST/.test(stripComments(read(file))),
+    );
+    expect(posting).toEqual(["node-host.ts"]);
+
+    const code = stripComments(read("node-host.ts"));
+    // The URL is not built here; it comes from the adapter's pinned constant.
+    expect(code).toMatch(/fetch\(request\.url/);
+    expect(code).not.toMatch(/organizations|settings|billing|top[-_]?up/i);
+    // Read RAW here: `stripComments` eats `//` and would take the scheme
+    // separator out of the URL it is meant to be checking.
+    expect(read("openai-usage.ts")).toMatch(
+      /export const OPENAI_RESPONSES_URL = "https:\/\/api\.openai\.com\/v1\/responses";/,
+    );
   });
 });
 

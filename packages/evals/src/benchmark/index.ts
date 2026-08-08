@@ -16,6 +16,8 @@
  *   telemetry.ts     provider usage-export ingestion, window-scoped
  *   store.ts         where completed runs live and what the pile may claim
  *   digest.ts        canonical serialisation and content digests
+ *   comparison-view.ts  forecast against measured executions, per provider
+ *   comparison-chart.ts the same view rendered; measured records only
  *   fixtures.ts      synthetic inputs, structurally barred from being evidence
  *
  * WHAT IS NOT HERE, AND WILL NOT BE UNTIL SOMEONE RUNS IT
@@ -38,6 +40,8 @@ export * from "./manifest";
 export * from "./forecast";
 export * from "./runner";
 export * from "./telemetry";
+export * from "./comparison-view";
+export * from "./comparison-chart";
 export * from "./store";
 export * from "./fixtures";
 export * from "./auto/index";

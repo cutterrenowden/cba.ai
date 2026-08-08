@@ -50,6 +50,8 @@
  */
 import { dirname, join } from "node:path";
 
+import type { AgentProvider } from "@cba/contracts";
+
 import {
   CREDENTIAL_SPECS,
   detectCredentials,
@@ -284,6 +286,8 @@ export function applyBenchmarkEnvFile(options: EnvFileApplyOptions): EnvFileAppl
 export interface RequiredCredentialStatus {
   envVar: string;
   status: "set" | "missing";
+  /** Which provider's execution this credential is for. */
+  provider: AgentProvider;
   /** Whether its absence blocks anything, or only removes a cross-check. */
   requirement: CredentialRequirement;
   /** The variable that actually carried it — primary name or alias. */
@@ -333,6 +337,7 @@ export function validateBenchmarkEnv(read: EnvReader): BenchmarkEnvValidation {
     return {
       envVar: spec.envVar,
       status: present ? ("set" as const) : ("missing" as const),
+      provider: spec.provider,
       requirement: spec.requirement,
       resolvedFrom: presence?.resolvedFrom ?? null,
       isSecret: spec.isSecret,

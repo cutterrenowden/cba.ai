@@ -26,6 +26,11 @@ dist
 # The `.env.benchmark.example` template beside it is deliberately NOT ignored;
 # it holds placeholder names and no values, and is meant to be committed.
 .env.benchmark.local
+# The rendered comparison page. Fully derived from the committed records by
+# `benchmark:chart`, so committing it would store the same facts twice and add
+# a large diff every time a record lands. The RECORDS are the artifact.
+packages/evals/results/benchmark/comparison.html
+
 .vercel
 *.db
 *.db-journal

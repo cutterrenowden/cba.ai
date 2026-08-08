@@ -13,6 +13,7 @@ export * from "./reports";
 export * from "./outcomes";
 export * from "./ai-usage-actuals";
 export * from "./evidence";
+export * from "./provider-usage";
 export * from "./agent-run";
 export * from "./benchmark";
 export * from "./public-agent-data";

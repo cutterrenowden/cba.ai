@@ -270,6 +270,34 @@ describe("holdouts", () => {
     expect(split.train).toEqual([]);
   });
 
+  it("keeps a task's runs together ACROSS PROVIDERS, not just across repetitions", () => {
+    // The same frozen task executed by Claude and by an OpenAI agent is still
+    // ONE task. `groupId` is `repository:task` and deliberately carries no
+    // provider, so a cross-provider comparison cannot become a leak: fitting on
+    // the Claude run and testing on the OpenAI run of the same task would be
+    // testing on a task the correction had already seen.
+    const rows: DriverObservation[] = [
+      observation({ observationId: "a-anthropic", taskId: "A", groupId: "repo:A", observedOn: "2026-08-01", actual: 6 }),
+      observation({ observationId: "a-openai", taskId: "A", groupId: "repo:A", observedOn: "2026-08-20", actual: 9 }),
+      observation({ observationId: "b-anthropic", taskId: "B", groupId: "repo:B", observedOn: "2026-08-02", actual: 5 }),
+      observation({ observationId: "b-openai", taskId: "B", groupId: "repo:B", observedOn: "2026-08-21", actual: 8 }),
+      observation({ observationId: "c-anthropic", taskId: "C", groupId: "repo:C", observedOn: "2026-08-18", actual: 7 }),
+    ];
+    for (const strategy of ["task", "repository"] as const) {
+      const split = splitObservations(rows, { strategy });
+      expect(splitIsClean(split), strategy).toBe(true);
+      const sides = new Map<string, Set<string>>();
+      for (const row of split.train) {
+        sides.set(row.groupId, (sides.get(row.groupId) ?? new Set()).add("train"));
+      }
+      for (const row of split.test) {
+        sides.set(row.groupId, (sides.get(row.groupId) ?? new Set()).add("test"));
+      }
+      // No group — and therefore no task — appears on both sides.
+      for (const [group, where] of sides) expect(where.size, `${strategy}:${group}`).toBe(1);
+    }
+  });
+
   it("detects a leak rather than trusting the splitter", () => {
     const leaking = {
       strategy: "task" as const,

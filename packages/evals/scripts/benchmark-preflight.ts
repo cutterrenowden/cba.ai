@@ -24,13 +24,16 @@
  * preflight that failed on its absence would be reporting that this harness can
  * never measure anything here — which is false.
  *
- * So the exit code follows the INTENDED BILLING MODE and nothing else:
+ * So the exit code follows the INTENDED RUN — one provider, one billing mode —
+ * and nothing else:
  *
- *   --billing=api_credits   (default) needs ANTHROPIC_API_KEY
- *   --billing=subscription  needs no credential at all
+ *   --provider=anthropic --billing=api_credits  (default) needs ANTHROPIC_API_KEY
+ *   --provider=anthropic --billing=subscription needs no credential at all
+ *   --provider=openai                           needs OPENAI_API_KEY
  *
- * Everything else is reported as `missing (optional)` with the consequence
- * spelled out, and does not fail the check.
+ * A run targets ONE provider, so the other provider's key being absent is not a
+ * finding about this run. Everything else is reported as `missing (optional)`
+ * with the consequence spelled out, and does not fail the check.
  *
  * It spawns exactly one process, `git check-ignore`, to confirm that the
  * credential file is actually protected. It makes NO network request, calls no
@@ -90,6 +93,16 @@ async function gitIgnoreState(repoRoot: string): Promise<"ignored" | "NOT ignore
   }
 }
 
+/** `--provider=openai`, or the default. A run targets one provider. */
+function intendedProvider(argv: string[]): "anthropic" | "openai" {
+  const inline = argv.find((arg) => arg.startsWith("--provider="))?.split("=")[1];
+  const spaced = argv[argv.indexOf("--provider") + 1];
+  const value = inline ?? (argv.includes("--provider") ? spaced : undefined);
+  if (value === "openai") return "openai";
+  if (value === "anthropic" || value === undefined) return "anthropic";
+  throw new Error("--provider must be anthropic or openai");
+}
+
 /** `--billing=subscription`, `--billing api_credits`, or the default. */
 function intendedBillingMode(argv: string[]): "subscription" | "api_credits" {
   const inline = argv.find((arg) => arg.startsWith("--billing="))?.split("=")[1];
@@ -104,6 +117,7 @@ async function main(): Promise<void> {
   const flagAt = process.argv.indexOf("--repo-root");
   const startDir = (flagAt >= 0 ? process.argv[flagAt + 1] : undefined) ?? process.cwd();
   const billingMode = intendedBillingMode(process.argv.slice(2));
+  const provider = intendedProvider(process.argv.slice(2));
 
   const application = loadBenchmarkEnvFile(startDir);
   // The loader already resolved the repository root by walking up to the
@@ -119,7 +133,7 @@ async function main(): Promise<void> {
       RULE,
       "  Reports presence only. No credential value is read, printed or stored.",
       "  Executes no agent, calls no provider, bills nothing.",
-      `  Checking against intended billing: ${billingMode}`,
+      `  Checking against intended run: provider=${provider}, billing=${billingMode}`,
       "",
       `  ${DIRECT_MEASUREMENT_NEEDS_NO_CREDENTIAL}`,
       "",
@@ -154,26 +168,36 @@ async function main(): Promise<void> {
   // ---- the credentials ----------------------------------------------------
   const validation = validateBenchmarkEnv((name) => process.env[name]);
   const width = Math.max(...validation.statuses.map((entry) => entry.envVar.length));
-  const requiredNow =
-    billingMode === "api_credits"
-      ? validation.statuses.filter((entry) => entry.requirement === "required_for_api_billing")
-      : [];
+  // Scoped to the provider this run targets. Another provider's missing key
+  // blocks nothing, and demanding every provider's credentials for every run
+  // would make the preflight fail for reasons unrelated to what will execute.
+  const requiredNow = validation.statuses.filter(
+    (entry) =>
+      entry.provider === provider &&
+      entry.requirement === "required_for_api_billing" &&
+      // Only Anthropic has a subscription path; an OpenAI run has none.
+      (billingMode === "api_credits" || provider === "openai"),
+  );
   const blocking = requiredNow.filter((entry) => entry.status === "missing");
 
   process.stdout.write(`\n${RULE}\nCREDENTIALS\n${RULE}\n`);
   for (const entry of validation.statuses) {
-    const optional = entry.requirement === "optional_reconciliation";
+    const optional =
+      entry.requirement === "optional_reconciliation" || entry.provider !== provider;
     const tag = entry.status === "set" ? "[set]    " : optional ? "[missing]" : "[MISSING]";
     const via =
       entry.resolvedFrom !== null && entry.resolvedFrom !== entry.envVar
         ? `  (via ${entry.resolvedFrom})`
         : "";
     const kind = entry.isSecret ? "secret" : "identifier, not a secret";
-    const need = optional
-      ? "optional"
-      : billingMode === "api_credits"
-        ? "required for api_credits"
-        : "not needed for subscription billing";
+    const need =
+      entry.provider !== provider
+        ? `for ${entry.provider} runs; not needed here`
+        : entry.requirement === "optional_reconciliation"
+          ? "optional"
+          : billingMode === "api_credits" || provider === "openai"
+            ? "required for this run"
+            : "not needed for subscription billing";
     process.stdout.write(
       `  ${tag} ${entry.envVar.padEnd(width)}  ${kind}; ${need}${via}\n`,
     );

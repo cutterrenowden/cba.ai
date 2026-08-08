@@ -18,7 +18,8 @@
     "calibrate:offline": "tsx scripts/calibration-offline.ts",
     "jira:run": "tsx scripts/jira-workflow-run.ts",
     "jira:evaluate": "tsx scripts/jira-workflow-evaluate.ts",
-    "jira:report": "tsx scripts/jira-workflow-report.ts"
+    "jira:report": "tsx scripts/jira-workflow-report.ts",
+    "benchmark:chart": "tsx scripts/benchmark-chart.ts"
   },
   "dependencies": {
     "@cba/contracts": "workspace:*",
