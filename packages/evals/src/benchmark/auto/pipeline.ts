@@ -324,6 +324,16 @@ export async function runBenchmarkPipeline(
       say(sessionFailure);
     } else {
       const elapsedHours = hoursBetween(startedAt, finishedAt);
+      // A crashed CLI on Windows reports exit codes like 3221225477, outside
+      // the contract's [-256, 256]. Clamped, with the raw value in the notes:
+      // an out-of-range code must not throw HERE, after the money is spent and
+      // before the salvage boundary opens.
+      const exitCodeInRange = Math.max(-256, Math.min(256, result.exitCode));
+      const exitCodeNote =
+        exitCodeInRange !== result.exitCode
+          ? [`the process reported exit code ${result.exitCode}, outside the recordable range; stored clamped as ${exitCodeInRange}`]
+          : [];
+      try {
       session = AgentSessionTelemetrySchema.parse({
         sessionId: parsed.sessionId,
         agentId: record.preExecution.agentConfig.agentId,
@@ -338,7 +348,7 @@ export async function runBenchmarkPipeline(
         ...(parsed.turnCount !== null ? { turnCount: parsed.turnCount } : {}),
         ...(parsed.reportedCostUsd !== null ? { reportedCostUsd: parsed.reportedCostUsd } : {}),
         exitStatus: parsed.exitStatus,
-        exitCode: result.exitCode,
+        exitCode: exitCodeInRange,
         ...(parsed.usage ? { usage: parsed.usage } : {}),
         ...(parsed.toolCallCount !== null ? { toolCallCount: parsed.toolCallCount } : {}),
         ...(parsed.toolCallsByName ? { toolCallsByName: parsed.toolCallsByName } : {}),
@@ -346,11 +356,23 @@ export async function runBenchmarkPipeline(
         // looked" must not share a spelling, and the validity gate reads this.
         toolDenialCount: parsed.toolDenialCount,
         ...(parsed.toolDenialCount > 0 ? { toolDenialsByName: parsed.toolDenialsByName } : {}),
-        ...(parsed.warnings.length > 0 ? { notes: parsed.warnings.map(redactSecrets) } : {}),
+        ...(parsed.warnings.length > 0 || exitCodeNote.length > 0
+          ? { notes: [...exitCodeNote, ...parsed.warnings.map(redactSecrets)].slice(0, 40) }
+          : {}),
       });
       say(
         `agent session ${session.sessionId} ${session.exitStatus} in ${session.elapsedHours.toFixed(4)}h, ${session.turnCount ?? "?"} turn(s), runtime-reported tokens ${session.usage?.totalTokens ?? "none"}`,
       );
+      } catch (error) {
+        // Telemetry that cannot be RECORDED must not take the run down with
+        // it: the ledger is built from the capture, not from this object, and
+        // an unavailable record that says why beats an unhandled throw.
+        session = undefined;
+        sessionFailure = redactSecrets(
+          `the agent session ran but its telemetry could not be recorded: ${(error as Error).message}`,
+        ).slice(0, 590);
+        say(sessionFailure);
+      }
     }
   } else if (live) {
     sessionFailure = "the isolated checkout was not prepared, so no agent was started";
@@ -519,8 +541,12 @@ export async function runBenchmarkPipeline(
   );
 
   // ---- 10. count every controlled call, then reconcile the sources -------
+  //
+  // Gated on the CAPTURE, not on the parsed telemetry: a session whose
+  // telemetry could not be recorded still spent money, and the ledger is built
+  // from what the stream carried, not from the telemetry object.
   let directUsage: DirectUsageLedger | undefined;
-  if (session !== undefined && implementerCapture !== null) {
+  if (implementerCapture !== null) {
     directUsage = collectDirectUsage({
       runId: record.runId,
       sessions: [implementerCapture, ...(evaluation.capture ? [evaluation.capture] : [])],
@@ -544,7 +570,7 @@ export async function runBenchmarkPipeline(
       directMeasuredTotalTokens: directOk ? directUsage.totals.totalTokens : null,
       directUsable: directOk,
       directRefusal: directUsage.refusals[0] ?? null,
-      agentReportedTotalTokens: session.usage?.totalTokens ?? null,
+      agentReportedTotalTokens: session?.usage?.totalTokens ?? null,
       adminApiTotalTokens:
         attribution === null || (attribution.contamination === "unknown" && attribution.totalTokens === 0)
           ? null
@@ -572,6 +598,11 @@ export async function runBenchmarkPipeline(
     acceptance: acceptanceRun.acceptance,
     ...(evaluation.evaluation ? { evaluation: evaluation.evaluation } : {}),
     credentialsPresent: credentials.presenceMap,
+    // Sliced to the contract's 600-char item cap AT ASSEMBLY, because several
+    // producers legitimately build longer sentences (a checkout refusal quotes
+    // 600 chars of stderr AFTER its own prefix), and an annotation that
+    // overflows its field must degrade to a truncated annotation — not turn an
+    // orderly record into a schema failure on the failure path.
     missingCapabilities: [
       ...missingCapabilityStatements(credentials),
       ...budgetRefusals,
@@ -579,7 +610,9 @@ export async function runBenchmarkPipeline(
       ...(evaluation.unavailableReason ? [evaluation.unavailableReason] : []),
       ...checkout.refusals,
       ...invocation.refusals,
-    ].slice(0, 40),
+    ]
+      .map((entry) => entry.slice(0, 600))
+      .slice(0, 40),
   });
 
   const blockers = envelopeBlockers(envelope);
@@ -637,7 +670,7 @@ export async function runBenchmarkPipeline(
           mode === "dry_run"
             ? "DRY RUN. The pipeline planned and validated every step and executed none of them: no agent ran, no provider was called, and no number here was measured."
             : "The run did not produce a measurement. Nothing was defaulted; each blocker below names what is missing.",
-        blockedOn: allBlockers.slice(0, 20),
+        blockedOn: allBlockers.map((entry) => entry.slice(0, 600)).slice(0, 20),
         attemptedSources: session
           ? [
               ...(directUsage ? (["direct_api_response"] as const) : []),
@@ -672,9 +705,12 @@ export async function runBenchmarkPipeline(
     // into a durable UNAVAILABLE record instead. Nothing here can become
     // measured evidence — the outcome is unavailable by construction and the
     // blocker names the failure.
+    // 580, not more: the message travels as `pipeline_failure: <message>` into
+    // fields whose items cap at 600 characters, and an oversized explanation
+    // of a failure must not itself become a second failure.
     const message = redactSecrets(
       error instanceof Error ? `${error.name}: ${error.message}` : String(error),
-    ).slice(0, 1200);
+    ).slice(0, 580);
     say(`PIPELINE FAILURE after the paid session: ${message}`);
 
     let salvagedLedger: DirectUsageLedger | undefined;
