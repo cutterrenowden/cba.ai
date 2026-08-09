@@ -342,6 +342,10 @@ export async function runBenchmarkPipeline(
         ...(parsed.usage ? { usage: parsed.usage } : {}),
         ...(parsed.toolCallCount !== null ? { toolCallCount: parsed.toolCallCount } : {}),
         ...(parsed.toolCallsByName ? { toolCallsByName: parsed.toolCallsByName } : {}),
+        // Always recorded, including as zero: "no denial was seen" and "nobody
+        // looked" must not share a spelling, and the validity gate reads this.
+        toolDenialCount: parsed.toolDenialCount,
+        ...(parsed.toolDenialCount > 0 ? { toolDenialsByName: parsed.toolDenialsByName } : {}),
         ...(parsed.warnings.length > 0 ? { notes: parsed.warnings.map(redactSecrets) } : {}),
       });
       say(
@@ -352,24 +356,36 @@ export async function runBenchmarkPipeline(
     sessionFailure = "the isolated checkout was not prepared, so no agent was started";
   }
 
+  // Everything after the paid session is wrapped so a defect downstream —
+  // exactly what killed the first paid execution — produces a DURABLE failure
+  // record carrying the session and its usage, instead of an unhandled throw
+  // that erases the evidence that money was spent.
+  try {
+
   // ---- 6. what changed ----------------------------------------------------
+  // Diffed against the SETUP BASELINE when one exists: everything before that
+  // commit is dependency installation, everything after it is the run.
+  const changeBaseSha = checkout.setupCommitSha ?? commitSha;
   const changes = await collectWorkingTreeChanges(host, {
     checkoutPath: checkout.path,
-    baseSha: commitSha,
+    baseSha: changeBaseSha,
     mode: live && session !== undefined ? "live" : "dry_run",
   });
   steps.push(...changes.steps);
   if (changes.changedFiles.length > 0) {
-    say(`the run changed ${changes.changedFiles.length} file(s): ${changes.changedFiles.join(", ")}`);
+    say(
+      `the run changed ${changes.changedFiles.length} file(s) relative to the setup baseline: ${changes.changedFiles.slice(0, 40).join(", ")}${changes.changedFiles.length > 40 ? ", ..." : ""}`,
+    );
   }
 
   // ---- 7. deterministic acceptance ---------------------------------------
-  const plan = buildAcceptancePlan(record);
+  const plan = buildAcceptancePlan(record, { changeBaseSha });
   const acceptanceRun = await runAcceptance(host, {
     record,
     checkoutPath: checkout.path,
     changedFiles: changes.changedFiles,
     mode: live && session !== undefined ? "live" : "dry_run",
+    changeBaseSha,
   });
   steps.push(
     ...plan.commands.map((command) => ({
@@ -548,6 +564,7 @@ export async function runBenchmarkPipeline(
     mode,
     ...(live ? { isolatedCheckoutPath: checkout.path } : {}),
     startingCommitSha: commitSha,
+    ...(checkout.setupCommitSha ? { setupCommitSha: checkout.setupCommitSha } : {}),
     ...(session ? { session } : {}),
     ...(mode === "live" && directUsage ? { directUsage } : {}),
     ...(attributionWindow ? { attributionWindow } : {}),
@@ -645,6 +662,85 @@ export async function runBenchmarkPipeline(
     log,
     abortedBecause: null,
   };
+
+  } catch (error) {
+    // ---- SALVAGE: the pipeline broke AFTER the paid session -----------------
+    //
+    // Whatever threw, the money is spent and the session evidence exists in
+    // this function's scope. The first paid execution lost all of it to a
+    // schema exception three stages downstream; this path writes what survived
+    // into a durable UNAVAILABLE record instead. Nothing here can become
+    // measured evidence — the outcome is unavailable by construction and the
+    // blocker names the failure.
+    const message = redactSecrets(
+      error instanceof Error ? `${error.name}: ${error.message}` : String(error),
+    ).slice(0, 1200);
+    say(`PIPELINE FAILURE after the paid session: ${message}`);
+
+    let salvagedLedger: DirectUsageLedger | undefined;
+    if (live && implementerCapture !== null) {
+      try {
+        salvagedLedger = collectDirectUsage({
+          runId: record.runId,
+          sessions: [implementerCapture],
+        });
+      } catch {
+        salvagedLedger = undefined;
+      }
+    }
+
+    let salvageEnvelope: AgentExecutionEnvelope | undefined;
+    try {
+      salvageEnvelope = AgentExecutionEnvelopeSchema.parse({
+        runnerId: AUTO_RUNNER_ID,
+        runnerVersion: AUTO_RUNNER_VERSION,
+        mode,
+        ...(live ? { isolatedCheckoutPath: checkout.path } : {}),
+        startingCommitSha: commitSha,
+        ...(checkout.setupCommitSha ? { setupCommitSha: checkout.setupCommitSha } : {}),
+        ...(live && session ? { session } : {}),
+        ...(live && salvagedLedger ? { directUsage: salvagedLedger } : {}),
+        credentialsPresent: credentials.presenceMap,
+        missingCapabilities: [`pipeline_failure: ${message}`].slice(0, 40),
+      });
+    } catch {
+      salvageEnvelope = undefined;
+    }
+
+    let salvageRecord: BenchmarkExecutionRecord | null = null;
+    try {
+      salvageRecord = BenchmarkExecutionRecordSchema.parse({
+        ...record,
+        recordedAt: host.now(),
+        ...(salvageEnvelope ? { execution: salvageEnvelope } : {}),
+        outcome: {
+          status: "unavailable",
+          reason:
+            "The pipeline failed AFTER the paid agent session, so this run has execution evidence and no measurement. The failure is a harness defect, named below; the session usage that could be salvaged is on the execution envelope, and none of it may be read as forecast accuracy.",
+          blockedOn: [
+            `pipeline_failure: ${message}`,
+            ...(session === undefined ? ["no agent session telemetry was captured before the failure"] : []),
+          ].slice(0, 20),
+          attemptedSources: session ? (["direct_api_response", "agent_telemetry"] as const) : [],
+        },
+      });
+    } catch {
+      salvageRecord = null;
+    }
+
+    return {
+      mode,
+      runId: record.runId,
+      record: salvageRecord,
+      decision,
+      invocation,
+      envelope: salvageEnvelope ?? null,
+      blockers: [`pipeline_failure: ${message}`],
+      steps,
+      log,
+      abortedBecause: salvageRecord === null ? `pipeline failure: ${message}` : null,
+    };
+  }
 }
 
 // ---------------------------------------------------------------------------

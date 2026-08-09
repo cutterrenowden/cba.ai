@@ -168,6 +168,19 @@ export const AgentSessionTelemetrySchema = z
     observedConcurrentAgents: z.number().int().min(1).max(1000).optional(),
     toolCallCount: count.optional(),
     toolCallsByName: z.record(z.string().max(60), count).optional(),
+    /**
+     * Tool calls the PERMISSION SYSTEM refused, total and by tool name.
+     *
+     * First-class fields rather than prose in `notes`, because the validity
+     * gate reads them deterministically: a denial of a tool the frozen config
+     * INTENDED to grant means the executor was blocked by the harness, and a
+     * run in that state is not a measurement of the task. This is exactly how
+     * the first paid execution failed — lowercase tool identifiers granted
+     * nothing, every Edit/Write/Bash was refused, and the only trace was prose
+     * inside the agent's final message.
+     */
+    toolDenialCount: count.optional(),
+    toolDenialsByName: z.record(z.string().max(60), count).optional(),
     notes: z.array(z.string().max(1000)).max(40).optional(),
   })
   .strict()
@@ -688,15 +701,46 @@ export const DeterministicAcceptanceSchema = z
   .object({
     commands: z.array(AcceptanceCommandResultSchema).max(40),
     allPassed: z.boolean(),
-    /** Files the run changed, relative to the starting commit. */
+    /** Files the run changed, relative to the measurement baseline. */
     changedFiles: z.array(z.string().min(1).max(400)).max(500),
     /** Changed files that no `expectedChangeSurface` glob covers. */
     unexpectedChangedFiles: z.array(z.string().min(1).max(400)).max(500),
     /** Present only when the task declared an expected change surface. */
     changeSurfaceChecked: z.boolean(),
+    /**
+     * TRUE when the run changed more files than the lists above may carry, and
+     * they were truncated rather than the measurement being destroyed.
+     *
+     * The first paid execution died exactly here: dependency setup mutated 787
+     * package-store files, the 500-element cap threw, and the whole pipeline —
+     * session, usage, ledger, record — was lost with it. An acceptance limit is
+     * allowed to REJECT a candidate result; it is not allowed to erase the
+     * evidence that the run happened. A record carrying this flag is a
+     * structured failure (`change_surface_exceeded`), never calibration
+     * evidence, and the validity gate refuses it.
+     */
+    changeSurfaceExceeded: z.boolean().optional(),
+    /** The real count before truncation. Required when the flag is set. */
+    totalChangedFileCount: count.optional(),
   })
   .strict()
   .superRefine((value, ctx) => {
+    if (value.changeSurfaceExceeded === true) {
+      if (value.totalChangedFileCount === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["totalChangedFileCount"],
+          message:
+            "changeSurfaceExceeded is set but the real file count is not; a truncation that hides its own size reads as a complete list",
+        });
+      } else if (value.totalChangedFileCount < value.changedFiles.length) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["totalChangedFileCount"],
+          message: `totalChangedFileCount ${value.totalChangedFileCount} is smaller than the ${value.changedFiles.length} file(s) actually listed`,
+        });
+      }
+    }
     const derived = value.commands.length > 0 && value.commands.every((c) => c.passed);
     if (value.commands.length > 0 && value.allPassed !== derived) {
       ctx.addIssue({
@@ -825,6 +869,19 @@ export const AgentExecutionEnvelopeSchema = z
     mode: z.enum(["dry_run", "live"]),
     isolatedCheckoutPath: z.string().max(400).optional(),
     startingCommitSha: z.string().min(7).max(40),
+    /**
+     * The MEASUREMENT BASELINE: a local commit created in the throwaway
+     * checkout AFTER dependency installation and BEFORE the agent started.
+     *
+     * The change surface and the evaluator's diff are taken against this, not
+     * against `startingCommitSha`, because "what did the agent change" and
+     * "what did dependency setup change" are different questions and the first
+     * paid execution conflated them — `pnpm install` mutated 787 tracked
+     * package-store files that then appeared as the agent's work. Setup
+     * artifacts belong to setup by construction, not by a filter list someone
+     * has to maintain.
+     */
+    setupCommitSha: z.string().min(7).max(40).optional(),
     session: AgentSessionTelemetrySchema.optional(),
     /**
      * The per-response ledger. The PRIMARY measurement, and the reason a live

@@ -213,12 +213,26 @@ export interface IsolatedCheckout {
   commitSha: string;
   /** HEAD as the clone actually reports it. Null in a dry run. */
   verifiedHeadSha: string | null;
+  /**
+   * The measurement baseline: a local commit capturing the checkout AFTER
+   * dependency installation, BEFORE the agent starts. Null in a dry run and
+   * when preparation failed. See `AgentExecutionEnvelopeSchema.setupCommitSha`.
+   */
+  setupCommitSha: string | null;
   prepared: boolean;
   refusals: string[];
   steps: PlannedStep[];
 }
 
 export const DEFAULT_INSTALL_COMMAND = { command: "pnpm", args: ["install", "--frozen-lockfile"] };
+
+/**
+ * The identity the baseline commit is authored under. A constant, not a
+ * person: this commit exists so a diff has somewhere honest to start, and
+ * attributing it to whoever's laptop ran the benchmark would put a name on an
+ * artifact no human wrote.
+ */
+export const SETUP_COMMIT_IDENTITY = ["-c", "user.name=benchmark-setup", "-c", "user.email=benchmark-setup@invalid"];
 
 /**
  * A fresh clone at the exact commit, with dependencies from the lockfile.
@@ -232,6 +246,15 @@ export const DEFAULT_INSTALL_COMMAND = { command: "pnpm", args: ["install", "--f
  * dependency tree than the pinned commit describes is not a run of that
  * commit, and the token cost of an agent reading a different version of a
  * library is exactly the kind of variance this harness exists to exclude.
+ *
+ * AFTER install, the whole tree is committed locally as the MEASUREMENT
+ * BASELINE. Dependency setup mutates files — in this repository it rewrites
+ * hundreds of tracked package-store entries — and a diff taken against the
+ * pinned commit would attribute all of that to the agent. The baseline commit
+ * makes the attribution structural: everything before it is setup, everything
+ * after it is the run. `--no-verify` on that commit is deliberate; a hook
+ * firing inside the measurement environment would be setup contaminating the
+ * measurement a second way.
  */
 export async function prepareIsolatedCheckout(
   host: RunnerHost,
@@ -266,14 +289,48 @@ export async function prepareIsolatedCheckout(
     },
   ];
 
+  // The baseline steps, planned separately so the pinned-commit verification
+  // reads the FIRST rev-parse and the baseline the SECOND — a single loop
+  // keyed on "args include rev-parse" would let the setup commit overwrite the
+  // verification of the commit the whole record is pinned to.
+  const baselinePlan: PlannedStep[] = [
+    {
+      description: "stage everything dependency setup touched or created",
+      command: "git",
+      args: ["-C", options.destination, "add", "-A"],
+    },
+    {
+      description: "commit the post-setup tree as the measurement baseline",
+      command: "git",
+      args: [
+        "-C",
+        options.destination,
+        ...SETUP_COMMIT_IDENTITY,
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "--allow-empty",
+        "--no-verify",
+        "-m",
+        "benchmark setup baseline: dependency install artifacts; everything after this commit is the run",
+      ],
+    },
+    {
+      description: "read back the baseline commit the change surface will be measured against",
+      command: "git",
+      args: ["-C", options.destination, "rev-parse", "HEAD"],
+    },
+  ];
+
   if (!live) {
     return {
       path: options.destination,
       commitSha: options.commitSha,
       verifiedHeadSha: null,
+      setupCommitSha: null,
       prepared: false,
       refusals: [],
-      steps: plan,
+      steps: [...plan, ...baselinePlan],
     };
   }
 
@@ -282,11 +339,12 @@ export async function prepareIsolatedCheckout(
       path: options.destination,
       commitSha: options.commitSha,
       verifiedHeadSha: null,
+      setupCommitSha: null,
       prepared: false,
       refusals: [
         `${options.destination} already exists. This runner will not reuse a directory (a previous run's artifacts would travel into this one) and will not delete one it did not create. Choose a fresh path or remove it deliberately.`,
       ],
-      steps: plan,
+      steps: [...plan, ...baselinePlan],
     };
   }
 
@@ -320,10 +378,30 @@ export async function prepareIsolatedCheckout(
     );
   }
 
+  // The baseline is created only on a checkout that verified. A baseline on
+  // top of the wrong commit would be a well-measured run of the wrong thing.
+  let setupCommitSha: string | null = null;
+  if (refusals.length === 0) {
+    for (const planned of baselinePlan) {
+      const result = await host.run({ command: planned.command, args: planned.args });
+      steps.push({ ...planned, result });
+      if (result.exitCode !== 0) {
+        refusals.push(
+          `${planned.description} failed (exit ${result.exitCode}): ${redactSecrets(result.stderr.trim() || result.stdout.trim()).slice(0, 600)}. Without a baseline, setup artifacts and agent work cannot be told apart, so the run is refused rather than measured against the wrong base.`,
+        );
+        break;
+      }
+      if (planned.args.includes("rev-parse")) {
+        setupCommitSha = result.stdout.trim();
+      }
+    }
+  }
+
   return {
     path: options.destination,
     commitSha: options.commitSha,
     verifiedHeadSha,
+    setupCommitSha,
     prepared: refusals.length === 0,
     refusals,
     steps,

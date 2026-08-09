@@ -109,9 +109,19 @@ export function parseTestCount(output: string): number | null {
  * live here and not in the frozen record: a record is a claim about a run, and
  * "how you invoke this monorepo's tests" is not.
  */
-export function buildAcceptancePlan(record: BenchmarkExecutionRecord): AcceptancePlan {
+export function buildAcceptancePlan(
+  record: BenchmarkExecutionRecord,
+  options: {
+    /**
+     * The measurement baseline for "what did the run change" — the setup
+     * commit, when there is one. Defaults to the pinned commit for callers
+     * that predate the baseline (and for dry runs, which never create one).
+     */
+    changeBaseSha?: string;
+  } = {},
+): AcceptancePlan {
   const taskId = record.preExecution.task.id;
-  const baseSha = record.preExecution.repository.commitSha ?? "";
+  const baseSha = options.changeBaseSha ?? record.preExecution.repository.commitSha ?? "";
 
   if (taskId === "cba-globtoregexp-test-expansion") {
     const commands: AcceptanceCommandSpec[] = [
@@ -225,6 +235,9 @@ export function buildAcceptancePlan(record: BenchmarkExecutionRecord): Acceptanc
 /** Characters of command output kept on a record. */
 export const OUTPUT_TAIL_CHARS = 2_000;
 
+/** The contract's cap on the changed-file lists. Truncate at, never throw at. */
+export const MAX_CHANGED_FILES_ON_RECORD = 500;
+
 export interface AcceptanceRun {
   acceptance: DeterministicAcceptance;
   criteria: AcceptanceCriterionResult[];
@@ -248,11 +261,13 @@ export async function runAcceptance(
     checkoutPath: string;
     changedFiles: string[];
     mode: "dry_run" | "live";
+    /** Baseline for change-surface commands. See `buildAcceptancePlan`. */
+    changeBaseSha?: string;
   },
 ): Promise<AcceptanceRun> {
   const { record } = options;
   const criteriaText = record.preExecution.task.acceptanceCriteria;
-  const plan = buildAcceptancePlan(record);
+  const plan = buildAcceptancePlan(record, { changeBaseSha: options.changeBaseSha });
   const notes: string[] = [];
   if (plan.unavailableReason) notes.push(plan.unavailableReason);
 
@@ -340,12 +355,28 @@ export async function runAcceptance(
     ? options.changedFiles.filter((path) => !matchesChangeSurface(path, surface))
     : [];
 
+  // A run that changed more files than the record may carry is a FAILED
+  // candidate, not a destroyed measurement. The lists are truncated, the real
+  // count is preserved, and the flag makes the failure structural — the first
+  // paid execution died at exactly this parse, taking the session, the usage
+  // and the ledger down with a Zod exception about an array being long.
+  const cap = MAX_CHANGED_FILES_ON_RECORD;
+  const exceeded = options.changedFiles.length > cap || unexpectedChangedFiles.length > cap;
+  if (exceeded) {
+    notes.push(
+      `change_surface_exceeded: the run changed ${options.changedFiles.length} file(s); the record carries the first ${cap} and the count. The candidate is rejected — a change surface this size is not the small controlled change this harness measures — but the measurement survives.`,
+    );
+  }
+
   const acceptance = DeterministicAcceptanceSchema.parse({
     commands: commandResults,
     allPassed: commandResults.length > 0 && commandResults.every((c) => c.passed),
-    changedFiles: options.changedFiles,
-    unexpectedChangedFiles,
+    changedFiles: options.changedFiles.slice(0, cap),
+    unexpectedChangedFiles: unexpectedChangedFiles.slice(0, cap),
     changeSurfaceChecked,
+    ...(exceeded
+      ? { changeSurfaceExceeded: true, totalChangedFileCount: options.changedFiles.length }
+      : {}),
   });
 
   return {

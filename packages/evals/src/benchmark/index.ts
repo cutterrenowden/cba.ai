@@ -40,6 +40,8 @@ export * from "./manifest";
 export * from "./forecast";
 export * from "./runner";
 export * from "./telemetry";
+export * from "./validity";
+export * from "./experiment-budget";
 export * from "./comparison-view";
 export * from "./comparison-chart";
 export * from "./store";

@@ -99,6 +99,8 @@ import {
   findRepoRoot,
   loadBenchmarkEnvFile,
   nodeRunnerHost,
+  reserveExperimentSpend,
+  settleExperimentSpend,
   readBenchmarkRecords,
   recordRelativePath,
   renderStep,
@@ -239,6 +241,29 @@ async function main(): Promise<void> {
 
     process.stdout.write(`\n${"=".repeat(78)}\n${runId}\n${"=".repeat(78)}\n`);
 
+    // ---- the EXPERIMENT budget, enforced in code before anything spawns ----
+    //
+    // Distinct from the per-run cost guard: that bounds one run, this bounds
+    // the accumulation of paid attempts across process invocations. The
+    // reservation books this run's WORST CASE (both session ceilings) to disk
+    // before the pipeline may start, and a refusal here means no paid call.
+    let experimentEntryId: string | null = null;
+    if (live) {
+      const reservation = reserveExperimentSpend({
+        kind: "benchmark",
+        runId,
+        maxExposureUsd: (implementationUsd ?? 0) + (evaluatorUsd ?? 0),
+        at: new Date().toISOString(),
+        note: "worst case = implementation ceiling + evaluator ceiling",
+      });
+      process.stdout.write(`  experiment budget: ${reservation.reason}\n`);
+      if (!reservation.allowed) {
+        failures += 1;
+        break;
+      }
+      experimentEntryId = reservation.entryId;
+    }
+
     const result = await runBenchmarkPipeline(host, {
       mode,
       recordPath,
@@ -261,6 +286,30 @@ async function main(): Promise<void> {
     });
 
     for (const line of result.log) process.stdout.write(`  ${line}\n`);
+
+    // Settle the reservation from what the run really cost. Three cases:
+    //   - the harness accounted for both sessions → settle to that actual;
+    //   - nothing was ever spawned (guard/verify refused) → settle to zero;
+    //   - a session ran but the actual is unknown → LEAVE the worst case
+    //     booked. Unknown settles conservative; it never settles cheap.
+    if (live && experimentEntryId !== null) {
+      const ledger = result.record?.execution?.directUsage;
+      const sessionRan = result.record?.execution?.session !== undefined;
+      // A pipeline failure may have spent money it could not account for, so
+      // it never settles to zero. A refusal before anything spawned does.
+      const possiblySpentUnaccounted =
+        sessionRan || result.abortedBecause?.startsWith("pipeline failure") === true;
+      const actual =
+        ledger?.reportedCostUsd ??
+        result.record?.execution?.session?.reportedCostUsd ??
+        (possiblySpentUnaccounted ? null : 0);
+      const settlement = settleExperimentSpend(
+        experimentEntryId,
+        actual,
+        new Date().toISOString(),
+      );
+      process.stdout.write(`  experiment budget: ${settlement.reason}\n`);
+    }
 
     if (!live && map.has("print-steps")) {
       process.stdout.write("\n  planned steps:\n");

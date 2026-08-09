@@ -322,6 +322,16 @@ export interface ParsedAgentRun {
   rollupTotalTokens: number | null;
   toolCallCount: number | null;
   toolCallsByName: Record<string, number> | null;
+  /**
+   * Tool calls the permission system REFUSED, total and by tool name.
+   *
+   * Counted from `tool_result` errors whose text is a permission refusal. The
+   * distinction the validity gate draws — a denial of a tool the frozen config
+   * meant to grant is a broken harness; a denial of one it never granted is
+   * ordinary agent behaviour — needs the names, not just a count.
+   */
+  toolDenialCount: number;
+  toolDenialsByName: Record<string, number>;
   /** Events successfully read. */
   eventCount: number;
   /** Lines that were not JSON. Counted, never silently dropped. */
@@ -369,6 +379,15 @@ function readUsageBlock(value: unknown): UsageBlock | null {
  * is a floor, and treating it as a failed run would let it into the corpus as
  * though the number described the task.
  */
+/**
+ * The spellings the installed CLI uses when its permission system refuses a
+ * tool call. All three were observed verbatim in the first paid execution's
+ * transcript: "This command requires approval" (Bash), "Claude requested
+ * permissions to write to ..." (Write/Edit), and the generic grant phrasing.
+ */
+const PERMISSION_REFUSAL =
+  /requires approval|requested permissions|hasn'?t? been granted|haven'?t granted|permission to use/i;
+
 function exitStatusFromResult(subtype: unknown, isError: unknown): AgentSessionExitStatus {
   if (subtype === "error_max_turns" || subtype === "error_max_tokens") return "limit_reached";
   if (subtype === "success" && isError !== true) return "completed";
@@ -522,21 +541,57 @@ export function parseStreamJson(
     );
   }
 
-  // ---- tool calls ---------------------------------------------------------
+  // ---- tool calls, and the ones the permission system refused -------------
   const toolCallsByName: Record<string, number> = {};
+  const toolNameByUseId = new Map<string, string>();
+  const toolDenialsByName: Record<string, number> = {};
   let toolCallCount = 0;
+  let toolDenialCount = 0;
+
+  const readResultText = (value: unknown): string => {
+    if (typeof value === "string") return value;
+    if (!Array.isArray(value)) return "";
+    return value
+      .map((entry) =>
+        entry && typeof entry === "object" && typeof (entry as Record<string, unknown>).text === "string"
+          ? ((entry as Record<string, unknown>).text as string)
+          : "",
+      )
+      .join(" ");
+  };
+
   for (const event of events) {
     const message = event.message as Record<string, unknown> | undefined;
     const content = message?.content;
     if (!Array.isArray(content)) continue;
     for (const item of content) {
-      if (item && typeof item === "object" && (item as Record<string, unknown>).type === "tool_use") {
-        const name = (item as Record<string, unknown>).name;
+      if (!item || typeof item !== "object") continue;
+      const block = item as Record<string, unknown>;
+      if (block.type === "tool_use") {
+        const name = block.name;
         const key = typeof name === "string" && name.length > 0 ? name : "unnamed";
         toolCallsByName[key] = (toolCallsByName[key] ?? 0) + 1;
         toolCallCount += 1;
+        if (typeof block.id === "string") toolNameByUseId.set(block.id, key);
+      }
+      if (block.type === "tool_result" && block.is_error === true) {
+        const text = readResultText(block.content);
+        if (PERMISSION_REFUSAL.test(text)) {
+          const name =
+            (typeof block.tool_use_id === "string" ? toolNameByUseId.get(block.tool_use_id) : undefined) ??
+            "unknown";
+          toolDenialsByName[name] = (toolDenialsByName[name] ?? 0) + 1;
+          toolDenialCount += 1;
+        }
       }
     }
+  }
+  if (toolDenialCount > 0) {
+    warnings.push(
+      `${toolDenialCount} tool call(s) were refused by the permission system (${Object.entries(toolDenialsByName)
+        .map(([name, count]) => `${name}: ${count}`)
+        .join(", ")}). A denial of a tool the frozen configuration intended to grant means the executor was blocked by the harness, and the validity gate refuses such a run as calibration evidence.`,
+    );
   }
 
   // ---- status -------------------------------------------------------------
@@ -568,6 +623,8 @@ export function parseStreamJson(
     rollupTotalTokens,
     toolCallCount: toolCallCount > 0 ? toolCallCount : null,
     toolCallsByName: toolCallCount > 0 ? toolCallsByName : null,
+    toolDenialCount,
+    toolDenialsByName,
     eventCount: events.length,
     unparsedLineCount,
     warnings,

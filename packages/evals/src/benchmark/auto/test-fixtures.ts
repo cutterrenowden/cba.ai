@@ -104,6 +104,11 @@ export interface ScriptOptions {
   evaluatorReplies?: string;
   /** Ways the implementer's stream can be un-measurable. See `AgentStreamOptions`. */
   agentStream?: AgentStreamOptions;
+  /**
+   * How many files the run appears to have changed. Above the record cap this
+   * reproduces the r2 crash shape — hundreds of paths in the diff output.
+   */
+  changedFileCount?: number;
 }
 
 const CHANGED_FILE = "packages/integrations/src/repository/extract.test.ts";
@@ -138,6 +143,11 @@ export const EVAL_TOTAL_TOKENS = 103_200;
 
 export interface AgentStreamOptions {
   subtype?: string;
+  /**
+   * Emit permission-refusal tool_results for these tool names — the shape the
+   * first paid execution produced when lowercase grants granted nothing.
+   */
+  permissionDenials?: string[];
   /** Drop the usage block from one response: a call nobody can price. */
   dropUsageFromOneResponse?: boolean;
   /** Stamp one response with a session the harness never started. */
@@ -175,6 +185,38 @@ export function agentStreamJson(options: AgentStreamOptions = {}): string {
       }),
     );
   });
+
+  for (const [index, tool] of (options.permissionDenials ?? []).entries()) {
+    const useId = `denied_${index}`;
+    lines.push(
+      JSON.stringify({
+        type: "assistant",
+        session_id: IMPL_SESSION_ID,
+        message: {
+          id: `msg_denied_${index}`,
+          model: IMPL_MODEL_ID,
+          content: [{ type: "tool_use", id: useId, name: tool, input: {} }],
+        },
+      }),
+      JSON.stringify({
+        type: "user",
+        session_id: IMPL_SESSION_ID,
+        message: {
+          content: [
+            {
+              type: "tool_result",
+              tool_use_id: useId,
+              is_error: true,
+              content:
+                tool === "Bash"
+                  ? "This command requires approval"
+                  : `Claude requested permissions to write to a file, but you haven't granted it yet.`,
+            },
+          ],
+        },
+      }),
+    );
+  }
 
   const hidden = options.hiddenCallTokens ?? 0;
   lines.push(
@@ -266,7 +308,11 @@ export function evaluatorStreamJson(options: { replyText?: string } = {}): strin
  * apart by the flags only one of them can have: the evaluator's read-only tool
  * list, and the implementer's turn ceiling.
  */
+/** The baseline commit the fake checkout produces. Distinct from the pinned sha on purpose. */
+export const SETUP_BASELINE_SHA = "beadbead1234567890abcdef1234567890abcdef";
+
 export function scriptFor(options: ScriptOptions = {}): ScriptedCommand[] {
+  let baselineCommitted = false;
   const isEvaluator = (r: string) =>
     r.startsWith("claude ") && r.includes("--allowedTools Read,Grep,Glob");
   const isAgent = (r: string) =>
@@ -302,16 +348,45 @@ export function scriptFor(options: ScriptOptions = {}): ScriptedCommand[] {
     // ---- the isolated checkout ----
     { match: (r) => r.startsWith("git ") && r.includes("clone --no-checkout"), result: { exitCode: 0 } },
     { match: (r) => r.startsWith("git ") && r.includes("checkout --detach"), result: { exitCode: 0 } },
+    { match: (r) => r.startsWith("pnpm install --frozen-lockfile"), result: { exitCode: 0 } },
+
+    // ---- the setup baseline (staged, committed, read back) ----
+    // The baseline rev-parse must return a DIFFERENT sha than the pinned
+    // commit, or a test could never catch a diff taken against the wrong base.
+    // A closure flag flips when the baseline commit runs, so the first
+    // rev-parse answers with the pinned commit (the verification) and the
+    // second with the baseline — matching the real sequence of the checkout.
+    { match: (r) => r.startsWith("git ") && r.endsWith(" add -A"), result: { exitCode: 0 } },
+    {
+      match: (r) => {
+        const isBaselineCommit = r.startsWith("git ") && r.includes("--allow-empty");
+        if (isBaselineCommit) baselineCommitted = true;
+        return isBaselineCommit;
+      },
+      result: { exitCode: 0 },
+    },
+    {
+      match: (r) => baselineCommitted && r.startsWith("git ") && r.includes("rev-parse HEAD"),
+      result: { exitCode: 0, stdout: `${SETUP_BASELINE_SHA}\n` },
+    },
     {
       match: (r) => r.startsWith("git ") && r.includes("rev-parse HEAD"),
       result: { exitCode: 0, stdout: "55b3ef16189c0dea0d74208bc4a318fef1f6a841\n" },
     },
-    { match: (r) => r.startsWith("pnpm install --frozen-lockfile"), result: { exitCode: 0 } },
 
-    // ---- what changed ----
+    // ---- what changed (diffed against the setup baseline) ----
     {
       match: (r) => r.startsWith("git ") && r.includes("diff --name-only"),
-      result: { exitCode: 0, stdout: `${CHANGED_FILE}\n` },
+      result: {
+        exitCode: 0,
+        stdout:
+          options.changedFileCount !== undefined
+            ? `${Array.from(
+                { length: options.changedFileCount },
+                (_, i) => `.pnpm-store/v11/files/${String(i).padStart(4, "0")}`,
+              ).join("\n")}\n`
+            : `${CHANGED_FILE}\n`,
+      },
     },
     { match: (r) => r.startsWith("git ") && r.includes("ls-files --others"), result: { exitCode: 0, stdout: "" } },
 
