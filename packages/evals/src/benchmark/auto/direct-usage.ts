@@ -40,10 +40,10 @@
  *   is EXCLUDED from the totals and named in a refusal; it is never quietly
  *   counted and never quietly dropped.
  *
- * A roll-up SMALLER than the rows is a different matter and is not a refusal:
- * the runtime nets out calls it retried internally, and a retry that cost money
- * belongs in a measurement of what the task cost. It is recorded as a note with
- * both numbers, so the direction of the discrepancy stays visible.
+ * There is no netted-retries allowance in either direction any more: the
+ * identity is exact, and a mismatch — up or down — is a call the ledger cannot
+ * prove anything about. A run can be lost to that refusal; it can no longer be
+ * miscounted by it.
  *
  * ===========================================================================
  * THE EVALUATOR IS COUNTED, AND COUNTED SEPARATELY
@@ -74,13 +74,11 @@ import {
 import type { CapturedResponse } from "./claude-code";
 
 /**
- * How far the rows may fall short of the runtime's roll-up before the capture
- * is called incomplete.
- *
- * Tighter than `USAGE_RECONCILE_TOLERANCE` (2%, for two genuinely different
- * measurement systems) because these two numbers come from the same runtime
- * over the same session: they should differ by nothing at all, and 0.5% is
- * slack for integer rounding in a roll-up, not room for a missing call.
+ * Retired: completeness is now proven by the EXACT input/cache identity
+ * against the roll-up, not by a tolerance. Kept exported so older callers
+ * fail to compile against a removed name rather than silently importing
+ * undefined, and documented as unused.
+ * @deprecated the identity check replaced tolerance-based completeness.
  */
 export const DIRECT_USAGE_ROLLUP_TOLERANCE = 0.005;
 
@@ -313,6 +311,17 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
       completeness = completeness === "incomplete" ? "incomplete" : "unknown";
       refusals.push(
         `the ${session.role} runtime published no final usage roll-up, so the capture cannot be PROVEN whole: without the input/cache identity a missing call is invisible, and the streamed output snapshots systematically undercount finals. Refused rather than assumed complete.`,
+      );
+    }
+
+    // A session that produced NO countable rows has nothing for the identity
+    // to bite on — it can hold vacuously (0 == 0) while a roll-up smuggles a
+    // total in through the output correction. The rows are the evidence, and
+    // a session with no rows has none.
+    if (counted.length === 0 && session.responses.length === 0) {
+      completeness = "unknown";
+      refusals.push(
+        `the ${session.role} session produced no countable response rows; a ledger entry with no rows has no evidence, whatever its roll-up says.`,
       );
     }
 

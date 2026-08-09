@@ -547,6 +547,26 @@ export const DirectUsageLedgerSchema = z
       );
     }
 
+    // The one component no row can verify is the roll-up-finalized OUTPUT, so
+    // it gets an upper bound of its own: the harness cannot have spent more
+    // than every session's own roll-up combined. Without this, the inflation
+    // vector simply moves from duplicate rows (refused above) to the output
+    // aggregate.
+    const rollups = value.sessions.map((entry) => entry.rollupTotalTokens);
+    if (
+      value.completeness === "complete" &&
+      rollups.length > 0 &&
+      rollups.every((total): total is number => total !== null)
+    ) {
+      const rollupSum = rollups.reduce((a, b) => a + b, 0);
+      if (value.harnessTotals.totalTokens > rollupSum + Math.max(1, rollupSum * DIRECT_USAGE_SUM_TOLERANCE)) {
+        issue(
+          ["harnessTotals", "totalTokens"],
+          `harnessTotals.totalTokens ${value.harnessTotals.totalTokens} exceeds the sum of every session's own roll-up (${rollupSum}); the ledger claims more than the runtimes admit to`,
+        );
+      }
+    }
+
     // Duplicate message ids among counted rows would mean the same API
     // response was counted more than once — the exact defect that inflated
     // the first measured run by two thirds. The producer deduplicates; this

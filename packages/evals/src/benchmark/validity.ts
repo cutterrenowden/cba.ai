@@ -55,6 +55,7 @@ export type ValidityFailureClass =
   | "ledger_missing"
   | "ledger_not_measurable"
   | "duplicate_response_accounting"
+  | "unaccounted_subagent_usage"
   | "reconciliation_missing"
   | "reconciliation_not_direct"
   | "implementation_cost_missing"
@@ -222,6 +223,27 @@ export function assessCalibrationValidity(record: BenchmarkExecutionRecord): Cal
       "ledger_not_measurable",
       `the ledger is ${ledger.completeness}/${ledger.contamination}: ${ledger.refusals[0] ?? "no reason recorded"}`,
     );
+  }
+
+  // A SUBAGENT is a set of model calls the top-level stream does not carry.
+  // If the runtime's roll-up includes them, the input/cache identity breaks
+  // and the ledger refuses (fail closed); if it EXCLUDES them, the identity
+  // holds while real spend goes uncounted — a silent undercount with nothing
+  // downstream to catch it. Either way a session that spawned subagents is not
+  // the single-session accounting this ledger describes, so it is refused by
+  // NAME here rather than by whichever arithmetic happens to notice.
+  check("the session spawned no subagents the ledger cannot account for");
+  if (session !== undefined) {
+    const subagentTools = ["Task", "Agent"];
+    const used = subagentTools.filter((tool) => (session.toolCallsByName ?? {})[tool] !== undefined);
+    if (used.length > 0) {
+      fail(
+        "unaccounted_subagent_usage",
+        `the session called ${used.join(" and ")} (${used
+          .map((tool) => `${tool} x${(session.toolCallsByName ?? {})[tool]}`)
+          .join(", ")}); subagent model calls do not appear in the top-level stream, so their usage cannot be shown to be counted`,
+      );
+    }
   }
 
   // Defense in depth behind the contract's own backstop: one API response,

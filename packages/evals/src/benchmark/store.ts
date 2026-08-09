@@ -90,7 +90,7 @@ export function writeBenchmarkRecord(
 
 /**
  * Every record in the store, sorted by path so the order is the same on every
- * machine. A file that does not satisfy the contract throws with its path —
+ * machine. A file that does not satisfy the contract is excluded loudly —
  * silently skipping it would mean a corrupt record disappears from the counts
  * that decide what may be claimed.
  */

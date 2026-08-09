@@ -55,6 +55,8 @@ import {
   type ExternalAgentRunRecord,
 } from "@cba/contracts";
 
+import { assessCalibrationValidity } from "../benchmark/validity";
+
 export const CALIBRATION_DRIVERS = [
   "active_agent_hours",
   "tokens_per_active_agent_hour",
@@ -142,6 +144,18 @@ export function observationsFromRecord(record: BenchmarkExecutionRecord): Driver
   const tier = record.evidenceTier;
   if (tier === undefined || !isPredictiveAccuracyTier(tier)) return [];
   if (record.outcome.status !== "measured") return [];
+  // THE VALIDITY GATE, HERE, where records become calibration input — not only
+  // in the human-run assessment command. A measured, tiered, parseable record
+  // can still describe an execution the harness broke (executor blocked by
+  // permissions, wrong model served, truncated change surface): every one of
+  // those is a beautifully consistent record of an experiment nobody ran, and
+  // this is the line it must not cross.
+  //
+  // Scoped to records CARRYING an execution envelope: the gate's checklist
+  // encodes the automated runner's obligations, and a customer-measured or
+  // console-transcribed record legitimately has no envelope to check. Its
+  // honesty rests on the record contract itself — and on the tier weights.
+  if (record.execution !== undefined && !assessCalibrationValidity(record).valid) return [];
 
   const outcome = record.outcome;
   const forecast = record.preExecution.forecast;
@@ -311,6 +325,7 @@ export function buildCalibrationDataset(input: {
   for (const record of input.records ?? []) {
     const rows = observationsFromRecord(record);
     if (rows.length === 0) {
+      const validity = assessCalibrationValidity(record);
       excluded.push({
         id: record.runId,
         reason: record.evidenceClass === "synthetic_fixture"
@@ -319,7 +334,9 @@ export function buildCalibrationDataset(input: {
             ? `the run has no measured outcome (${record.outcome.status}); the forecast was frozen and nothing has been run against it yet`
             : record.evidenceTier === undefined
             ? "no evidenceTier: the record does not say whose execution produced it, and defaulting it would assume the most heavily weighted tier"
-            : "measured, but carries none of the driver quantities",
+            : !validity.valid
+              ? `refused by the validity gate: ${validity.failures.map((failure) => failure.class).join(", ")} — a measured record of a broken execution is not evidence about the forecast`
+              : "measured, but carries none of the driver quantities",
       });
       continue;
     }

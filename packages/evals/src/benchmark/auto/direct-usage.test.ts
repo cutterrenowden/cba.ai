@@ -244,7 +244,7 @@ describe("a call that cannot be accounted for is a refusal", () => {
     const ledger = ledgerFor(empty);
     expect(ledger.totals.totalTokens).toBe(0);
     expect(ledger.completeness).toBe("unknown");
-    expect(ledger.refusals.join(" ")).toContain("would read as a session that consumed nothing");
+    expect(ledger.refusals.join(" ")).toContain("no countable response rows");
   });
 
   it("REFUSES a run id it does not have", () => {
