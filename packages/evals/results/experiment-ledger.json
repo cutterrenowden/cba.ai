@@ -1,0 +1,26 @@
+{
+  "experimentId": "layer1-first-measured-benchmark",
+  "budgetUsd": 50,
+  "historical": [
+    {
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r2",
+      "estimatedUsd": 1.12,
+      "upperBoundUsd": 3.99,
+      "basis": "Recovered from the Claude Code session transcript (21 responses: 42 uncached input, 73,732 cache-creation, 1,084,190 cache-read, 34,727 output tokens). Estimate prices cache writes at 1.25x and cache reads at 0.1x the $3/M input rate, output at $15/M; the upper bound charges every input token at the full input rate. The harness's own accounting was lost when the pipeline threw.",
+      "countsAgainstBudget": false
+    }
+  ],
+  "entries": [
+    {
+      "id": "smoke-1-smoke-tools",
+      "kind": "smoke",
+      "runId": "smoke-tools",
+      "maxExposureUsd": 2,
+      "actualUsd": 0.035424250000000004,
+      "status": "settled",
+      "startedAt": "2026-08-09T05:37:33.021Z",
+      "note": "two claude-haiku-4-5-20251001 sessions, 8-turn ceiling each, proving the Read,Edit,Write,Bash,Grep,Glob and evaluator-style grants",
+      "settledAt": "2026-08-09T05:37:55.458Z"
+    }
+  ]
+}

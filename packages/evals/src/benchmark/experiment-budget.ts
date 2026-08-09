@@ -43,7 +43,13 @@ import { BENCHMARK_RESULTS_DIR } from "./store";
 
 export const TOTAL_EXPERIMENT_BUDGET_USD = 50;
 
-export const EXPERIMENT_LEDGER_PATH = join(BENCHMARK_RESULTS_DIR, "experiment-ledger.json");
+/**
+ * One directory ABOVE the record store, deliberately: `readBenchmarkRecords`
+ * treats every non-index JSON under the results directory as a record, and a
+ * ledger sitting there would be parsed as one — the first freeze attempted
+ * after the ledger existed failed exactly that way.
+ */
+export const EXPERIMENT_LEDGER_PATH = join(BENCHMARK_RESULTS_DIR, "..", "experiment-ledger.json");
 
 export interface HistoricalSpend {
   runId: string;

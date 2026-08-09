@@ -19,7 +19,8 @@
     "jira:run": "tsx scripts/jira-workflow-run.ts",
     "jira:evaluate": "tsx scripts/jira-workflow-evaluate.ts",
     "jira:report": "tsx scripts/jira-workflow-report.ts",
-    "benchmark:chart": "tsx scripts/benchmark-chart.ts"
+    "benchmark:chart": "tsx scripts/benchmark-chart.ts",
+    "benchmark:smoke": "tsx scripts/benchmark-smoke-tools.ts"
   },
   "dependencies": {
     "@cba/contracts": "workspace:*",

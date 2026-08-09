@@ -19,11 +19,12 @@
   },
   "indexVersion": "1.0.0",
   "measuredEvidenceCount": 0,
-  "recordCount": 2,
+  "recordCount": 3,
   "runIds": [
     "cba-ai-layer1--cba-globtoregexp-test-expansion--r1",
-    "cba-ai-layer1--cba-globtoregexp-test-expansion--r2"
+    "cba-ai-layer1--cba-globtoregexp-test-expansion--r2",
+    "cba-ai-layer1--cba-globtoregexp-test-expansion--r3"
   ],
   "syntheticRecordCount": 0,
-  "unavailableOutcomeCount": 2
+  "unavailableOutcomeCount": 3
 }
