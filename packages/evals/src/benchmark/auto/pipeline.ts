@@ -315,6 +315,7 @@ export async function runBenchmarkPipeline(
       responses: parsed.responses,
       responsesWithoutUsage: parsed.responsesWithoutUsage,
       rollupTotalTokens: parsed.rollupTotalTokens,
+      rollupUsage: parsed.rollupUsage,
       reportedCostUsd: parsed.reportedCostUsd,
       declaredModelId: record.preExecution.agentConfig.modelId,
     };

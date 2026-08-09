@@ -89,12 +89,24 @@ export interface ControlledSessionCapture {
   role: ControlledSessionRole;
   /** The session id the runtime reported. Null when it reported none. */
   sessionId: string | null;
-  /** Every response the stream surfaced with a usage block. */
+  /** One row per API MESSAGE (the parser deduplicates by message id). */
   responses: CapturedResponse[];
-  /** Responses the stream announced and reported no usage for. */
+  /** Messages the stream announced and reported no usage for. */
   responsesWithoutUsage: number;
   /** The runtime's own end-of-session total, computed independently of the rows. */
   rollupTotalTokens: number | null;
+  /**
+   * The roll-up's COMPONENTS. Input/cache figures are stable per message, so
+   * their row sums must EQUAL these — the identity that proves every call was
+   * seen. Output exists in its final form only here; the rows carry streamed
+   * snapshots.
+   */
+  rollupUsage: {
+    uncachedInputTokens: number;
+    cacheCreationInputTokens: number;
+    cacheReadInputTokens: number;
+    outputTokens: number;
+  } | null;
   /** The runtime's own cost estimate. Not a bill. */
   reportedCostUsd: number | null;
   /** The model the record declared, used only when a response names none. */
@@ -154,6 +166,12 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
   let contamination: DirectUsageLedger["contamination"] = "clean";
   let reportedCostUsd: number | null = null;
   let sawImplementer = false;
+  /** Per-session final-output corrections, applied to the totals after the loop. */
+  const outputCorrections: Array<{
+    role: ControlledSessionRole;
+    delta: number;
+    models: string[];
+  }> = [];
 
   const runId = options.runId.trim();
   if (runId.length === 0) {
@@ -238,23 +256,63 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
       );
     }
 
-    // The independent check. See the module header.
-    if (session.rollupTotalTokens !== null) {
-      const rollup = session.rollupTotalTokens;
-      const slack = Math.max(1, rollup * DIRECT_USAGE_ROLLUP_TOLERANCE);
-      if (ledgerTotal < rollup - slack) {
+    // THE COMPLETENESS PROOF — an exact identity, not a tolerance.
+    //
+    // Input and cache figures are stable across a message's streamed events,
+    // so the row sums must EQUAL the roll-up's components token for token: a
+    // missing call breaks the identity by its own (large) input+cache size,
+    // and an extra one breaks it upward. Output is different in kind — the
+    // rows carry streamed snapshots that lag the final count — so the final
+    // output is TAKEN from the roll-up, stated as such, and the snapshots
+    // remain the per-response lower bounds. The second paid execution showed
+    // both mechanisms in the flesh: duplicate events inflating the count, and
+    // snapshots trailing finals by thousands of tokens.
+    const counted = rows.filter((row) => row.sessionId === session.sessionId);
+    const countedSums = {
+      uncached: counted.reduce((total, row) => total + row.uncachedInputTokens, 0),
+      cacheCreation: counted.reduce((total, row) => total + row.cacheCreationInputTokens, 0),
+      cacheRead: counted.reduce((total, row) => total + row.cacheReadInputTokens, 0),
+      output: counted.reduce((total, row) => total + row.outputTokens, 0),
+    };
+    if (session.rollupUsage !== null) {
+      const rollup = session.rollupUsage;
+      const mismatches: string[] = [];
+      if (countedSums.uncached !== rollup.uncachedInputTokens) {
+        mismatches.push(`uncached input ${countedSums.uncached.toLocaleString("en-US")} vs ${rollup.uncachedInputTokens.toLocaleString("en-US")}`);
+      }
+      if (countedSums.cacheCreation !== rollup.cacheCreationInputTokens) {
+        mismatches.push(`cache creation ${countedSums.cacheCreation.toLocaleString("en-US")} vs ${rollup.cacheCreationInputTokens.toLocaleString("en-US")}`);
+      }
+      if (countedSums.cacheRead !== rollup.cacheReadInputTokens) {
+        mismatches.push(`cache read ${countedSums.cacheRead.toLocaleString("en-US")} vs ${rollup.cacheReadInputTokens.toLocaleString("en-US")}`);
+      }
+      if (mismatches.length > 0) {
         completeness = "incomplete";
         refusals.push(
-          `the ${session.role} runtime's own roll-up is ${rollup.toLocaleString("en-US")} tokens but only ${ledgerTotal.toLocaleString("en-US")} were captured across ${session.responses.length} response(s) — a shortfall of ${(rollup - ledgerTotal).toLocaleString("en-US")}. Calls were made that this harness did not see, so it cannot claim to have measured them all.`,
+          `the ${session.role} rows' input/cache sums do not equal the runtime's final roll-up (${mismatches.join("; ")}). These components are stable per message, so this identity holding is the proof that every call was seen — it does not hold, and the difference is a call this ledger cannot account for.`,
         );
-      } else if (ledgerTotal > rollup + slack) {
-        notes.push(
-          `The ${session.role} per-response rows sum to ${ledgerTotal.toLocaleString("en-US")} against a runtime roll-up of ${rollup.toLocaleString("en-US")}. The rows were taken: the excess is calls the runtime retried and netted out of its own summary, and a retry that was billed is part of what the task cost. Both figures are on this record.`,
+      } else if (countedSums.output > rollup.outputTokens) {
+        completeness = "incomplete";
+        refusals.push(
+          `the ${session.role} rows' streamed output snapshots sum to ${countedSums.output.toLocaleString("en-US")}, MORE than the runtime's final output total ${rollup.outputTokens.toLocaleString("en-US")}. A snapshot cannot exceed the final it converges to, so this accounting is inconsistent and refused.`,
         );
+      } else {
+        const delta = rollup.outputTokens - countedSums.output;
+        outputCorrections.push({
+          role: session.role,
+          delta,
+          models: [...new Set(counted.map((row) => row.modelId))],
+        });
+        if (delta > 0) {
+          notes.push(
+            `The ${session.role} session's final output total (${rollup.outputTokens.toLocaleString("en-US")}) exceeds the streamed per-response snapshots (${countedSums.output.toLocaleString("en-US")}) by ${delta.toLocaleString("en-US")} token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.`,
+          );
+        }
       }
     } else if (session.responses.length > 0) {
-      notes.push(
-        `The ${session.role} runtime published no end-of-session total, so the ${session.responses.length} captured response(s) could not be checked against an independently computed figure. The rows are the only account there is of that session.`,
+      completeness = completeness === "incomplete" ? "incomplete" : "unknown";
+      refusals.push(
+        `the ${session.role} runtime published no final usage roll-up, so the capture cannot be PROVEN whole: without the input/cache identity a missing call is invisible, and the streamed output snapshots systematically undercount finals. Refused rather than assumed complete.`,
       );
     }
 
@@ -298,9 +356,44 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
     perModel.set(row.modelId, existing);
   }
 
-  const byModel = [...perModel.entries()]
-    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
-    .map(([modelId, accumulator]) => ({ modelId, ...accumulator }));
+  // ---- apply the final-output corrections ---------------------------------
+  //
+  // Only when the identity held for that session. Each delta lands on the
+  // aggregate(s) it belongs to; per-model attribution is possible only when
+  // the session served one model, and the by-model breakdown is DROPPED (with
+  // a note) rather than guessed at when it served several.
+  let byModelAttributable = true;
+  let outputFinalizedFromRollup = false;
+  for (const correction of outputCorrections) {
+    if (correction.delta <= 0) continue;
+    outputFinalizedFromRollup = true;
+    const bump = (into: Accumulator) => {
+      into.outputTokens += correction.delta;
+      into.totalTokens += correction.delta;
+    };
+    bump(harnessTotals);
+    if (correction.role === "implementer") {
+      bump(totals);
+      if (correction.models.length === 1) {
+        const entry = perModel.get(correction.models[0]);
+        if (entry) bump(entry);
+        else byModelAttributable = false;
+      } else {
+        byModelAttributable = false;
+      }
+    }
+  }
+  if (!byModelAttributable) {
+    notes.push(
+      "The per-model breakdown is omitted: a final-output correction could not be attributed to a single model, and apportioning it would invent a per-model figure nobody measured.",
+    );
+  }
+
+  const byModel = byModelAttributable
+    ? [...perModel.entries()]
+        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .map(([modelId, accumulator]) => ({ modelId, ...accumulator }))
+    : [];
 
   notes.push(
     "Counted from the `usage` block of each individual model response, by the process that issued it. No provider-side query was required, and no time window had to be proven free of other work — a call this harness did not make cannot be in this ledger.",
@@ -319,6 +412,7 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
     totals,
     byModel,
     harnessTotals,
+    ...(outputFinalizedFromRollup ? { outputFinalizedFromRollup: true } : {}),
     reportedCostUsd,
     completeness,
     contamination,

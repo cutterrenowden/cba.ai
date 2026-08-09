@@ -52,6 +52,7 @@ function captureFrom(
     responses: parsed.responses,
     responsesWithoutUsage: parsed.responsesWithoutUsage,
     rollupTotalTokens: parsed.rollupTotalTokens,
+    rollupUsage: parsed.rollupUsage,
     reportedCostUsd: parsed.reportedCostUsd,
     declaredModelId: IMPL_MODEL_ID,
   };
@@ -181,11 +182,13 @@ describe("the totals are the rows", () => {
 
 describe("a call that cannot be accounted for is a refusal", () => {
   it("REFUSES when the roll-up knows about tokens the responses did not carry", () => {
+    // 400k of hidden input in the roll-up breaks the input/cache identity —
+    // the exact signature of a call the stream never surfaced.
     const ledger = ledgerFor(implementer({ hiddenCallTokens: 400_000 }));
     expect(ledger.completeness).toBe("incomplete");
     expect(directUsageIsMeasurable(ledger)).toBe(false);
-    expect(ledger.refusals.join(" ")).toContain("shortfall of 400,000");
-    expect(ledger.refusals.join(" ")).toContain("did not see");
+    expect(ledger.refusals.join(" ")).toContain("do not equal the runtime's final roll-up");
+    expect(ledger.refusals.join(" ")).toContain("every call was seen");
   });
 
   it("REFUSES when a response reported no usage", () => {
@@ -234,6 +237,7 @@ describe("a call that cannot be accounted for is a refusal", () => {
       responses: [],
       responsesWithoutUsage: 0,
       rollupTotalTokens: null,
+      rollupUsage: null,
       reportedCostUsd: null,
       declaredModelId: IMPL_MODEL_ID,
     };
@@ -256,28 +260,71 @@ describe("a call that cannot be accounted for is a refusal", () => {
 // Discrepancies that are NOT refusals
 // ===========================================================================
 
-describe("what the ledger records rather than refuses", () => {
-  it("takes the rows when they EXCEED the roll-up, and says why", () => {
-    // The runtime netted out a retry. The retry was billed, so it counts — but
-    // the direction of the discrepancy stays visible on the record.
+describe("the identity is exact, in both directions", () => {
+  it("REFUSES rows whose input/cache EXCEED the roll-up — excess is as unaccountable as shortfall", () => {
+    // Under the identity there is no "netted retries" allowance: a mismatch in
+    // either direction is a call the ledger cannot prove anything about.
     const capture = implementer();
-    const ledger = ledgerFor({ ...capture, rollupTotalTokens: IMPL_TOTAL_TOKENS - 300_000 });
-    expect(directUsageIsMeasurable(ledger)).toBe(true);
-    expect(ledger.totals.totalTokens).toBe(IMPL_TOTAL_TOKENS);
-    expect(ledger.notes?.join(" ")).toContain("retried and netted out");
+    const shrunk = {
+      ...capture,
+      rollupUsage: {
+        ...(capture.rollupUsage as NonNullable<typeof capture.rollupUsage>),
+        cacheReadInputTokens:
+          (capture.rollupUsage as NonNullable<typeof capture.rollupUsage>).cacheReadInputTokens - 300_000,
+      },
+    };
+    const ledger = ledgerFor(shrunk);
+    expect(ledger.completeness).toBe("incomplete");
+    expect(directUsageIsMeasurable(ledger)).toBe(false);
+    expect(ledger.refusals.join(" ")).toContain("do not equal the runtime's final roll-up");
   });
 
-  it("notes, without refusing, a session the runtime never totalled", () => {
+  it("REFUSES a session the runtime never totalled — wholeness cannot be proven without the identity", () => {
     const capture = implementer({ noRollup: true });
     const ledger = ledgerFor(capture);
-    expect(directUsageIsMeasurable(ledger)).toBe(true);
-    expect(ledger.notes?.join(" ")).toContain("could not be checked against an independently");
+    expect(directUsageIsMeasurable(ledger)).toBe(false);
+    expect(ledger.completeness).toBe("unknown");
+    expect(ledger.refusals.join(" ")).toContain("cannot be PROVEN whole");
   });
 
-  it("tolerates rounding in the roll-up without calling it a missing call", () => {
+  it("takes final OUTPUT from the roll-up when snapshots lag, and says so", () => {
+    // Streamed per-message output undercounts finals; the identity on
+    // input/cache proves completeness and the output aggregate comes from the
+    // one place the final figure exists.
+    const ledger = ledgerFor(implementer({ streamedOutputLag: 150 }));
+    expect(directUsageIsMeasurable(ledger)).toBe(true);
+    expect(ledger.outputFinalizedFromRollup).toBe(true);
+    expect(ledger.totals.totalTokens).toBe(IMPL_TOTAL_TOKENS);
+    expect(ledger.totals.outputTokens).toBe(20_000);
+    const rowsOutput = ledger.requests
+      .filter((row) => row.role === "implementer")
+      .reduce((total, row) => total + row.outputTokens, 0);
+    expect(rowsOutput).toBeLessThan(20_000);
+    expect(ledger.notes?.join(" ")).toContain("taken from the runtime's own roll-up");
+  });
+
+  it("REFUSES snapshots that exceed the final output — a snapshot cannot pass what it converges to", () => {
     const capture = implementer();
-    const ledger = ledgerFor({ ...capture, rollupTotalTokens: IMPL_TOTAL_TOKENS + 1_000 });
-    expect(ledger.completeness).toBe("complete");
+    const lowered = {
+      ...capture,
+      rollupUsage: {
+        ...(capture.rollupUsage as NonNullable<typeof capture.rollupUsage>),
+        outputTokens: 10_000,
+      },
+      rollupTotalTokens: IMPL_TOTAL_TOKENS - 10_000,
+    };
+    const ledger = ledgerFor(lowered);
+    expect(ledger.completeness).toBe("incomplete");
+    expect(ledger.refusals.join(" ")).toContain("accounting is inconsistent");
+  });
+
+  it("DEDUPLICATES the stream's one-event-per-content-block repetition", () => {
+    // The exact shape that inflated the third paid run by two thirds: the
+    // same message's usage emitted three times. One message, one row.
+    const ledger = ledgerFor(implementer({ duplicateEventsPerMessage: 3 }));
+    expect(ledger.requests).toHaveLength(3);
+    expect(ledger.totals.totalTokens).toBe(IMPL_TOTAL_TOKENS);
+    expect(directUsageIsMeasurable(ledger)).toBe(true);
   });
 });
 
@@ -291,7 +338,7 @@ describe("the schema is the backstop", () => {
   it("rejects totals that do not match the rows", () => {
     const broken = base();
     broken.totals.totalTokens += 5_000;
-    expect(() => DirectUsageLedgerSchema.parse(broken)).toThrow(/implementer row/);
+    expect(() => DirectUsageLedgerSchema.parse(broken)).toThrow(/row\(s\) sum to/);
   });
 
   it("rejects a row charged to a different run", () => {

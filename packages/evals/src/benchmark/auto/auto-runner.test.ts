@@ -1463,7 +1463,7 @@ describe("the pipeline, live", () => {
 
     expect(result.record?.outcome.status).toBe("unavailable");
     const outcome = result.record?.outcome as { blockedOn: string[] };
-    expect(outcome.blockedOn.join(" ")).toContain("Calls were made that this harness did not see");
+    expect(outcome.blockedOn.join(" ")).toContain("do not equal the runtime's final roll-up");
     expect(result.record?.execution?.directUsage?.completeness).toBe("incomplete");
   });
 

@@ -4,9 +4,9 @@
   "historical": [
     {
       "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r2",
-      "estimatedUsd": 1.12,
-      "upperBoundUsd": 3.99,
-      "basis": "Recovered from the Claude Code session transcript (21 responses: 42 uncached input, 73,732 cache-creation, 1,084,190 cache-read, 34,727 output tokens). Estimate prices cache writes at 1.25x and cache reads at 0.1x the $3/M input rate, output at $15/M; the upper bound charges every input token at the full input rate. The harness's own accounting was lost when the pipeline threw.",
+      "estimatedUsd": 0.57,
+      "upperBoundUsd": 2.07,
+      "basis": "Recovered from the Claude Code session transcript and DEDUPLICATED by message id (the stream repeats each message's usage once per content block; the first recovery summed events and overstated by ~2x). True r2 consumption: 11 API messages, 22 uncached input, 37,025 cache-creation, 566,013 cache-read, 17,452 output = 620,512 tokens. Estimate prices cache writes at 1.25x and cache reads at 0.1x the $3/M input rate, output at $15/M; the upper bound charges all input-side tokens at the full input rate. The harness's own accounting was lost when the pipeline threw.",
       "countsAgainstBudget": false
     }
   ],
@@ -21,6 +21,17 @@
       "startedAt": "2026-08-09T05:37:33.021Z",
       "note": "two claude-haiku-4-5-20251001 sessions, 8-turn ceiling each, proving the Read,Edit,Write,Bash,Grep,Glob and evaluator-style grants",
       "settledAt": "2026-08-09T05:37:55.458Z"
+    },
+    {
+      "id": "benchmark-2-cba-ai-layer1--cba-globtoregexp-test-expansion--r3",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r3",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.84727525,
+      "status": "settled",
+      "startedAt": "2026-08-09T05:53:55.568Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling. OUTCOME: executed and settled at $0.85 actual, but INVALID as calibration evidence \u2014 the parser counted each API message once per content block, inflating the recorded token total ~66% (889,378 recorded vs 536,614 true). The persisted record is refused by the duplicate-message-id contract backstop and excluded from the store; preserved on disk as history. validMeasurementRounds unchanged.",
+      "settledAt": "2026-08-09T05:58:43.075Z"
     }
   ]
 }

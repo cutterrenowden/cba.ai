@@ -54,6 +54,7 @@ export type ValidityFailureClass =
   | "evaluator_missing"
   | "ledger_missing"
   | "ledger_not_measurable"
+  | "duplicate_response_accounting"
   | "reconciliation_missing"
   | "reconciliation_not_direct"
   | "implementation_cost_missing"
@@ -221,6 +222,26 @@ export function assessCalibrationValidity(record: BenchmarkExecutionRecord): Cal
       "ledger_not_measurable",
       `the ledger is ${ledger.completeness}/${ledger.contamination}: ${ledger.refusals[0] ?? "no reason recorded"}`,
     );
+  }
+
+  // Defense in depth behind the contract's own backstop: one API response,
+  // one row. The third paid run's total was inflated two-thirds by the stream
+  // repeating each message's usage once per content block.
+  check("no API response is counted more than once");
+  if (ledger !== undefined) {
+    const seen = new Set<string>();
+    for (const row of ledger.requests) {
+      if (row.messageId === undefined) continue;
+      const key = `${row.sessionId}:${row.messageId}`;
+      if (seen.has(key)) {
+        fail(
+          "duplicate_response_accounting",
+          `message ${row.messageId} appears more than once in session ${row.sessionId}; the totals double-count it`,
+        );
+        break;
+      }
+      seen.add(key);
+    }
   }
 
   check("reconciliation exists and chose the direct measurement");

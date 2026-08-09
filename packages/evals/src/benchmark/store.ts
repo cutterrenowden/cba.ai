@@ -94,16 +94,48 @@ export function writeBenchmarkRecord(
  * silently skipping it would mean a corrupt record disappears from the counts
  * that decide what may be claimed.
  */
+export interface BenchmarkRecordReadResult {
+  records: BenchmarkExecutionRecord[];
+  /** Files present but refused by the contract, with the first reason. */
+  unreadable: Array<{ path: string; reason: string }>;
+}
+
+/**
+ * Read every record, keeping files the CONTRACT refuses out of the result —
+ * loudly.
+ *
+ * A tightened contract can retroactively refuse a historical record (the
+ * duplicate-message-id backstop refuses the third paid run's persisted file,
+ * whose token total was inflated exactly that way). Such a file is history:
+ * it stays on disk and in git, it is named on stderr at every read, and it is
+ * excluded from evidence, indexing and calibration — which is stricter than
+ * any downstream filter could be. What must NOT happen is one refused record
+ * making the whole store unreadable, because the store is how the NEXT run
+ * finds its frozen forecast.
+ */
+export function readBenchmarkRecordsDetailed(
+  dir: string = BENCHMARK_RESULTS_DIR,
+): BenchmarkRecordReadResult {
+  const records: BenchmarkExecutionRecord[] = [];
+  const unreadable: BenchmarkRecordReadResult["unreadable"] = [];
+  for (const file of jsonFilesUnder(dir).sort()) {
+    try {
+      records.push(parseBenchmarkRecord(readFileSync(file, "utf8")));
+    } catch (error) {
+      unreadable.push({ path: file, reason: (error as Error).message.slice(0, 300) });
+    }
+  }
+  return { records, unreadable };
+}
+
 export function readBenchmarkRecords(dir: string = BENCHMARK_RESULTS_DIR): BenchmarkExecutionRecord[] {
-  return jsonFilesUnder(dir)
-    .sort()
-    .map((file) => {
-      try {
-        return parseBenchmarkRecord(readFileSync(file, "utf8"));
-      } catch (error) {
-        throw new Error(`benchmark record ${file} is invalid: ${(error as Error).message}`);
-      }
-    });
+  const { records, unreadable } = readBenchmarkRecordsDetailed(dir);
+  for (const entry of unreadable) {
+    process.stderr.write(
+      `benchmark record REFUSED by the contract and excluded from the store: ${entry.path}\n  ${entry.reason}\n`,
+    );
+  }
+  return records;
 }
 
 function jsonFilesUnder(dir: string): string[] {

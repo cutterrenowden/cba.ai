@@ -148,6 +148,17 @@ export interface AgentStreamOptions {
    * first paid execution produced when lowercase grants granted nothing.
    */
   permissionDenials?: string[];
+  /**
+   * Emit each message's usage event N times — the real stream repeats a
+   * message's usage once per CONTENT BLOCK, which is how the third paid run's
+   * total was inflated by two thirds before deduplication existed.
+   */
+  duplicateEventsPerMessage?: number;
+  /**
+   * Report per-message output as a lagging SNAPSHOT while the result roll-up
+   * carries the finals — the second stream fact the third paid run exposed.
+   */
+  streamedOutputLag?: number;
   /** Drop the usage block from one response: a call nobody can price. */
   dropUsageFromOneResponse?: boolean;
   /** Stamp one response with a session the harness never started. */
@@ -172,18 +183,39 @@ export function agentStreamJson(options: AgentStreamOptions = {}): string {
     const foreign = options.foreignSessionOnOneResponse === true && index === 1;
     const unassociated = options.unassociatedOneResponse === true && index === 1;
     const dropped = options.dropUsageFromOneResponse === true && index === 1;
-    lines.push(
-      JSON.stringify({
-        type: "assistant",
-        ...(unassociated ? {} : { session_id: foreign ? "somebody-elses-session" : IMPL_SESSION_ID }),
-        message: {
-          id: `msg_${index}`,
-          model: IMPL_MODEL_ID,
-          ...(dropped ? {} : { usage }),
-          content: index === 0 ? [{ type: "tool_use", name: "Read" }, { type: "tool_use", name: "Edit" }] : [],
-        },
-      }),
-    );
+    const lag = options.streamedOutputLag ?? 0;
+    const emitted = dropped
+      ? undefined
+      : lag > 0
+        ? { ...usage, output_tokens: Math.max(0, usage.output_tokens - lag) }
+        : usage;
+    const copies = Math.max(1, options.duplicateEventsPerMessage ?? 1);
+    for (let copy = 0; copy < copies; copy += 1) {
+      lines.push(
+        JSON.stringify({
+          type: "assistant",
+          ...(unassociated ? {} : { session_id: foreign ? "somebody-elses-session" : IMPL_SESSION_ID }),
+          message: {
+            id: `msg_${index}`,
+            model: IMPL_MODEL_ID,
+            ...(emitted === undefined
+              ? {}
+              : {
+                  // With several copies, earlier ones show output still
+                  // GROWING, the way real streamed snapshots do.
+                  usage:
+                    copies > 1 && copy < copies - 1
+                      ? { ...emitted, output_tokens: Math.min(emitted.output_tokens, 1) }
+                      : emitted,
+                }),
+            content:
+              index === 0 && copy === 0
+                ? [{ type: "tool_use", name: "Read" }, { type: "tool_use", name: "Edit" }]
+                : [],
+          },
+        }),
+      );
+    }
   });
 
   for (const [index, tool] of (options.permissionDenials ?? []).entries()) {

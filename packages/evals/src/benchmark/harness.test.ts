@@ -51,6 +51,7 @@ import {
   minimumOutcome,
   pinRepository,
   readBenchmarkRecords,
+  readBenchmarkRecordsDetailed,
   recordRelativePath,
   repositorySlot,
   runBenchmark,
@@ -550,11 +551,19 @@ describe("the store", () => {
     }
   });
 
-  it("refuses to read a corrupt record silently", () => {
+  it("excludes a contract-refused record from the store, loudly, without hiding the rest", () => {
+    // Not a throw any more, deliberately: a tightened contract can refuse a
+    // HISTORICAL file (the third paid run's record is refused by the
+    // duplicate-message-id backstop), and one refused file must not make the
+    // store — which is how the next run finds its frozen forecast — unreadable.
+    // Refusal is visible in `unreadable`, never silent, never fatal.
     const dir = mkdtempSync(join(tmpdir(), "cba-benchmark-bad-"));
     try {
       writeBenchmarkRecordRaw(dir, "{}");
-      expect(() => readBenchmarkRecords(dir)).toThrow(/is invalid/);
+      const detailed = readBenchmarkRecordsDetailed(dir);
+      expect(detailed.records).toEqual([]);
+      expect(detailed.unreadable).toHaveLength(1);
+      expect(detailed.unreadable[0].reason.length).toBeGreaterThan(0);
     } finally {
       rmSync(dir, { recursive: true, force: true });
     }

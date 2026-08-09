@@ -478,6 +478,7 @@ export async function runIndependentEvaluation(
     responses: parsed.responses,
     responsesWithoutUsage: parsed.responsesWithoutUsage,
     rollupTotalTokens: parsed.rollupTotalTokens,
+    rollupUsage: parsed.rollupUsage,
     reportedCostUsd: parsed.reportedCostUsd,
     declaredModelId: options.modelId,
   };

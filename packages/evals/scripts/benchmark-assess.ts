@@ -183,6 +183,7 @@ function describeCheckMatch(checkName: string, failureClass: string): boolean {
     "deterministic acceptance ran": ["acceptance_never_ran"],
     "independent evaluator ran": ["evaluator_missing"],
     "per-response ledger exists and is measurable": ["ledger_missing", "ledger_not_measurable"],
+    "no API response is counted more than once": ["duplicate_response_accounting"],
     "reconciliation exists and chose the direct measurement": ["reconciliation_missing", "reconciliation_not_direct"],
     "implementation cost captured": ["implementation_cost_missing"],
     "evaluator cost captured": ["evaluator_cost_missing"],

@@ -442,6 +442,17 @@ export const DirectUsageLedgerSchema = z
      * actually spent, which is the figure a cost ceiling is about.
      */
     harnessTotals: DirectUsageTotalsSchema,
+    /**
+     * TRUE when the totals' OUTPUT component was taken from the runtime's
+     * final roll-up rather than summed from the rows.
+     *
+     * The stream reports per-message output as progressive snapshots; the
+     * final figure exists only in the roll-up. Under this flag the rows'
+     * input/cache sums must still EQUAL the totals (that identity is the
+     * completeness proof), while the output total may exceed the rows'
+     * snapshots — never the other way around.
+     */
+    outputFinalizedFromRollup: z.boolean().optional(),
     /** Roll-up of the runtime's own cost estimates. Null when none reported. */
     reportedCostUsd: usd.nullable(),
     completeness: DirectUsageCompletenessSchema,
@@ -481,27 +492,76 @@ export const DirectUsageLedgerSchema = z
 
     // Arithmetic. The rows are the evidence; the totals are a convenience, and
     // a convenience that disagrees with its evidence is worse than no total.
-    const sumOf = (rows: DirectRequestUsage[]) => rows.reduce((a, row) => a + row.totalTokens, 0);
-    const harnessSum = sumOf(value.requests);
-    if (Math.abs(harnessSum - value.harnessTotals.totalTokens) > Math.max(1, harnessSum * DIRECT_USAGE_SUM_TOLERANCE)) {
-      issue(
-        ["harnessTotals", "totalTokens"],
-        `the ${value.requests.length} recorded row(s) sum to ${harnessSum} but harnessTotals says ${value.harnessTotals.totalTokens}`,
-      );
-    }
+    //
+    // Under `outputFinalizedFromRollup` the comparison is COMPONENT-AWARE:
+    // input/cache sums must match the rows (that identity is the completeness
+    // proof), while output may exceed the rows' streamed snapshots — the final
+    // figure lives in the roll-up, not in any row. It may never be less.
+    const finalized = value.outputFinalizedFromRollup === true;
+    const checkAgainstRows = (
+      rows: DirectRequestUsage[],
+      totals: z.infer<typeof DirectUsageTotalsSchema>,
+      path: string,
+    ) => {
+      const sums = {
+        uncached: rows.reduce((a, row) => a + row.uncachedInputTokens, 0),
+        cacheCreation: rows.reduce((a, row) => a + row.cacheCreationInputTokens, 0),
+        cacheRead: rows.reduce((a, row) => a + row.cacheReadInputTokens, 0),
+        output: rows.reduce((a, row) => a + row.outputTokens, 0),
+        total: rows.reduce((a, row) => a + row.totalTokens, 0),
+      };
+      if (!finalized) {
+        if (Math.abs(sums.total - totals.totalTokens) > Math.max(1, sums.total * DIRECT_USAGE_SUM_TOLERANCE)) {
+          issue(
+            [path, "totalTokens"],
+            `the ${rows.length} row(s) sum to ${sums.total} but ${path} says ${totals.totalTokens}`,
+          );
+        }
+        return;
+      }
+      const inputSlack = Math.max(1, (sums.uncached + sums.cacheCreation + sums.cacheRead) * DIRECT_USAGE_SUM_TOLERANCE);
+      const inputDelta =
+        Math.abs(sums.uncached - totals.uncachedInputTokens) +
+        Math.abs(sums.cacheCreation - totals.cacheCreationInputTokens) +
+        Math.abs(sums.cacheRead - totals.cacheReadInputTokens);
+      if (inputDelta > inputSlack) {
+        issue(
+          [path, "uncachedInputTokens"],
+          `${path}'s input/cache components disagree with the rows by ${inputDelta} token(s); under outputFinalizedFromRollup those components must still equal the rows — that identity is the completeness proof`,
+        );
+      }
+      if (totals.outputTokens < sums.output) {
+        issue(
+          [path, "outputTokens"],
+          `${path}.outputTokens ${totals.outputTokens} is LESS than the rows' streamed snapshots ${sums.output}; the final output may exceed snapshots, never trail them`,
+        );
+      }
+    };
+    checkAgainstRows(value.requests, value.harnessTotals, "harnessTotals");
     const implementerRows = value.requests.filter((row) => row.role === "implementer");
-    const implementerSum = sumOf(implementerRows);
-    if (Math.abs(implementerSum - value.totals.totalTokens) > Math.max(1, implementerSum * DIRECT_USAGE_SUM_TOLERANCE)) {
-      issue(
-        ["totals", "totalTokens"],
-        `the ${implementerRows.length} implementer row(s) sum to ${implementerSum} but totals says ${value.totals.totalTokens}`,
-      );
-    }
+    checkAgainstRows(implementerRows, value.totals, "totals");
     if (implementerRows.length !== value.totals.requestCount) {
       issue(
         ["totals", "requestCount"],
         `totals.requestCount is ${value.totals.requestCount} but ${implementerRows.length} implementer row(s) are recorded`,
       );
+    }
+
+    // Duplicate message ids among counted rows would mean the same API
+    // response was counted more than once — the exact defect that inflated
+    // the first measured run by two thirds. The producer deduplicates; this
+    // is the backstop that keeps a regression from becoming a record.
+    const seenMessageIds = new Set<string>();
+    for (const [index, row] of value.requests.entries()) {
+      if (row.messageId === undefined) continue;
+      const key = `${row.sessionId}:${row.messageId}`;
+      if (seenMessageIds.has(key)) {
+        issue(
+          ["requests", index, "messageId"],
+          `message ${row.messageId} appears more than once for session ${row.sessionId}; one API response may be counted once`,
+        );
+      }
+      seenMessageIds.add(key);
     }
 
     const byModelSum = value.byModel.reduce((a, entry) => a + entry.totalTokens, 0);

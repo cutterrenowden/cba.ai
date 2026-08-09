@@ -44,17 +44,28 @@
  * EVERY RESPONSE IS KEPT, NOT JUST THE TOTAL
  * ===========================================================================
  *
- * The stream carries one `assistant` event per API response, each with that
- * response's own `usage`. `responses` keeps all of them, in order, and
- * `rollupTotalTokens` keeps the runtime's separate end-of-session figure
- * ALONGSIDE rather than instead.
+ * The stream carries `assistant` events with per-message `usage`. Two facts
+ * about that stream, both learned from the first two paid executions rather
+ * than from documentation, decide how it must be read:
  *
- * Two numbers computed two ways is the whole point: their difference is the
- * only local evidence about whether the harness saw every call the session
- * made. A roll-up larger than the sum of the responses means calls happened
- * that the stream did not surface, and `direct-usage.ts` refuses the run on it.
- * Keeping only the roll-up — which is what this parser used to do — makes that
- * gap undetectable, and an undetectable gap reads exactly like a measurement.
+ *   ONE API MESSAGE, MANY EVENTS. The CLI emits one assistant event per
+ *   CONTENT BLOCK of the same message, each repeating the message's usage.
+ *   Counting events counts the same response once per block — the first
+ *   measured run inflated its token total 66% exactly this way. Responses are
+ *   therefore deduplicated by `message.id`.
+ *
+ *   STREAMED OUTPUT COUNTS ARE SNAPSHOTS. Each event's `output_tokens` is the
+ *   count AS OF THAT MOMENT; even the last event for a message can lag its
+ *   final figure by thousands of tokens. Input and cache figures are stable
+ *   across a message's events. The FINAL per-message output exists only in
+ *   aggregate, in the result event's roll-up (which equals the sum of final
+ *   per-message usage). So a row's `outputTokens` is an observed LOWER BOUND,
+ *   and `rollupUsage` carries the runtime's final components so the ledger can
+ *   take output from the one place the final figure exists.
+ *
+ * `rollupTotalTokens` stays alongside rather than instead: the row-level
+ * input+cache identity against the roll-up is the only local proof that the
+ * harness saw every call, and `direct-usage.ts` refuses the run without it.
  */
 import type {
   AgentReportedUsage,
@@ -307,11 +318,15 @@ export interface ParsedAgentRun {
   usage: AgentReportedUsage | null;
   /** The final reply text, from the `result` event. Null when it carried none. */
   resultText: string | null;
-  /** One row per API response the stream surfaced, in order. */
+  /**
+   * One row per API MESSAGE — deduplicated by `message.id`, because the
+   * stream emits one event per content block. `outputTokens` on a row is the
+   * best streamed snapshot (a lower bound on the final figure).
+   */
   responses: CapturedResponse[];
   /**
-   * Model responses the stream announced but reported no usage for. A gap in
-   * the ledger, counted rather than skipped.
+   * Distinct assistant MESSAGES that carried no usage on any of their events.
+   * A gap in the ledger, counted rather than skipped.
    */
   responsesWithoutUsage: number;
   /**
@@ -320,6 +335,17 @@ export interface ParsedAgentRun {
    * the value of this field is that it was computed independently of the rows.
    */
   rollupTotalTokens: number | null;
+  /**
+   * The roll-up's components. The only place final OUTPUT tokens exist — the
+   * per-row figures are streamed snapshots — so the ledger takes its output
+   * aggregate from here, stated as such on the record.
+   */
+  rollupUsage: {
+    uncachedInputTokens: number;
+    cacheCreationInputTokens: number;
+    cacheReadInputTokens: number;
+    outputTokens: number;
+  } | null;
   toolCallCount: number | null;
   toolCallsByName: Record<string, number> | null;
   /**
@@ -448,16 +474,30 @@ export function parseStreamJson(
 
   const result = [...events].reverse().find((event) => event.type === "result");
 
-  // ---- one row per response ------------------------------------------------
+  // ---- one row per API MESSAGE, deduplicated by message id -----------------
+  //
+  // Events for the same message id repeat its input/cache figures verbatim and
+  // carry PROGRESSIVE output snapshots. One row per id: input/cache from the
+  // first event, output as the MAX across its events (the best lower bound the
+  // stream offers). An event with no message id cannot be deduplicated and
+  // becomes its own row — counted, with a warning, rather than guessed about.
   const responses: CapturedResponse[] = [];
-  let responsesWithoutUsage = 0;
+  const rowByMessageId = new Map<string, CapturedResponse>();
+  const usagelessMessageIds = new Set<string>();
+  let anonymousUsageless = 0;
+  let anonymousRows = 0;
+
   for (const event of events) {
+    if (event.type === "result") continue; // the roll-up is handled separately
     const message = event.message as Record<string, unknown> | undefined;
+    const messageId =
+      typeof message?.id === "string" && message.id.length > 0 ? message.id : null;
     const block = readUsageBlock(message?.usage);
     if (block === null) {
-      // An assistant event IS an API response. One that reported no usage is a
-      // call nobody can count, and it is counted as such.
-      if (event.type === "assistant") responsesWithoutUsage += 1;
+      if (event.type === "assistant") {
+        if (messageId !== null) usagelessMessageIds.add(messageId);
+        else anonymousUsageless += 1;
+      }
       continue;
     }
     const uncached = block.input_tokens ?? 0;
@@ -465,21 +505,49 @@ export function parseStreamJson(
     const cacheRead = block.cache_read_input_tokens ?? 0;
     const output = block.output_tokens ?? 0;
     const eventSession = event.session_id ?? event.sessionId;
-    responses.push({
+    const sessionId =
+      typeof eventSession === "string" && eventSession.length > 0 ? eventSession : null;
+    const modelId =
+      typeof message?.model === "string" && message.model.length > 0 ? message.model : null;
+
+    const existing = messageId !== null ? rowByMessageId.get(messageId) : undefined;
+    if (existing !== undefined) {
+      // A later snapshot of the SAME message: output grows, nothing else moves.
+      existing.outputTokens = Math.max(existing.outputTokens, output);
+      existing.totalTokens =
+        existing.uncachedInputTokens +
+        existing.cacheCreationInputTokens +
+        existing.cacheReadInputTokens +
+        existing.outputTokens;
+      continue;
+    }
+    const row: CapturedResponse = {
       index: responses.length,
-      sessionId: typeof eventSession === "string" && eventSession.length > 0 ? eventSession : null,
-      messageId: typeof message?.id === "string" && message.id.length > 0 ? message.id : null,
-      modelId: typeof message?.model === "string" && message.model.length > 0 ? message.model : null,
+      sessionId,
+      messageId,
+      modelId,
       uncachedInputTokens: uncached,
       cacheCreationInputTokens: cacheWrite,
       cacheReadInputTokens: cacheRead,
       outputTokens: output,
       totalTokens: uncached + cacheWrite + cacheRead + output,
-    });
+    };
+    responses.push(row);
+    if (messageId !== null) rowByMessageId.set(messageId, row);
+    else anonymousRows += 1;
   }
+
+  // A message is only MISSING usage if none of its events carried any.
+  const responsesWithoutUsage =
+    [...usagelessMessageIds].filter((id) => !rowByMessageId.has(id)).length + anonymousUsageless;
   if (responsesWithoutUsage > 0) {
     warnings.push(
-      `${responsesWithoutUsage} model response(s) in this stream carried no usage block. They are counted here rather than passed over, because a response nobody can price is a hole in the measurement, not a rounding error.`,
+      `${responsesWithoutUsage} model response(s) in this stream carried no usage block on any event. They are counted here rather than passed over, because a response nobody can price is a hole in the measurement, not a rounding error.`,
+    );
+  }
+  if (anonymousRows > 0) {
+    warnings.push(
+      `${anonymousRows} usage-bearing event(s) carried no message id and could not be deduplicated; each was counted as its own response, which OVERCOUNTS if the runtime repeated a message without naming it.`,
     );
   }
 
@@ -621,6 +689,15 @@ export function parseStreamJson(
     responses,
     responsesWithoutUsage,
     rollupTotalTokens,
+    rollupUsage:
+      rollupBlock === null
+        ? null
+        : {
+            uncachedInputTokens: rollupBlock.input_tokens ?? 0,
+            cacheCreationInputTokens: rollupBlock.cache_creation_input_tokens ?? 0,
+            cacheReadInputTokens: rollupBlock.cache_read_input_tokens ?? 0,
+            outputTokens: rollupBlock.output_tokens ?? 0,
+          },
     toolCallCount: toolCallCount > 0 ? toolCallCount : null,
     toolCallsByName: toolCallCount > 0 ? toolCallsByName : null,
     toolDenialCount,
