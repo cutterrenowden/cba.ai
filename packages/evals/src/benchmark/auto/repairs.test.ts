@@ -31,7 +31,7 @@ import { assessCalibrationValidity, describeValidity } from "../validity";
 import { parseStreamJson } from "./claude-code";
 import { createFakeHost } from "./fake-host";
 import { runBenchmarkPipeline } from "./pipeline";
-import { runAcceptance } from "./acceptance";
+import { parseTestCount, runAcceptance } from "./acceptance";
 import { prepareIsolatedCheckout } from "./workspace";
 import {
   SETUP_BASELINE_SHA,
@@ -413,5 +413,28 @@ describe("the experiment budget ledger", () => {
       expect(reservation.allowed).toBe(false);
       expect(reservation.reason).toContain("worst case is unknown");
     });
+  });
+});
+
+// ===========================================================================
+// The reporter's colors must not blind the count
+// ===========================================================================
+
+describe("parseTestCount vs ANSI-colored reporter output", () => {
+  it("reads the count through the exact escape-code shape all five valid rounds produced", () => {
+    // The escape-code shape of r5's persisted acceptance outputTail: vitest
+    // colors its summary even into a pipe, and a whitespace pattern does not
+    // match an escape sequence. The old parser read NULL from output that
+    // plainly said "Tests 50 passed (50)" and failed the criterion on every run.
+    const esc = String.fromCharCode(27);
+    const colored = [
+      `${esc}[2m Test Files ${esc}[22m ${esc}[1m${esc}[32m4 passed${esc}[39m${esc}[22m${esc}[90m (4)${esc}[39m`,
+      `${esc}[2m      Tests ${esc}[22m ${esc}[1m${esc}[32m50 passed${esc}[39m${esc}[22m${esc}[90m (50)${esc}[39m`,
+    ].join(String.fromCharCode(10));
+    expect(parseTestCount(colored)).toBe(50);
+  });
+
+  it("still reads plain output", () => {
+    expect(parseTestCount("Tests  51 passed (51)")).toBe(51);
   });
 });

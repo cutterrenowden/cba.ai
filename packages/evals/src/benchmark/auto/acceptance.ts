@@ -90,11 +90,25 @@ const TEST_COUNT_PATTERNS = [
   /Tests:\s+(\d+)\s+passed/i,
 ];
 
+/**
+ * ANSI escape sequences, stripped before any pattern runs.
+ *
+ * Vitest colors its summary line even into a pipe here, so the raw bytes are
+ * `Tests \x1b[22m \x1b[1m\x1b[32m50 passed` — and `\s+` does not match an
+ * escape sequence. In all five valid rounds the deterministic test-count check
+ * read NULL from output that plainly said "Tests 50 passed (50)", scored the
+ * criterion failed (correctly fail-closed), and the independent evaluator —
+ * reading the same output with eyes — disagreed on four of them. The records
+ * carry that disagreement verbatim, which is how this defect was found.
+ */
+const ANSI_ESCAPES = /\[[0-9;]*m/g;
+
 /** Highest test count any known reporter spelling yields. Null when none match. */
 export function parseTestCount(output: string): number | null {
+  const plain = output.replace(ANSI_ESCAPES, "");
   const counts: number[] = [];
   for (const pattern of TEST_COUNT_PATTERNS) {
-    const match = pattern.exec(output);
+    const match = pattern.exec(plain);
     if (match) counts.push(Number(match[1]));
   }
   const finite = counts.filter((value) => Number.isFinite(value));

@@ -258,7 +258,7 @@ async function main(): Promise<void> {
       `Forecast priced at $${args.inputPer1M}/M input and $${args.outputPer1M}/M output. Basis: ${args.pricingBasis}. These are NOT necessarily the rates this run will be billed at; if they are not, re-freeze with the real rates before comparing the cost half of this forecast against an invoice.`,
       `Engine ${forecast.engineId} ${forecast.engineVersion}. Forecast inputs digest ${forecast.inputsDigest}; manifest digest ${manifestDigest(manifest)}.`,
       "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
-      "This record is INFRASTRUCTURE VALIDATION for the benchmark flow. It is not a calibration input, and no engine constant was changed for it.",
+      "No engine constant was changed to produce this record. It becomes a calibration input only if its execution passes the deterministic validity gate (assessCalibrationValidity); until then it is a frozen forecast awaiting a run.",
     ],
   });
 
