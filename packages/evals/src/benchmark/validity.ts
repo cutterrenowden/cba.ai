@@ -47,6 +47,7 @@ export type ValidityFailureClass =
   | "not_a_live_run"
   | "no_session_telemetry"
   | "executor_terminal_state"
+  | "wrong_model_served"
   | "executor_blocked_by_permissions"
   | "change_surface_exceeded"
   | "acceptance_never_ran"
@@ -135,6 +136,28 @@ export function assessCalibrationValidity(record: BenchmarkExecutionRecord): Cal
       "executor_terminal_state",
       `the session ended "${session.exitStatus}"; a truncated or errored execution is not the cost of the task`,
     );
+  }
+
+  // ---- the INTENDED model actually served ---------------------------------
+  //
+  // The runtime reports the served model on every response and the ledger's
+  // per-model rows carry it. A user-level settings file can set a different
+  // default model, and a benchmark that silently ran on it would measure the
+  // wrong thing perfectly. A dated snapshot of the frozen model
+  // (`<frozen>-YYYYMMDD`) counts as the same model, stated more precisely.
+  check("every counted response was served by the frozen model");
+  if (ledger !== undefined) {
+    const frozen = record.preExecution.agentConfig.modelId;
+    const served = [...new Set(ledger.requests.filter((row) => row.role === "implementer").map((row) => row.modelId))];
+    const foreign = served.filter((model) => model !== frozen && !model.startsWith(`${frozen}-`));
+    if (served.length === 0) {
+      fail("wrong_model_served", "no implementer response names a model, so the intended model cannot be shown to have served");
+    } else if (foreign.length > 0) {
+      fail(
+        "wrong_model_served",
+        `the frozen config declares "${frozen}" but response(s) were served by ${foreign.join(", ")}`,
+      );
+    }
   }
 
   // ---- the executor was actually ABLE to work -----------------------------

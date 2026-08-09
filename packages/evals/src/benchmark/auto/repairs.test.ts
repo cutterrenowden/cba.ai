@@ -279,6 +279,39 @@ describe("the validity gate", () => {
     expect(describeValidity(validity)).toContain("VALID");
   });
 
+  it("invalidates a run served by a model other than the frozen one", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true }),
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+    const swapped = JSON.parse(JSON.stringify(result.record));
+    for (const row of swapped.execution.directUsage.requests) {
+      if (row.role === "implementer") row.modelId = "some-default-from-user-settings";
+    }
+    const validity = assessCalibrationValidity(swapped);
+    expect(validity.valid).toBe(false);
+    expect(validity.failures.map((failure) => failure.class)).toContain("wrong_model_served");
+  });
+
+  it("accepts a dated snapshot of the frozen model as the same model", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: liveEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({ gitClean: true, agentSucceeds: true, testsPass: true }),
+    });
+    const result = await runBenchmarkPipeline(host, { ...liveOptions, confirmation: record.runId });
+    const dated = JSON.parse(JSON.stringify(result.record));
+    for (const row of dated.execution.directUsage.requests) {
+      row.modelId = `${record.preExecution.agentConfig.modelId}-20260301`;
+    }
+    const validity = assessCalibrationValidity(dated);
+    expect(validity.failures.map((failure) => failure.class)).not.toContain("wrong_model_served");
+  });
+
   it("fails closed on a session with no denial accounting at all", async () => {
     const record = frozenRecordFixture();
     const host = createFakeHost({

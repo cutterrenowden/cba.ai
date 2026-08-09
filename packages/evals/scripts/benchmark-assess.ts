@@ -177,6 +177,7 @@ function describeCheckMatch(checkName: string, failureClass: string): boolean {
     "mode is live": ["not_a_live_run"],
     "session telemetry exists": ["no_session_telemetry"],
     "executor reached a completed terminal state": ["executor_terminal_state"],
+    "every counted response was served by the frozen model": ["wrong_model_served"],
     "no frozen-config tool was refused by the permission system": ["executor_blocked_by_permissions"],
     "change surface within limits and not truncated": ["change_surface_exceeded"],
     "deterministic acceptance ran": ["acceptance_never_ran"],
