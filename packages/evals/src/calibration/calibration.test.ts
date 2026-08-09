@@ -437,17 +437,29 @@ describe("scoring on an untouched holdout", () => {
 describe("the experiment against this repository's actual corpus", () => {
   const dataset = buildCalibrationDataset({ records: readBenchmarkRecords() });
 
-  it("holds no calibration observation, because no execution has been measured", () => {
-    expect(dataset.observations).toEqual([]);
+  it("holds exactly the observations of the five gate-valid measured executions", () => {
+    // Zero until 2026-08-09; now r4-r8 contribute agent-hours, burn and
+    // repository-context rows (3 per record). The unexecuted/superseded
+    // records are excluded with reasons, as before.
+    expect(dataset.observations).toHaveLength(15);
+    expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(1);
+    expect(dataset.observations.every((row) => row.tier === "local_same_agent")).toBe(true);
     expect(dataset.excluded.length).toBeGreaterThan(0);
     expect(dataset.excluded.every((entry) => entry.reason.length > 0)).toBe(true);
   });
 
-  it("calibrates nothing and says exactly why", () => {
+  it("fits offline medians for the measured drivers and REFUSES every holdout", () => {
+    // One task, one repository, one day: the corrections exist as offline
+    // numbers, and the holdout machinery refuses to generalization-test them —
+    // which is why none of this may touch the product.
     const experiment = runCalibrationExperiment(dataset.observations);
-    expect(experiment.corrections.every((row) => row.factor === null)).toBe(true);
-    expect(experiment.claim).toContain("No driver could be calibrated");
-    expect(experiment.claim).toContain("no correction factor exists");
+    const fitted = experiment.corrections.filter((row) => row.factor !== null);
+    expect(fitted.map((row) => row.driver).sort()).toEqual([
+      "active_agent_hours",
+      "tokens_per_active_agent_hour",
+    ]);
+    expect(experiment.holdouts.every((holdout) => holdout.unavailableReason !== null)).toBe(true);
+    expect(experiment.appliedToProduct).toBe(false);
   });
 
   it("covers all four drivers even when none can be fitted", () => {

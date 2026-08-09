@@ -626,11 +626,19 @@ describe("the store", () => {
     }
   });
 
-  it("holds no measured record today, and asserts that rather than trusting a reader", () => {
-    // The moment a real record lands this fails, and a human has to look at
-    // what changed. That is the intended failure, not a nuisance.
+  it("holds exactly the five gate-valid measured records, and asserts that rather than trusting a reader", () => {
+    // This pin read zero until 2026-08-09, when the intended failure fired:
+    // five real executions (r4-r8 of the globtoregexp task) landed, each
+    // passing the 21-check deterministic validity gate and an external
+    // transcript cross-verification. The pin now holds the NEW exact truth for
+    // the same reason it held the old one — the moment a record appears or
+    // disappears, a human has to look at what changed.
     const stored = readBenchmarkRecords();
-    expect(stored.filter(isBenchmarkEvidence)).toHaveLength(0);
+    const measured = stored.filter(isBenchmarkEvidence);
+    expect(measured).toHaveLength(5);
+    expect(measured.map((record) => record.runId).sort()).toEqual(
+      [4, 5, 6, 7, 8].map((n) => `cba-ai-layer1--cba-globtoregexp-test-expansion--r${n}`),
+    );
   });
 });
 

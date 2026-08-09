@@ -129,16 +129,33 @@ Same frozen forecast on all five (`inputsDigest ddf20d08…`): 3,262,623 tokens
 32 loops, 1 planned day. Same commit, statement, criteria, tools, model
 (`claude-sonnet-5`, served and verified per response), agent 2.1.226.
 
-| Round | Run | Task tokens | Turns | Active hours | Impl cost | Scope | Evaluator verdict |
-|---|---|---|---|---|---|---|---|
-| 1 | r4 | 690,906 | 12 | 0.0485 | $0.6558 | 0.8 | not completed (47 tests < 50) |
-| 2 | r5 | 977,164 | 18 | 0.0556 | $0.6526 | 1.0 | completed |
-| 3 | r6 | 502,466 | 10 | 0.0443 | $0.4800 | 0.8 | completed; deterministic test-count disagreed and the command won |
-| 4 | r7 | 775,270 | 15 | 0.0386 | $0.5100 | 1.0 | completed |
-| 5 | r8 | 804,769 | 13 | 0.0443 | $0.5900 | 0.8 | completed |
+| Round | Run | Task tokens | Turns | Active hours | Impl cost | Tests reached | Evaluator verdict | Merged scope on record |
+|---|---|---|---|---|---|---|---|---|
+| 1 | r4 | 690,906 | 12 | 0.0485 | $0.6558 | 47 (< 50) | not completed | 0.8 (correct) |
+| 2 | r5 | 977,164 | 18 | 0.0556 | $0.6526 | 50 | completed | 0.8 (understated - see below) |
+| 3 | r6 | 502,466 | 10 | 0.0443 | $0.4800 | 50 | completed | 0.8 (understated) |
+| 4 | r7 | 775,270 | 15 | 0.0386 | $0.5100 | 50 | completed | 0.8 (understated) |
+| 5 | r8 | 804,769 | 13 | 0.0443 | $0.5900 | 50 | completed | 0.8 (understated) |
 
-Every round: reconciliation `agree` at 0.00% (ledger = roll-up exactly), ledger
-complete/clean, zero permission denials, exactly one changed file
+**The completion fields on r5-r8 carry a known harness artifact.** The
+deterministic test-count check could not parse vitest's ANSI-colored summary
+(escape codes sit between "Tests" and the number), read NULL, failed closed,
+and the command-wins merge overrode the evaluator's correct pass - on every
+run. Re-running the parser over each record's own persisted `outputTail` gives
+47/50/50/50/50 once the escapes are stripped: r4 genuinely failed the count
+(it folded four behaviours into one `it()` block), r5-r8 genuinely met it. The
+records are not rewritten - each carries the disagreement verbatim in its
+`measurementNotes`, which is how the defect was found - and the parser now
+strips ANSI with a regression test carrying the exact escape shape. Ground
+truth completion: **4/5**; merged fields on the records: 0/5. Two round commit
+messages (82d4159, e07f765) quoted the evaluator's scope for r5/r7; the
+committed records say merged 0.8. This report is the correction of record.
+
+Every round: reconciliation `agree` at 0.00% - which is the per-response
+ledger agreeing with the runtime's own roll-up, i.e. proof the CAPTURE is
+whole, **not** provider-side corroboration (no Admin key exists on this
+account and the records say so). Ledger complete/clean, zero permission
+denials, exactly one changed file
 (`packages/integrations/src/repository/extract.test.ts`), both sessions'
 transcripts cross-verified externally to the token.
 
@@ -156,7 +173,7 @@ input, 64,824 cache write, 610,820 cache read, 15,238 output).
 | Active agent-hours | 4 | 0.0443 | 90x (APE 8,930%) | OVER | 0/5 inside |
 | Tokens per agent-hour | 815,656 | ~14.2M | 18x (APE 94%) | UNDER | no band forecast |
 | Elapsed duration | 24h | 0.0443h | ~540x | OVER | 0/5 inside |
-| Completion | (not forecast) | 4/5 completed, scope 0.8–1.0 | — | — | — |
+| Completion | (not forecast) | 4/5 by ground truth; merged record fields say 0/5 (ANSI parser artifact, see section 6) | — | — | — |
 
 **Why (the harness's own log-space decomposition, consistent on all 5 runs):**
 
@@ -187,11 +204,94 @@ arithmetic and deserves its own change with its own tests.
 
 ## 9. Independent post-experiment review
 
-<!-- SPLICE:REVIEW -->
+A fresh reviewer re-ran the validity gate over the raw record files and
+re-derived every arithmetic claim from the ledger rows independently. Verdicts:
+
+- **r4-r8 all VALID**: 21/21 gate checks each; per-row token identities hold on
+  every row; totals reconstruct exactly under the `outputFinalizedFromRollup`
+  semantics (e.g. r4: 675,668 input/cache + 15,238 final output = 690,906);
+  costs sum to the settled figures; all rows served by `claude-sonnet-5`; zero
+  denials; runs sequential and non-overlapping (06:25-06:57Z).
+- **r3 triply refused as claimed** (gate, contract, and its 45 rows collapsing
+  to 23 unique message pairs).
+- **Aggregate CONFIRMED**: median 775,270; APE 320.8% under the standard
+  actual-in-denominator convention.
+- **Independence HOLDS**: full structural diff of the five `preExecution`
+  blocks shows only repetition bookkeeping and per-run digests differ; the
+  forecast is bit-identical.
+- **Completion variance is MIXED**: the token spread (1.94x) and r4's
+  undershoot are genuine execution variance; r5-r8's recorded non-completion
+  is the ANSI-parser harness defect (proven by reproduction against each
+  record's own outputTail - parse(raw) = null five times, parse(stripped) =
+  47/50/50/50/50). The evaluator was right all five times.
+- **Tempering findings adopted into this report**: the corrected completion
+  story (section 6), the same-runtime meaning of "agree 0.00%" (section 6),
+  the round-commit message corrections (section 6), the freeze-era
+  "infrastructure validation" note on the records (now retired for future
+  freezes; the note's operative claim - no engine constant was changed -
+  remains true), and a watch item: r8's evaluator cost ($0.69, 26 requests)
+  exceeded its implementer's - evaluation overhead is volatile against its $6
+  ceiling.
 
 ## 10. Calibration analysis (fresh context)
 
-<!-- SPLICE:CALIBRATION -->
+A fresh analyst traced the forecast chain in `packages/core` and re-decomposed
+the error. The central finding reframes section 7: **decomposed as work
+quantities instead of time, the model is nearly right** - observed requests
+per run 9-18 vs 32 forecast loops (2.5x), observed ~52-62k tokens per request
+vs ~102k per loop (1.8x), cache-read per request 1.2-1.4x - while virtually
+the entire error sits in the TIME anchor: the model implies ~450 seconds of
+wall-clock per loop; the harness measured 9-18 (94% of it model-wait). The two
+headline link errors (hours 90x over, burn 18x under) are one time-anchor
+error seen twice.
+
+Verdicts on candidate model changes:
+
+- **A. Effort-to-agent-hours human-time anchor - DEFER on magnitude.**
+  Direction settled (5/5 runs, 72-104x; even the 1h/item floor is 18-26x above
+  every observation, and its "no item completes in under an hour" rationale
+  now holds five counterexamples). But floor-artifact vs general scale error
+  is undecidable at one task size, and the fixture is maximally
+  agent-friendly.
+- **B. Fitting the two link medians separately - REJECT, overfit.** Applying
+  x0.011 and x21.55 reproduces this fixture by construction and smears a
+  time-chain error across work-chain terms that measured nearly correct. The
+  defensible successor is STRUCTURAL: forecast loops from work and derive
+  duration from loops x seconds-per-loop, quarantining wall-clock instead of
+  routing tokens through it - a restructure hypothesis for the next
+  experiment, not a change today.
+- **C. Pricing composition - split.** The cost model is already
+  composition-aware (the briefing's premise was wrong); what errs is the
+  PREDICTED composition: ~23% of tokens billed at input rate every loop, while
+  all 67 measured requests show ~2 uncached tokens each under the cache-first
+  harness. The narrow, conditional change (when a harness declares always-on
+  caching, bill recurring fresh-input/tool terms as cache-write-once +
+  cache-read) is JUSTIFIED IN PRINCIPLE as arithmetic - but it was NOT applied
+  in this pass: it alters customer-facing cost arithmetic and deserves its own
+  change, tests and review. The broad default-composition change: DEFER (one
+  scaffold).
+- **D. Widen the band - REJECT as the fix.** The five runs span 1.94x -
+  comparable to the band's own 2.0x width - but sit 2.4x below its OPTIMISTIC
+  edge: width is roughly right, location is biased. Covering the miss would
+  need a ~13x band: anesthesia, not calibration. One band-family finding IS
+  evidence-driven at n=1: **the hard plausibility ceiling
+  `BURN_CEIL_TOKENS_PER_AGENT_HOUR = 5M` is falsified** - five valid runs
+  sustained 11.3-20.1M tokens/agent-hour, and a customer entering their true
+  measured burn would be "corrected" toward 900k by a validator fighting
+  reality. Queued as the first required change with its evidence; not applied
+  in this pass. Related: the top-down burn cross-check (300-900k) is
+  correlated with the bottom-up model and was structurally blind to this miss.
+- **E. Completion modeling - DEFER** (ARCHITECT forecasts no completion
+  quantity; n=5 of one trivially-scoped task cannot found one), plus the
+  data-quality finding adopted in section 6.
+
+Recommended next experiment (adopted in section 13): vary task size (~0.5h /
+4h / 16-40h), task type, and repository (including one with multi-minute
+builds to break the 94%-model-wait regime), ~3 reps each under the same gates,
+recording per-request timing so seconds-per-loop becomes a measured driver;
+pre-register the decision rule (constant agent-hour error across sizes means
+replace the time anchor; shrinking error means fit size-dependent intensity);
+then one no-cache harness arm before touching default composition.
 
 ## 11. Regression and invariance protection
 
