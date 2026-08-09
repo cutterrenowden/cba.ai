@@ -248,7 +248,21 @@ async function main(): Promise<void> {
     // reservation books this run's WORST CASE (both session ceilings) to disk
     // before the pipeline may start, and a refusal here means no paid call.
     let experimentEntryId: string | null = null;
+    // Captured BEFORE authorizeRun increments it: the guard checks "how many
+    // had started before this one", and handing it the post-increment count
+    // would refuse the first run of a --max-live-runs=1 batch.
+    const liveRunsBefore = budget.liveRunsStarted;
     if (live) {
+      // The batch ledger's run counter and per-run reservation. Without this
+      // call the counter never moves and --max-live-runs cannot bite on the
+      // second run of a batch: the guard only sees the number handed to it.
+      const runGate = budget.authorizeRun(frozen.preExecution.forecast.costUsd.pessimistic);
+      if (!runGate.allowed) {
+        for (const reason of runGate.refusals) process.stderr.write(`  ${reason}\n`);
+        failures += 1;
+        break;
+      }
+
       const reservation = reserveExperimentSpend({
         kind: "benchmark",
         runId,
@@ -278,7 +292,7 @@ async function main(): Promise<void> {
       declaredBillingMode: billing as BillingMode | undefined,
       batchSpentUsd: budget.spentUsd,
       budget: live ? budget : undefined,
-      liveRunsAlreadyStarted: budget.liveRunsStarted,
+      liveRunsAlreadyStarted: liveRunsBefore,
       maxTurns: numberOrUndefined(map, "max-turns"),
       evaluatorMaxTurns: numberOrUndefined(map, "evaluator-max-turns"),
       agentBinary: one(map, "agent-binary"),
