@@ -54,6 +54,17 @@
       "startedAt": "2026-08-09T06:32:37.595Z",
       "note": "worst case = implementation ceiling + evaluator ceiling",
       "settledAt": "2026-08-09T06:38:30.391Z"
+    },
+    {
+      "id": "benchmark-5-cba-ai-layer1--cba-globtoregexp-test-expansion--r6",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r6",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.8516131499999999,
+      "status": "settled",
+      "startedAt": "2026-08-09T06:39:15.160Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-09T06:44:01.174Z"
     }
   ]
 }
