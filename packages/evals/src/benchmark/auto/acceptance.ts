@@ -230,6 +230,130 @@ export function buildAcceptancePlan(
     };
   }
 
+  if (taskId === "cba-changesurface-match-feature") {
+    const commands: AcceptanceCommandSpec[] = [
+      {
+        description: "run the integrations test suite",
+        command: "pnpm",
+        args: ["--filter", "@cba/integrations", "test"],
+        timeoutMs: 10 * 60 * 1000,
+      },
+      {
+        description: "type-check the integrations package",
+        command: "pnpm",
+        args: ["--filter", "@cba/integrations", "run", "build"],
+        timeoutMs: 10 * 60 * 1000,
+      },
+      {
+        description: "list the files the run changed",
+        command: "git",
+        args: ["diff", "--name-only", baseSha],
+      },
+      {
+        description: "show the diff of the implementation file, for the export check",
+        command: "git",
+        args: ["diff", baseSha, "--", "packages/integrations/src/repository/extract.ts"],
+      },
+    ];
+
+    const expectedPaths = [
+      "packages/integrations/src/repository/extract.test.ts",
+      "packages/integrations/src/repository/extract.ts",
+    ];
+    const checks: AcceptanceCheck[] = [
+      {
+        criterionIndex: 0,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const test = results[0];
+          return {
+            status: test.exitCode === 0 ? "passed" : "failed",
+            evidence: `test suite exited ${test.exitCode}${test.timedOut ? " (timed out)" : ""}`,
+          };
+        },
+      },
+      {
+        criterionIndex: 1,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const combined = `${results[0].stdout}\n${results[0].stderr}`;
+          const count = parseTestCount(combined);
+          if (count === null) {
+            return {
+              status: "failed",
+              evidence:
+                "no test count could be read from the reporter output, so the criterion cannot be shown to be met; it is recorded failed rather than assumed passed",
+            };
+          }
+          return {
+            status: count >= 52 ? "passed" : "failed",
+            evidence: `reporter says ${count} test(s); the criterion requires at least 52, up from 46 at the pinned commit`,
+          };
+        },
+      },
+      {
+        criterionIndex: 2,
+        usesCommands: [2],
+        evaluate: (results) => {
+          const paths = results[2].stdout
+            .split("\n")
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0)
+            .sort();
+          const ok =
+            paths.length === expectedPaths.length &&
+            paths.every((path, index) => path === expectedPaths[index]);
+          return {
+            status: ok ? "passed" : "failed",
+            evidence: `git reports ${paths.length} changed path(s): ${paths.join(", ") || "(none)"}; the criterion requires exactly ${expectedPaths.join(" and ")}`,
+          };
+        },
+      },
+      {
+        criterionIndex: 3,
+        usesCommands: [1],
+        evaluate: (results) => ({
+          status: results[1].exitCode === 0 ? "passed" : "failed",
+          evidence: `build exited ${results[1].exitCode}`,
+        }),
+      },
+      {
+        criterionIndex: 4,
+        usesCommands: [3],
+        evaluate: (results) => {
+          // Added lines only: a `+`-prefixed diff line carrying the exact
+          // declaration the statement prescribes. Matching the whole diff
+          // would also pass for a deleted or context line.
+          const diff = results[3].stdout;
+          const missing = ["matchesChangeSurface", "filterByChangeSurface"].filter(
+            (name) => !new RegExp(`^\\+.*export function ${name}\\b`, "m").test(diff),
+          );
+          return {
+            status: missing.length === 0 ? "passed" : "failed",
+            evidence:
+              missing.length === 0
+                ? "the diff adds `export function` declarations for both required names"
+                : `the diff does not add \`export function\` declaration(s) for: ${missing.join(", ")}`,
+          };
+        },
+      },
+    ];
+
+    return {
+      taskId,
+      commands,
+      checks,
+      evaluatorOnly: [
+        {
+          criterionIndex: 5,
+          reason:
+            "\"all six listed behaviours appear as assertions in the diff\" is a judgement about what the added tests MEAN, for the same reason as the sibling task's behaviour criterion. It goes to the independent evaluator.",
+        },
+      ],
+      unavailableReason: null,
+    };
+  }
+
   return {
     taskId,
     commands: [],

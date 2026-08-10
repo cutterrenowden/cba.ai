@@ -24,12 +24,17 @@ import type { ScriptedCommand } from "./fake-host";
 
 export const FIXTURE_TASK_ID = "cba-globtoregexp-test-expansion";
 
-let cached: BenchmarkExecutionRecord | null = null;
+const cachedByTask = new Map<string, BenchmarkExecutionRecord>();
 
-/** The frozen, pre-execution record for the one runnable benchmark task. */
-export function frozenRecordFixture(): BenchmarkExecutionRecord {
-  if (cached) return JSON.parse(JSON.stringify(cached)) as BenchmarkExecutionRecord;
-  const task = benchmarkTask(FIXTURE_TASK_ID);
+/**
+ * The frozen, pre-execution record for a runnable benchmark task — the
+ * test-expansion task by default; pass the id of another catalog task (e.g.
+ * experiment 2's feature task) to freeze that one through the same real path.
+ */
+export function frozenRecordFixture(taskId: string = FIXTURE_TASK_ID): BenchmarkExecutionRecord {
+  const hit = cachedByTask.get(taskId);
+  if (hit) return JSON.parse(JSON.stringify(hit)) as BenchmarkExecutionRecord;
+  const task = benchmarkTask(taskId);
   const slot = repositorySlot(task.repositoryId);
   const commitSha = slot.ref.commitSha;
   if (!commitSha) {
@@ -86,8 +91,8 @@ export function frozenRecordFixture(): BenchmarkExecutionRecord {
     },
     { evidenceClass: "measured" },
   );
-  cached = record;
-  return JSON.parse(JSON.stringify(cached)) as BenchmarkExecutionRecord;
+  cachedByTask.set(taskId, record);
+  return JSON.parse(JSON.stringify(record)) as BenchmarkExecutionRecord;
 }
 
 // ---------------------------------------------------------------------------

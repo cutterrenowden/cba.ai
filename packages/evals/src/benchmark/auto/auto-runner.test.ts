@@ -1066,6 +1066,121 @@ describe("deterministic acceptance", () => {
   });
 });
 
+describe("deterministic acceptance for the experiment 2 feature task", () => {
+  const record = frozenRecordFixture("cba-changesurface-match-feature");
+
+  const bothPaths =
+    "packages/integrations/src/repository/extract.test.ts\npackages/integrations/src/repository/extract.ts\n";
+  const goodDiff = [
+    "+export function matchesChangeSurface(path: string, query: ChangeSurfaceQuery): boolean {",
+    "+export function filterByChangeSurface(paths: readonly string[], query: ChangeSurfaceQuery): string[] {",
+  ].join("\n");
+
+  function hostWith(overrides: { diff?: string; paths?: string; tests?: string }) {
+    return createFakeHost({
+      commands: [
+        {
+          match: (r) => r.includes("@cba/integrations test"),
+          result: { exitCode: 0, stdout: overrides.tests ?? "Tests  52 passed (52)" },
+        },
+        { match: (r) => r.includes("run build"), result: { exitCode: 0 } },
+        {
+          match: (r) => r.includes("diff --name-only"),
+          result: { exitCode: 0, stdout: overrides.paths ?? bothPaths },
+        },
+        {
+          // The export-check command: `git diff <sha> -- <file>`, the only
+          // diff invocation carrying a path separator after `--`.
+          match: (r) => r.includes("diff") && r.includes("-- packages/"),
+          result: { exitCode: 0, stdout: overrides.diff ?? goodDiff },
+        },
+      ],
+    });
+  }
+
+  it("registers four commands, five checks, and one evaluator-only criterion", () => {
+    const plan = buildAcceptancePlan(record);
+    expect(plan.unavailableReason).toBeNull();
+    expect(plan.commands).toHaveLength(4);
+    expect(plan.checks.map((c) => c.criterionIndex)).toEqual([0, 1, 2, 3, 4]);
+    expect(plan.evaluatorOnly.map((e) => e.criterionIndex)).toEqual([5]);
+  });
+
+  it("passes all five deterministic criteria on a conforming run", async () => {
+    const run = await runAcceptance(hostWith({}), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: bothPaths.trim().split("\n"),
+      mode: "live",
+    });
+    expect(run.criteria.slice(0, 5).map((c) => c.status)).toEqual([
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+    ]);
+    expect(run.criteria[5].status).toBe("not_evaluated");
+  });
+
+  it("fails the export criterion when a declaration is missing from the added lines", async () => {
+    const oneOnly =
+      "+export function matchesChangeSurface(path: string, query: ChangeSurfaceQuery): boolean {";
+    const run = await runAcceptance(hostWith({ diff: oneOnly }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: bothPaths.trim().split("\n"),
+      mode: "live",
+    });
+    expect(run.criteria[4].status).toBe("failed");
+    expect(run.criteria[4].evidence).toContain("filterByChangeSurface");
+  });
+
+  it("does not accept an export that only appears on a removed or context line", async () => {
+    const notAdded =
+      " export function matchesChangeSurface(path: string): boolean {\n-export function filterByChangeSurface(paths: readonly string[]): string[] {";
+    const run = await runAcceptance(hostWith({ diff: notAdded }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: bothPaths.trim().split("\n"),
+      mode: "live",
+    });
+    expect(run.criteria[4].status).toBe("failed");
+  });
+
+  it("requires both files changed, in either order, and nothing else", async () => {
+    const reversed =
+      "packages/integrations/src/repository/extract.ts\npackages/integrations/src/repository/extract.test.ts\n";
+    const okRun = await runAcceptance(hostWith({ paths: reversed }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: reversed.trim().split("\n"),
+      mode: "live",
+    });
+    expect(okRun.criteria[2].status).toBe("passed");
+
+    const testOnly = "packages/integrations/src/repository/extract.test.ts\n";
+    const badRun = await runAcceptance(hostWith({ paths: testOnly }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: testOnly.trim().split("\n"),
+      mode: "live",
+    });
+    expect(badRun.criteria[2].status).toBe("failed");
+  });
+
+  it("holds the count criterion at 52, up from the pinned 46", async () => {
+    const run = await runAcceptance(hostWith({ tests: "Tests  51 passed (51)" }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: bothPaths.trim().split("\n"),
+      mode: "live",
+    });
+    expect(run.criteria[1].status).toBe("failed");
+    expect(run.criteria[1].evidence).toContain("51");
+  });
+});
+
 // ===========================================================================
 // The independent evaluator
 // ===========================================================================

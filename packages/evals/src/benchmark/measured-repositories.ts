@@ -289,6 +289,18 @@ export const BENCHMARK_MEASURED_CHANGE_SURFACES: MeasuredChangeSurface[] = [
     fileCount: 2,
     scannedOn: SCANNED_ON,
   },
+  {
+    // Same query as the row above — but re-run through the extractor at the
+    // same pin rather than copied, per this file's bar. Reproduced 2026-08-09
+    // with `benchmark:scan --rev=55b3ef1 --include=packages/integrations/src/
+    // repository/**`: changeSurfaceFileCount 2.
+    taskId: "cba-changesurface-match-feature",
+    repositoryId: "cba-ai-layer1",
+    commitSha: "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+    includeGlobs: ["packages/integrations/src/repository/**"],
+    fileCount: 2,
+    scannedOn: "2026-08-09",
+  },
 ];
 
 export function measuredRepositorySlot(id: string): MeasuredRepositorySlot {

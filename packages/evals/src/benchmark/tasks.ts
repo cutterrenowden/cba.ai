@@ -530,6 +530,66 @@ export const BENCHMARK_TASKS: BenchmarkTaskEntry[] = [
       humanEquivalentEffortHours: 2,
     },
   ),
+
+  // The second executable task, authored for experiment 2
+  // (docs/review/2026-08-09-calibration-experiment-2/design.md): vary TASK
+  // TYPE at fixed size. Every Layer-1 forecast input is deliberately held
+  // identical to cba-globtoregexp-test-expansion — same repository and pin,
+  // same include globs, one backlog item at 2.0h / aiSuitability 0.9, simple
+  // complexity — so the frozen forecast should come out numerically identical
+  // and any measured difference is attributable to the work's type, not to
+  // the forecast's inputs. The feature is genuine: the module's change-surface
+  // matching exists but is private, and the benchmark harness itself wants
+  // exactly this API for matching `git diff --name-only` output.
+  authored(
+    "cba-ai-layer1",
+    "Experiment 2's type-axis task: a real small feature with a public surface, sized and parameterized to freeze to the same forecast as the test-expansion task so the two measured distributions are directly comparable.",
+    {
+      id: "cba-changesurface-match-feature",
+      type: "backend_feature",
+      complexity: "simple",
+      title: "Public change-surface matching for external file lists",
+      statement:
+        "In the file packages/integrations/src/repository/extract.ts, add two new exported functions that expose the module's change-surface matching to callers that already have a file list (for example the output of `git diff --name-only`):\n" +
+        "(1) matchesChangeSurface(path: string, query: ChangeSurfaceQuery): boolean — true exactly when path matches at least one glob in query.includeGlobs and matches no glob in query.excludeGlobs. An absent or empty excludeGlobs excludes nothing. An empty includeGlobs matches nothing.\n" +
+        "(2) filterByChangeSurface(paths: readonly string[], query: ChangeSurfaceQuery): string[] — the entries of paths for which matchesChangeSurface is true, in input order, without deduplication.\n" +
+        "Declare both with `export function` declarations. Build on the exported globToRegExp; add no dependency. Compile each glob once per call, not once per path.\n" +
+        "In packages/integrations/src/repository/extract.test.ts, add test cases covering at least these six behaviours, each in its own test case:\n" +
+        "(a) a path matching an include glob and no exclude glob is kept;\n" +
+        "(b) a path matching both an include glob and an exclude glob is dropped — exclusion wins;\n" +
+        "(c) an empty includeGlobs matches nothing even when paths are supplied;\n" +
+        "(d) an absent excludeGlobs excludes nothing;\n" +
+        "(e) filterByChangeSurface preserves the input order of paths;\n" +
+        "(f) an include glob starting with '**/' matches a path at the repository root, with zero leading directories.\n" +
+        "Modify no file other than those two. Leave every existing test unchanged. Leave the behaviour of extractRepositorySignals unchanged.",
+      acceptanceCriteria: [
+        "`pnpm --filter @cba/integrations test` passes with 0 failures",
+        "`pnpm --filter @cba/integrations test` reports at least 52 tests, up from the 46 the pinned commit reports",
+        "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly two paths: packages/integrations/src/repository/extract.ts and packages/integrations/src/repository/extract.test.ts",
+        "`pnpm --filter @cba/integrations run build` is clean",
+        "the diff adds `export function matchesChangeSurface` and `export function filterByChangeSurface` to extract.ts",
+        "all six listed behaviours appear as assertions in the diff",
+      ],
+      expectedChangeSurface: {
+        // Identical query to the sibling task's, measured at the same pin:
+        // see BENCHMARK_MEASURED_CHANGE_SURFACES. `basis` stays `task_author`
+        // for the same reason it does there.
+        includeGlobs: ["packages/integrations/src/repository/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "cba-changesurface-match-1",
+          summary:
+            "Expose change-surface matching as two exported functions on extract.ts, with tests",
+          estimatedEffortHours: 2,
+          aiSuitability: 0.9,
+          category: "feature",
+        },
+      ],
+      humanEquivalentEffortHours: 2,
+    },
+  ),
 ];
 
 export const BENCHMARK_TASK_TYPES: BenchmarkTaskType[] = [
