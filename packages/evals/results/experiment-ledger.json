@@ -120,6 +120,39 @@
       "startedAt": "2026-08-10T02:46:42.217Z",
       "note": "worst case = implementation ceiling + evaluator ceiling",
       "settledAt": "2026-08-10T02:50:39.387Z"
+    },
+    {
+      "id": "benchmark-11-cba-ai-layer1--cba-ignorerules-match-feature--r1",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+      "maxExposureUsd": 30,
+      "actualUsd": 1.2089053,
+      "status": "settled",
+      "startedAt": "2026-08-10T03:35:36.857Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T03:41:05.775Z"
+    },
+    {
+      "id": "benchmark-12-cba-ai-layer1--cba-ignorerules-match-feature--r2",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r2",
+      "maxExposureUsd": 30,
+      "actualUsd": 0.8760748,
+      "status": "settled",
+      "startedAt": "2026-08-10T03:42:04.379Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T03:46:33.226Z"
+    },
+    {
+      "id": "benchmark-13-cba-ai-layer1--cba-ignorerules-match-feature--r3",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r3",
+      "maxExposureUsd": 30,
+      "actualUsd": 1.0709639000000002,
+      "status": "settled",
+      "startedAt": "2026-08-10T03:46:51.473Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T03:52:22.166Z"
     }
   ]
 }
