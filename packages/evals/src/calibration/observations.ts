@@ -56,6 +56,7 @@ import {
 } from "@cba/contracts";
 
 import { assessCalibrationValidity } from "../benchmark/validity";
+import { evidenceEligibility, type EvidenceScope } from "../benchmark/evidence-eligibility";
 
 export const CALIBRATION_DRIVERS = [
   "active_agent_hours",
@@ -313,16 +314,34 @@ export interface CalibrationDataset {
   byDriver: Record<CalibrationDriver, { correction: number; level: number }>;
   /** Records that were offered and refused, with why. */
   excluded: Array<{ id: string; reason: string }>;
+  /**
+   * Which eligibility scope built this dataset. "confirmatory" (the default)
+   * excludes measurements whose execution was not authorization-compliant;
+   * "exploratory" includes them. Carried on the dataset so anything derived
+   * from it can state its scope on its own face.
+   */
+  scope: EvidenceScope;
 }
 
 export function buildCalibrationDataset(input: {
   records?: BenchmarkExecutionRecord[];
   externalRuns?: ExternalAgentRunRecord[];
+  /** Defaults to "confirmatory": governance-ineligible runs are excluded with reasons. */
+  scope?: EvidenceScope;
 }): CalibrationDataset {
+  const scope: EvidenceScope = input.scope ?? "confirmatory";
   const observations: DriverObservation[] = [];
   const excluded: CalibrationDataset["excluded"] = [];
 
   for (const record of input.records ?? []) {
+    // Governance overlay before measurement: a sound measurement whose
+    // execution was not authorized may not determine a confirmatory
+    // conclusion. It is excluded HERE, loudly, rather than deep in a fit.
+    const eligibility = evidenceEligibility(record.runId);
+    if (scope === "confirmatory" && !eligibility.confirmatoryEligible) {
+      excluded.push({ id: record.runId, reason: eligibility.reason });
+      continue;
+    }
     const rows = observationsFromRecord(record);
     if (rows.length === 0) {
       const validity = assessCalibrationValidity(record);
@@ -383,5 +402,6 @@ export function buildCalibrationDataset(input: {
     byTier,
     byDriver,
     excluded,
+    scope,
   };
 }

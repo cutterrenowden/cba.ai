@@ -437,15 +437,35 @@ describe("scoring on an untouched holdout", () => {
 describe("the experiment against this repository's actual corpus", () => {
   const dataset = buildCalibrationDataset({ records: readBenchmarkRecords() });
 
-  it("holds exactly the observations of the eleven gate-valid measured executions", () => {
+  it("the EXPLORATORY scope includes the unauthorized-but-sound measurements, labeled", () => {
+    const exploratory = buildCalibrationDataset({
+      records: readBenchmarkRecords(),
+      scope: "exploratory",
+    });
+    expect(exploratory.scope).toBe("exploratory");
+    // All eleven measured records contribute (3 rows each), and nothing is
+    // excluded for governance in this scope — only for measurement reasons.
+    expect(exploratory.observations).toHaveLength(33);
+    expect(exploratory.excluded.some((entry) => entry.reason.includes("auth-5"))).toBe(false);
+  });
+
+  it("holds exactly the CONFIRMATORY observations: nine eligible executions of eleven measured", () => {
     // Zero until 2026-08-09; then r4-r8 of the test-expansion task, then
     // experiment 2's r1-r3 of the feature task, then experiment 3's r1-r3 of
-    // the 4h ignorerules task. Each record contributes agent-hours, burn and
-    // repository-context rows (3 per record), and the three tasks are three
-    // distinct groups — the count that first unlocked the task holdout. The
-    // unexecuted/superseded records are excluded with reasons, as before.
-    expect(dataset.observations).toHaveLength(33);
+    // the 4h ignorerules task. Eleven records are sound measurements; the
+    // default scope is CONFIRMATORY, which excludes the two whose execution
+    // was not authorization-compliant (governance defect auth-5) — a
+    // pre-registered conclusion may not be determined by an unauthorized
+    // run. Nine records × 3 driver rows each; the three tasks remain three
+    // distinct groups, so the task holdout stays unlocked either way.
+    expect(dataset.scope).toBe("confirmatory");
+    expect(dataset.observations).toHaveLength(27);
     expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(3);
+    const governance = dataset.excluded.filter((entry) => entry.reason.includes("auth-5"));
+    expect(governance.map((entry) => entry.id).sort()).toEqual([
+      "cba-ai-layer1--cba-ignorerules-match-feature--r2",
+      "cba-ai-layer1--cba-ignorerules-match-feature--r3",
+    ]);
     expect(dataset.observations.every((row) => row.tier === "local_same_agent")).toBe(true);
     expect(dataset.excluded.length).toBeGreaterThan(0);
     expect(dataset.excluded.every((entry) => entry.reason.length > 0)).toBe(true);

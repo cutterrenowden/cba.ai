@@ -43,6 +43,7 @@ export * from "./telemetry";
 export * from "./validity";
 export * from "./experiment-budget";
 export * from "./run-authorization";
+export * from "./evidence-eligibility";
 export * from "./comparison-view";
 export * from "./comparison-chart";
 export * from "./store";
