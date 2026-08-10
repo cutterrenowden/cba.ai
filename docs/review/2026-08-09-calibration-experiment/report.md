@@ -358,3 +358,79 @@ further engineering: freeze, commit, run, gate.
 - Records: r1 (superseded), r2 (superseded, executed, historical), r3
   (preserved, contract-refused), r4–r8 (measured, valid). Index reflects the
   readable corpus. `comparison.html` renders the five measured runs.
+
+## 16. Measurement-definition audit (post-close)
+
+Before any further experiment, a final audit asked whether the forecast and
+the measurement are the same quantity at all — whether 4.2x / 9.6x / 90x are
+forecast errors or artifacts of comparing different definitions. It was run
+twice, independently: once by the experiment operator, once by a fresh
+adversarial reviewer instructed to challenge the central claim from primary
+evidence only (raw transcripts, record files, and the code on both sides).
+Both audits reconstructed everything from scratch and reached the same
+verdict.
+
+**Verdict: COMPARISON VALID — identical semantics on all three headline
+quantities.**
+
+What was verified, with both audits agreeing token-for-token:
+
+- **Totals reconstruct exactly from raw transcripts.** Deduplicating each
+  implementer session's stream by `message.id` (last event per id; output
+  finalized from the result roll-up) reproduces every record's
+  `actualTotalTokens` bit-for-bit: 690,906 / 977,164 / 502,466 / 775,270 /
+  804,769; median **775,270**; ratios recompute to 4.208x / 9.553x / 90.22x.
+  The naive no-dedup sum for r4 would have been 1,264,681 vs the correct
+  690,906 — the post-r3 fix is in force on all five runs, and every ledger
+  holds exactly one row per unique message id.
+- **Tokens: same universe on both sides.** Measured total = the four disjoint
+  provider categories (uncached input, cache creation, cache read, output
+  incl. billed reasoning) of the implementer session only; evaluator excluded
+  (r4: 690,906 task + 562,313 evaluator = 1,253,219 `harnessTotals`, and only
+  the first is scored). Forecast total = five modeled categories that
+  PARTITION onto the same four provider lines (`input_tokens = uncachedInput
+  + tool`; the other three map 1:1, per `ai-usage.ts`). The frozen figure
+  reconstructs bit-exactly: per-loop 6,000×1.456 + 66,983×1.12 + 10,000×1.456
+  + 2,500×1.456 = 101,956.96; × 8 loops/hour = 815,655.68; × 4 agent-hours =
+  **3,262,622.72**. Same span: all billed tokens for doing the task; no
+  evaluator, no setup, on either side.
+- **Cost: same scope, same composition-awareness.** Both sides implementer
+  only; both price per category ($3 / $0.30 / $3.75 / $15 per M — the freeze
+  supplied {3, 15} and the profile derives cache rates at 10%/125% of input);
+  the frozen $5.591208 is exactly the category table applied to the forecast
+  composition, and the measured `reportedCostUsd` reproduces from the ledger
+  at the same rates to within +$0.000817/run (0.12–0.17%). Rate vintage is an
+  input question, not a semantic one — and both sides priced at the same
+  list rates here.
+- **Agent-hours: the same quantity.** Forecast: operating time agents run,
+  summed across concurrently running agents (`agent-intensity.ts`). Measured:
+  sum of session wall-clock from task start to exit, inference and tool
+  execution included, dependency install / operator review / inter-rep gaps
+  excluded (`ACTIVE_AGENT_HOURS_DEFINITION`). Model-wait (92–94% of each
+  session) is INSIDE the forecast's definition — inference is the agent
+  operating. The 90x is a level error in the human-anchored 2.0
+  agent-hours-per-effort-hour benchmark, not a units mismatch. Setup
+  exclusion is symmetric (install landed in the setup commit before the
+  session began; the forecast has no setup term).
+- **The two quantities whose definitions genuinely differ carry no
+  headline.** Elapsed duration (calendar plan-days × 24 vs single-session
+  wall-clock) and loops vs turns are both declared as definitional mismatches
+  in the comparison code and in this report, and the headline chain (hours ×
+  burn = tokens × $/token = cost) uses neither.
+
+Residual caveats, recorded rather than fixed:
+
+1. `actualAiCostUsd` is the runtime's own roll-up and exceeds pure
+   category-rate pricing of the implementer ledger by ≈ $0.000817/run
+   (~0.15%; most plausibly ancillary runtime calls that never enter the
+   per-message ledger). Direction: inflates measured cost, slightly
+   UNDERSTATING the 9.6x. Far below materiality.
+2. The 90x hours figure is apples-to-apples, but its magnitude is co-driven
+   by the generous 2h authored effort input; the definitionally clean lower
+   bound from the 1 agent-hour/item floor alone is still ~23x.
+3. The sample remains n=5 repetitions of one small task in one repository,
+   as stated throughout.
+
+The overprediction claims stand as genuine forecast errors, not
+measurement-definition artifacts. This closes the audit; the next experiment
+(section 13) proceeds under the existing budget controls.
