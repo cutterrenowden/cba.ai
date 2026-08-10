@@ -97,6 +97,7 @@ import {
   describeEnvFileApplication,
   envFileWarnings,
   findRepoRoot,
+  consumePaidRunAuthorization,
   loadBenchmarkEnvFile,
   nodeRunnerHost,
   reserveExperimentSpend,
@@ -253,6 +254,24 @@ async function main(): Promise<void> {
     // would refuse the first run of a --max-live-runs=1 batch.
     const liveRunsBefore = budget.liveRunsStarted;
     if (live) {
+      // The owner's RUN-COUNT grant, consumed before a cent is reserved. A
+      // dollar ceiling bounds how much one run may cost; this bounds how many
+      // runs exist at all, and it is a disk-backed counter, not a reading of
+      // any design document. See run-authorization.ts for why.
+      const grant = consumePaidRunAuthorization({
+        taskId: frozen.preExecution.task.id,
+        runId,
+        startedAt: new Date().toISOString(),
+      });
+      if (!grant.allowed) {
+        process.stderr.write(`  ${grant.refusal}\n`);
+        failures += 1;
+        break;
+      }
+      process.stdout.write(
+        `  paid-run authorization: consumed one slot of "${grant.authorizationId}" (${grant.remainingAfter} remaining)\n`,
+      );
+
       // The batch ledger's run counter and per-run reservation. Without this
       // call the counter never moves and --max-live-runs cannot bite on the
       // second run of a batch: the guard only sees the number handed to it.

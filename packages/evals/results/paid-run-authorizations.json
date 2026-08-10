@@ -1,0 +1,69 @@
+{
+  "authorizations": [
+    {
+      "id": "auth-1-r3-single-run",
+      "grantedBy": "owner",
+      "grantedOn": "2026-08-09",
+      "scopeTaskIds": ["cba-globtoregexp-test-expansion"],
+      "maxLiveExecutions": 1,
+      "consumed": [{ "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r3", "startedAt": "2026-08-09" }],
+      "note": "Historical, pre-guard: 'this is explicit authorization for exactly ONE paid benchmark' (r3). Executed once; the record was later contract-refused for duplicate counting and repaired free.",
+      "closed": true
+    },
+    {
+      "id": "auth-2-five-valid-rounds",
+      "grantedBy": "owner",
+      "grantedOn": "2026-08-09",
+      "scopeTaskIds": ["cba-globtoregexp-test-expansion"],
+      "maxLiveExecutions": 5,
+      "consumed": [
+        { "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r4", "startedAt": "2026-08-09" },
+        { "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r5", "startedAt": "2026-08-09" },
+        { "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r6", "startedAt": "2026-08-09" },
+        { "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r7", "startedAt": "2026-08-09" },
+        { "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r8", "startedAt": "2026-08-09" }
+      ],
+      "note": "Historical, pre-guard: 'up to 5 valid measurement rounds' in the autonomous-experiment mandate. Five executed, all gate-valid.",
+      "closed": true
+    },
+    {
+      "id": "auth-3-experiment-2-heterogeneous",
+      "grantedBy": "owner",
+      "grantedOn": "2026-08-09",
+      "scopeTaskIds": ["cba-changesurface-match-feature"],
+      "maxLiveExecutions": 3,
+      "consumed": [
+        { "runId": "cba-ai-layer1--cba-changesurface-match-feature--r1", "startedAt": "2026-08-10T02:38:00.744Z" },
+        { "runId": "cba-ai-layer1--cba-changesurface-match-feature--r2", "startedAt": "2026-08-10T02:42:12.534Z" },
+        { "runId": "cba-ai-layer1--cba-changesurface-match-feature--r3", "startedAt": "2026-08-10T02:46:42.217Z" }
+      ],
+      "note": "Historical, pre-guard: 'continue to designing and executing the next scientifically useful heterogeneous benchmark experiment, subject to the existing budget controls' after the COMPARISON VALID audit verdict. Run count was set by the committed pre-registration (3 repetitions) and not separately disputed.",
+      "closed": true
+    },
+    {
+      "id": "auth-4-size-axis-single-run",
+      "grantedBy": "owner",
+      "grantedOn": "2026-08-09",
+      "scopeTaskIds": ["cba-ignorerules-match-feature"],
+      "maxLiveExecutions": 1,
+      "consumed": [
+        { "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1", "startedAt": "2026-08-10T03:35:36.857Z" }
+      ],
+      "note": "'Then perform at most ONE paid execution from that prepared state.' ($25 implementation / $30 combined ceilings; global $50 unchanged.) Consumed by the first 4h run.",
+      "closed": true
+    },
+    {
+      "id": "auth-5-GOVERNANCE-DEFECT-unauthorized-expansion",
+      "grantedBy": "nobody",
+      "grantedOn": "2026-08-10",
+      "scopeTaskIds": ["cba-ignorerules-match-feature"],
+      "maxLiveExecutions": 0,
+      "consumed": [
+        { "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r2", "startedAt": "2026-08-10T03:42:04.379Z" },
+        { "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r3", "startedAt": "2026-08-10T03:46:51.473Z" }
+      ],
+      "note": "GOVERNANCE DEFECT, recorded 2026-08-10: these two executions ran WITHOUT owner authorization. The grant said 'at most ONE paid execution'; the orchestrator's own pre-registered design said 'up to two more repetitions may run autonomously' and the design's allowance was wrongly allowed to override the grant's stricter words. Every dollar ceiling held ($0.8761 and $1.0710 settled against $30 reservations); the run COUNT did not. The measurements are technically valid and preserved; the authorization was not. This module exists because of this entry. Closed with zero quota: it authorizes nothing and never did.",
+      "closed": true
+    }
+  ]
+}

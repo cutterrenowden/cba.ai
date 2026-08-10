@@ -43,6 +43,7 @@ import {
   buildRepetitions,
   buildRunManifest,
   canonicalJson,
+  consumePaidRunAuthorization,
   digestOf,
   fixtureRunner,
   forecastForManifest,
@@ -52,11 +53,13 @@ import {
   pinRepository,
   readBenchmarkRecords,
   readBenchmarkRecordsDetailed,
+  readPaidRunAuthorizations,
   recordRelativePath,
   repositorySlot,
   runBenchmark,
   runsAreComparable,
   serializeBenchmarkRecord,
+  type PaidRunAuthorization,
   unavailableRunner,
   writeBenchmarkIndex,
   writeBenchmarkRecord,
@@ -626,21 +629,23 @@ describe("the store", () => {
     }
   });
 
-  it("holds exactly the eight gate-valid measured records, and asserts that rather than trusting a reader", () => {
+  it("holds exactly the eleven gate-valid measured records, and asserts that rather than trusting a reader", () => {
     // This pin read zero until 2026-08-09, when the intended failure fired:
     // five real executions (r4-r8 of the globtoregexp task) landed, each
     // passing the 21-check deterministic validity gate and an external
     // transcript cross-verification. Experiment 2 added three more (r1-r3 of
-    // the changesurface feature task) the same day, under the same gate and
-    // the same cross-verification. The pin holds the NEW exact truth for the
-    // same reason it held the old one — the moment a record appears or
+    // the changesurface feature task), and experiment 3 three more (r1-r3 of
+    // the ignorerules task at the 4h size), under the same gate and the same
+    // cross-verification. The pin holds the NEW exact truth for the same
+    // reason it held the old one — the moment a record appears or
     // disappears, a human has to look at what changed.
     const stored = readBenchmarkRecords();
     const measured = stored.filter(isBenchmarkEvidence);
-    expect(measured).toHaveLength(8);
+    expect(measured).toHaveLength(11);
     expect(measured.map((record) => record.runId).sort()).toEqual([
       ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-changesurface-match-feature--r${n}`),
       ...[4, 5, 6, 7, 8].map((n) => `cba-ai-layer1--cba-globtoregexp-test-expansion--r${n}`),
+      ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-ignorerules-match-feature--r${n}`),
     ]);
   });
 });
@@ -741,5 +746,117 @@ describe("nothing synthetic can be counted as evidence", () => {
   it("a benchmarkTask lookup fails loudly on an unknown id", () => {
     expect(() => benchmarkTask("no-such-task")).toThrow(/unknown benchmark task/);
     expect(() => repositorySlot("no-such-repo")).toThrow(/unknown benchmark repository/);
+  });
+});
+
+// ===========================================================================
+// Paid-run authorization: the owner's run count, enforced as a counter
+// ===========================================================================
+
+describe("paid-run authorization", () => {
+  const auth = (over: Partial<PaidRunAuthorization>): PaidRunAuthorization => ({
+    id: "auth-test",
+    grantedBy: "owner",
+    grantedOn: "2026-08-10",
+    scopeTaskIds: ["some-task"],
+    maxLiveExecutions: 1,
+    consumed: [],
+    note: "test grant",
+    ...over,
+  });
+
+  function fileWith(entries: PaidRunAuthorization[]): string {
+    const dir = mkdtempSync(join(tmpdir(), "cba-run-auth-"));
+    const path = join(dir, "paid-run-authorizations.json");
+    writeFileSync(path, JSON.stringify({ authorizations: entries }), "utf8");
+    return path;
+  }
+
+  it("refuses when no file exists: nothing granted means nothing runs", () => {
+    const path = join(mkdtempSync(join(tmpdir(), "cba-run-auth-")), "absent.json");
+    const result = consumePaidRunAuthorization({
+      taskId: "some-task",
+      runId: "r1",
+      startedAt: "2026-08-10T00:00:00Z",
+      path,
+    });
+    expect(result.allowed).toBe(false);
+    if (!result.allowed) expect(result.refusal).toContain("no open paid-run authorization");
+  });
+
+  it("consumes exactly its quota and then refuses — one grant cannot become three runs", () => {
+    const path = fileWith([auth({ maxLiveExecutions: 1 })]);
+    const first = consumePaidRunAuthorization({
+      taskId: "some-task",
+      runId: "r1",
+      startedAt: "2026-08-10T00:00:00Z",
+      path,
+    });
+    expect(first.allowed).toBe(true);
+
+    // The second attempt is the historical defect, replayed: same task, a
+    // design that "allows" repetitions, and a grant that said ONE.
+    const second = consumePaidRunAuthorization({
+      taskId: "some-task",
+      runId: "r2",
+      startedAt: "2026-08-10T00:01:00Z",
+      path,
+    });
+    expect(second.allowed).toBe(false);
+    if (!second.allowed) expect(second.refusal).toContain("exhausted");
+
+    // The consumption is on disk, not in memory: a fresh read shows it.
+    const reread = readPaidRunAuthorizations(path);
+    expect(reread.authorizations[0].consumed.map((c) => c.runId)).toEqual(["r1"]);
+  });
+
+  it("a closed entry authorizes nothing regardless of quota", () => {
+    const path = fileWith([auth({ maxLiveExecutions: 5, closed: true })]);
+    const result = consumePaidRunAuthorization({
+      taskId: "some-task",
+      runId: "r1",
+      startedAt: "2026-08-10T00:00:00Z",
+      path,
+    });
+    expect(result.allowed).toBe(false);
+  });
+
+  it("a grant covers only its own tasks", () => {
+    const path = fileWith([auth({ scopeTaskIds: ["other-task"] })]);
+    const result = consumePaidRunAuthorization({
+      taskId: "some-task",
+      runId: "r1",
+      startedAt: "2026-08-10T00:00:00Z",
+      path,
+    });
+    expect(result.allowed).toBe(false);
+  });
+
+  it("the committed file holds the real history: four closed grants, one defect entry, zero open quota", () => {
+    const committed = readPaidRunAuthorizations();
+    expect(committed.authorizations.length).toBeGreaterThanOrEqual(5);
+    expect(committed.authorizations.every((entry) => entry.closed === true)).toBe(true);
+    const defect = committed.authorizations.find((entry) => entry.id.includes("GOVERNANCE-DEFECT"));
+    expect(defect).toBeDefined();
+    expect(defect!.maxLiveExecutions).toBe(0);
+    expect(defect!.consumed.map((c) => c.runId)).toEqual([
+      "cba-ai-layer1--cba-ignorerules-match-feature--r2",
+      "cba-ai-layer1--cba-ignorerules-match-feature--r3",
+    ]);
+    // Every live run in the experiment ledger is accounted for by some
+    // authorization entry — the counter and the money agree.
+    const consumedRunIds = committed.authorizations.flatMap((entry) =>
+      entry.consumed.map((c) => c.runId),
+    );
+    for (const runId of [
+      "cba-ai-layer1--cba-globtoregexp-test-expansion--r3",
+      "cba-ai-layer1--cba-globtoregexp-test-expansion--r8",
+      "cba-ai-layer1--cba-changesurface-match-feature--r3",
+      "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+      "cba-ai-layer1--cba-ignorerules-match-feature--r2",
+      "cba-ai-layer1--cba-ignorerules-match-feature--r3",
+    ]) {
+      expect(consumedRunIds).toContain(runId);
+    }
   });
 });

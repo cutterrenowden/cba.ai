@@ -437,30 +437,51 @@ describe("scoring on an untouched holdout", () => {
 describe("the experiment against this repository's actual corpus", () => {
   const dataset = buildCalibrationDataset({ records: readBenchmarkRecords() });
 
-  it("holds exactly the observations of the eight gate-valid measured executions", () => {
+  it("holds exactly the observations of the eleven gate-valid measured executions", () => {
     // Zero until 2026-08-09; then r4-r8 of the test-expansion task, then
-    // experiment 2's r1-r3 of the feature task. Each contributes agent-hours,
-    // burn and repository-context rows (3 per record), and the two tasks are
-    // two distinct groups. The unexecuted/superseded records are excluded
-    // with reasons, as before.
-    expect(dataset.observations).toHaveLength(24);
-    expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(2);
+    // experiment 2's r1-r3 of the feature task, then experiment 3's r1-r3 of
+    // the 4h ignorerules task. Each record contributes agent-hours, burn and
+    // repository-context rows (3 per record), and the three tasks are three
+    // distinct groups — the count that first unlocked the task holdout. The
+    // unexecuted/superseded records are excluded with reasons, as before.
+    expect(dataset.observations).toHaveLength(33);
+    expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(3);
     expect(dataset.observations.every((row) => row.tier === "local_same_agent")).toBe(true);
     expect(dataset.excluded.length).toBeGreaterThan(0);
     expect(dataset.excluded.every((entry) => entry.reason.length > 0)).toBe(true);
   });
 
-  it("fits offline medians for the measured drivers and REFUSES every holdout", () => {
-    // One task, one repository, one day: the corrections exist as offline
-    // numbers, and the holdout machinery refuses to generalization-test them —
-    // which is why none of this may touch the product.
+  it("fits offline medians; the TASK holdout now runs and scores, repository and time still refuse", () => {
+    // Three task groups in one repository across two calendar days: the task
+    // holdout has enough groups to run for the first time (it fits on two
+    // task groups and scores on the third, untouched), while the repository
+    // holdout still refuses (1 repository) and the time holdout still
+    // refuses (2 distinct start days). Everything remains OFFLINE — a scored
+    // holdout is evidence about generalization across THESE tasks, not
+    // permission to touch the product.
     const experiment = runCalibrationExperiment(dataset.observations);
     const fitted = experiment.corrections.filter((row) => row.factor !== null);
     expect(fitted.map((row) => row.driver).sort()).toEqual([
       "active_agent_hours",
       "tokens_per_active_agent_hour",
     ]);
-    expect(experiment.holdouts.every((holdout) => holdout.unavailableReason !== null)).toBe(true);
+    const scored = experiment.holdouts.filter((holdout) => holdout.unavailableReason === null);
+    expect(scored.map((holdout) => `${holdout.driver}/${holdout.strategy}`).sort()).toEqual([
+      "active_agent_hours/task",
+      "tokens_per_active_agent_hour/task",
+    ]);
+    for (const holdout of scored) {
+      // The fitted correction generalized to the untouched task group: the
+      // holdout's median log error fell and no group leaked. Pinning the
+      // direction, not the magnitudes, which move with every new record.
+      expect(holdout.leaked).toEqual([]);
+      expect(holdout.calibratedMedianLogError!).toBeLessThan(holdout.baselineMedianLogError!);
+    }
+    expect(
+      experiment.holdouts
+        .filter((holdout) => holdout.strategy !== "task")
+        .every((holdout) => holdout.unavailableReason !== null),
+    ).toBe(true);
     expect(experiment.appliedToProduct).toBe(false);
   });
 
