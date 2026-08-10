@@ -122,7 +122,13 @@ export interface PolicyEvaluation {
 const SENSITIVITY_ORDER: SensitivityLevel[] = ["none", "low", "medium", "high"];
 
 function atLeast(level: SensitivityLevel, threshold: SensitivityLevel): boolean {
-  return SENSITIVITY_ORDER.indexOf(level) >= SENSITIVITY_ORDER.indexOf(threshold);
+  // An unknown level fails CLOSED (treated as maximally sensitive). Bare
+  // indexOf returns -1 for a level this list does not know, which would read
+  // as LESS sensitive than "none" and wave the packet past a security gate.
+  // Unreachable via the validated API path; programmatic callers are why the
+  // fallback exists. Mirrored in scenario.ts's template routing.
+  const levelIndex = SENSITIVITY_ORDER.indexOf(level);
+  return (levelIndex === -1 ? Number.MAX_SAFE_INTEGER : levelIndex) >= SENSITIVITY_ORDER.indexOf(threshold);
 }
 
 export interface PlanFacts {

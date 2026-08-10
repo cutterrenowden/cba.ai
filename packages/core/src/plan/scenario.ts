@@ -992,8 +992,16 @@ function buildCandidateDrafts(inputs: ScenarioInputs): {
   // route ineligible packets to humans up front; the gate stays as the
   // safety net for compositions that cannot comply.
   const aiThresholdIndex = inputs.policy.riskTolerance === "high" ? 3 : 2; // high | medium
-  const sensitivityIndex = (level: WorkPacket["securitySensitivity"]) =>
-    ["none", "low", "medium", "high"].indexOf(level);
+  const sensitivityIndex = (level: WorkPacket["securitySensitivity"]) => {
+    // A level this list does not know fails CLOSED. `indexOf` alone returns
+    // -1 for an unknown level, which reads as LESS sensitive than "none" and
+    // silently routes the packet to AI — the worst possible default for a
+    // security predicate. Contracts validation makes an unknown level
+    // impossible on the API path; programmatic callers are the reason the
+    // fallback exists.
+    const index = ["none", "low", "medium", "high"].indexOf(level);
+    return index === -1 ? Number.MAX_SAFE_INTEGER : index;
+  };
   const aiIneligible = (packet: WorkPacket) =>
     !inputs.policy.allowAiOnSecuritySensitive &&
     sensitivityIndex(packet.securitySensitivity) >= aiThresholdIndex;
