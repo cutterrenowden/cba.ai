@@ -299,7 +299,7 @@ export function runCalibrationSandbox(
   return candidates.map((candidate) => {
     const tasks: TaskSideComparison[] = SANDBOX_TASK_IDS.map((taskId) => ({
       taskId,
-      humanEquivalentEffortHours: benchmarkTask(taskId).spec.humanEquivalentEffortHours,
+      humanEquivalentEffortHours: benchmarkTask(taskId).spec.humanEquivalentEffortHours ?? 0,
       current: taskForecastWith(taskId, undefined),
       candidate: taskForecastWith(taskId, candidate.benchmarks),
       measured: measuredMedians(options.records, taskId),
