@@ -437,12 +437,14 @@ describe("scoring on an untouched holdout", () => {
 describe("the experiment against this repository's actual corpus", () => {
   const dataset = buildCalibrationDataset({ records: readBenchmarkRecords() });
 
-  it("holds exactly the observations of the five gate-valid measured executions", () => {
-    // Zero until 2026-08-09; now r4-r8 contribute agent-hours, burn and
-    // repository-context rows (3 per record). The unexecuted/superseded
-    // records are excluded with reasons, as before.
-    expect(dataset.observations).toHaveLength(15);
-    expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(1);
+  it("holds exactly the observations of the eight gate-valid measured executions", () => {
+    // Zero until 2026-08-09; then r4-r8 of the test-expansion task, then
+    // experiment 2's r1-r3 of the feature task. Each contributes agent-hours,
+    // burn and repository-context rows (3 per record), and the two tasks are
+    // two distinct groups. The unexecuted/superseded records are excluded
+    // with reasons, as before.
+    expect(dataset.observations).toHaveLength(24);
+    expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(2);
     expect(dataset.observations.every((row) => row.tier === "local_same_agent")).toBe(true);
     expect(dataset.excluded.length).toBeGreaterThan(0);
     expect(dataset.excluded.every((entry) => entry.reason.length > 0)).toBe(true);

@@ -386,9 +386,10 @@ describe("the one benchmark task that can be run today", () => {
     ) as Record<string, unknown>;
     const recomputed = buildBenchmarkIndex(readBenchmarkRecords());
     expect(canonicalJson(onDisk)).toBe(canonicalJson(recomputed));
-    // Five gate-valid measured executions landed on 2026-08-09 (r4-r8); the
-    // pin moved with the corpus, deliberately and visibly.
-    expect(recomputed.measuredEvidenceCount).toBe(5);
+    // Five gate-valid measured executions landed on 2026-08-09 (r4-r8), then
+    // experiment 2's three (feature task r1-r3) the same day; the pin moved
+    // with the corpus, deliberately and visibly.
+    expect(recomputed.measuredEvidenceCount).toBe(8);
   });
 
   it("forecasts on REAL repository signals, not on the engine's flat benchmark", () => {

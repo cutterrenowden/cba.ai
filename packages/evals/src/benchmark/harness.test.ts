@@ -626,19 +626,22 @@ describe("the store", () => {
     }
   });
 
-  it("holds exactly the five gate-valid measured records, and asserts that rather than trusting a reader", () => {
+  it("holds exactly the eight gate-valid measured records, and asserts that rather than trusting a reader", () => {
     // This pin read zero until 2026-08-09, when the intended failure fired:
     // five real executions (r4-r8 of the globtoregexp task) landed, each
     // passing the 21-check deterministic validity gate and an external
-    // transcript cross-verification. The pin now holds the NEW exact truth for
-    // the same reason it held the old one — the moment a record appears or
+    // transcript cross-verification. Experiment 2 added three more (r1-r3 of
+    // the changesurface feature task) the same day, under the same gate and
+    // the same cross-verification. The pin holds the NEW exact truth for the
+    // same reason it held the old one — the moment a record appears or
     // disappears, a human has to look at what changed.
     const stored = readBenchmarkRecords();
     const measured = stored.filter(isBenchmarkEvidence);
-    expect(measured).toHaveLength(5);
-    expect(measured.map((record) => record.runId).sort()).toEqual(
-      [4, 5, 6, 7, 8].map((n) => `cba-ai-layer1--cba-globtoregexp-test-expansion--r${n}`),
-    );
+    expect(measured).toHaveLength(8);
+    expect(measured.map((record) => record.runId).sort()).toEqual([
+      ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-changesurface-match-feature--r${n}`),
+      ...[4, 5, 6, 7, 8].map((n) => `cba-ai-layer1--cba-globtoregexp-test-expansion--r${n}`),
+    ]);
   });
 });
 
