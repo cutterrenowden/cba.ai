@@ -19,8 +19,11 @@
   },
   "indexVersion": "1.0.0",
   "measuredEvidenceCount": 5,
-  "recordCount": 7,
+  "recordCount": 10,
   "runIds": [
+    "cba-ai-layer1--cba-changesurface-match-feature--r1",
+    "cba-ai-layer1--cba-changesurface-match-feature--r2",
+    "cba-ai-layer1--cba-changesurface-match-feature--r3",
     "cba-ai-layer1--cba-globtoregexp-test-expansion--r1",
     "cba-ai-layer1--cba-globtoregexp-test-expansion--r2",
     "cba-ai-layer1--cba-globtoregexp-test-expansion--r4",
@@ -30,5 +33,5 @@
     "cba-ai-layer1--cba-globtoregexp-test-expansion--r8"
   ],
   "syntheticRecordCount": 0,
-  "unavailableOutcomeCount": 2
+  "unavailableOutcomeCount": 5
 }

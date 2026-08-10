@@ -1,0 +1,203 @@
+{
+  "evidenceClass": "measured",
+  "notes": [
+    "Forecast priced at $3/M input and $15/M output. Basis: packages/contracts/fixtures/pricing-models.json snapshot. These are NOT necessarily the rates this run will be billed at; if they are not, re-freeze with the real rates before comparing the cost half of this forecast against an invoice.",
+    "Engine cba-core-estimate-ai-usage plan-engine-v13. Forecast inputs digest b5bc1692b03eadb2068dba235b72f0dd; manifest digest f64168461b848339817778c9081e556d.",
+    "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
+    "No engine constant was changed to produce this record. It becomes a calibration input only if its execution passes the deterministic validity gate (assessCalibrationValidity); until then it is a frozen forecast awaiting a run."
+  ],
+  "outcome": {
+    "attemptedSources": [],
+    "blockedOn": [
+      "check out cutterrenowden/cba.ai at 55b3ef16189c0dea0d74208bc4a318fef1f6a841 in an isolated environment",
+      "run the agent configured as claude-code@2.1.226 on model claude-sonnet-5 against the task statement",
+      "export provider usage for the run window and ingest it with ingestProviderUsageExport",
+      "record active agent-hours, duration and completed scope, which no usage export contains",
+      "verify the task's acceptance criteria after the run; every one of them is a shell command with a yes-or-no answer (see preExecution.task.acceptanceCriteria)",
+      "isolate the workspace or API key for the run window: a usage export covering shared traffic cannot be attributed to this task and the ingester's window will not save you from it",
+      "actualTotalTokens — AUTOMATIC from a provider usage export, if and only if the export window covers this run and nothing else",
+      "actualAiCostUsd — AUTOMATIC from the same export when it carries a cost column; otherwise it is a rate multiplication and must be recorded as such",
+      "actualActiveAgentHours — MANUAL. No usage export contains it. Record agents-running time, not wall-clock",
+      "actualDurationHours — MANUAL. Elapsed start to finish, from the run log",
+      "completedScopeFraction — MANUAL. Check the acceptance criteria in this record's task and report the fraction met",
+      "success.taskCompleted and verifiedBy — MANUAL. The acceptance criteria here are shell commands; run them and record which passed"
+    ],
+    "reason": "Frozen before execution. The inputs and the forecast in this record are final; the outcome is unavailable because no agent has been run against this checkout. Attach an outcome with `pnpm --filter @cba/evals run benchmark:record`, which will refuse to invent any measurement it is not given.",
+    "status": "unavailable"
+  },
+  "preExecution": {
+    "agentConfig": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.226",
+      "configDigest": "2c536525d780508525dbec8b5529753c",
+      "maxConcurrentAgents": 1,
+      "modelId": "claude-sonnet-5",
+      "promptCachingEnabled": true,
+      "toolsEnabled": [
+        "Read",
+        "Edit",
+        "Write",
+        "Bash",
+        "Grep",
+        "Glob"
+      ]
+    },
+    "capturedAt": "2026-08-09T22:30:00Z",
+    "executionStrategy": {
+      "environment": "local_container",
+      "humanInLoop": false,
+      "plannedAgents": 1,
+      "plannedDurationDays": 1,
+      "plannedRepetitions": 3,
+      "repetitionIndex": 3,
+      "reviewPolicy": "tests_only",
+      "templateId": "ai_heavy"
+    },
+    "forecast": {
+      "agentHours": {
+        "expected": 4,
+        "optimistic": 2.1709402181680137,
+        "pessimistic": 8.643365042507499
+      },
+      "aiItemCount": 1,
+      "assumptions": [
+        {
+          "source": "derived",
+          "text": "67k tokens of codebase context re-read per loop, from 113k lines of source across 12 packages (medium codebase). Context grows with the neighbourhood of a change, not with the whole repository, so a codebase ten times larger implies about 20k more per loop rather than ten times more. Codebase size comes from the connected repository; how that size maps to context per loop is still a benchmark."
+        },
+        {
+          "source": "benchmark",
+          "text": "4 active agent-hours from 2 human-equivalent effort-hours of AI-assigned work at 2 agent operating hours each. Agents are metered on the work, not on elapsed calendar time, so changing the schedule — review waits that stretch it, extra review capacity that compresses it — does not change these tokens or their cost."
+        },
+        {
+          "source": "benchmark",
+          "text": "2 agent operating hours per human-equivalent effort-hour of AI work (range 1.2–4): operating time covers exploration, test/verify cycles, failed attempts, and parallel agents on the same item, summed across concurrent agents."
+        },
+        {
+          "source": "benchmark",
+          "text": "8 execution loops per active hour, ~102k tokens per loop across context re-reads, tool traffic, and output."
+        },
+        {
+          "source": "derived",
+          "text": "Work complexity read as \"medium\" from the profiled review intensity of the AI-assigned items."
+        },
+        {
+          "source": "benchmark",
+          "text": "Retry/debugging ×1.3 and review-response ×1.12 applied to non-cached tokens; repository context is re-read from cache each loop."
+        },
+        {
+          "source": "derived",
+          "text": "Schedule check: the plan's 1 elapsed working days could hold 8 agent-hours at this staffing (1 agent × 8 active hours × 1 working days), comfortably above the 4 the AI work needs — the spare calendar is idle time, and idle time bills nothing."
+        },
+        {
+          "source": "pricing_snapshot",
+          "text": "Token rates $3/M input, $15/M output, $0.30/M cache read, $3.75/M cache write (pricing snapshot)."
+        },
+        {
+          "source": "derived",
+          "text": "Cache-read and cache-write rates (10% and 125% of the input rate) derived from pricing snapshot; provide them in the AI cost profile to override."
+        }
+      ],
+      "costUsd": {
+        "expected": 5.591208000000001,
+        "optimistic": 3.6158725594065855,
+        "pessimistic": 9.343255892600332
+      },
+      "durationDays": {
+        "expected": 1,
+        "optimistic": 0.7,
+        "pessimistic": 1.4
+      },
+      "engineId": "cba-core-estimate-ai-usage",
+      "engineVersion": "plan-engine-v13",
+      "generatedBeforeExecution": true,
+      "inputsDigest": "b5bc1692b03eadb2068dba235b72f0dd",
+      "loops": {
+        "expected": 32,
+        "optimistic": 13.025641309008083,
+        "pessimistic": 86.43365042507499
+      },
+      "totalTokens": {
+        "expected": 3262622.72,
+        "optimistic": 2389424.2413046295,
+        "pessimistic": 4768395.70051812
+      },
+      "validationStatus": "passed"
+    },
+    "manifestDigest": "f64168461b848339817778c9081e556d",
+    "projectClass": "medium",
+    "projectDescription": "Public change-surface matching for external file lists in cutterrenowden/cba.ai (medium repository, backend_feature). Experiment 2's type-axis task: a real small feature with a public surface, sized and parameterized to freeze to the same forecast as the test-expansion task so the two measured distributions are directly comparable.",
+    "repository": {
+      "commitSha": "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+      "id": "cba-ai-layer1",
+      "name": "cutterrenowden/cba.ai",
+      "primaryLanguage": "typescript",
+      "sizeClass": "medium",
+      "sizeClassProvenance": "scanned",
+      "url": "https://github.com/cutterrenowden/cba.ai"
+    },
+    "repositorySignals": {
+      "buildSystems": [
+        "npm",
+        "pnpm"
+      ],
+      "capturedAt": "2026-08-04",
+      "changeSurfaceFileCount": 2,
+      "dependencyCount": 32,
+      "dependencyDepth": 5,
+      "deployableServiceCount": 1,
+      "linesOfCodeByLanguage": {
+        "javascript": 443,
+        "shell": 31,
+        "sql": 810,
+        "typescript": 111454
+      },
+      "monorepo": true,
+      "notes": [
+        "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
+        "The change-surface count applies the same exclusions but a wider extension policy than the source counts, so a migration's .sql and a pipeline's .yaml are inside it.",
+        "Change history was not read; this is a snapshot of size, not of activity."
+      ],
+      "packageCount": 12,
+      "provenance": "scanned",
+      "sourceFileCount": 575,
+      "testFileCount": 157,
+      "totalLinesOfCode": 112738
+    },
+    "task": {
+      "acceptanceCriteria": [
+        "`pnpm --filter @cba/integrations test` passes with 0 failures",
+        "`pnpm --filter @cba/integrations test` reports at least 52 tests, up from the 46 the pinned commit reports",
+        "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly two paths: packages/integrations/src/repository/extract.ts and packages/integrations/src/repository/extract.test.ts",
+        "`pnpm --filter @cba/integrations run build` is clean",
+        "the diff adds `export function matchesChangeSurface` and `export function filterByChangeSurface` to extract.ts",
+        "all six listed behaviours appear as assertions in the diff"
+      ],
+      "backlog": [
+        {
+          "aiSuitability": 0.9,
+          "category": "feature",
+          "estimatedEffortHours": 2,
+          "id": "cba-changesurface-match-1",
+          "summary": "Expose change-surface matching as two exported functions on extract.ts, with tests"
+        }
+      ],
+      "complexity": "simple",
+      "expectedChangeSurface": {
+        "basis": "task_author",
+        "includeGlobs": [
+          "packages/integrations/src/repository/**"
+        ]
+      },
+      "humanEquivalentEffortHours": 2,
+      "id": "cba-changesurface-match-feature",
+      "statement": "In the file packages/integrations/src/repository/extract.ts, add two new exported functions that expose the module's change-surface matching to callers that already have a file list (for example the output of `git diff --name-only`):\n(1) matchesChangeSurface(path: string, query: ChangeSurfaceQuery): boolean — true exactly when path matches at least one glob in query.includeGlobs and matches no glob in query.excludeGlobs. An absent or empty excludeGlobs excludes nothing. An empty includeGlobs matches nothing.\n(2) filterByChangeSurface(paths: readonly string[], query: ChangeSurfaceQuery): string[] — the entries of paths for which matchesChangeSurface is true, in input order, without deduplication.\nDeclare both with `export function` declarations. Build on the exported globToRegExp; add no dependency. Compile each glob once per call, not once per path.\nIn packages/integrations/src/repository/extract.test.ts, add test cases covering at least these six behaviours, each in its own test case:\n(a) a path matching an include glob and no exclude glob is kept;\n(b) a path matching both an include glob and an exclude glob is dropped — exclusion wins;\n(c) an empty includeGlobs matches nothing even when paths are supplied;\n(d) an absent excludeGlobs excludes nothing;\n(e) filterByChangeSurface preserves the input order of paths;\n(f) an include glob starting with '**/' matches a path at the repository root, with zero leading directories.\nModify no file other than those two. Leave every existing test unchanged. Leave the behaviour of extractRepositorySignals unchanged.",
+      "title": "Public change-surface matching for external file lists",
+      "type": "backend_feature"
+    }
+  },
+  "recordId": "cba-ai-layer1--cba-changesurface-match-feature--r3--f671bbaf",
+  "recordedAt": "2026-08-09T22:30:00Z",
+  "runId": "cba-ai-layer1--cba-changesurface-match-feature--r3",
+  "schemaVersion": "1.0.0"
+}
