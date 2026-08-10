@@ -1181,6 +1181,86 @@ describe("deterministic acceptance for the experiment 2 feature task", () => {
   });
 });
 
+describe("deterministic acceptance for the experiment 3 size-axis task", () => {
+  const record = frozenRecordFixture("cba-ignorerules-match-feature");
+
+  const bothPaths =
+    "packages/integrations/src/repository/extract.test.ts\npackages/integrations/src/repository/extract.ts\n";
+  const goodDiff = [
+    "+export function parseIgnoreRules(content: string): IgnoreRule[] {",
+    "+export function isPathIgnored(path: string, rules: IgnoreRule[]): boolean {",
+  ].join("\n");
+
+  function hostWith(overrides: { diff?: string; tests?: string }) {
+    return createFakeHost({
+      commands: [
+        {
+          match: (r) => r.includes("@cba/integrations test"),
+          result: { exitCode: 0, stdout: overrides.tests ?? "Tests  60 passed (60)" },
+        },
+        { match: (r) => r.includes("run build"), result: { exitCode: 0 } },
+        {
+          match: (r) => r.includes("diff --name-only"),
+          result: { exitCode: 0, stdout: bothPaths },
+        },
+        {
+          match: (r) => r.includes("diff") && r.includes("-- packages/"),
+          result: { exitCode: 0, stdout: overrides.diff ?? goodDiff },
+        },
+      ],
+    });
+  }
+
+  it("uses the shared feature-plan shape with its own threshold and export names", () => {
+    const plan = buildAcceptancePlan(record);
+    expect(plan.unavailableReason).toBeNull();
+    expect(plan.commands).toHaveLength(4);
+    expect(plan.checks.map((c) => c.criterionIndex)).toEqual([0, 1, 2, 3, 4]);
+    expect(plan.evaluatorOnly.map((e) => e.criterionIndex)).toEqual([5]);
+  });
+
+  it("passes all five deterministic criteria on a conforming run", async () => {
+    const run = await runAcceptance(hostWith({}), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: bothPaths.trim().split("\n"),
+      mode: "live",
+    });
+    expect(run.criteria.slice(0, 5).map((c) => c.status)).toEqual([
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+    ]);
+  });
+
+  it("holds the count criterion at 60 and demands THIS task's export names", async () => {
+    const shortRun = await runAcceptance(hostWith({ tests: "Tests  59 passed (59)" }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: bothPaths.trim().split("\n"),
+      mode: "live",
+    });
+    expect(shortRun.criteria[1].status).toBe("failed");
+    expect(shortRun.criteria[1].evidence).toContain("at least 60");
+
+    // The sibling task's exports must NOT satisfy this task's check.
+    const wrongExports = [
+      "+export function matchesChangeSurface(path: string, query: ChangeSurfaceQuery): boolean {",
+      "+export function filterByChangeSurface(paths: readonly string[], query: ChangeSurfaceQuery): string[] {",
+    ].join("\n");
+    const wrongRun = await runAcceptance(hostWith({ diff: wrongExports }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: bothPaths.trim().split("\n"),
+      mode: "live",
+    });
+    expect(wrongRun.criteria[4].status).toBe("failed");
+    expect(wrongRun.criteria[4].evidence).toContain("parseIgnoreRules");
+  });
+});
+
 // ===========================================================================
 // The independent evaluator
 // ===========================================================================

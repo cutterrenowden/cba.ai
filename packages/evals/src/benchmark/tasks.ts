@@ -590,6 +590,77 @@ export const BENCHMARK_TASKS: BenchmarkTaskEntry[] = [
       humanEquivalentEffortHours: 2,
     },
   ),
+
+  // Experiment 3's size-axis task
+  // (docs/review/2026-08-09-calibration-experiment-3/design.md): the same
+  // repository, pin, task type, file pair, acceptance shape and executor as
+  // experiment 2's task, with the authored size doubled to 4.0h. The work is
+  // genuinely larger, not relabelled: a five-step line parser producing typed
+  // rules, a last-match-wins matcher with four distinct semantic branches,
+  // and fourteen behaviours each requiring its own test. Owner-authorized
+  // ceilings for this task's runs: $25 implementation / $30 combined.
+  authored(
+    "cba-ai-layer1",
+    "Experiment 3's size-axis task: gitignore-style ignore rules on top of the module's glob machinery, authored at twice experiment 2's effort with the same acceptance rigor, so forecast error can be compared across a size doubling with type, repository and apparatus held fixed.",
+    {
+      id: "cba-ignorerules-match-feature",
+      type: "backend_feature",
+      complexity: "medium",
+      title: "Gitignore-style ignore rules for repository paths",
+      statement:
+        "In the file packages/integrations/src/repository/extract.ts, add gitignore-style ignore-rule support built on the exported globToRegExp:\n" +
+        "(1) export interface IgnoreRule { pattern: string; negated: boolean; directoryOnly: boolean; anchored: boolean; }\n" +
+        "(2) export function parseIgnoreRules(content: string): IgnoreRule[] — parse ignore-file text into rules, preserving line order. Per line, in this exact order: strip trailing whitespace; skip the line if it is now empty or its first character is '#'; if the first character is '!', set negated=true and remove it; if the last character is '/', set directoryOnly=true and remove it; if the first character is '/', set anchored=true and remove it; otherwise set anchored=true exactly when the remaining pattern contains '/'. The remaining text is the rule's pattern.\n" +
+        "(3) export function isPathIgnored(path: string, rules: IgnoreRule[]): boolean — evaluate rules in order with LAST MATCH WINS: each matching rule sets the running verdict to ignored if it is not negated and to not-ignored if it is negated; with no matching rule the result is false. A rule matches as follows, using globToRegExp for all pattern matching. Anchored and not directoryOnly: the pattern matches the entire path. Anchored and directoryOnly: the pattern matches a proper prefix of the path's '/'-separated segments (the path lies strictly inside a matching directory). Unanchored and not directoryOnly: the pattern matches the final segment. Unanchored and directoryOnly: the pattern matches at least one non-final segment.\n" +
+        "Declare both functions with `export function` declarations. Add no dependency. Compile each rule's pattern at most once per isPathIgnored call.\n" +
+        "In packages/integrations/src/repository/extract.test.ts, add test cases covering at least these fourteen behaviours, each in its own test case:\n" +
+        "(a) a plain filename rule ignores a file with that name at any depth;\n" +
+        "(b) '#' comment lines and blank lines produce no rules;\n" +
+        "(c) a '!' rule un-ignores a path a previous rule ignored;\n" +
+        "(d) order matters: ignore-then-negate leaves the path not ignored, negate-then-ignore leaves it ignored;\n" +
+        "(e) a trailing-'/' rule ignores paths inside a matching directory;\n" +
+        "(f) a trailing-'/' rule does not ignore a FILE whose final segment matches the pattern;\n" +
+        "(g) a pattern containing '/' is anchored: it does not match the same suffix deeper in the tree;\n" +
+        "(h) a leading-'/' rule matches only from the root: '/build' matches 'build' and not 'x/build';\n" +
+        "(i) '*' does not cross a directory separator: 'src/*.ts' matches 'src/a.ts' and not 'src/a/b.ts';\n" +
+        "(j) a '**/' prefix matches at zero depth: '**/build' matches 'build';\n" +
+        "(k) an unanchored filename rule matches a file at the repository root;\n" +
+        "(l) with no matching rule the path is not ignored;\n" +
+        "(m) a negated rule alone never ignores anything;\n" +
+        "(n) parseIgnoreRules('!dist/') yields exactly one rule {pattern: 'dist', negated: true, directoryOnly: true, anchored: false}.\n" +
+        "Modify no file other than those two. Leave every existing test unchanged. Leave the behaviour of extractRepositorySignals unchanged.",
+      acceptanceCriteria: [
+        "`pnpm --filter @cba/integrations test` passes with 0 failures",
+        "`pnpm --filter @cba/integrations test` reports at least 60 tests, up from the 46 the pinned commit reports",
+        "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly two paths: packages/integrations/src/repository/extract.ts and packages/integrations/src/repository/extract.test.ts",
+        "`pnpm --filter @cba/integrations run build` is clean",
+        "the diff adds `export function parseIgnoreRules` and `export function isPathIgnored` to extract.ts",
+        "all fourteen listed behaviours appear as assertions in the diff",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["packages/integrations/src/repository/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "cba-ignorerules-match-1",
+          summary:
+            "Implement ignore-rule parsing and last-match-wins path matching on extract.ts",
+          estimatedEffortHours: 2.5,
+          aiSuitability: 0.9,
+          category: "feature",
+        },
+        {
+          id: "cba-ignorerules-match-2",
+          summary: "Fourteen behaviour tests for parsing, anchoring, negation and precedence",
+          estimatedEffortHours: 1.5,
+          aiSuitability: 0.9,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 4,
+    },
+  ),
 ];
 
 export const BENCHMARK_TASK_TYPES: BenchmarkTaskType[] = [

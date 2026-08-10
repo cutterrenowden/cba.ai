@@ -230,7 +230,28 @@ export function buildAcceptancePlan(
     };
   }
 
-  if (taskId === "cba-changesurface-match-feature") {
+  // The two feature tasks (experiments 2 and 3) share one plan shape: same
+  // repository, same two files, same command set, same criterion order. They
+  // differ only in the count threshold and the exported names the diff must
+  // add, so the plan is built from those parameters rather than copied.
+  const featurePlans: Record<
+    string,
+    { minTestCount: number; exportNames: [string, string]; behaviourCount: string }
+  > = {
+    "cba-changesurface-match-feature": {
+      minTestCount: 52,
+      exportNames: ["matchesChangeSurface", "filterByChangeSurface"],
+      behaviourCount: "six",
+    },
+    "cba-ignorerules-match-feature": {
+      minTestCount: 60,
+      exportNames: ["parseIgnoreRules", "isPathIgnored"],
+      behaviourCount: "fourteen",
+    },
+  };
+
+  const featurePlan = featurePlans[taskId];
+  if (featurePlan !== undefined) {
     const commands: AcceptanceCommandSpec[] = [
       {
         description: "run the integrations test suite",
@@ -286,8 +307,8 @@ export function buildAcceptancePlan(
             };
           }
           return {
-            status: count >= 52 ? "passed" : "failed",
-            evidence: `reporter says ${count} test(s); the criterion requires at least 52, up from 46 at the pinned commit`,
+            status: count >= featurePlan.minTestCount ? "passed" : "failed",
+            evidence: `reporter says ${count} test(s); the criterion requires at least ${featurePlan.minTestCount}, up from 46 at the pinned commit`,
           };
         },
       },
@@ -325,7 +346,7 @@ export function buildAcceptancePlan(
           // declaration the statement prescribes. Matching the whole diff
           // would also pass for a deleted or context line.
           const diff = results[3].stdout;
-          const missing = ["matchesChangeSurface", "filterByChangeSurface"].filter(
+          const missing = featurePlan.exportNames.filter(
             (name) => !new RegExp(`^\\+.*export function ${name}\\b`, "m").test(diff),
           );
           return {
@@ -347,7 +368,7 @@ export function buildAcceptancePlan(
         {
           criterionIndex: 5,
           reason:
-            "\"all six listed behaviours appear as assertions in the diff\" is a judgement about what the added tests MEAN, for the same reason as the sibling task's behaviour criterion. It goes to the independent evaluator.",
+            `"all ${featurePlan.behaviourCount} listed behaviours appear as assertions in the diff" is a judgement about what the added tests MEAN, for the same reason as the sibling task's behaviour criterion. It goes to the independent evaluator.`,
         },
       ],
       unavailableReason: null,

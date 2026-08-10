@@ -301,6 +301,16 @@ export const BENCHMARK_MEASURED_CHANGE_SURFACES: MeasuredChangeSurface[] = [
     fileCount: 2,
     scannedOn: "2026-08-09",
   },
+  {
+    // Experiment 3's task: same query, re-run through the extractor at the
+    // same pin per this file's bar (changeSurfaceFileCount 2, 2026-08-09).
+    taskId: "cba-ignorerules-match-feature",
+    repositoryId: "cba-ai-layer1",
+    commitSha: "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+    includeGlobs: ["packages/integrations/src/repository/**"],
+    fileCount: 2,
+    scannedOn: "2026-08-09",
+  },
 ];
 
 export function measuredRepositorySlot(id: string): MeasuredRepositorySlot {
