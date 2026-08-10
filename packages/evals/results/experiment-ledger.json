@@ -87,6 +87,39 @@
       "startedAt": "2026-08-09T06:50:53.411Z",
       "note": "worst case = implementation ceiling + evaluator ceiling",
       "settledAt": "2026-08-09T06:57:22.054Z"
+    },
+    {
+      "id": "benchmark-8-cba-ai-layer1--cba-changesurface-match-feature--r1",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-changesurface-match-feature--r1",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.8795658499999999,
+      "status": "settled",
+      "startedAt": "2026-08-10T02:38:00.744Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T02:41:39.597Z"
+    },
+    {
+      "id": "benchmark-9-cba-ai-layer1--cba-changesurface-match-feature--r2",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-changesurface-match-feature--r2",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.88861605,
+      "status": "settled",
+      "startedAt": "2026-08-10T02:42:12.534Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T02:46:17.141Z"
+    },
+    {
+      "id": "benchmark-10-cba-ai-layer1--cba-changesurface-match-feature--r3",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-changesurface-match-feature--r3",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.8680724,
+      "status": "settled",
+      "startedAt": "2026-08-10T02:46:42.217Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T02:50:39.387Z"
     }
   ]
 }
