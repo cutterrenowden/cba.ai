@@ -83,7 +83,9 @@ export interface AggregateGroupState {
  */
 export function aggregateGroupState(
   groupId: string,
-  ledger: { entries: Array<{ runId: string; actualUsd: number | null; maxExposureUsd: number; status: string }> },
+  ledger: {
+    entries: Array<{ runId?: string; actualUsd: number | null; maxExposureUsd: number; status: string }>;
+  },
   path: string = PAID_RUN_AUTHORIZATIONS_PATH,
 ): AggregateGroupState {
   const file = readPaidRunAuthorizations(path);
@@ -96,7 +98,7 @@ export function aggregateGroupState(
   let largestSettledUsd = 0;
   let settledRunCount = 0;
   for (const entry of ledger.entries) {
-    if (!runIds.has(entry.runId)) continue;
+    if (entry.runId === undefined || !runIds.has(entry.runId)) continue;
     const amount =
       entry.status === "settled" && entry.actualUsd !== null ? entry.actualUsd : entry.maxExposureUsd;
     settledUsd += amount;
