@@ -88,6 +88,10 @@ const TEST_COUNT_PATTERNS = [
   /Tests\s+(\d+)\s+passed/i,
   /(\d+)\s+passed\s*\(\d+\)/i,
   /Tests:\s+(\d+)\s+passed/i,
+  // Mocha's spec reporter (the second benchmark repository's toolchain):
+  // "  1224 passing (12s)". Verified against the real reporter before any
+  // freeze, per experiment 4's pre-registration.
+  /(\d+)\s+passing\s*\(/i,
 ];
 
 /**

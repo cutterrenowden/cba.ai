@@ -302,6 +302,15 @@ async function main(): Promise<void> {
       recordPath,
       repoRoot,
       checkoutSource: one(map, "checkout-source") ?? repoRoot,
+      // `--install-command="npm install --no-audit"`: space-split verbatim.
+      // Absent means the default frozen-lockfile pnpm install.
+      installCommand: (() => {
+        const raw = one(map, "install-command");
+        if (raw === undefined) return undefined;
+        const parts = raw.split(/\s+/).filter((part) => part.length > 0);
+        if (parts.length === 0) throw new Error("--install-command must not be empty");
+        return { command: parts[0], args: parts.slice(1) };
+      })(),
       // A fresh directory per run. Repeated executions of the same task never
       // share a checkout: the second one would start from the first one's
       // edits, and its token count would describe a different task.

@@ -1063,6 +1063,9 @@ describe("deterministic acceptance", () => {
     expect(parseTestCount("Tests  51 passed (51)")).toBe(51);
     expect(parseTestCount("Tests: 12 passed, 12 total")).toBe(12);
     expect(parseTestCount("nothing here")).toBeNull();
+    // Mocha spec reporter, as express prints it (with its ANSI coloring).
+    expect(parseTestCount("  1224 passing (12s)\n  2 pending")).toBe(1224);
+    expect(parseTestCount("[92m [0m[32m 1224 passing[0m[90m (11s)[0m")).toBe(1224);
   });
 });
 

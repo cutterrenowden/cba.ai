@@ -118,6 +118,12 @@ export interface PipelineOptions {
   checkoutSource: string;
   /** Where to clone TO. Must not exist in live mode. */
   checkoutDestination: string;
+  /**
+   * Dependency-install command for the checkout. Defaults to the frozen
+   * pnpm install; a second repository with a different toolchain (e.g.
+   * express: npm) passes its own. Part of the setup baseline either way.
+   */
+  installCommand?: { command: string; args: string[] };
   limits: Partial<CostLimits>;
   confirmation?: string;
   declaredBillingMode?: BillingMode;
@@ -258,6 +264,7 @@ export async function runBenchmarkPipeline(
     source: options.checkoutSource,
     destination: options.checkoutDestination,
     commitSha,
+    installCommand: options.installCommand,
     mode,
   });
   steps.push(...checkout.steps);
