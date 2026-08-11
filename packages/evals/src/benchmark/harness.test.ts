@@ -832,10 +832,19 @@ describe("paid-run authorization", () => {
     expect(result.allowed).toBe(false);
   });
 
-  it("the committed file holds the real history: four closed grants, one defect entry, zero open quota", () => {
+  it("the committed file holds the real history: closed grants, the defect entry, and the owner's second-repository grant", () => {
     const committed = readPaidRunAuthorizations();
-    expect(committed.authorizations.length).toBeGreaterThanOrEqual(5);
-    expect(committed.authorizations.every((entry) => entry.closed === true)).toBe(true);
+    expect(committed.authorizations.length).toBeGreaterThanOrEqual(7);
+    // Open quota exists exactly for the owner's 2026-08-10 second-repository
+    // grant: 3 rounds (task placeholder until the pre-registration names the
+    // task) + 1 smoke. Everything else is closed history.
+    const open = committed.authorizations.filter((entry) => entry.closed !== true);
+    expect(open.map((entry) => entry.id).sort()).toEqual([
+      "auth-6-second-repository-rounds",
+      "auth-6-smoke",
+    ]);
+    expect(open.every((entry) => entry.consumed.length === 0)).toBe(true);
+    expect(open.find((entry) => entry.id === "auth-6-second-repository-rounds")!.maxLiveExecutions).toBe(3);
     const defect = committed.authorizations.find((entry) => entry.id.includes("GOVERNANCE-DEFECT"));
     expect(defect).toBeDefined();
     expect(defect!.maxLiveExecutions).toBe(0);
