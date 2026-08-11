@@ -379,6 +379,102 @@ export function buildAcceptancePlan(
     };
   }
 
+  if (taskId === "express-utils-test-expansion") {
+    // Experiment 4's second repository: npm + mocha, not pnpm + vitest. The
+    // commands are the repository's own scripts at the pin (verified free:
+    // 1,260 passing, lint clean, stable across repeated runs).
+    const commands: AcceptanceCommandSpec[] = [
+      {
+        description: "run the express test suite",
+        command: "npm",
+        args: ["test"],
+        timeoutMs: 10 * 60 * 1000,
+      },
+      {
+        description: "lint the express tree",
+        command: "npm",
+        args: ["run", "lint"],
+        timeoutMs: 10 * 60 * 1000,
+      },
+      {
+        description: "list the files the run changed",
+        command: "git",
+        args: ["diff", "--name-only", baseSha],
+      },
+    ];
+
+    const expectedPath = "test/utils.js";
+    const checks: AcceptanceCheck[] = [
+      {
+        criterionIndex: 0,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const test = results[0];
+          return {
+            status: test.exitCode === 0 ? "passed" : "failed",
+            evidence: `test suite exited ${test.exitCode}${test.timedOut ? " (timed out)" : ""}`,
+          };
+        },
+      },
+      {
+        criterionIndex: 1,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const combined = `${results[0].stdout}\n${results[0].stderr}`;
+          const count = parseTestCount(combined);
+          if (count === null) {
+            return {
+              status: "failed",
+              evidence:
+                "no test count could be read from the reporter output, so the criterion cannot be shown to be met; it is recorded failed rather than assumed passed",
+            };
+          }
+          return {
+            status: count >= 1264 ? "passed" : "failed",
+            evidence: `reporter says ${count} test(s); the criterion requires at least 1264, up from 1260 at the pinned commit`,
+          };
+        },
+      },
+      {
+        criterionIndex: 2,
+        usesCommands: [2],
+        evaluate: (results) => {
+          const paths = results[2].stdout
+            .split("\n")
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0);
+          const ok = paths.length === 1 && paths[0] === expectedPath;
+          return {
+            status: ok ? "passed" : "failed",
+            evidence: `git reports ${paths.length} changed path(s): ${paths.join(", ") || "(none)"}; the criterion requires exactly ${expectedPath}`,
+          };
+        },
+      },
+      {
+        criterionIndex: 3,
+        usesCommands: [1],
+        evaluate: (results) => ({
+          status: results[1].exitCode === 0 ? "passed" : "failed",
+          evidence: `lint exited ${results[1].exitCode}`,
+        }),
+      },
+    ];
+
+    return {
+      taskId,
+      commands,
+      checks,
+      evaluatorOnly: [
+        {
+          criterionIndex: 4,
+          reason:
+            "\"all four listed behaviours appear as assertions in the diff\" is a judgement about what the added tests MEAN, for the same reason as the first benchmark task's behaviour criterion. It goes to the independent evaluator.",
+        },
+      ],
+      unavailableReason: null,
+    };
+  }
+
   return {
     taskId,
     commands: [],

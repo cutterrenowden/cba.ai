@@ -184,6 +184,51 @@ export const BENCHMARK_MEASURED_REPOSITORIES: MeasuredRepositorySlot[] = [
   },
 
   {
+    // Experiment 4's second benchmark repository. Every number below is
+    // transcribed verbatim from the extractor's JSON at the pin (scan
+    // 2026-08-11, git_archive_extract, clean working tree).
+    ref: {
+      id: "express",
+      name: "expressjs/express",
+      url: "https://github.com/expressjs/express",
+      commitSha: "a3714473feb3d2908add734d340e7755fd85e0a3",
+      sizeClass: "small",
+      sizeClassProvenance: "scanned",
+      primaryLanguage: "javascript",
+    },
+    intent:
+      "The second EXECUTED benchmark repository (experiment 4): a small single-package JavaScript library with a large mocha suite (1,260 passing at the pin). Chosen because the repository-context mapping predicts materially LESS context per loop here (~41k) than on the medium monorepo (~67k) - a falsifiable difference, pre-registered as H-map in docs/review/2026-08-10-experiment-4/design.md.",
+    supportsTaskTypes: ["test_expansion", "bug_fix", "backend_feature", "refactor"],
+    signals: {
+      provenance: "scanned",
+      capturedAt: "2026-08-11",
+      sourceFileCount: 141,
+      totalLinesOfCode: 21_478,
+      linesOfCodeByLanguage: {
+        javascript: 21_478,
+      },
+      packageCount: 1,
+      monorepo: false,
+      dependencyCount: 44,
+      dependencyDepth: 1,
+      testFileCount: 91,
+      buildSystems: ["npm"],
+      notes: [
+        "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
+        "No deployment marker (Dockerfile, Procfile, serverless, Chart.yaml, fly.toml) was found; the deployable-service count is not known rather than zero.",
+        "Change history was not read; this is a snapshot of size, not of activity.",
+      ],
+    },
+    measurement: {
+      method: "git_archive_extract",
+      extractorId: "local-filesystem",
+      scannedOn: "2026-08-11",
+      workingTreeDirtyFilesAtScan: 0,
+    },
+    evidenceUse: "repository_signals_only",
+  },
+
+  {
     ref: {
       id: "careflow-mvp",
       name: "chenfenlei/careflow",
@@ -310,6 +355,16 @@ export const BENCHMARK_MEASURED_CHANGE_SURFACES: MeasuredChangeSurface[] = [
     includeGlobs: ["packages/integrations/src/repository/**"],
     fileCount: 2,
     scannedOn: "2026-08-09",
+  },
+  {
+    // Experiment 4's task surface, counted by the extractor at the express
+    // pin: exactly the one named test file.
+    taskId: "express-utils-test-expansion",
+    repositoryId: "express",
+    commitSha: "a3714473feb3d2908add734d340e7755fd85e0a3",
+    includeGlobs: ["test/utils.js"],
+    fileCount: 1,
+    scannedOn: "2026-08-11",
   },
 ];
 

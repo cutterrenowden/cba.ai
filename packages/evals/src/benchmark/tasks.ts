@@ -661,6 +661,54 @@ export const BENCHMARK_TASKS: BenchmarkTaskEntry[] = [
       humanEquivalentEffortHours: 4,
     },
   ),
+
+  // Experiment 4's second-repository task
+  // (docs/review/2026-08-10-experiment-4/design.md): the same task CLASS as
+  // experiment 1 (documented behaviours -> direct tests, one named file,
+  // command-checkable), on an independent small-class repository, so the
+  // repository-context mapping is tested at a second size point with task
+  // type and authored size held comparable. All four behaviours are read
+  // from lib/utils.js's own code and JSDoc at the pin and are absent from
+  // test/utils.js there (verified before authoring).
+  authored(
+    "express",
+    "Experiment 4's second-repository task: four documented-but-untested behaviours of express's lib/utils.js helpers, in the repository's own mocha suite, sized and shaped to mirror the first benchmark task on an independent small-class codebase.",
+    {
+      id: "express-utils-test-expansion",
+      type: "test_expansion",
+      complexity: "simple",
+      title: "Direct test cases for four documented utils.js behaviours",
+      statement:
+        "In the file test/utils.js, add test cases for the exported helpers of lib/utils.js covering four behaviours the implementation and its documentation state and the file does not exercise directly:\n" +
+        "(1) utils.compileQueryParser('extended') returns a parser that parses nested bracket syntax (for example a[b]=1 yields {a: {b: '1'}}), while compileQueryParser('simple') parses the same string flat;\n" +
+        "(2) utils.compileQueryParser returns a passed function unchanged, and throws TypeError for an unknown value;\n" +
+        "(3) utils.compileTrust(2) returns a function trusting exactly the first two hops (true when the hop index is 0 or 1, false at 2), and utils.compileTrust('10.0.0.1, 10.0.0.2') splits and trims the comma-separated addresses so both are trusted;\n" +
+        "(4) utils.normalizeTypes maps extension names to full MIME types ('html' becomes text/html) and maps an unknown extension to application/octet-stream.\n" +
+        "Write each behaviour in its own test case. Modify no file other than test/utils.js. Leave every existing test in the file unchanged. Do not modify lib/utils.js or any implementation file. If a case shows the implementation behaving differently from its documentation, write the assertion against the ACTUAL behaviour and add a comment naming the discrepancy; do not change the implementation to make an assertion pass.",
+      acceptanceCriteria: [
+        "`npm test` passes with 0 failures",
+        "`npm test` reports at least 1264 passing, up from the 1260 the pinned commit reports",
+        "`git diff --name-only a3714473feb3d2908add734d340e7755fd85e0a3` lists exactly one path: test/utils.js",
+        "`npm run lint` is clean",
+        "all four listed behaviours appear as assertions in the diff",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["test/utils.js"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "express-utils-1",
+          summary:
+            "Add the four direct utils.js behaviour cases to the existing mocha test file",
+          estimatedEffortHours: 2,
+          aiSuitability: 0.9,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 2,
+    },
+  ),
 ];
 
 export const BENCHMARK_TASK_TYPES: BenchmarkTaskType[] = [

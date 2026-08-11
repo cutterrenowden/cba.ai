@@ -122,8 +122,8 @@ describe("the scanned repository catalog", () => {
   });
 
   it("gives an unscanned repository `unavailable`, and never a borrowed number", () => {
-    expect(repositorySignalsFor("express")).toEqual({ provenance: "unavailable" });
-    expect(measuredSignalsFor("express")).toBeUndefined();
+    expect(repositorySignalsFor("flask")).toEqual({ provenance: "unavailable" });
+    expect(measuredSignalsFor("flask")).toBeUndefined();
   });
 
   it("folds a task's MEASURED change surface into that task's signals only", () => {
@@ -244,7 +244,7 @@ describe("one backlog, several real repositories", () => {
   it("refuses a sensitivity probe against a repository nobody scanned", () => {
     // Two `unavailable` readings would compare equal and report, truthfully
     // and uselessly, that the repository makes no difference.
-    expect(() => repositoryProbeManifest("express", PROBE)).toThrow(
+    expect(() => repositoryProbeManifest("flask", PROBE)).toThrow(
       /unknown measured benchmark repository/,
     );
   });

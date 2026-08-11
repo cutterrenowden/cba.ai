@@ -227,7 +227,10 @@ describe("the run manifest", () => {
   });
 
   it("defaults repository signals to an explicit `unavailable` reading", () => {
-    expect(manifestFor("express-header-bugfix").repositorySignals).toEqual({
+    // flask, not express: express joined the SCANNED catalog for experiment 4,
+    // so its manifests now carry real signals — which is the behaviour the
+    // neighbouring tests pin. flask remains the canonical unscanned slot.
+    expect(manifestFor("flask-error-handler-feature").repositorySignals).toEqual({
       provenance: "unavailable",
     });
   });

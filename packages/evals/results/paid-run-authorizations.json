@@ -56,7 +56,7 @@
       "id": "auth-6-second-repository-rounds",
       "grantedBy": "owner",
       "grantedOn": "2026-08-10",
-      "scopeTaskIds": ["PLACEHOLDER-second-repo-task"],
+      "scopeTaskIds": ["express-utils-test-expansion"],
       "maxLiveExecutions": 3,
       "consumed": [],
       "note": "'Proceed with the second-repository experiment only... ~2h task; 3 full repetitions + 1 smoke run; hard aggregate spend cap: $10; use the already-defined per-run ceilings and existing quota guard; if the prescribed run set cannot be completed within the $10 aggregate cap, stop rather than reducing the preregistered run count or silently changing the experiment.' Measurement-only; no production calibration from results. scopeTaskIds is updated to the authored task id in the pre-registration commit BEFORE any freeze; the placeholder matches nothing, so no run can consume this entry until then. The separate smoke run is covered by auth-6-smoke below.",

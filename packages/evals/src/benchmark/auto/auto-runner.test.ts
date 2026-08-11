@@ -1184,6 +1184,74 @@ describe("deterministic acceptance for the experiment 2 feature task", () => {
   });
 });
 
+describe("deterministic acceptance for the experiment 4 express task", () => {
+  const EXPRESS_PIN = "a3714473feb3d2908add734d340e7755fd85e0a3";
+  const record = frozenRecordFixture("express-utils-test-expansion", EXPRESS_PIN);
+
+  function hostWith(overrides: { tests?: string; paths?: string; lintExit?: number }) {
+    return createFakeHost({
+      commands: [
+        {
+          match: (r) => r.includes("npm test"),
+          result: { exitCode: 0, stdout: overrides.tests ?? "  1264 passing (5s)" },
+        },
+        {
+          match: (r) => r.includes("npm run lint"),
+          result: { exitCode: overrides.lintExit ?? 0 },
+        },
+        {
+          match: (r) => r.includes("diff --name-only"),
+          result: { exitCode: 0, stdout: overrides.paths ?? "test/utils.js\n" },
+        },
+      ],
+    });
+  }
+
+  it("registers npm commands, four checks, and one evaluator-only criterion", () => {
+    const plan = buildAcceptancePlan(record);
+    expect(plan.unavailableReason).toBeNull();
+    expect(plan.commands).toHaveLength(3);
+    expect(plan.commands[0].command).toBe("npm");
+    expect(plan.checks.map((c) => c.criterionIndex)).toEqual([0, 1, 2, 3]);
+    expect(plan.evaluatorOnly.map((e) => e.criterionIndex)).toEqual([4]);
+  });
+
+  it("passes all four deterministic criteria on a conforming run, reading mocha's count", async () => {
+    const run = await runAcceptance(hostWith({}), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["test/utils.js"],
+      mode: "live",
+    });
+    expect(run.criteria.slice(0, 4).map((c) => c.status)).toEqual([
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+    ]);
+    expect(run.criteria[4].status).toBe("not_evaluated");
+  });
+
+  it("holds the count at 1264 and the surface at exactly test/utils.js", async () => {
+    const short = await runAcceptance(hostWith({ tests: "  1263 passing (5s)" }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["test/utils.js"],
+      mode: "live",
+    });
+    expect(short.criteria[1].status).toBe("failed");
+    expect(short.criteria[1].evidence).toContain("1263");
+
+    const widened = await runAcceptance(hostWith({ paths: "test/utils.js\nlib/utils.js\n" }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["test/utils.js", "lib/utils.js"],
+      mode: "live",
+    });
+    expect(widened.criteria[2].status).toBe("failed");
+  });
+});
+
 describe("deterministic acceptance for the experiment 3 size-axis task", () => {
   const record = frozenRecordFixture("cba-ignorerules-match-feature");
 

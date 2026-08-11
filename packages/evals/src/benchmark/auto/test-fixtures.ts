@@ -31,12 +31,18 @@ const cachedByTask = new Map<string, BenchmarkExecutionRecord>();
  * test-expansion task by default; pass the id of another catalog task (e.g.
  * experiment 2's feature task) to freeze that one through the same real path.
  */
-export function frozenRecordFixture(taskId: string = FIXTURE_TASK_ID): BenchmarkExecutionRecord {
+export function frozenRecordFixture(
+  taskId: string = FIXTURE_TASK_ID,
+  pinnedCommitSha?: string,
+): BenchmarkExecutionRecord {
   const hit = cachedByTask.get(taskId);
   if (hit) return JSON.parse(JSON.stringify(hit)) as BenchmarkExecutionRecord;
   const task = benchmarkTask(taskId);
   const slot = repositorySlot(task.repositoryId);
-  const commitSha = slot.ref.commitSha;
+  // Public slots carry no pin by design; a caller freezing such a task (e.g.
+  // experiment 4's express task) passes the pin explicitly, exactly as the
+  // freeze script does with --commit-sha.
+  const commitSha = pinnedCommitSha ?? slot.ref.commitSha;
   if (!commitSha) {
     throw new Error(
       `the fixture task's repository slot "${slot.ref.id}" is not pinned; the automated runner's suite needs a pinned commit to exercise the checkout step`,
