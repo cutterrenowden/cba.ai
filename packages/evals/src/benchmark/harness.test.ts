@@ -846,8 +846,18 @@ describe("paid-run authorization", () => {
       "auth-6-second-repository-rounds",
       "auth-6-smoke",
     ]);
-    expect(open.every((entry) => entry.consumed.length === 0)).toBe(true);
-    expect(open.find((entry) => entry.id === "auth-6-second-repository-rounds")!.maxLiveExecutions).toBe(3);
+    // Consumption to date: the smoke (completed, $0.0632) and the FIRST
+    // round attempt — whose process was killed externally mid-session, so
+    // the slot is burned with no measured record (settled $0.50 from the
+    // transcript rows). Two slots remain against three pre-registered
+    // repetitions: the experiment is STOPPED awaiting the owner, per the
+    // stop-rather-than-reduce rule.
+    const rounds = open.find((entry) => entry.id === "auth-6-second-repository-rounds")!;
+    expect(rounds.maxLiveExecutions).toBe(3);
+    expect(rounds.consumed.map((row) => row.runId)).toEqual([
+      "express--express-utils-test-expansion--r1",
+    ]);
+    expect(open.find((entry) => entry.id === "auth-6-smoke")!.consumed).toHaveLength(1);
     const defect = committed.authorizations.find((entry) => entry.id.includes("GOVERNANCE-DEFECT"));
     expect(defect).toBeDefined();
     expect(defect!.maxLiveExecutions).toBe(0);

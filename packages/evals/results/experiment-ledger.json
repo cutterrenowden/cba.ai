@@ -153,6 +153,28 @@
       "startedAt": "2026-08-10T03:46:51.473Z",
       "note": "worst case = implementation ceiling + evaluator ceiling",
       "settledAt": "2026-08-10T03:52:22.166Z"
+    },
+    {
+      "id": "smoke-14-smoke-tools-second-repo",
+      "kind": "smoke",
+      "runId": "smoke-tools-second-repo",
+      "maxExposureUsd": 2,
+      "actualUsd": 0.0631766,
+      "status": "settled",
+      "startedAt": "2026-08-11T13:05:25.967Z",
+      "note": "two claude-haiku-4-5-20251001 sessions, 8-turn ceiling each, proving the Read,Edit,Write,Bash,Grep,Glob and evaluator-style grants on the installed CLI",
+      "settledAt": "2026-08-11T13:05:52.954Z"
+    },
+    {
+      "id": "benchmark-15-express--express-utils-test-expansion--r1",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r1",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.5,
+      "status": "settled",
+      "startedAt": "2026-08-11T13:06:02.811Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-11T00:00:00Z"
     }
   ]
 }

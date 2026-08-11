@@ -100,7 +100,12 @@
         "express-utils-test-expansion"
       ],
       "maxLiveExecutions": 3,
-      "consumed": [],
+      "consumed": [
+        {
+          "runId": "express--express-utils-test-expansion--r1",
+          "startedAt": "2026-08-11T13:06:02.808Z"
+        }
+      ],
       "note": "'Proceed with the second-repository experiment only... ~2h task; 3 full repetitions + 1 smoke run; hard aggregate spend cap: $10; use the already-defined per-run ceilings and existing quota guard; if the prescribed run set cannot be completed within the $10 aggregate cap, stop rather than reducing the preregistered run count or silently changing the experiment.' Measurement-only; no production calibration from results. scopeTaskIds is updated to the authored task id in the pre-registration commit BEFORE any freeze; the placeholder matches nothing, so no run can consume this entry until then. The separate smoke run is covered by auth-6-smoke below.",
       "closed": false,
       "aggregateGroupId": "auth-6-group",
@@ -114,7 +119,12 @@
         "smoke-tools-second-repo"
       ],
       "maxLiveExecutions": 1,
-      "consumed": [],
+      "consumed": [
+        {
+          "runId": "smoke-tools-second-repo",
+          "startedAt": "2026-08-11T13:05:25.964Z"
+        }
+      ],
       "note": "The one smoke run of the same grant (tool-grant/toolchain proof on the second repository, haiku-class, ~$0.04 expected, $2 worst-case reservation). Counted against the same $10 aggregate cap.",
       "closed": false,
       "aggregateGroupId": "auth-6-group",
