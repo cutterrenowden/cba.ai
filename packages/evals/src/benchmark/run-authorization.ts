@@ -58,6 +58,55 @@ export interface PaidRunAuthorization {
   note: string;
   /** A closed entry authorizes nothing regardless of remaining quota. */
   closed?: boolean;
+  /**
+   * Grants sharing an aggregate settled-spend cap name the same group; the
+   * cap is enforced against the experiment ledger's SETTLED actuals for the
+   * group's consumed runIds (owner: "hard aggregate spend cap", auth-6).
+   */
+  aggregateGroupId?: string;
+  aggregateCapUsd?: number;
+}
+
+export interface AggregateGroupState {
+  groupId: string;
+  capUsd: number;
+  settledUsd: number;
+  largestSettledUsd: number;
+  settledRunCount: number;
+  remainingPlannedExecutions: number;
+}
+
+/**
+ * The group's settled spend against its cap, from the ledger's actuals.
+ * Ledger entries still merely RESERVED (crash before settle) are counted at
+ * their reservation — the conservative direction.
+ */
+export function aggregateGroupState(
+  groupId: string,
+  ledger: { entries: Array<{ runId: string; actualUsd: number | null; maxExposureUsd: number; status: string }> },
+  path: string = PAID_RUN_AUTHORIZATIONS_PATH,
+): AggregateGroupState {
+  const file = readPaidRunAuthorizations(path);
+  const members = file.authorizations.filter((auth) => auth.aggregateGroupId === groupId);
+  const capUsd = Math.min(
+    ...members.map((auth) => auth.aggregateCapUsd ?? Number.POSITIVE_INFINITY),
+  );
+  const runIds = new Set(members.flatMap((auth) => auth.consumed.map((row) => row.runId)));
+  let settledUsd = 0;
+  let largestSettledUsd = 0;
+  let settledRunCount = 0;
+  for (const entry of ledger.entries) {
+    if (!runIds.has(entry.runId)) continue;
+    const amount =
+      entry.status === "settled" && entry.actualUsd !== null ? entry.actualUsd : entry.maxExposureUsd;
+    settledUsd += amount;
+    largestSettledUsd = Math.max(largestSettledUsd, amount);
+    settledRunCount += 1;
+  }
+  const remainingPlannedExecutions = members
+    .filter((auth) => auth.closed !== true)
+    .reduce((sum, auth) => sum + Math.max(0, auth.maxLiveExecutions - auth.consumed.length), 0);
+  return { groupId, capUsd, settledUsd, largestSettledUsd, settledRunCount, remainingPlannedExecutions };
 }
 
 export interface PaidRunAuthorizationFile {

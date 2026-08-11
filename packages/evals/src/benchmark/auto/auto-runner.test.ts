@@ -69,11 +69,22 @@ describe("resolving an executable without a shell", () => {
 
   it("resolves the shims the runner actually drives", () => {
     if (!onWindows) return;
-    for (const command of ["git", "pnpm", "claude"]) {
+    // `npm` joined for experiment 4: the Node INSTALLER's npm.cmd is a
+    // different shim dialect (SET "VAR=%~dp0\..." with no trailing percent)
+    // that the original parser could not read — and it references
+    // npm-prefix.js (exit-0-ignoring-arguments) before npm-cli.js, so first
+    // match resolves to a script that makes every command vacuously succeed.
+    for (const command of ["git", "pnpm", "claude", "npm"]) {
       const resolved = resolveExecutable(command);
       expect(resolved.file, command).not.toBe(command);
       expect(existsSync(resolved.file), `${command} -> ${resolved.file}`).toBe(true);
       for (const arg of resolved.prefixArgs) expect(existsSync(arg), arg).toBe(true);
+    }
+    const npm = resolveExecutable("npm");
+    const entry = npm.prefixArgs[0] ?? npm.file;
+    expect(entry.toLowerCase()).not.toContain("npm-prefix");
+    if (npm.prefixArgs.length > 0) {
+      expect(entry.toLowerCase()).toMatch(/npm(-cli)?\.c?js$/);
     }
   });
 

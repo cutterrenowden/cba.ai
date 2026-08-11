@@ -31,6 +31,7 @@ import {
   loadBenchmarkEnvFile,
   nodeRunnerHost,
   parseStreamJson,
+  consumePaidRunAuthorization,
   reserveExperimentSpend,
   settleExperimentSpend,
 } from "../src/benchmark/index";
@@ -134,13 +135,34 @@ async function main(): Promise<void> {
     return;
   }
 
+  // ---- the run-count grant, before anything can spend ----------------------
+  // The smoke is a paid call like any other and consumes committed quota
+  // (auth-6-smoke for experiment 4). What this smoke proves: the INSTALLED
+  // CLI still honors the frozen tool-grant identifiers and stream-json shape.
+  // The express-toolchain proof was obtained free (host-spawned npm test /
+  // lint at the pin), and this consumption note records that division.
+  const smokeRunId = argv.includes("--second-repo") ? "smoke-tools-second-repo" : "smoke-tools";
+  const grant = consumePaidRunAuthorization({
+    taskId: smokeRunId,
+    runId: smokeRunId,
+    startedAt: new Date().toISOString(),
+  });
+  if (!grant.allowed) {
+    process.stdout.write(`REFUSED: ${grant.refusal}\n`);
+    process.exitCode = 1;
+    return;
+  }
+  process.stdout.write(
+    `paid-run authorization: consumed one slot of "${grant.authorizationId}" (${grant.remainingAfter} remaining)\n`,
+  );
+
   // ---- the budget gate, before anything can spend --------------------------
   const reservation = reserveExperimentSpend({
     kind: "smoke",
-    runId: "smoke-tools",
+    runId: smokeRunId,
     maxExposureUsd: MAX_EXPOSURE_USD * 2,
     at: new Date().toISOString(),
-    note: `two ${SMOKE_MODEL} sessions, ${MAX_TURNS}-turn ceiling each, proving the ${IMPLEMENTATION_GRANT} and evaluator-style grants`,
+    note: `two ${SMOKE_MODEL} sessions, ${MAX_TURNS}-turn ceiling each, proving the ${IMPLEMENTATION_GRANT} and evaluator-style grants on the installed CLI`,
   });
   process.stdout.write(`experiment budget: ${reservation.reason}\n\n`);
   if (!reservation.allowed) {

@@ -97,8 +97,11 @@ import {
   describeEnvFileApplication,
   envFileWarnings,
   findRepoRoot,
+  aggregateGroupState,
   consumePaidRunAuthorization,
   loadBenchmarkEnvFile,
+  loadExperimentLedger,
+  readPaidRunAuthorizations,
   nodeRunnerHost,
   reserveExperimentSpend,
   settleExperimentSpend,
@@ -258,6 +261,35 @@ async function main(): Promise<void> {
       // dollar ceiling bounds how much one run may cost; this bounds how many
       // runs exist at all, and it is a disk-backed counter, not a reading of
       // any design document. See run-authorization.ts for why.
+      // The aggregate settled-spend cap (owner grants naming a group, e.g.
+      // auth-6's hard $10) is checked BEFORE a slot is consumed: the design's
+      // pre-registered rule — refuse at or over the cap; stop early when the
+      // remaining planned runs times the largest settled cost cannot fit.
+      const grantPreview = readPaidRunAuthorizations().authorizations.find(
+        (auth) =>
+          auth.closed !== true &&
+          auth.scopeTaskIds.includes(frozen.preExecution.task.id) &&
+          auth.consumed.length < auth.maxLiveExecutions,
+      );
+      if (grantPreview?.aggregateGroupId !== undefined) {
+        const group = aggregateGroupState(grantPreview.aggregateGroupId, loadExperimentLedger());
+        if (group.settledUsd >= group.capUsd) {
+          process.stderr.write(
+            `  AGGREGATE CAP: group "${group.groupId}" has settled $${group.settledUsd.toFixed(2)} of its $${group.capUsd.toFixed(2)} cap; refusing.\n`,
+          );
+          failures += 1;
+          break;
+        }
+        const worstRemaining = group.remainingPlannedExecutions * group.largestSettledUsd;
+        if (group.settledRunCount > 0 && worstRemaining > group.capUsd - group.settledUsd) {
+          process.stderr.write(
+            `  AGGREGATE CAP: cannot complete within cap — ${group.remainingPlannedExecutions} planned execution(s) x largest settled $${group.largestSettledUsd.toFixed(2)} exceeds the remaining $${(group.capUsd - group.settledUsd).toFixed(2)}. Stopping rather than reducing the pre-registered run count.\n`,
+          );
+          failures += 1;
+          break;
+        }
+      }
+
       const grant = consumePaidRunAuthorization({
         taskId: frozen.preExecution.task.id,
         runId,

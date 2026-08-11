@@ -2,7 +2,7 @@
   "evidenceClass": "measured",
   "notes": [
     "Forecast priced at $3/M input and $15/M output. Basis: packages/contracts/fixtures/pricing-models.json snapshot. These are NOT necessarily the rates this run will be billed at; if they are not, re-freeze with the real rates before comparing the cost half of this forecast against an invoice.",
-    "Engine cba-core-estimate-ai-usage plan-engine-v13. Forecast inputs digest a3cd6bd0e56424c1ac312233c75275df; manifest digest 92613fc3c4b9cc2cbcc66e6120a82990.",
+    "Engine cba-core-estimate-ai-usage plan-engine-v13. Forecast inputs digest a3cd6bd0e56424c1ac312233c75275df; manifest digest 75f2f038cffd7c671343162e766edee6.",
     "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
     "No engine constant was changed to produce this record. It becomes a calibration input only if its execution passes the deterministic validity gate (assessCalibrationValidity); until then it is a frozen forecast awaiting a run."
   ],
@@ -10,7 +10,7 @@
     "attemptedSources": [],
     "blockedOn": [
       "check out expressjs/express at a3714473feb3d2908add734d340e7755fd85e0a3 in an isolated environment",
-      "run the agent configured as claude-code@2.1.226 on model claude-sonnet-5 against the task statement",
+      "run the agent configured as claude-code@2.1.227 on model claude-sonnet-5 against the task statement",
       "export provider usage for the run window and ingest it with ingestProviderUsageExport",
       "record active agent-hours, duration and completed scope, which no usage export contains",
       "verify the task's acceptance criteria after the run; every one of them is a shell command with a yes-or-no answer (see preExecution.task.acceptanceCriteria)",
@@ -28,8 +28,8 @@
   "preExecution": {
     "agentConfig": {
       "agentId": "claude-code",
-      "agentVersion": "2.1.226",
-      "configDigest": "2c536525d780508525dbec8b5529753c",
+      "agentVersion": "2.1.227",
+      "configDigest": "7f1a530351b853f58536598f184e204d",
       "maxConcurrentAgents": 1,
       "modelId": "claude-sonnet-5",
       "promptCachingEnabled": true,
@@ -124,7 +124,7 @@
       },
       "validationStatus": "passed"
     },
-    "manifestDigest": "92613fc3c4b9cc2cbcc66e6120a82990",
+    "manifestDigest": "75f2f038cffd7c671343162e766edee6",
     "projectClass": "small",
     "projectDescription": "Direct test cases for four documented utils.js behaviours in expressjs/express (small repository, test_expansion). Experiment 4's second-repository task: four documented-but-untested behaviours of express's lib/utils.js helpers, in the repository's own mocha suite, sized and shaped to mirror the first benchmark task on an independent small-class codebase.",
     "repository": {
@@ -191,7 +191,7 @@
       "type": "test_expansion"
     }
   },
-  "recordId": "express--express-utils-test-expansion--r2--6aae7a2a",
+  "recordId": "express--express-utils-test-expansion--r2--f86ed09a",
   "recordedAt": "2026-08-11T00:00:00Z",
   "runId": "express--express-utils-test-expansion--r2",
   "schemaVersion": "1.0.0"

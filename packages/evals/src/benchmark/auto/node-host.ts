@@ -84,15 +84,44 @@ export function resolveExecutable(command: string): ResolvedCommand {
     } catch {
       continue;
     }
-    // `%dp0%` and `%~dp0` are the shim's own directory, with a trailing slash.
+    // `%dp0%` and `%~dp0` are the shim's own directory. Two shim dialects
+    // exist: npm-installed cmd-shims write `"%dp0%\node_modules\..."`, while
+    // the Node INSTALLER's own npm.cmd writes `SET "NPM_CLI_JS=%~dp0\..."` —
+    // a variable-assignment prefix inside the quotes and no trailing percent
+    // on `%~dp0`. Both must resolve, and a SCRIPT target must win over the
+    // shim's bare `node.exe` reference (returning node.exe alone would run
+    // `node install ...`).
     const here = `${dirname(cmd)}\\`;
+    let exeTarget: string | null = null;
+    const scriptTargets: string[] = [];
     for (const match of text.matchAll(SHIM_PATH)) {
-      const target = match[1].replace(/%~?dp0%\\?/gi, here);
+      const captured = match[1].replace(/^[A-Z_][A-Z0-9_]*=/i, "");
+      const target = captured.replace(/%~?dp0%?\\?/gi, here);
       if (!isFile(target)) continue;
-      return target.toLowerCase().endsWith(".exe")
-        ? { file: target, prefixArgs: [] }
-        : { file: process.execPath, prefixArgs: [target] };
+      if (target.toLowerCase().endsWith(".exe")) {
+        exeTarget = exeTarget ?? target;
+      } else {
+        scriptTargets.push(target);
+      }
     }
+    // Among script targets, the ENTRY script must win. npm.cmd references
+    // npm-prefix.js (a helper that exits 0 ignoring its arguments — resolving
+    // to it makes every command "succeed" vacuously) before npm-cli.js, so
+    // "first match" is wrong; prefer `<command>-cli.*`, then `<command>.*`,
+    // then the LAST script (shims execute their entry script on the last
+    // line).
+    const lowerCommand = command.toLowerCase();
+    const byName = (suffixes: string[]) =>
+      scriptTargets.find((target) => {
+        const base = target.toLowerCase().split("\\").pop() ?? "";
+        return suffixes.some((suffix) => base === `${lowerCommand}${suffix}`);
+      });
+    const entryScript =
+      byName(["-cli.js", "-cli.cjs"]) ??
+      byName([".js", ".cjs"]) ??
+      (scriptTargets.length > 0 ? scriptTargets[scriptTargets.length - 1] : null);
+    if (entryScript) return { file: process.execPath, prefixArgs: [entryScript] };
+    if (exeTarget) return { file: exeTarget, prefixArgs: [] };
   }
 
   // Not found. Returned unchanged so the failure is the operating system's
