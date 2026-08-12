@@ -852,11 +852,12 @@ describe("paid-run authorization", () => {
     // transcript rows). Two slots remain against three pre-registered
     // repetitions: the experiment is STOPPED awaiting the owner, per the
     // stop-rather-than-reduce rule.
+    // The owner granted exactly one replacement slot (2026-08-11) for the
+    // externally killed first attempt: 3 -> 4, everything else preserved.
     const rounds = open.find((entry) => entry.id === "auth-6-second-repository-rounds")!;
-    expect(rounds.maxLiveExecutions).toBe(3);
-    expect(rounds.consumed.map((row) => row.runId)).toEqual([
-      "express--express-utils-test-expansion--r1",
-    ]);
+    expect(rounds.maxLiveExecutions).toBe(4);
+    expect(rounds.consumed.length).toBeGreaterThanOrEqual(1);
+    expect(rounds.consumed[0].runId).toBe("express--express-utils-test-expansion--r1");
     expect(open.find((entry) => entry.id === "auth-6-smoke")!.consumed).toHaveLength(1);
     const defect = committed.authorizations.find((entry) => entry.id.includes("GOVERNANCE-DEFECT"));
     expect(defect).toBeDefined();

@@ -99,14 +99,14 @@
       "scopeTaskIds": [
         "express-utils-test-expansion"
       ],
-      "maxLiveExecutions": 3,
+      "maxLiveExecutions": 4,
       "consumed": [
         {
           "runId": "express--express-utils-test-expansion--r1",
           "startedAt": "2026-08-11T13:06:02.808Z"
         }
       ],
-      "note": "'Proceed with the second-repository experiment only... ~2h task; 3 full repetitions + 1 smoke run; hard aggregate spend cap: $10; use the already-defined per-run ceilings and existing quota guard; if the prescribed run set cannot be completed within the $10 aggregate cap, stop rather than reducing the preregistered run count or silently changing the experiment.' Measurement-only; no production calibration from results. scopeTaskIds is updated to the authored task id in the pre-registration commit BEFORE any freeze; the placeholder matches nothing, so no run can consume this entry until then. The separate smoke run is covered by auth-6-smoke below.",
+      "note": "'Proceed with the second-repository experiment only... ~2h task; 3 full repetitions + 1 smoke run; hard aggregate spend cap: $10; use the already-defined per-run ceilings and existing quota guard; if the prescribed run set cannot be completed within the $10 aggregate cap, stop rather than reducing the preregistered run count or silently changing the experiment.' Measurement-only; no production calibration from results. scopeTaskIds is updated to the authored task id in the pre-registration commit BEFORE any freeze; the placeholder matches nothing, so no run can consume this entry until then. The separate smoke run is covered by auth-6-smoke below. REPLACEMENT GRANT 2026-08-11: 'Grant exactly one replacement round slot... solely for the externally killed Round 1 attempt' - maxLiveExecutions 3->4; everything else preserved verbatim (same freeze, ceilings, H-map bands, 3 measurable full repetitions, $10 aggregate cap); the killed transcript stays exploratory/diagnostic only; a further interruption stops the experiment again with no self-granted replacement.",
       "closed": false,
       "aggregateGroupId": "auth-6-group",
       "aggregateCapUsd": 10
