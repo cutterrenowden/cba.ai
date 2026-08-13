@@ -1,0 +1,490 @@
+{
+  "schemaVersion": "1.13.0",
+  "data": {
+    "goal": "Q4 Platform Modernization: move Meridian Web Co. off the legacy monolith - identity, billing, storefront and test automation - before the holiday freeze.",
+    "constraints": {
+      "budgetUsd": 90000,
+      "deadlineWeeks": 22,
+      "riskTolerance": "low"
+    },
+    "items": [
+      {
+        "externalKey": "MER-1",
+        "title": "Migrate authentication to the new identity service",
+        "description": "Move login, tokens and MFA off the legacy monolith. Critical path; senior review required.",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "security"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "high",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 42,
+          "expected": 60,
+          "pessimistic": 96
+        },
+        "blastRadius": "high"
+      },
+      {
+        "externalKey": "MER-2",
+        "title": "Session store and token rotation on new infrastructure",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "security"
+        ],
+        "dependencies": [
+          "MER-1"
+        ],
+        "blockers": [],
+        "securitySensitivity": "high",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 28,
+          "expected": 40,
+          "pessimistic": 64
+        },
+        "blastRadius": "high"
+      },
+      {
+        "externalKey": "MER-3",
+        "title": "API gateway routing and service discovery",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [
+          "MER-2"
+        ],
+        "blockers": [],
+        "securitySensitivity": "low",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 34,
+          "expected": 48,
+          "pessimistic": 77
+        },
+        "blastRadius": "high"
+      },
+      {
+        "externalKey": "MER-4",
+        "title": "Extract billing into a standalone service",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [
+          "MER-3"
+        ],
+        "blockers": [],
+        "securitySensitivity": "medium",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 45,
+          "expected": 64,
+          "pessimistic": 102
+        },
+        "blastRadius": "high"
+      },
+      {
+        "externalKey": "MER-5",
+        "title": "Customer data migration scripts and verification",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend",
+          "security"
+        ],
+        "dependencies": [
+          "MER-4"
+        ],
+        "blockers": [],
+        "securitySensitivity": "high",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 39,
+          "expected": 56,
+          "pessimistic": 90
+        },
+        "blastRadius": "high"
+      },
+      {
+        "externalKey": "MER-6",
+        "title": "Production cutover runbook and rollback plan",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [
+          "MER-5"
+        ],
+        "blockers": [],
+        "securitySensitivity": "medium",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 22,
+          "expected": 32,
+          "pessimistic": 51
+        },
+        "blastRadius": "high"
+      },
+      {
+        "externalKey": "MER-7",
+        "title": "Orders service v2 with idempotent processing",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [
+          "MER-3"
+        ],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 34,
+          "expected": 48,
+          "pessimistic": 77
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-8",
+        "title": "Inventory sync service",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [
+          "MER-3"
+        ],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 28,
+          "expected": 40,
+          "pessimistic": 64
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-9",
+        "title": "Outbound webhooks platform",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 25,
+          "expected": 36,
+          "pessimistic": 58
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-10",
+        "title": "Per-tenant rate limiting",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 17,
+          "expected": 24,
+          "pessimistic": 38
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-11",
+        "title": "Checkout flow on the new design system",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 28,
+          "expected": 40,
+          "pessimistic": 64
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-12",
+        "title": "Catalog and search pages migration",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 25,
+          "expected": 36,
+          "pessimistic": 58
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-13",
+        "title": "Account and settings pages migration",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 22,
+          "expected": 32,
+          "pessimistic": 51
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-14",
+        "title": "Admin console migration",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 31,
+          "expected": 44,
+          "pessimistic": 70
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-15",
+        "title": "Shared component library refactor",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 20,
+          "expected": 28,
+          "pessimistic": 45
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-16",
+        "title": "Accessibility pass across migrated pages",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 17,
+          "expected": 24,
+          "pessimistic": 38
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-17",
+        "title": "API contract test suite",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "test"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 22,
+          "expected": 32,
+          "pessimistic": 51
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-18",
+        "title": "Checkout end-to-end test suite",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "test"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 25,
+          "expected": 36,
+          "pessimistic": 58
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-19",
+        "title": "Legacy-parity regression suite",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "test"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 28,
+          "expected": 40,
+          "pessimistic": 64
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-20",
+        "title": "Load test harness for the new services",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "test"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 20,
+          "expected": 28,
+          "pessimistic": 45
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-21",
+        "title": "Search relevance re-ranker integration",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "ml"
+        ],
+        "dependencies": [
+          "MER-12"
+        ],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 34,
+          "expected": 48,
+          "pessimistic": 77
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-22",
+        "title": "Observability dashboards and alerts",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "platform"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 17,
+          "expected": 24,
+          "pessimistic": 38
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-23",
+        "title": "Internal developer docs portal",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "docs"
+        ],
+        "dependencies": [],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 14,
+          "expected": 20,
+          "pessimistic": 32
+        },
+        "blastRadius": "low"
+      },
+      {
+        "externalKey": "MER-24",
+        "title": "Legacy monolith cleanup after cutover",
+        "description": "",
+        "acceptanceCriteria": [],
+        "labels": [
+          "backend"
+        ],
+        "dependencies": [
+          "MER-6"
+        ],
+        "blockers": [],
+        "securitySensitivity": "none",
+        "source": "demo",
+        "estimatedHours": {
+          "optimistic": 17,
+          "expected": 24,
+          "pessimistic": 38
+        },
+        "blastRadius": "low"
+      }
+    ]
+  }
+}

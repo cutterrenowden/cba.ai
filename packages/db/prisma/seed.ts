@@ -100,7 +100,7 @@ async function main() {
 
   const company = await prisma.company.create({
     data: {
-      name: "Acme Pilot Co",
+      name: "Meridian Web Co.",
       jurisdictionPolicy: { US: true, "US-CA": true } as object,
     },
   });
@@ -124,7 +124,7 @@ async function main() {
       data: {
         companyId: company.id,
         departmentId: engineering.id,
-        email: "admin@acme.test",
+        email: "admin@meridian.test",
         name: "Ada Admin",
         passwordHash,
         role: Role.admin,
@@ -134,7 +134,7 @@ async function main() {
       data: {
         companyId: company.id,
         departmentId: engineering.id,
-        email: "manager@acme.test",
+        email: "manager@meridian.test",
         name: "Morgan Manager",
         passwordHash,
         role: Role.manager,
@@ -144,7 +144,7 @@ async function main() {
       data: {
         companyId: company.id,
         departmentId: engineering.id,
-        email: "finance@acme.test",
+        email: "finance@meridian.test",
         name: "Finley Finance",
         passwordHash,
         role: Role.finance_analyst,
@@ -154,7 +154,7 @@ async function main() {
       data: {
         companyId: company.id,
         departmentId: engineering.id,
-        email: "reviewer@acme.test",
+        email: "reviewer@meridian.test",
         name: "Riley Reviewer",
         passwordHash,
         role: Role.reviewer,
@@ -183,7 +183,7 @@ async function main() {
 
   // Provenance-tagged planning context from the shared contracts template,
   // so local dev matches the fixture the frontend builds against.
-  const contextImport = ContextImportSchema.parse(loadFixture("context-import-template"));
+  const contextImport = ContextImportSchema.parse(loadFixture("meridian-context"));
   const storedContext = buildCompanyContext(contextImport, new Date().toISOString());
 
   await prisma.companyContext.create({
@@ -242,7 +242,7 @@ async function main() {
   // used by the dashboard's "Load demo project"), so the capacity board's
   // absorption ceiling and the work-items list are populated out of the box.
   // The anchoring Jira connection stays "disconnected": no credentials exist.
-  const demoBacklog = loadFixture("demo-backlog") as {
+  const demoBacklog = loadFixture("meridian-backlog") as {
     data: { items: Array<{ externalKey: string; title: string } & Record<string, unknown>> };
   };
   const demoConnection = await prisma.integrationConnection.create({
@@ -292,12 +292,12 @@ async function main() {
   console.log(
     `Users (password ${demoPasswordSource}: ${process.env.SEED_DEMO_PASSWORD ? "<your configured value>" : demoPassword}):`,
   );
-  console.log("- admin@acme.test (admin)");
-  console.log("- manager@acme.test (manager)");
-  console.log("- finance@acme.test (finance_analyst)");
-  console.log("- reviewer@acme.test (reviewer)");
+  console.log("- admin@meridian.test (admin)");
+  console.log("- manager@meridian.test (manager)");
+  console.log("- finance@meridian.test (finance_analyst)");
+  console.log("- reviewer@meridian.test (reviewer)");
   console.log(
-    "Next: sign in as manager@acme.test and use 'Load demo project' on the dashboard.",
+    "Next: sign in as manager@meridian.test and use 'Load demo project' on the dashboard.",
   );
 }
 

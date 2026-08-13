@@ -1,0 +1,355 @@
+{
+  "schemaVersion": "1.13.0",
+  "org": {
+    "goals": [
+      "Retire the legacy monolith before the holiday freeze",
+      "Keep checkout conversion stable through the migration"
+    ],
+    "strategy": "Win mid-market accounts with faster onboarding.",
+    "priorities": [
+      "Customer portal v2",
+      "Onboarding automation",
+      "Tech-debt paydown"
+    ],
+    "okrs": [
+      {
+        "objective": "Launch portal v2",
+        "keyResults": [
+          "GA by Oct 1",
+          "NPS 45+ within 60 days"
+        ]
+      }
+    ],
+    "budgets": [
+      {
+        "label": "Q4 Platform Modernization",
+        "amountUsd": 90000
+      }
+    ],
+    "deadlines": [
+      {
+        "label": "Holiday code freeze",
+        "date": "2026-11-15"
+      }
+    ],
+    "riskTolerance": "low",
+    "securityPolicies": [
+      "No customer PII leaves production systems"
+    ],
+    "privacyPolicies": [
+      "GDPR data residency in EU region"
+    ],
+    "complianceRequirements": [
+      "SOC 2 Type I controls in progress"
+    ],
+    "aiUsagePolicy": {
+      "allowedUseCases": [
+        "code generation with review",
+        "test generation",
+        "documentation"
+      ],
+      "forbiddenDataClasses": [
+        "customer PII",
+        "credentials"
+      ],
+      "allowRatesInPrompts": false
+    },
+    "aiCostProfile": {
+      "source": "customer_input",
+      "rates": {
+        "inputPer1M": 3,
+        "outputPer1M": 15,
+        "cacheReadPer1M": 0.3,
+        "cacheWritePer1M": 3.75
+      },
+      "discountPct": 0.15,
+      "internalComputePerAgentHourUsd": 0,
+      "subscriptionMonthlyUsd": 0,
+      "subscriptionAttributionPct": 1,
+      "committedSpend": false
+    },
+    "techStack": [
+      "TypeScript",
+      "Next.js",
+      "Postgres",
+      "AWS"
+    ],
+    "domainNotes": [
+      "Billing integrates with a legacy SOAP service; changes there are high risk"
+    ]
+  },
+  "team": {
+    "resourceProfiles": [
+      {
+        "label": "Tech lead",
+        "type": "engineer",
+        "level": "senior",
+        "headcount": 1,
+        "availabilityPct": 0.85,
+        "allocationPct": 0.6,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 132,
+          "expected": 155,
+          "pessimistic": 186
+        },
+        "skills": [
+          "typescript",
+          "architecture",
+          "security"
+        ],
+        "mentorHoursPerWeek": 6,
+        "reviewHoursPerWeek": 12
+      },
+      {
+        "label": "Senior backend engineers",
+        "type": "engineer",
+        "level": "senior",
+        "headcount": 2,
+        "availabilityPct": 0.85,
+        "allocationPct": 0.2,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 117,
+          "expected": 138,
+          "pessimistic": 166
+        },
+        "skills": [
+          "typescript",
+          "api",
+          "security"
+        ],
+        "mentorHoursPerWeek": 2,
+        "reviewHoursPerWeek": 6
+      },
+      {
+        "label": "Backend engineer",
+        "type": "engineer",
+        "level": "mid",
+        "headcount": 1,
+        "availabilityPct": 0.85,
+        "allocationPct": 0.2,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 90,
+          "expected": 106,
+          "pessimistic": 127
+        },
+        "skills": [
+          "typescript",
+          "api"
+        ],
+        "mentorHoursPerWeek": 0,
+        "reviewHoursPerWeek": 0
+      },
+      {
+        "label": "Senior frontend engineers",
+        "type": "engineer",
+        "level": "senior",
+        "headcount": 2,
+        "availabilityPct": 0.85,
+        "allocationPct": 0.2,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 112,
+          "expected": 132,
+          "pessimistic": 158
+        },
+        "skills": [
+          "typescript",
+          "react"
+        ],
+        "mentorHoursPerWeek": 0,
+        "reviewHoursPerWeek": 4
+      },
+      {
+        "label": "Frontend engineer",
+        "type": "engineer",
+        "level": "mid",
+        "headcount": 1,
+        "availabilityPct": 0.85,
+        "allocationPct": 0.2,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 86,
+          "expected": 101,
+          "pessimistic": 121
+        },
+        "skills": [
+          "typescript",
+          "react"
+        ],
+        "mentorHoursPerWeek": 0,
+        "reviewHoursPerWeek": 0
+      },
+      {
+        "label": "ML engineer",
+        "type": "engineer",
+        "level": "senior",
+        "headcount": 1,
+        "availabilityPct": 0.85,
+        "allocationPct": 0.2,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 128,
+          "expected": 150,
+          "pessimistic": 180
+        },
+        "skills": [
+          "python",
+          "ml"
+        ],
+        "mentorHoursPerWeek": 0,
+        "reviewHoursPerWeek": 0
+      },
+      {
+        "label": "Platform engineer",
+        "type": "engineer",
+        "level": "mid",
+        "headcount": 1,
+        "availabilityPct": 0.85,
+        "allocationPct": 0.2,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 93,
+          "expected": 109,
+          "pessimistic": 131
+        },
+        "skills": [
+          "infrastructure",
+          "observability"
+        ],
+        "mentorHoursPerWeek": 0,
+        "reviewHoursPerWeek": 0
+      },
+      {
+        "label": "Coding agents",
+        "type": "ai_agent",
+        "level": "na",
+        "headcount": 4,
+        "availabilityPct": 1,
+        "allocationPct": 0,
+        "maxConcurrency": 4,
+        "skills": [
+          "code generation",
+          "test generation",
+          "refactoring"
+        ],
+        "aiModel": {
+          "id": "anthropic/claude-sonnet-5",
+          "capabilityTags": [
+            "coding",
+            "reasoning",
+            "tool-use"
+          ],
+          "reliability": 0.9
+        }
+      }
+    ],
+    "hiringConstraints": [
+      "No new full-time headcount this quarter"
+    ],
+    "internProgram": {
+      "startDate": "2026-09-08",
+      "endDate": "2026-12-12",
+      "hoursPerWeek": 40,
+      "plannedCount": 2
+    },
+    "mentorCapacityHoursPerWeek": 8,
+    "reviewCapacityHoursPerWeek": 24
+  },
+  "work": {
+    "initiatives": [
+      {
+        "name": "Portal v2",
+        "description": "Customer portal rebuild on Next.js"
+      }
+    ],
+    "items": [
+      {
+        "externalKey": "PORT-101",
+        "title": "Portal authentication and session management",
+        "description": "Replace legacy auth with the new identity service.",
+        "acceptanceCriteria": [
+          "SSO works for existing tenants",
+          "Session timeout configurable"
+        ],
+        "labels": [
+          "backend",
+          "security"
+        ],
+        "dependencies": [],
+        "storyPoints": 8,
+        "priority": "critical",
+        "businessImpact": "high",
+        "securitySensitivity": "high",
+        "blastRadius": "high",
+        "initiative": "Portal v2",
+        "source": "manual"
+      },
+      {
+        "externalKey": "PORT-102",
+        "title": "Dashboard widgets and layout engine",
+        "description": "Configurable widget grid with saved layouts.",
+        "acceptanceCriteria": [
+          "Drag-and-drop layout",
+          "Layouts persist per user"
+        ],
+        "labels": [
+          "frontend"
+        ],
+        "dependencies": [
+          "PORT-101"
+        ],
+        "storyPoints": 13,
+        "priority": "high",
+        "businessImpact": "high",
+        "securitySensitivity": "low",
+        "blastRadius": "medium",
+        "initiative": "Portal v2",
+        "source": "manual"
+      },
+      {
+        "externalKey": "PORT-103",
+        "title": "Usage report exports",
+        "description": "CSV/PDF export of usage reports.",
+        "acceptanceCriteria": [
+          "CSV matches on-screen data",
+          "PDF renders branded header"
+        ],
+        "labels": [
+          "backend",
+          "reports"
+        ],
+        "dependencies": [
+          "PORT-102"
+        ],
+        "storyPoints": 5,
+        "priority": "medium",
+        "securitySensitivity": "low",
+        "blastRadius": "low",
+        "initiative": "Portal v2",
+        "source": "manual"
+      }
+    ]
+  },
+  "history": {
+    "velocityPerWeek": 11,
+    "cycleTimeHoursByCategory": {
+      "backend": {
+        "optimistic": 20,
+        "expected": 32,
+        "pessimistic": 56
+      },
+      "frontend": {
+        "optimistic": 16,
+        "expected": 28,
+        "pessimistic": 48
+      }
+    },
+    "reworkRate": 0.12,
+    "previousOutcomes": [
+      "Q1 billing migration shipped 3 weeks late due to review bottleneck"
+    ]
+  }
+}
