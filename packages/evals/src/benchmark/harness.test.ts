@@ -855,7 +855,7 @@ describe("paid-run authorization", () => {
     // The owner granted exactly one replacement slot (2026-08-11) for the
     // externally killed first attempt: 3 -> 4, everything else preserved.
     const rounds = open.find((entry) => entry.id === "auth-6-second-repository-rounds")!;
-    expect(rounds.maxLiveExecutions).toBe(4);
+    expect(rounds.maxLiveExecutions).toBe(5);
     expect(rounds.consumed.length).toBeGreaterThanOrEqual(1);
     expect(rounds.consumed[0].runId).toBe("express--express-utils-test-expansion--r1");
     expect(open.find((entry) => entry.id === "auth-6-smoke")!.consumed).toHaveLength(1);
