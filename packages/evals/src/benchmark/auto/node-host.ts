@@ -19,6 +19,9 @@ import {
 import type { CommandResult, CommandSpec, HttpGetRequest, HttpResponse, RunnerHost } from "./host";
 
 const DEFAULT_COMMAND_TIMEOUT_MS = 30 * 60 * 1000;
+/** After the child EXITS, how long its streams get to flush before the
+ * result is taken as-is. See the completion note in `run`. */
+const STREAM_GRACE_MS = 2_000;
 const DEFAULT_HTTP_TIMEOUT_MS = 60 * 1000;
 
 /** Cap on captured output, so one runaway command cannot exhaust memory. */
@@ -245,10 +248,30 @@ export function nodeRunnerHost(): RunnerHost {
         const errSize = { total: 0 };
         let timedOut = false;
 
+        // Kill the whole PROCESS TREE. `child.kill` reaches only the direct
+        // child on Windows; a grandchild (bash -> npm -> mocha) survives the
+        // kill, keeps the inherited stdio pipes open, and wedges everything
+        // downstream. Experiment 4 lost both of its round-1 attempts to
+        // exactly that shape.
+        const killTree = () => {
+          if (process.platform === "win32" && child.pid !== undefined) {
+            try {
+              spawn("taskkill", ["/pid", String(child.pid), "/T", "/F"], {
+                shell: false,
+                windowsHide: true,
+                stdio: "ignore",
+              });
+            } catch {
+              // fall through to the direct kill below
+            }
+          }
+          child.kill("SIGKILL");
+        };
+
         const timer = setTimeout(
           () => {
             timedOut = true;
-            child.kill("SIGKILL");
+            killTree();
           },
           spec.timeoutMs ?? DEFAULT_COMMAND_TIMEOUT_MS,
         );
@@ -263,12 +286,20 @@ export function nodeRunnerHost(): RunnerHost {
           child.stdin?.end();
         }
 
-        child.on("error", (error) => {
+        // Completion is keyed on process EXIT, not on stream close. `close`
+        // fires only when the stdio streams also end — and a stream stays
+        // open as long as ANY process holds the pipe, including an orphaned
+        // grandchild that outlived the child. Waiting for `close` alone
+        // blocked a benchmark pipeline for 19 hours behind an orphaned
+        // mocha. On exit, streams get a short grace window to flush; then
+        // the result is what was buffered.
+        let settled = false;
+        let grace: ReturnType<typeof setTimeout> | null = null;
+        const finish = (code: number | null) => {
+          if (settled) return;
+          settled = true;
           clearTimeout(timer);
-          reject(error);
-        });
-        child.on("close", (code) => {
-          clearTimeout(timer);
+          if (grace) clearTimeout(grace);
           resolve({
             exitCode: code ?? -1,
             stdout: stdout.join(""),
@@ -276,6 +307,19 @@ export function nodeRunnerHost(): RunnerHost {
             timedOut,
             durationSeconds: (Date.now() - startedAt) / 1000,
           });
+        };
+
+        child.on("error", (error) => {
+          clearTimeout(timer);
+          if (grace) clearTimeout(grace);
+          if (!settled) {
+            settled = true;
+            reject(error);
+          }
+        });
+        child.on("close", (code) => finish(code));
+        child.on("exit", (code) => {
+          grace = setTimeout(() => finish(code), STREAM_GRACE_MS);
         });
       });
     },

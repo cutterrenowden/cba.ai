@@ -6,7 +6,9 @@
  * from the machine, or reads a clock — which is the only way a suite for a
  * component whose job is to spend money can be run in CI.
  */
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 
 import { describe, expect, it } from "vitest";
 
@@ -25,7 +27,7 @@ import {
 } from "./cost-guard";
 import { detectCredentials, missingCapabilityStatements, redactSecrets } from "./credentials";
 import { createFakeHost } from "./fake-host";
-import { resolveExecutable } from "./node-host";
+import { nodeRunnerHost, resolveExecutable } from "./node-host";
 import { BENCHMARK_ROLE_ENV_VAR, BENCHMARK_RUN_ID_ENV_VAR } from "./host";
 import { prepareIsolatedCheckout, verifyFrozenRecord } from "./workspace";
 import { buildAgentInvocation, parseStreamJson, renderInvocation } from "./claude-code";
@@ -98,6 +100,58 @@ describe("resolving an executable without a shell", () => {
       expect(resolved.prefixArgs[0]).toMatch(/\.(cjs|js)$/);
     }
   });
+
+  it("resolves when the child exits even though an orphaned grandchild holds the pipes", async () => {
+    // Experiment 4's failure shape, reproduced: the child exits, but a
+    // grandchild that inherited its stdio lives on. `close` never fires
+    // while the pipe is held; completion must come from `exit` + grace.
+    // Before the fix this test blocks for the grandchild's full 15 seconds.
+    const host = nodeRunnerHost();
+    const script =
+      "const{spawn}=require('child_process');" +
+      "spawn(process.execPath,['-e','setTimeout(()=>{},15000)'],{stdio:['ignore','inherit','inherit']});" +
+      "console.log('parent-done');process.exit(7);";
+    const started = Date.now();
+    const result = await host.run({
+      command: process.execPath,
+      args: ["-e", script],
+      timeoutMs: 60_000,
+    });
+    const elapsedSeconds = (Date.now() - started) / 1000;
+    expect(result.exitCode).toBe(7);
+    expect(result.stdout).toContain("parent-done");
+    expect(result.timedOut).toBe(false);
+    // Well under the grandchild's 15s lifetime: exit + ~2s grace, not close.
+    expect(elapsedSeconds).toBeLessThan(10);
+  }, 30_000);
+
+  it("a timeout kill takes the grandchild down with the child", async () => {
+    if (!onWindows) return;
+    // The other half of the same incident: SIGKILL on the child alone left
+    // mocha running for 19 hours. The timeout must kill the process TREE.
+    const heartbeat = join(tmpdir(), `cba-treekill-${process.pid}.txt`);
+    rmSync(heartbeat, { force: true });
+    const host = nodeRunnerHost();
+    const grandchild =
+      `const fs=require('fs');setInterval(()=>fs.appendFileSync('${heartbeat.replace(/\\/g, "\\\\")}','x'),150);`;
+    const script =
+      "const{spawn}=require('child_process');" +
+      `spawn(process.execPath,['-e',${JSON.stringify(grandchild)}],{stdio:'ignore'});` +
+      "setTimeout(()=>{},60000);";
+    const result = await host.run({
+      command: process.execPath,
+      args: ["-e", script],
+      timeoutMs: 1_500,
+    });
+    expect(result.timedOut).toBe(true);
+    // Give taskkill a moment, then verify the heartbeat STOPPED.
+    await new Promise((r) => setTimeout(r, 1_200));
+    const sizeA = existsSync(heartbeat) ? readFileSync(heartbeat, "utf8").length : 0;
+    await new Promise((r) => setTimeout(r, 900));
+    const sizeB = existsSync(heartbeat) ? readFileSync(heartbeat, "utf8").length : 0;
+    rmSync(heartbeat, { force: true });
+    expect(sizeB).toBe(sizeA);
+  }, 30_000);
 
   it("leaves an unknown command alone, so the failure names it", () => {
     const resolved = resolveExecutable("definitely-not-installed-anywhere");
