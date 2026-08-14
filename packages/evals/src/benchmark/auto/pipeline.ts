@@ -124,6 +124,8 @@ export interface PipelineOptions {
    * express: npm) passes its own. Part of the setup baseline either way.
    */
   installCommand?: { command: string; args: string[] };
+  /** Optional never-fatal setup warm-up (see workspace.ts). */
+  warmupCommand?: { command: string; args: string[] };
   limits: Partial<CostLimits>;
   confirmation?: string;
   declaredBillingMode?: BillingMode;
@@ -265,6 +267,7 @@ export async function runBenchmarkPipeline(
     destination: options.checkoutDestination,
     commitSha,
     installCommand: options.installCommand,
+    warmupCommand: options.warmupCommand,
     mode,
   });
   steps.push(...checkout.steps);

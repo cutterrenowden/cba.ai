@@ -570,6 +570,53 @@ describe("isolated checkout", () => {
     expect(checkout.steps.map((s) => s.args.join(" ")).join("|")).toContain("--detach");
   });
 
+  it("plans the optional warm-up between install and baseline, and a warm-up failure cannot refuse the run", async () => {
+    // Dry run: the warm-up step is visible in the plan, after install and
+    // before the baseline commit.
+    const dryHost = createFakeHost({});
+    const planned = await prepareIsolatedCheckout(dryHost, {
+      source: "/repo",
+      destination: "/tmp/bench",
+      commitSha: "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+      warmupCommand: { command: "npm", args: ["test"] },
+      mode: "dry_run",
+    });
+    const descriptions = planned.steps.map((step) => step.description);
+    const warmupIndex = descriptions.findIndex((text) => text.includes("warm-up"));
+    const installIndex = descriptions.findIndex((text) => text.includes("install"));
+    const baselineIndex = descriptions.findIndex((text) => text.includes("baseline"));
+    expect(warmupIndex).toBeGreaterThan(installIndex);
+    expect(warmupIndex).toBeLessThan(baselineIndex);
+
+    // Live: the warm-up FAILS (the cold-start flake it exists to absorb) and
+    // the checkout still prepares - conditioning is not acceptance.
+    const liveHost = createFakeHost({
+      commands: [
+        { match: (r) => r.includes("clone"), result: { exitCode: 0 } },
+        { match: (r) => r.includes("--detach"), result: { exitCode: 0 } },
+        {
+          match: (r) => r.includes("rev-parse"),
+          result: { exitCode: 0, stdout: "55b3ef16189c0dea0d74208bc4a318fef1f6a841\n" },
+        },
+        { match: (r) => r.includes("install"), result: { exitCode: 0 } },
+        { match: (r) => r.includes("npm test"), result: { exitCode: 1, stdout: "1259 passing\n1 failing" } },
+        { match: (r) => r.includes("add -A") || r.includes("add"), result: { exitCode: 0 } },
+        { match: (r) => r.includes("commit"), result: { exitCode: 0 } },
+      ],
+    });
+    const live = await prepareIsolatedCheckout(liveHost, {
+      source: "/repo",
+      destination: "/tmp/bench-live",
+      commitSha: "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+      warmupCommand: { command: "npm", args: ["test"] },
+      mode: "live",
+    });
+    expect(live.prepared).toBe(true);
+    expect(live.refusals).toEqual([]);
+    const warmupStep = live.steps.find((step) => step.description.includes("warm-up"));
+    expect(warmupStep?.result?.exitCode).toBe(1);
+  });
+
   it("refuses a destination that already exists rather than reusing or deleting it", async () => {
     const host = createFakeHost({ directories: ["/tmp/bench"] });
     const checkout = await prepareIsolatedCheckout(host, {

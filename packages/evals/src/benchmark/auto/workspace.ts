@@ -204,6 +204,15 @@ export interface CheckoutOptions {
   commitSha: string;
   /** Install command, split. Defaults to a frozen-lockfile pnpm install. */
   installCommand?: { command: string; args: string[] };
+  /**
+   * Optional environment warm-up, run INSIDE setup after install and before
+   * the baseline commit. Recorded but NEVER fatal: conditioning is not
+   * acceptance. Added for experiment 4, where the first post-install
+   * `npm test` fails ~50% of the time on a cold-cache 2s timeout while warm
+   * runs pass 9/9 - the warmup makes the first COUNTED run a warm run.
+   */
+  warmupCommand?: { command: string; args: string[] };
+  warmupTimeoutMs?: number;
   mode: "dry_run" | "live";
   installTimeoutMs?: number;
 }
@@ -289,6 +298,18 @@ export async function prepareIsolatedCheckout(
     },
   ];
 
+  const warmupPlan: PlannedStep[] = options.warmupCommand
+    ? [
+        {
+          description:
+            "environment warm-up (recorded, never fatal): condition cold caches so the first counted acceptance run behaves like every later one",
+          command: options.warmupCommand.command,
+          args: options.warmupCommand.args,
+          cwd: options.destination,
+        },
+      ]
+    : [];
+
   // The baseline steps, planned separately so the pinned-commit verification
   // reads the FIRST rev-parse and the baseline the SECOND — a single loop
   // keyed on "args include rev-parse" would let the setup commit overwrite the
@@ -330,7 +351,7 @@ export async function prepareIsolatedCheckout(
       setupCommitSha: null,
       prepared: false,
       refusals: [],
-      steps: [...plan, ...baselinePlan],
+      steps: [...plan, ...warmupPlan, ...baselinePlan],
     };
   }
 
@@ -344,7 +365,7 @@ export async function prepareIsolatedCheckout(
       refusals: [
         `${options.destination} already exists. This runner will not reuse a directory (a previous run's artifacts would travel into this one) and will not delete one it did not create. Choose a fresh path or remove it deliberately.`,
       ],
-      steps: [...plan, ...baselinePlan],
+      steps: [...plan, ...warmupPlan, ...baselinePlan],
     };
   }
 
@@ -376,6 +397,21 @@ export async function prepareIsolatedCheckout(
     refusals.push(
       `the checkout reports HEAD ${verifiedHeadSha}, which is not the pinned commit ${options.commitSha}`,
     );
+  }
+
+  // Warm-up executes only on a verified checkout, and its exit code cannot
+  // refuse the run: a cold-start failure here is exactly the condition the
+  // warm-up exists to absorb before anything is counted.
+  if (refusals.length === 0) {
+    for (const planned of warmupPlan) {
+      const result = await host.run({
+        command: planned.command,
+        args: planned.args,
+        cwd: planned.cwd,
+        timeoutMs: options.warmupTimeoutMs ?? options.installTimeoutMs,
+      });
+      steps.push({ ...planned, result });
+    }
   }
 
   // The baseline is created only on a checkout that verified. A baseline on
