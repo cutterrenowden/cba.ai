@@ -40,7 +40,11 @@ async function main() {
   await page.click('button[type="submit"]');
   await page.waitForLoadState("networkidle");
 
-  await page.goto(`${BASE}/planning/integrations`);
+  // The golden path ENTERS through the dashboard project card.
+  await page.goto(`${BASE}/dashboard`);
+  await page.waitForLoadState("networkidle");
+  await shot("20b-dashboard-card");
+  await page.getByRole("link", { name: /^connect jira$/i }).first().click();
   await page.waitForLoadState("networkidle");
   await shot("21-connect-form");
   await page.getByRole("button", { name: /^connect/i }).first().click();
