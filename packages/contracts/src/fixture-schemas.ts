@@ -62,6 +62,9 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
   // Context
   "context-import-template": ContextImportSchema,
   "demo-backlog": DemoBacklogFixtureSchema,
+  // YC demo fixtures (Meridian Web Co.): same shapes as the templates above.
+  "meridian-context": ContextImportSchema,
+  "meridian-backlog": DemoBacklogFixtureSchema,
   // Deadline-bound companion demo (audit BL-37, added in 1.4.0): the same
   // portal program sliced into 24 sprint-sized tickets under a 16-week
   // deadline, so the constraint bites — agent-heavy plans stretch past the
