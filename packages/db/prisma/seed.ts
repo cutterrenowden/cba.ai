@@ -238,13 +238,11 @@ async function main() {
     });
   }
 
-  // Demo backlog as synced work items (shared `demo-backlog` fixture, also
-  // used by the dashboard's "Load demo project"), so the capacity board's
-  // absorption ceiling and the work-items list are populated out of the box.
-  // The anchoring Jira connection stays "disconnected": no credentials exist.
-  const demoBacklog = loadFixture("meridian-backlog") as {
-    data: { items: Array<{ externalKey: string; title: string } & Record<string, unknown>> };
-  };
+  // YC demo: the connection row exists but stays "disconnected" and NO work
+  // items are pre-created. The on-camera Connect Jira step (demo-mode
+  // transport, see apps/client/src/lib/jira-demo.ts) runs the REAL
+  // connect+sync pipeline and imports the 24 meridian-backlog issues
+  // visibly. Reseeding therefore resets the demo to its pre-connect state.
   const demoConnection = await prisma.integrationConnection.create({
     data: {
       companyId: company.id,
@@ -255,21 +253,6 @@ async function main() {
       notificationConfig: {},
     },
   });
-  for (const workItem of demoBacklog.data.items) {
-    await prisma.externalWorkItem.create({
-      data: {
-        companyId: company.id,
-        connectionId: demoConnection.id,
-        provider: "jira",
-        externalKey: workItem.externalKey,
-        title: workItem.title,
-        status: "todo",
-        contentHash: hashPayload(workItem),
-        normalizedJson: workItem as object,
-        rawJson: { seeded: true } as object,
-      },
-    });
-  }
 
   const seededEvent = {
     eventType: "company.seeded",

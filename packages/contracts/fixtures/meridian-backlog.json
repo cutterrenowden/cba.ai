@@ -1,7 +1,7 @@
 {
   "schemaVersion": "1.13.0",
   "data": {
-    "goal": "Q4 Platform Modernization: move Meridian Web Co. off the legacy monolith - identity, billing, storefront and test automation - before the holiday freeze.",
+    "goal": "Q4 Platform Modernization - retire the legacy monolith before the holiday freeze.",
     "constraints": {
       "budgetUsd": 90000,
       "deadlineWeeks": 22,
