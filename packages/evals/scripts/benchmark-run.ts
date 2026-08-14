@@ -370,6 +370,9 @@ async function main(): Promise<void> {
       liveRunsAlreadyStarted: liveRunsBefore,
       maxTurns: numberOrUndefined(map, "max-turns"),
       evaluatorMaxTurns: numberOrUndefined(map, "evaluator-max-turns"),
+      // Always on: the r2-valid incident lost the evaluator's terminal event
+      // because nothing persisted its streams on a nonzero exit.
+      evaluatorTranscriptDir: join(checkoutRoot, "evaluator-transcripts"),
       agentBinary: one(map, "agent-binary"),
       evaluatorModelId: one(map, "evaluator-model"),
     });

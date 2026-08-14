@@ -644,11 +644,15 @@ describe("the store", () => {
     // disappears, a human has to look at what changed.
     const stored = readBenchmarkRecords();
     const measured = stored.filter(isBenchmarkEvidence);
-    expect(measured).toHaveLength(11);
+    // Twelfth: Experiment 4's express r1-valid (2026-08-14), the first
+    // measured second-repository execution. Its unmeasured sibling r2-valid
+    // (evaluator died at its ceiling) is stored but is NOT evidence.
+    expect(measured).toHaveLength(12);
     expect(measured.map((record) => record.runId).sort()).toEqual([
       ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-changesurface-match-feature--r${n}`),
       ...[4, 5, 6, 7, 8].map((n) => `cba-ai-layer1--cba-globtoregexp-test-expansion--r${n}`),
       ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-ignorerules-match-feature--r${n}`),
+      "express--express-utils-test-expansion--r1-valid",
     ]);
   });
 });
@@ -859,8 +863,11 @@ describe("paid-run authorization", () => {
     // can still be completed"; not permission for further replacements; the
     // $10 cap unchanged. Confirmatory ids are r4/r5/r6 (supersession scheme
     // in the auth note); every prior r1 attempt stays diagnostic/salvage.
+    // Option A grant (2026-08-14): 6 -> 7 after r2-valid ran unmeasured (its
+    // evaluator died at the 30-turn ceiling); the rerun id is r2-valid-b and
+    // the confirmatory dataset is exactly r1-valid, r2-valid-b, r3-valid.
     const rounds = open.find((entry) => entry.id === "auth-6-second-repository-rounds")!;
-    expect(rounds.maxLiveExecutions).toBe(6);
+    expect(rounds.maxLiveExecutions).toBe(7);
     expect(rounds.consumed.length).toBeGreaterThanOrEqual(1);
     expect(rounds.consumed[0].runId).toBe("express--express-utils-test-expansion--r1");
     expect(open.find((entry) => entry.id === "auth-6-smoke")!.consumed).toHaveLength(1);

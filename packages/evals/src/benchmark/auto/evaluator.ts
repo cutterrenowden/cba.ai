@@ -51,6 +51,8 @@
  * with no evaluation on it. There is no path from a finished agent session
  * straight to a measured record.
  */
+import { join } from "node:path";
+
 import {
   IndependentEvaluationSchema,
   type BenchmarkExecutionRecord,
@@ -446,6 +448,15 @@ export async function runIndependentEvaluation(
     mode: "dry_run" | "live";
     evaluatedAt: string;
     criteriaText: string[];
+    /**
+     * When set, the evaluator's raw stdout (the stream-json) and stderr are
+     * written here — redacted — REGARDLESS of the exit code. Observability
+     * only: the r2-valid incident (2026-08-14) lost the evaluator's terminal
+     * event because a nonzero exit kept only a 600-char stderr slice, and the
+     * stderr held nothing but benign CLI warnings. Persistence failures are
+     * reported in `notes` and never fail the evaluation.
+     */
+    transcriptDir?: string;
   },
 ): Promise<EvaluationAttempt & { spec: CommandSpec; capture: ControlledSessionCapture | null }> {
   const spec = buildEvaluatorInvocation(options);
@@ -468,6 +479,24 @@ export async function runIndependentEvaluation(
     exitCode: result.exitCode,
     timedOut: result.timedOut,
   });
+
+  const persistenceNotes: string[] = [];
+  if (options.transcriptDir !== undefined) {
+    try {
+      host.makeDirectory(options.transcriptDir);
+      const stdoutPath = join(options.transcriptDir, `${options.runId}-evaluator-stdout.jsonl`);
+      const stderrPath = join(options.transcriptDir, `${options.runId}-evaluator-stderr.log`);
+      host.writeTextFile(stdoutPath, redactSecrets(result.stdout));
+      host.writeTextFile(stderrPath, redactSecrets(result.stderr));
+      persistenceNotes.push(
+        `evaluator streams persisted (exit ${result.exitCode}): stdout ${stdoutPath}, stderr ${stderrPath}`,
+      );
+    } catch (error) {
+      persistenceNotes.push(
+        `evaluator stream persistence FAILED (observability only; the evaluation itself is unaffected): ${(error as Error).message}`,
+      );
+    }
+  }
 
   // The evaluator's own consumption, whatever its verdict turns out to be. A
   // session that produced no usable verdict still spent money, and a ledger
@@ -502,9 +531,15 @@ export async function runIndependentEvaluation(
       spec,
       capture,
       evaluation: null,
-      unavailableReason: `the evaluator session exited ${result.exitCode}: ${redactSecrets(result.stderr).slice(0, 600)}`,
+      // The terminal exit status parsed from the stream names WHY the runtime
+      // stopped (e.g. `limit_reached` for error_max_turns) — the stderr slice
+      // alone carried only benign warnings in the r2-valid incident.
+      unavailableReason:
+        `the evaluator session exited ${result.exitCode} ` +
+        `(stream terminal status: ${parsed.exitStatus}): ` +
+        redactSecrets(result.stderr).slice(0, 600),
       sessionId: parsed.sessionId,
-      notes: parsed.warnings,
+      notes: [...parsed.warnings, ...persistenceNotes],
     };
   }
 
@@ -523,7 +558,12 @@ export async function runIndependentEvaluation(
       "repository_checkout",
     ],
   });
-  return { ...attempt, spec, capture, notes: [...attempt.notes, ...parsed.warnings] };
+  return {
+    ...attempt,
+    spec,
+    capture,
+    notes: [...attempt.notes, ...parsed.warnings, ...persistenceNotes],
+  };
 }
 
 function round4(value: number): number {

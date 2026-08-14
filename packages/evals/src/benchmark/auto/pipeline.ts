@@ -143,6 +143,11 @@ export interface PipelineOptions {
   liveRunsAlreadyStarted?: number;
   /** Turn ceiling for the evaluator session. Its only advance bound. */
   evaluatorMaxTurns?: number;
+  /**
+   * Directory where the evaluator's raw streams are persisted regardless of
+   * its exit code. Observability only; see runIndependentEvaluation.
+   */
+  evaluatorTranscriptDir?: string;
   /** Turn ceiling; the run's worst case is undefined without one. */
   maxTurns?: number;
   agentBinary?: string;
@@ -522,6 +527,7 @@ export async function runBenchmarkPipeline(
     mode: live && session !== undefined && evaluatorAuthorized ? "live" : "dry_run",
     runId: record.runId,
     maxTurns: options.evaluatorMaxTurns,
+    transcriptDir: options.evaluatorTranscriptDir,
     briefing: {
       taskTitle: record.preExecution.task.title,
       taskStatement: record.preExecution.task.statement,
@@ -550,6 +556,9 @@ export async function runBenchmarkPipeline(
       ? `independent evaluation: taskCompleted=${evaluation.evaluation.taskCompleted}, scope=${evaluation.evaluation.completedScopeFraction}, session ${evaluation.evaluation.evaluatorSessionId}`
       : `independent evaluation unavailable: ${evaluation.unavailableReason}`,
   );
+  for (const note of evaluation.notes.filter((n) => n.includes("evaluator stream"))) {
+    say(note);
+  }
 
   // ---- 10. count every controlled call, then reconcile the sources -------
   //

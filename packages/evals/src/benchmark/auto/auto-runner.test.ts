@@ -41,6 +41,7 @@ import {
   buildEvaluatorPrompt,
   extractJsonBlock,
   parseEvaluatorVerdict,
+  runIndependentEvaluation,
 } from "./evaluator";
 import { compareBenchmarkRecord, summarizeComparisons } from "./comparison";
 import { mergeCriteria, runBenchmarkPipeline, usageWindowFor } from "./pipeline";
@@ -1486,6 +1487,48 @@ describe("independent evaluation", () => {
     expect(() =>
       assertNoSessionReuse({ command: "claude", args: ["-p", "x", "--resume", "sess-1"] }),
     ).toThrow(/not independent/);
+  });
+
+  it("persists the evaluator's streams and names the terminal status when it dies at its ceiling", async () => {
+    // The r2-valid incident (2026-08-14): the evaluator exited 1 at its
+    // 30-turn ceiling and the only kept evidence was a stderr slice full of
+    // benign CLI warnings. The streams must be persisted on EVERY exit, and
+    // the failure reason must carry the stream's own terminal status.
+    const stdout = [
+      JSON.stringify({ type: "system", subtype: "init", session_id: "eval-sess-9" }),
+      JSON.stringify({ type: "result", subtype: "error_max_turns", is_error: true, num_turns: 30 }),
+    ].join("\n");
+    const host = createFakeHost({
+      commands: [
+        {
+          match: (r) => r.includes("claude"),
+          result: { exitCode: 1, stdout, stderr: "benign warning noise" },
+        },
+      ],
+    });
+    const attempt = await runIndependentEvaluation(host, {
+      mode: "live",
+      briefing,
+      modelId: "anthropic/claude-sonnet-5",
+      runId: "bench-run-9",
+      allowedTestCommands: ["npm test"],
+      evaluatedAt: "2026-08-14T00:00:00Z",
+      criteriaText: ["one criterion"],
+      transcriptDir: "/tmp/eval-transcripts",
+    });
+    expect(attempt.evaluation).toBeNull();
+    expect(attempt.unavailableReason).toContain("limit_reached");
+    const stdoutPath = [...host.writtenFiles.keys()].find((k) =>
+      k.includes("bench-run-9-evaluator-stdout"),
+    );
+    const stderrPath = [...host.writtenFiles.keys()].find((k) =>
+      k.includes("bench-run-9-evaluator-stderr"),
+    );
+    expect(stdoutPath).toBeDefined();
+    expect(stderrPath).toBeDefined();
+    expect(host.writtenFiles.get(stdoutPath!)).toContain("error_max_turns");
+    expect(host.writtenFiles.get(stderrPath!)).toContain("benign warning noise");
+    expect(attempt.notes.join(" ")).toContain("evaluator streams persisted");
   });
 
   it("extracts the last fenced json block", () => {
