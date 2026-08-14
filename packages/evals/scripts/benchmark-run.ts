@@ -219,7 +219,14 @@ async function main(): Promise<void> {
   };
   const budget = new BenchmarkBudget(limits);
   const records = readBenchmarkRecords(dir);
-  const checkoutRoot = one(map, "checkout-root") ?? join(repoRoot, ".benchmark-checkouts");
+  // A DOTLESS checkout root, deliberately. The original ".benchmark-checkouts"
+  // put every checkout under a dot-directory, and express's `send` module
+  // 404s any absolute-path sendFile whose path contains a dot-segment
+  // (dotfiles policy) - 55 deterministic acceptance failures whose leaked
+  // servers then wedged mocha (no --exit). Proven by experiment 4's
+  // diagnosis; a junction is NOT sufficient (__dirname realpaths through
+  // it), so the real directory must be dotless.
+  const checkoutRoot = one(map, "checkout-root") ?? join(repoRoot, "benchmark-checkouts");
 
   process.stdout.write(
     [

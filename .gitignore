@@ -45,3 +45,4 @@ packages/db/prisma/*.db-journal
 # in history — committing one would commit a second copy of the repository plus
 # whatever the agent did to it.
 .benchmark-checkouts
+benchmark-checkouts
