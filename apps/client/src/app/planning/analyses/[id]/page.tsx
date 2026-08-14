@@ -45,6 +45,7 @@ import { inheritedOverrideText, versionOverrideNote } from "./version-note";
 import { OtherOptionsConsidered } from "./OtherOptionsConsidered";
 import { OutcomeSummary, OwnersAndAiResponsibilities, PlanDecision } from "./OutcomeSummary";
 import { OutcomesSection } from "./OutcomesSection";
+import { ExecutionApproaches } from "./ExecutionApproaches";
 import { PhaseTimeline } from "./PhaseTimeline";
 import { PlanningQuestionsPanel } from "./PlanningQuestionsPanel";
 import { RecomputeArrival } from "./RecomputeArrival";
@@ -618,6 +619,13 @@ export default async function AnalysisDetailPage({
             itemTitles={itemTitles}
           />
         ) : null}
+
+        {/* The three execution approaches, directly under the hero: the
+            comparison IS the product's differentiation, so a viewer sees
+            Human-only vs Hybrid vs AI-heavy (with the recommendation
+            marked) before any detail. Pure regrouping of the candidates
+            rendered in full further down. */}
+        {recommendedPlan ? <ExecutionApproaches scenarioSet={scenarioSet} /> : null}
 
         {recommendedPlan ? (
           <PhaseTimeline
