@@ -103,6 +103,8 @@ interface Args {
   reviewPolicy: "none" | "tests_only" | "human_review" | "tests_and_human_review";
   environment: "local_container" | "ci_runner" | "hosted_sandbox" | "unspecified";
   dir: string;
+  note: string | null;
+  runId: string | null;
 }
 
 function requireArg(map: Map<string, string>, key: string): string {
@@ -175,6 +177,8 @@ function parseArgs(argv: string[]): Args {
     reviewPolicy: reviewPolicy as Args["reviewPolicy"],
     environment: environment as Args["environment"],
     dir: map.get("dir") ?? BENCHMARK_RESULTS_DIR,
+    note: map.get("note") ?? null,
+    runId: map.get("run-id") ?? null,
   };
 }
 
@@ -231,6 +235,10 @@ async function main(): Promise<void> {
     },
     repetitionIndex: args.repetition,
     createdAt: args.createdAt,
+    // A supersession id (e.g. `...--r1-valid`) keeps the repetition index
+    // truthful while giving the confirmatory run its own immutable record,
+    // leaving the superseded record's file untouched.
+    ...(args.runId ? { runId: args.runId } : {}),
   });
 
   const { forecast } = forecastForManifest(manifest, {
@@ -259,6 +267,10 @@ async function main(): Promise<void> {
       `Engine ${forecast.engineId} ${forecast.engineVersion}. Forecast inputs digest ${forecast.inputsDigest}; manifest digest ${manifestDigest(manifest)}.`,
       "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
       "No engine constant was changed to produce this record. It becomes a calibration input only if its execution passes the deterministic validity gate (assessCalibrationValidity); until then it is a frozen forecast awaiting a run.",
+      // An owner-supplied provenance note (e.g. a supersession statement)
+      // belongs inside the frozen record, not only in a design doc: the
+      // record is what a later reader opens.
+      ...(args.note ? [args.note] : []),
     ],
   });
 

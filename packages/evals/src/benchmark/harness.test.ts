@@ -854,8 +854,13 @@ describe("paid-run authorization", () => {
     // stop-rather-than-reduce rule.
     // The owner granted exactly one replacement slot (2026-08-11) for the
     // externally killed first attempt: 3 -> 4, everything else preserved.
+    // Recovery grant (2026-08-13): 4 -> 5. Slot grant (2026-08-14): 5 -> 6,
+    // "solely so the preregistered requirement of 3 measurable repetitions
+    // can still be completed"; not permission for further replacements; the
+    // $10 cap unchanged. Confirmatory ids are r4/r5/r6 (supersession scheme
+    // in the auth note); every prior r1 attempt stays diagnostic/salvage.
     const rounds = open.find((entry) => entry.id === "auth-6-second-repository-rounds")!;
-    expect(rounds.maxLiveExecutions).toBe(5);
+    expect(rounds.maxLiveExecutions).toBe(6);
     expect(rounds.consumed.length).toBeGreaterThanOrEqual(1);
     expect(rounds.consumed[0].runId).toBe("express--express-utils-test-expansion--r1");
     expect(open.find((entry) => entry.id === "auth-6-smoke")!.consumed).toHaveLength(1);
