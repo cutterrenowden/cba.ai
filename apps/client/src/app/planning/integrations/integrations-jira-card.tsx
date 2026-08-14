@@ -41,8 +41,11 @@ function formatTimestamp(value: string | null): string {
 
 export function IntegrationsJiraCard({
   initialStatus,
+  demoPrefill,
 }: {
   initialStatus: IntegrationStatus | undefined;
+  /** Demo-mode connect prefill (see lib/jira-demo.ts); absent in production. */
+  demoPrefill?: { baseUrl: string; email: string; apiToken: string };
 }) {
   const [status, setStatus] = useState<IntegrationStatus | undefined>(initialStatus);
 
@@ -147,6 +150,7 @@ export function IntegrationsJiraCard({
               id="baseUrl"
               name="baseUrl"
               type="url"
+              defaultValue={demoPrefill?.baseUrl}
               placeholder="https://acme-pilot.atlassian.net"
               disabled={connectPending}
               required
@@ -162,6 +166,7 @@ export function IntegrationsJiraCard({
               id="email"
               name="email"
               type="email"
+              defaultValue={demoPrefill?.email}
               placeholder="cba-service-account@acme.test"
               disabled={connectPending}
               required
@@ -172,7 +177,7 @@ export function IntegrationsJiraCard({
             htmlFor="apiToken"
             error={connectState.status === "field_error" ? connectState.fieldErrors.apiToken : undefined}
           >
-            <Input id="apiToken" name="apiToken" type="password" disabled={connectPending} required />
+            <Input id="apiToken" name="apiToken" type="password" defaultValue={demoPrefill?.apiToken} disabled={connectPending} required />
           </FormField>
 
           {connectState.status === "error" ? <ErrorBanner error={connectState.error} /> : null}
