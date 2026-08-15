@@ -305,6 +305,23 @@ export interface CapturedResponse {
   cacheReadInputTokens: number;
   outputTokens: number;
   totalTokens: number;
+  /**
+   * The FIRST and LAST stream-event timestamps observed for this response.
+   * The runtime stamps each event (one per content block) with its own
+   * timestamp, so these bracket the interval over which the response was seen
+   * arriving. Null — never a made-up time — when the stream carried no
+   * timestamp, which is how every record before 2026-08-15 reads.
+   */
+  firstEventAt: string | null;
+  lastEventAt: string | null;
+  /**
+   * `tool_use` blocks on THIS response's content, deduplicated by block id so
+   * a runtime that re-emits an event cannot double count a call. Null when
+   * the stream never surfaced this response's content (unknown is not zero);
+   * 0 when content was seen and carried no tool call.
+   */
+  toolUseCount: number | null;
+  toolUseByName: Record<string, number> | null;
 }
 
 export interface ParsedAgentRun {
@@ -474,6 +491,95 @@ export function parseStreamJson(
 
   const result = [...events].reverse().find((event) => event.type === "result");
 
+  // ---- per-event timestamps and per-message tool_use attribution -----------
+  //
+  // The runtime stamps each stream event with its own timestamp and carries
+  // ONE content block per event, so a message's events bracket the interval
+  // over which the response arrived and enumerate its tool calls one block at
+  // a time. Collected per MESSAGE before the usage rows are built, so a row
+  // carries its observation window and tool attribution regardless of which
+  // of its events carried the usage block. Tool_use blocks are deduplicated
+  // by block id — a runtime that re-emits an event must not double count a
+  // call — and a block with no id is counted each time, the same
+  // cannot-dedupe honesty the anonymous usage rows get.
+  // Kept VERBATIM when it parses as a date, and only then: a string this
+  // module cannot order is not a timestamp, and nothing here converts or
+  // fabricates one — `Date.parse` reads what the stream HANDED us, which is
+  // the same rule agent-hours.ts holds. No clock is read.
+  const readEventTimestamp = (event: Record<string, unknown>): string | null => {
+    const value = event.timestamp;
+    return typeof value === "string" && value.length >= 4 && Number.isFinite(Date.parse(value))
+      ? value
+      : null;
+  };
+  const readToolUses = (
+    content: unknown,
+    dedupe?: Set<string>,
+  ): { count: number; byName: Record<string, number> } | null => {
+    if (!Array.isArray(content)) return null;
+    const byName: Record<string, number> = {};
+    let count = 0;
+    for (const item of content) {
+      if (!item || typeof item !== "object") continue;
+      const block = item as Record<string, unknown>;
+      if (block.type !== "tool_use") continue;
+      if (dedupe !== undefined && typeof block.id === "string" && block.id.length > 0) {
+        if (dedupe.has(block.id)) continue;
+        dedupe.add(block.id);
+      }
+      const name = typeof block.name === "string" && block.name.length > 0 ? block.name : "unnamed";
+      byName[name] = (byName[name] ?? 0) + 1;
+      count += 1;
+    }
+    return { count, byName };
+  };
+
+  interface MessageMeta {
+    firstEventAt: string | null;
+    lastEventAt: string | null;
+    sawContent: boolean;
+    toolUseCount: number;
+    toolUseByName: Record<string, number>;
+    seenToolUseIds: Set<string>;
+  }
+  const metaByMessageId = new Map<string, MessageMeta>();
+  for (const event of events) {
+    if (event.type === "result") continue;
+    const message = event.message as Record<string, unknown> | undefined;
+    const messageId =
+      typeof message?.id === "string" && message.id.length > 0 ? message.id : null;
+    if (messageId === null) continue;
+    let meta = metaByMessageId.get(messageId);
+    if (meta === undefined) {
+      meta = {
+        firstEventAt: null,
+        lastEventAt: null,
+        sawContent: false,
+        toolUseCount: 0,
+        toolUseByName: {},
+        seenToolUseIds: new Set(),
+      };
+      metaByMessageId.set(messageId, meta);
+    }
+    const at = readEventTimestamp(event);
+    if (at !== null) {
+      if (meta.firstEventAt === null || Date.parse(at) < Date.parse(meta.firstEventAt)) {
+        meta.firstEventAt = at;
+      }
+      if (meta.lastEventAt === null || Date.parse(at) > Date.parse(meta.lastEventAt)) {
+        meta.lastEventAt = at;
+      }
+    }
+    const tools = readToolUses(message?.content, meta.seenToolUseIds);
+    if (tools !== null) {
+      meta.sawContent = true;
+      meta.toolUseCount += tools.count;
+      for (const [name, n] of Object.entries(tools.byName)) {
+        meta.toolUseByName[name] = (meta.toolUseByName[name] ?? 0) + n;
+      }
+    }
+  }
+
   // ---- one row per API MESSAGE, deduplicated by message id -----------------
   //
   // Events for the same message id repeat its input/cache figures verbatim and
@@ -521,6 +627,12 @@ export function parseStreamJson(
         existing.outputTokens;
       continue;
     }
+    // Timing and tool attribution come from the message's FULL set of events
+    // (the meta pass above ran over all of them); an anonymous row falls back
+    // to its own event, the only one provably about it.
+    const meta = messageId !== null ? metaByMessageId.get(messageId) : undefined;
+    const ownEventAt = readEventTimestamp(event);
+    const ownTools = meta === undefined ? readToolUses(message?.content) : null;
     const row: CapturedResponse = {
       index: responses.length,
       sessionId,
@@ -531,6 +643,17 @@ export function parseStreamJson(
       cacheReadInputTokens: cacheRead,
       outputTokens: output,
       totalTokens: uncached + cacheWrite + cacheRead + output,
+      firstEventAt: meta?.firstEventAt ?? ownEventAt,
+      lastEventAt: meta?.lastEventAt ?? ownEventAt,
+      toolUseCount: meta !== undefined ? (meta.sawContent ? meta.toolUseCount : null) : (ownTools?.count ?? null),
+      toolUseByName:
+        meta !== undefined
+          ? meta.sawContent
+            ? { ...meta.toolUseByName }
+            : null
+          : ownTools !== null
+            ? { ...ownTools.byName }
+            : null,
     };
     responses.push(row);
     if (messageId !== null) rowByMessageId.set(messageId, row);

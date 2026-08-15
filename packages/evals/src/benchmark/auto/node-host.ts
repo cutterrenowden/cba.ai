@@ -344,6 +344,7 @@ export function nodeRunnerHost(): RunnerHost {
 
     env: (name) => process.env[name],
     now: () => new Date().toISOString(),
+    nodeVersion: () => process.version,
     exists: (path) => existsSync(path),
     readTextFile: (path) => readFileSync(path, "utf8"),
     writeTextFile: (path, content) => writeFileSync(path, content, "utf8"),

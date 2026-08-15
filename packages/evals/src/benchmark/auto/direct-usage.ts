@@ -208,6 +208,12 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
     let ledgerTotal = 0;
     let foreign = 0;
     let unassociated = 0;
+    // The previous COUNTED row's last observed event, for the per-request
+    // latency derivation. Foreign and unassociated rows do not advance it:
+    // they are excluded evidence, and a latency measured from evidence the
+    // ledger refused would smuggle that evidence back in as timing.
+    let previousLastEventAt: string | null = null;
+    let sawNonMonotonicTimestamps = false;
 
     for (const response of session.responses) {
       if (response.sessionId === null) {
@@ -217,6 +223,17 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
       if (response.sessionId !== session.sessionId) {
         foreign += 1;
         continue;
+      }
+      // Observed stream gap since the previous counted response: tool
+      // execution plus the request round-trip. Derived from the stream's own
+      // timestamps — this module still reads no clock — and omitted, never
+      // zeroed, when either side is missing or the stream's clock ran
+      // backwards.
+      let interResponseLatencyMs: number | null = null;
+      if (previousLastEventAt !== null && response.firstEventAt !== null) {
+        const delta = Date.parse(response.firstEventAt) - Date.parse(previousLastEventAt);
+        if (Number.isFinite(delta) && delta >= 0) interResponseLatencyMs = Math.round(delta);
+        else if (Number.isFinite(delta)) sawNonMonotonicTimestamps = true;
       }
       const row: DirectRequestUsage = {
         index: rows.length,
@@ -230,9 +247,23 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
         cacheReadInputTokens: response.cacheReadInputTokens,
         outputTokens: response.outputTokens,
         totalTokens: response.totalTokens,
+        ...(response.firstEventAt !== null ? { firstEventAt: response.firstEventAt } : {}),
+        ...(response.lastEventAt !== null ? { lastEventAt: response.lastEventAt } : {}),
+        ...(interResponseLatencyMs !== null ? { interResponseLatencyMs } : {}),
+        ...(response.toolUseCount !== null ? { toolUseCount: response.toolUseCount } : {}),
+        ...(response.toolUseCount !== null && response.toolUseByName !== null
+          ? { toolUseByName: response.toolUseByName }
+          : {}),
       };
       rows.push(row);
       ledgerTotal += row.totalTokens;
+      if (response.lastEventAt !== null) previousLastEventAt = response.lastEventAt;
+    }
+
+    if (sawNonMonotonicTimestamps) {
+      notes.push(
+        `the ${session.role} stream's event timestamps are not monotonic; per-request latency was omitted wherever the gap came out negative, because a negative latency is a clock artifact rather than a measurement.`,
+      );
     }
 
     if (foreign > 0) {

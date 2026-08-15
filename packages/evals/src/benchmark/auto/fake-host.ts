@@ -41,6 +41,8 @@ export interface FakeHostOptions {
   directories?: string[];
   /** ISO timestamps handed out in order; the last one repeats. */
   clock?: string[];
+  /** What `nodeVersion()` reports. Omitted means the host does not report one. */
+  nodeVersion?: string;
 }
 
 export interface FakeHost extends RunnerHost {
@@ -105,6 +107,9 @@ export function createFakeHost(options: FakeHostOptions = {}): FakeHost {
     },
 
     env: (name) => options.env?.[name],
+    ...(options.nodeVersion !== undefined
+      ? { nodeVersion: () => options.nodeVersion as string }
+      : {}),
     now: () => {
       const value = clock[Math.min(tick, clock.length - 1)];
       tick += 1;

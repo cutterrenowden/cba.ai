@@ -80,6 +80,13 @@ export interface RunnerHost {
   env(name: string): string | undefined;
   /** ISO-8601 timestamp. The only clock the runner may read. */
   now(): string;
+  /**
+   * The Node.js version the HARNESS itself runs under (e.g. "v20.17.0"), for
+   * the execution record's provenance. Optional so existing hosts keep
+   * compiling; a host that does not report it produces a record without the
+   * field, which reads as "not captured" rather than as a version.
+   */
+  nodeVersion?(): string;
   exists(path: string): boolean;
   readTextFile(path: string): string;
   writeTextFile(path: string, content: string): void;

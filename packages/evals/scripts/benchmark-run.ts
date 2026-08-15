@@ -373,6 +373,9 @@ async function main(): Promise<void> {
       // Always on: the r2-valid incident lost the evaluator's terminal event
       // because nothing persisted its streams on a nonzero exit.
       evaluatorTranscriptDir: join(checkoutRoot, "evaluator-transcripts"),
+      // Same guarantee for the implementer: its raw streams survive every
+      // exit, including the abnormal ones the failure record is built from.
+      implementerTranscriptDir: join(checkoutRoot, "implementer-transcripts"),
       agentBinary: one(map, "agent-binary"),
       evaluatorModelId: one(map, "evaluator-model"),
     });

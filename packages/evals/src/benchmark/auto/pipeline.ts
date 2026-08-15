@@ -52,6 +52,8 @@
  * the difference between the two modes is which branches execute, not which
  * code paths exist.
  */
+import { join } from "node:path";
+
 import {
   BenchmarkExecutionRecordSchema,
   AgentExecutionEnvelopeSchema,
@@ -106,7 +108,11 @@ import {
 } from "./workspace";
 
 export const AUTO_RUNNER_ID = "cba-benchmark-auto-runner";
-export const AUTO_RUNNER_VERSION = "1.0.0";
+// 1.1.0 (2026-08-15): per-request timestamps/latency and tool attribution on
+// the ledger rows, implementer stream persistence on EVERY exit, and the
+// harness's own Node version on the envelope. Additive; no closed record
+// changes meaning under it.
+export const AUTO_RUNNER_VERSION = "1.1.0";
 
 export interface PipelineOptions {
   mode: BenchmarkRunMode;
@@ -148,6 +154,14 @@ export interface PipelineOptions {
    * its exit code. Observability only; see runIndependentEvaluation.
    */
   evaluatorTranscriptDir?: string;
+  /**
+   * Directory where the IMPLEMENTER's raw streams are persisted, redacted,
+   * REGARDLESS of exit code — the same guarantee the evaluator got after the
+   * r2-valid incident. A session that crashed, timed out or hit a limit is
+   * exactly the one whose stream matters most, because the failure record is
+   * built from it. Persistence failures are logged and never fatal.
+   */
+  implementerTranscriptDir?: string;
   /** Turn ceiling; the run's worst case is undefined without one. */
   maxTurns?: number;
   agentBinary?: string;
@@ -317,6 +331,33 @@ export async function runBenchmarkPipeline(
       cwd: invocation.spec.cwd,
       result,
     });
+    // The raw streams are persisted FIRST, before any parsing or validation
+    // can throw, and regardless of how the process exited: an abnormal exit is
+    // precisely when the transcript is the only evidence left. Never fatal —
+    // a failure to persist observability must not take down the run it was
+    // observing.
+    if (options.implementerTranscriptDir !== undefined) {
+      try {
+        host.makeDirectory(options.implementerTranscriptDir);
+        const stdoutPath = join(
+          options.implementerTranscriptDir,
+          `${record.runId}-implementer-stdout.jsonl`,
+        );
+        const stderrPath = join(
+          options.implementerTranscriptDir,
+          `${record.runId}-implementer-stderr.log`,
+        );
+        host.writeTextFile(stdoutPath, redactSecrets(result.stdout));
+        host.writeTextFile(stderrPath, redactSecrets(result.stderr));
+        say(
+          `implementer streams persisted (exit ${result.exitCode}${result.timedOut ? ", timed out" : ""}): stdout ${stdoutPath}, stderr ${stderrPath}`,
+        );
+      } catch (error) {
+        say(
+          `implementer stream persistence FAILED (observability only; the run continues): ${(error as Error).message}`,
+        );
+      }
+    }
     const parsed = parseStreamJson(result.stdout, {
       exitCode: result.exitCode,
       timedOut: result.timedOut,
@@ -607,6 +648,9 @@ export async function runBenchmarkPipeline(
   const envelope = AgentExecutionEnvelopeSchema.parse({
     runnerId: AUTO_RUNNER_ID,
     runnerVersion: AUTO_RUNNER_VERSION,
+    // The harness's own runtime, when the host can name it. Provenance for
+    // the measurement apparatus, beside the agent's version on the session.
+    ...(host.nodeVersion !== undefined ? { harnessNodeVersion: host.nodeVersion() } : {}),
     mode,
     ...(live ? { isolatedCheckoutPath: checkout.path } : {}),
     startingCommitSha: commitSha,
@@ -750,6 +794,7 @@ export async function runBenchmarkPipeline(
       salvageEnvelope = AgentExecutionEnvelopeSchema.parse({
         runnerId: AUTO_RUNNER_ID,
         runnerVersion: AUTO_RUNNER_VERSION,
+        ...(host.nodeVersion !== undefined ? { harnessNodeVersion: host.nodeVersion() } : {}),
         mode,
         ...(live ? { isolatedCheckoutPath: checkout.path } : {}),
         startingCommitSha: commitSha,
