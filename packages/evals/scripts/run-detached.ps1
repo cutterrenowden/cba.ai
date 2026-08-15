@@ -145,9 +145,26 @@ Write-Output "  $commandLine"
 # no death of this shell — or of anything that launched it — can reach the
 # runner. Start-Process would leave it a child of this process; `start /b`
 # would leave it sharing this console. Neither survives a tree kill.
+#
+# ShowWindow = 0 (SW_HIDE): without it, the created cmd.exe opens a
+# VISIBLE, blank console window on the interactive desktop (all output is
+# redirected to the log file, so the window shows nothing). The r2-valid-b
+# incident (2026-08-15T00:26:32Z): that window's console received a
+# close/Ctrl+C event ~24 minutes into setup and the runner died with
+# 0xC000013A (STATUS_CONTROL_C_EXIT) before spawning any agent. Hiding
+# the window keeps the console (the toolchain needs its std handles: with
+# DETACHED_PROCESS — no console at all — the pipeline dies instantly and
+# writes a 0-byte log; CREATE_NO_WINDOW is rejected by WMI, Create
+# ReturnValue=21) while removing everything the desktop can reach: an
+# invisible window cannot be clicked shut, focused, or sent Ctrl+C from
+# the keyboard.
+$startup = New-CimInstance -ClassName Win32_ProcessStartup -ClientOnly -Property @{
+  ShowWindow = [uint16]0
+}
 $result = Invoke-CimMethod -ClassName Win32_Process -MethodName Create -Arguments @{
-  CommandLine      = $commandLine
-  CurrentDirectory = $repoRoot
+  CommandLine              = $commandLine
+  CurrentDirectory         = $repoRoot
+  ProcessStartupInformation = $startup
 }
 if ($result.ReturnValue -ne 0) {
   throw "Win32_Process.Create failed with ReturnValue=$($result.ReturnValue)"

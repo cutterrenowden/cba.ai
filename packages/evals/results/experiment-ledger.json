@@ -30,7 +30,7 @@
       "actualUsd": 0.84727525,
       "status": "settled",
       "startedAt": "2026-08-09T05:53:55.568Z",
-      "note": "worst case = implementation ceiling + evaluator ceiling. OUTCOME: executed and settled at $0.85 actual, but INVALID as calibration evidence — the parser counted each API message once per content block, inflating the recorded token total ~66% (889,378 recorded vs 536,614 true). The persisted record is refused by the duplicate-message-id contract backstop and excluded from the store; preserved on disk as history. validMeasurementRounds unchanged.",
+      "note": "worst case = implementation ceiling + evaluator ceiling. OUTCOME: executed and settled at $0.85 actual, but INVALID as calibration evidence \u2014 the parser counted each API message once per content block, inflating the recorded token total ~66% (889,378 recorded vs 536,614 true). The persisted record is refused by the duplicate-message-id contract backstop and excluded from the store; preserved on disk as history. validMeasurementRounds unchanged.",
       "settledAt": "2026-08-09T05:58:43.075Z"
     },
     {
@@ -219,6 +219,17 @@
       "startedAt": "2026-08-14T12:03:45.421Z",
       "note": "worst case = implementation ceiling + evaluator ceiling",
       "settledAt": "2026-08-14T12:08:12.125Z"
+    },
+    {
+      "id": "benchmark-20-express--express-utils-test-expansion--r2-valid-b",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r2-valid-b",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.0,
+      "status": "settled",
+      "startedAt": "2026-08-15T00:02:40.614Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling. SETTLED TO ZERO by manual reconciliation 2026-08-15: the detached runner was killed by a console control event (exit 0xC000013A, '^C' in the log) at 00:26:32Z, ~24 minutes into FREE setup (clone/install/warmup) - before any agent invocation. No model call was made; the per-run log shows no 'agent invocation:' line and no session. This reproduces the runner's own 'nothing was ever spawned -> settle to zero' branch, which the kill prevented from running. The consumed auth-6 slot (6 of 7) stands: quota counts launches, not spend, by owner design.",
+      "settledAt": "2026-08-15T00:26:32Z"
     }
   ]
 }
