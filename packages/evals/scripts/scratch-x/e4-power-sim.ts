@@ -94,7 +94,14 @@ const TRUE_BAND: Record<string, "sub" | "lin" | "super"> = {
 // --- designs ---------------------------------------------------------------
 interface Design {
   id: string;
-  levels: Array<{ targetN: number; reps: number }>;
+  levels: Array<{
+    targetN: number;
+    reps: number;
+    /** Per-level task-effect structure override (tiered designs mix them). */
+    structure?: "shared" | "variant";
+    /** Per-level task-effect size override (corpus baseline cells use 0.39). */
+    sigmaTask?: number;
+  }>;
 }
 const DESIGNS: Design[] = [
   { id: "D1 3-lvl x3 (9 runs)", levels: [{ targetN: 25, reps: 3 }, { targetN: 50, reps: 3 }, { targetN: 100, reps: 3 }] },
@@ -126,11 +133,11 @@ function simulateOnce(
   const y: number[] = [];
   const realizedN: number[] = [];
   for (const level of design.levels) {
-    const levelOffset =
-      taskEffect.structure === "shared" ? taskEffect.sigmaTask * normal(rng) : 0;
+    const structure = level.structure ?? taskEffect.structure;
+    const sigmaTask = level.sigmaTask ?? taskEffect.sigmaTask;
+    const levelOffset = structure === "shared" ? sigmaTask * normal(rng) : 0;
     for (let r = 0; r < level.reps; r += 1) {
-      const runOffset =
-        taskEffect.structure === "variant" ? taskEffect.sigmaTask * normal(rng) : levelOffset;
+      const runOffset = structure === "variant" ? sigmaTask * normal(rng) : levelOffset;
       const n = Math.max(3, Math.round(Math.exp(Math.log(level.targetN) + SIGMA_N * normal(rng))));
       const tokens = truth.tokens(n) * Math.exp(sigmaResid * normal(rng) + runOffset);
       realizedN.push(n);
@@ -256,6 +263,104 @@ console.log(
   "\nReading: under SHARED task-per-level, sat-vs-lin power is capped by the number of\nLEVELS, not runs — no repetition count restores it. The design therefore uses the\nVARIANT structure (distinct frozen subsets per rep) wherever the catalogue allows\n(fully at L1/L2, partially at L3, not at L4), estimates sigma_task from the variant\nspread at L1/L2, and pre-registers sat-vs-lin as decidable only if the estimate\nsupports >=80% within the granted reps. Quad detection survives every scenario.\n",
 );
 
+// --- normal CDF (used by tier threshold tests and the ceiling-risk table) --
+function erf(z: number): number {
+  // Abramowitz-Stegun 7.1.26, |error| < 1.5e-7 — ample for a risk table.
+  const t = 1 / (1 + 0.3275911 * Math.abs(z));
+  const poly =
+    t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+  const value = 1 - poly * Math.exp(-z * z);
+  return z >= 0 ? value : -value;
+}
+function phi(z: number): number {
+  return 0.5 * (1 + erf(z / Math.SQRT2));
+}
+
+// --- SEQUENTIAL TIERS (owner directive: do not run the $72-123 design) -----
+// Corpus baseline cells are FREE: the four measured task-group medians stand
+// in as four variant cells at N = 8/11/11/13 with the measured between-group
+// spread 0.39 (conservative: 4 group cells, not 12 runs, because runs within
+// a group share the task effect). Tier levels added on top:
+//   T-MIN  baseline + one frozen task at N~50 x2   (both reps SAME task -> shared)
+//   T-MOD  T-MIN + one frozen task at N~100 x1     (single task -> shared)
+//   T-FULL baseline + 25/50/100/150 x3, distinct variant subsets per rep
+const BASELINE_CELLS: Design["levels"] = [8, 11, 11, 13].map((targetN) => ({
+  targetN,
+  reps: 1,
+  structure: "variant" as const,
+  sigmaTask: 0.39,
+}));
+const TIER_DESIGNS: Design[] = [
+  {
+    id: "T-MIN base+{50x2}",
+    levels: [...BASELINE_CELLS, { targetN: 50, reps: 2, structure: "shared" }],
+  },
+  {
+    id: "T-MOD +{100x1}",
+    levels: [
+      ...BASELINE_CELLS,
+      { targetN: 50, reps: 2, structure: "shared" },
+      { targetN: 100, reps: 1, structure: "shared" },
+    ],
+  },
+  {
+    id: "T-FULL 4lvl x3 var",
+    levels: [
+      ...BASELINE_CELLS,
+      ...[25, 50, 100, 150].map((targetN) => ({ targetN, reps: 3, structure: "variant" as const })),
+    ],
+  },
+];
+console.log("=== TIER POWER (sigma_resid = 0.08; baseline cells sigma 0.39 variant; new-level sigma_task as shown) ===");
+console.log("tier                | sigma_task | P(band|lin) P(band|sat) P(band|quad) P(band|mild)");
+for (const design of TIER_DESIGNS) {
+  for (const sigmaTask of [0.1, 0.2]) {
+    const power: Record<string, number> = {};
+    for (const truthId of Object.keys(SHAPES)) {
+      const truth = SHAPES[truthId];
+      const rng = mulberry32(
+        BASE_SEED + 9_000_000 + 100_000 * TIER_DESIGNS.indexOf(design) +
+          10_000 * Math.round(100 * sigmaTask) + Object.keys(SHAPES).indexOf(truthId),
+      );
+      let hits = 0;
+      for (let t = 0; t < TRIALS; t += 1) {
+        const result = simulateOnce(design, truth, 0.08, rng, { structure: "variant", sigmaTask });
+        if (result.band === TRUE_BAND[truthId]) hits += 1;
+      }
+      power[truthId] = hits / TRIALS;
+    }
+    const pct = (v: number) => `${(100 * v).toFixed(1).padStart(5)}%`;
+    console.log(
+      `${design.id.padEnd(19)} | ${sigmaTask.toFixed(2)}       | ${pct(power.lin)}      ${pct(power.sat)}      ${pct(power.quad)}       ${pct(power.mild)}`,
+    );
+  }
+}
+
+// Tier threshold tests (analytic, the tiers' PRIMARY readouts — the global
+// beta-hat band is secondary at MIN/MOD). Per-run sd of ln tokens around a
+// level's prediction: sqrt((1*0.20)^2 + 0.08^2 + sigma_task^2).
+console.log("\n=== TIER THRESHOLD TESTS (analytic; per-run) ===");
+for (const sigmaTask of [0.1, 0.2]) {
+  const sd = Math.sqrt(SIGMA_N * SIGMA_N + 0.08 * 0.08 + sigmaTask * sigmaTask);
+  // Flatness at N~50: flat truth = N stays at corpus scale (median ~15, logSD 0.20).
+  const pFlatFalseReject = 1 - phi(Math.log(25 / 15) / SIGMA_N); // P(N>=25 | flat)
+  const pScaleDetect = 1 - phi(Math.log(25 / 50) / SIGMA_N); // P(N>=25 | scaling)
+  // Off-ramp at N=50: midpoint 6.36M vs lin 2.87M / quad 14.1M.
+  const zLin = Math.log(6.36 / 2.87) / sd;
+  const zQuad = Math.log(14.1 / 6.36) / sd;
+  console.log(
+    `sigma_task ${sigmaTask.toFixed(2)}: run sd ${sd.toFixed(3)} | flatness: P(reject|flat) ${(100 * pFlatFalseReject).toFixed(2)}%, P(reject|scaling) ${(100 * pScaleDetect).toFixed(2)}% | ` +
+      `N50 off-ramp per run: P(correct|lin) ${(100 * phi(zLin)).toFixed(1)}%, P(correct|quad) ${(100 * phi(zQuad)).toFixed(1)}%`,
+  );
+}
+
+// Tier spend (linear-world central; per-truth per-run costs printed above).
+console.log("\n=== TIER SPEND (impl x (1 + evaluator ratio); linear-world central unless stated) ===");
+const runTotal = (implUsd: number) => implUsd * (1 + EVALUATOR_RATIO.central);
+console.log(`T-MIN : 2 x N50  -> central total $${(2 * runTotal(2.13)).toFixed(2)} (quad-world: ceiling-capped, see doc)`);
+console.log(`T-MOD : + 1 x N100 -> central total $${(2 * runTotal(2.13) + runTotal(4.26)).toFixed(2)} (quad-world: off-ramp fires at N50, N100 never runs)`);
+console.log(`T-FULL: 12 runs   -> central total $92.30 / adv $123.09 (from the design table above)`);
+
 // --- spend under each truth (E's code review, fix 2b) ----------------------
 // The original spend table priced the LINEAR world. If quadratic is TRUE,
 // upper levels cost an order of magnitude more, and per-run ceilings censor
@@ -313,15 +418,6 @@ for (const design of DESIGNS) {
 
 // Per-run ceiling risk at the top level: P(single-run impl cost > $10).
 console.log("\n=== PER-RUN IMPLEMENTATION-CEILING RISK (existing $10 impl ceiling) ===");
-const phi = (z: number) => 0.5 * (1 + erf(z / Math.SQRT2));
-function erf(z: number): number {
-  // Abramowitz-Stegun 7.1.26, |error| < 1.5e-7 — ample for a risk table.
-  const t = 1 / (1 + 0.3275911 * Math.abs(z));
-  const poly =
-    t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
-  const value = 1 - poly * Math.exp(-z * z);
-  return z >= 0 ? value : -value;
-}
 for (const targetN of [100, 150]) {
   for (const [label, dollarsPerRequest] of Object.entries(IMPL_COST_PER_REQUEST)) {
     const ceilingN = IMPL_CEILING_USD / dollarsPerRequest;
