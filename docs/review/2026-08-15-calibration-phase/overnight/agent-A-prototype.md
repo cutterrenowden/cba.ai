@@ -142,3 +142,65 @@ successful run stays inside".
 - `packages/evals/src/calibration/prototype/backtest.ts`
 - `packages/evals/src/calibration/prototype/run-backtest.ts`
 - `packages/evals/src/calibration/prototype/short-horizon.test.ts`
+- `packages/evals/src/calibration/prototype/short-horizon-adapter.ts` (§7)
+- `packages/evals/src/calibration/prototype/short-horizon-adapter.test.ts` (§7)
+
+## 7. Addendum: real adapter into B's item-distribution contract
+
+`short-horizon-adapter.ts` implements the real `fromShortHorizonForecast`
+against B's consumer-side contract (`item-distribution.ts`, commits
+9a822ef/63dad7f — B's files untouched; the stub in B's file stays a stub,
+per its own header inviting a sibling with the tightened parameter type).
+`short-horizon.ts` gained `sigmaComponents` (idio/placement width split
+with an exact invariant sigmaLn² = idio² + placement², test-pinned) so the
+adapter can honor the contract's decomposition rule without recomputation.
+
+Mapping decisions (all test-pinned, 9 new tests, 25/25 green; B's own 16
+still green):
+
+- **sigmaIdio** carries only the idiosyncratic width. Group mode: the
+  whole predictive width (within-group sd, 1+1/k) IS idiosyncratic-scale,
+  placement being resolved by the task's own measured median — so
+  `sharedFactorKeys = ["regime"]` only; subscribing group/repo factors
+  would double-count resolved placement. Prior mode: sigmaIdio = bare
+  within-group sd; placement width routes to `repo:`/`group:` shared
+  factors drawn by the simulator.
+- **Round-trip (test 1)**: a corpus-derived group-mode forecast
+  (changesurface) injected as a single-item program, seed 4242, 800
+  replicates, regime dial pinned to zero: simulator tokens/hours p50
+  within ln 0.05 of the standalone forecast, p90 within ln 0.08 of the
+  analytic P90. **Documented divergence**: at the regime dial's policy
+  default (ln 1.5 central) the program p90/p50 band is >1.2x the
+  standalone band and sharedShareOfVariance >0.5 — intended, because the
+  standalone short-horizon forecast is regime-conditional and the
+  program-level regime width is B's G3c dial, not mine.
+- **Provenance (conservative, never upgraded)**: group-mode tokens links
+  "measured"; the hours link "derived" AT BEST everywhere (latency-law
+  composition; E-contested out-of-group) and "prior" in fallback mode;
+  pricing "derived" (corpus-verified input, not a future-price
+  measurement); failure branch "prior" — pFail is the rule-of-three
+  upper bound used as a conservative point, source string says so.
+- **Gating (test 2)**: over B's E1 fixture, a GROUP-mode injected item
+  leaves calendar EMITTED (derived hours pass the gate); the
+  effort-prior fallback item REFUSES it with structural blockers
+  `item:activeHoursPerAttempt` and `item:nReq` ("provenance gates
+  directly") — the mandated behavior, via B's own gate machinery.
+- **Determinism (test 3)**: adapter pure (deep-equal on repeat); seeded
+  simulate byte-identical with injection; different seed differs.
+
+Contract expressivity gaps (documented, not forced):
+
+1. No channel for `domainWarnings` or a FIRED divergence gate: a
+   short-horizon forecast whose dual paths disagree 39x injects the same
+   shape as a clean one (only wider). The contract could use an advisory
+   `contested: string[]` field consumed by the G8 report.
+2. The simulator shares ONE idio draw between tokens and hours per
+   attempt (corr 1.0); the short-horizon model carries distinct widths
+   (hours narrower: 0.12 vs 0.21 within). Both widths transfer, but the
+   correlation is the contract's assumption, not my measurement — with
+   per-request timestamps (harness 1.1.0) the real token-hour correlation
+   becomes measurable.
+3. `FailureBranch.pFail` is a point; my rule-of-three BOUND becomes a
+   conservative point estimate. A `{pointOrBound: "upper95"}` marker
+   would keep the epistemic status machine-readable; today it lives in
+   the source string.
