@@ -159,3 +159,30 @@ asserted. This is G3 as executable property.
 
 - `d504d36` — simulator + gate + stress suite (3 files, 1,409 insertions).
 - This report: committed separately.
+
+## Addendum: item-distribution injection contract (reassignment, commit 9a822ef)
+
+The "idio-on-totals pending D-envelope wiring" caveat now has its seam.
+`packages/evals/src/calibration/prototype/item-distribution.ts` defines,
+from the consumer side, what the simulator accepts per work item:
+`{tokensLn, activeHoursLn}` as `{mu, sigmaIdio}` (idiosyncratic width
+ONLY — shared widths stay in the simulator, so the decomposition cannot
+be double-counted), `sharedFactorKeys` naming which shared factors
+multiply the item, a failure branch, and per-link provenance with an
+`affects` list naming the gated outputs each link constrains. The typed
+`fromShortHorizonForecast(...)` adapter is a stub awaiting Agent A's
+`short-horizon.ts` (not imported; being built concurrently), with the
+wiring rule stated in code: an adapter must never upgrade provenance —
+relabeling a prior as derived is the laundering G8 exists to stop.
+
+The simulator treats an injected distribution as authoritative for its
+item (internal size/integration priors and scenario `pFail` bypassed),
+keeps RNG draw counts identical so seeds stay comparable, and gates
+injected prior/policy links structurally (no aggregator-level range to
+sweep — provenance gates directly). Three contract tests (suite now
+16/16 green): an injected sigma of 0.5 vs 0.05 moves the idio channel
+only, with the shared channel unmoved (<0.15 difference); an injected
+prior hours-link refuses the calendar that the E1 fixture otherwise
+emits, with blocker `item:activeHoursPerAttempt` (structural, "provenance
+gates directly"); same-seed byte-identical summaries survive injection,
+and the stub throws until A lands.
