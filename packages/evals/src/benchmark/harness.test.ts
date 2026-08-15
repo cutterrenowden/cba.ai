@@ -866,8 +866,12 @@ describe("paid-run authorization", () => {
     // Option A grant (2026-08-14): 6 -> 7 after r2-valid ran unmeasured (its
     // evaluator died at the 30-turn ceiling); the rerun id is r2-valid-b and
     // the confirmatory dataset is exactly r1-valid, r2-valid-b, r3-valid.
+    // FINAL grant (2026-08-15): 7 -> 8 after the r2-valid-b launch was killed
+    // by a console event during free setup ($0, pre-agent, not experimental
+    // data). The owner: no further slot expansion after 8, regardless of
+    // cause — another apparatus failure closes Experiment 4 as incomplete.
     const rounds = open.find((entry) => entry.id === "auth-6-second-repository-rounds")!;
-    expect(rounds.maxLiveExecutions).toBe(7);
+    expect(rounds.maxLiveExecutions).toBe(8);
     expect(rounds.consumed.length).toBeGreaterThanOrEqual(1);
     expect(rounds.consumed[0].runId).toBe("express--express-utils-test-expansion--r1");
     expect(open.find((entry) => entry.id === "auth-6-smoke")!.consumed).toHaveLength(1);
