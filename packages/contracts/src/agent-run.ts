@@ -356,9 +356,70 @@ export const DirectRequestUsageSchema = z
     messageId: z.string().min(1).max(200).optional(),
     modelId: z.string().min(1).max(120),
     ...directTokenFields,
+    /**
+     * When the stream stamped its events: the FIRST and LAST moments this
+     * response was observed arriving. The stream emits one event per content
+     * block, each with its own timestamp, so `firstEventAt` approximates when
+     * the response started streaming and `lastEventAt` when its final block
+     * was seen. Optional and ADDITIVE (2026-08-15): rows captured before
+     * per-request timing existed carry neither, and absence means "the stream
+     * did not say" — never "instantaneous".
+     */
+    firstEventAt: timestamp.optional(),
+    lastEventAt: timestamp.optional(),
+    /**
+     * Milliseconds from the PREVIOUS counted response's last observed event to
+     * this response's first, within the same session: the observed gap in
+     * which tool execution and the request round-trip happened. Derived from
+     * stream timestamps alone — no clock of this package's is involved — and
+     * absent on a session's first response or when either timestamp is
+     * missing. This is the raw material of the hours/latency model.
+     */
+    interResponseLatencyMs: z.number().int().nonnegative().optional(),
+    /**
+     * `tool_use` blocks observed on THIS response's content, deduplicated by
+     * block id. Present only when the stream surfaced the response's content:
+     * 0 means "content observed, no tool call"; absence means "content never
+     * observed", which is not the same claim.
+     */
+    toolUseCount: count.optional(),
+    toolUseByName: z.record(z.string().max(60), count).optional(),
   })
   .strict()
-  .superRefine(checkPartsSumToTotal);
+  .superRefine(checkPartsSumToTotal)
+  .superRefine((value, ctx) => {
+    if (
+      value.firstEventAt !== undefined &&
+      value.lastEventAt !== undefined &&
+      Number.isFinite(Date.parse(value.firstEventAt)) &&
+      Number.isFinite(Date.parse(value.lastEventAt)) &&
+      Date.parse(value.firstEventAt) > Date.parse(value.lastEventAt)
+    ) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["lastEventAt"],
+        message: `firstEventAt ${value.firstEventAt} is after lastEventAt ${value.lastEventAt}; a response cannot finish being observed before it started`,
+      });
+    }
+    if (value.toolUseByName !== undefined) {
+      if (value.toolUseCount === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["toolUseByName"],
+          message: "toolUseByName is present without toolUseCount; the by-name split must accompany the count it decomposes",
+        });
+      } else {
+        const sum = Object.values(value.toolUseByName).reduce((a, b) => a + b, 0);
+        if (sum !== value.toolUseCount) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ["toolUseByName"],
+            message: `toolUseByName sums to ${sum} but toolUseCount says ${value.toolUseCount}`,
+          });
+        }
+      }
+    }
+  });
 export type DirectRequestUsage = z.infer<typeof DirectRequestUsageSchema>;
 
 export const DirectUsageTotalsSchema = z
@@ -940,6 +1001,14 @@ export const AgentExecutionEnvelopeSchema = z
     /** Which orchestrator produced this, and at which version. */
     runnerId: z.string().min(1).max(120),
     runnerVersion: z.string().min(1).max(40),
+    /**
+     * The Node.js runtime the HARNESS itself ran under (e.g. "v20.17.0").
+     * Not the agent's version — that is `session.agentVersion`. Recorded so
+     * that a measurement made by a different harness runtime is
+     * distinguishable from one made by this one. Optional and additive:
+     * records produced by runner versions before 1.1.0 do not carry it.
+     */
+    harnessNodeVersion: z.string().min(1).max(40).optional(),
     /**
      * `dry_run` means NOTHING was executed and NO provider call was made. It
      * is a first-class mode, not a failure: the whole flow is exercised
