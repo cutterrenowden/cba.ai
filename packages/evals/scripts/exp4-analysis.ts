@@ -14,8 +14,17 @@
  * Deterministic: reads committed records only, no clock, no network.
  */
 import { repositoryContextPerLoop } from "@cba/core";
+import type { BenchmarkExecutionRecord } from "@cba/contracts";
 
 import { readBenchmarkRecords } from "../src/benchmark/index";
+
+/** Narrow to a measured record, so the outcome's actuals are typed fields. */
+type MeasuredRecord = BenchmarkExecutionRecord & {
+  outcome: Extract<BenchmarkExecutionRecord["outcome"], { status: "measured" }>;
+};
+function isMeasured(record: BenchmarkExecutionRecord): record is MeasuredRecord {
+  return record.outcome.status === "measured";
+}
 
 const EXPRESS_IDS = [
   "express--express-utils-test-expansion--r1-valid",
@@ -47,7 +56,7 @@ function main(): void {
   const express = EXPRESS_IDS.map((id) => {
     const record = byId.get(id);
     if (!record) throw new Error(`confirmatory record missing from store: ${id}`);
-    if (record.outcome.status !== "measured") throw new Error(`${id} is not measured`);
+    if (!isMeasured(record)) throw new Error(`${id} is not measured`);
     return record;
   });
 
@@ -148,18 +157,19 @@ function main(): void {
 
   // ---- cross-repository fit/score (CONFIRMATORY, design §5) --------------
   console.log("\n== Cross-repository generalization: fit on cba-ai-layer1, score on express ==");
-  const cba = records.filter(
-    (r) =>
-      r.outcome.status === "measured" &&
-      r.evidenceClass === "measured" &&
-      r.runId.startsWith("cba-ai-layer1--") &&
-      !AUTH5_INELIGIBLE.has(r.runId),
-  );
+  const cba = records
+    .filter(isMeasured)
+    .filter(
+      (r) =>
+        r.evidenceClass === "measured" &&
+        r.runId.startsWith("cba-ai-layer1--") &&
+        !AUTH5_INELIGIBLE.has(r.runId),
+    );
   console.log(`  fit set: ${cba.length} cba-ai-layer1 eligible records; score set: 3 express records`);
   const drivers: Array<{
     name: string;
-    predicted: (r: (typeof records)[number]) => number;
-    actual: (r: (typeof records)[number]) => number;
+    predicted: (r: MeasuredRecord) => number;
+    actual: (r: MeasuredRecord) => number;
   }> = [
     {
       name: "active_agent_hours",
