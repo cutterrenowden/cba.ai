@@ -204,3 +204,33 @@ Contract expressivity gaps (documented, not forced):
    conservative point estimate. A `{pointOrBound: "upper95"}` marker
    would keep the epistemic status machine-readable; today it lives in
    the source string.
+
+### 7.1 E code-review fix: estimation error no longer diversifies
+
+E's overnight review (stream A, FIX-REQUIRED) caught a real error of
+kind: the group-mode `(1+1/k)` widening rode inside `sigmaIdio`, where
+B's simulator √n-diversifies it across items — but the `1/k` part is the
+estimation error of the SHARED group median, correlated across every item
+forecast from it. Fixed:
+
+- `sigmaComponents` now decomposes exactly into
+  `idioLn² + estimationLn² + placementLn² = sigmaLn²`: group mode
+  idio = bare within, estimation = within·√(1/k), placement = 0 (prior
+  mode folds its own estimation part into the shared-carried placement
+  term). Standalone forecast quantiles are UNCHANGED (same total sigma).
+- The adapter now puts only `idioLn` in `sigmaIdio` and subscribes
+  `group:<taskGroup>` in group mode, so the estimation channel rides a
+  once-per-group shared draw. **Width stand-in, conservative and
+  disclosed**: B's simulator draws group factors at its canonical
+  measured width (0.391), wider than the true estimation width
+  (within·√(1/k) ≈ 0.12 at k=3) — the correlation structure is now
+  right and the magnitude errs wide; the exact width needs a dedicated
+  group-estimation factor on B's side (E's `group-estimation:<id>`
+  suggestion). The true width is carried on an informational
+  `groupEstimationWidth` link (affects nothing) until then.
+- New test (E-FIX): 16-item single-group program vs 1-item, regime off,
+  seeded — the idio channel shrinks >2× (√n at work) while the shared
+  estimation-carrier channel stays ≥0.8× of both its 1-item value and
+  the canonical group width. The round-trip test now asserts channel
+  composition (idio-only run reproduces sigmaIdio; full run adds the
+  group channel in quadrature). Suites: mine 26 + B's, all green.

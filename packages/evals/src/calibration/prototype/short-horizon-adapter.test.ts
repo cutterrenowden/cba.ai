@@ -9,6 +9,7 @@ import { loadCorpusV2 } from "./corpus";
 import { SONNET5_CLAUDE_CODE_REGIME, forecast } from "./short-horizon";
 import { fromShortHorizonForecast } from "./short-horizon-adapter";
 import {
+  MEASURED_ANCHORS,
   defaultParams,
   simulate,
   type SimScenario,
@@ -132,14 +133,30 @@ const priorDist = fromShortHorizonForecast(priorForecast, { repoId: "r1", taskGr
 // ---------------------------------------------------------------------------
 
 describe("contract invariants (sigmaIdio, sharedFactorKeys, provenance)", () => {
-  it("group mode: placement resolved in center — idio-only width, regime-only subscription", () => {
+  it("group mode: pure within width in sigmaIdio; 1/k estimation error routes to the group factor", () => {
     expect(groupForecast.basis.mode).toBe("group");
-    expect(groupDist.sharedFactorKeys).toEqual(["regime"]);
-    expect(groupDist.tokensLn.sigmaIdio).toBe(groupForecast.sigmaComponents.tokens.idioLn);
-    expect(groupForecast.sigmaComponents.tokens.placementLn).toBe(0);
-    // In group mode the whole predictive width IS idiosyncratic-scale.
-    expect(groupDist.tokensLn.sigmaIdio).toBeCloseTo(groupForecast.tokens.sigmaLn, 10);
+    // E code-review fix: the estimation error of the group median is shared
+    // across items using that median — it rides the group: key, not sigmaIdio.
+    expect(groupDist.sharedFactorKeys).toEqual([
+      "regime",
+      "group:cba-changesurface-match-feature",
+    ]);
+    const c = groupForecast.sigmaComponents.tokens;
+    expect(groupDist.tokensLn.sigmaIdio).toBe(c.idioLn);
+    expect(c.placementLn).toBe(0);
+    expect(c.estimationLn).toBeCloseTo(c.idioLn * Math.sqrt(1 / 3), 10); // k=3 reps
+    // Invariant: predictive sigma decomposes exactly.
+    expect(Math.hypot(c.idioLn, c.estimationLn, c.placementLn)).toBeCloseTo(
+      groupForecast.tokens.sigmaLn,
+      10,
+    );
+    // sigmaIdio is strictly the diversifying part — smaller than the band width.
+    expect(groupDist.tokensLn.sigmaIdio).toBeLessThan(groupForecast.tokens.sigmaLn);
     expect(Math.exp(groupDist.tokensLn.mu)).toBeCloseTo(groupForecast.tokens.p50, 6);
+    // The true estimation width is documented on an informational link.
+    const info = groupDist.links.find((l) => l.key === "groupEstimationWidth")!;
+    expect(info.affects).toEqual([]);
+    expect(info.source).toContain("conservative stand-in");
   });
 
   it("prior mode: placement width goes to shared factors, never into sigmaIdio", () => {
@@ -173,7 +190,7 @@ describe("contract invariants (sigmaIdio, sharedFactorKeys, provenance)", () => 
 });
 
 describe("(1) round-trip: adapted forecast through B's simulator", () => {
-  it("single-item program reproduces the short-horizon p50/p90 with the regime channel off", () => {
+  it("single-item program reproduces the short-horizon p50 and composes idio + group-estimation channels (regime off)", () => {
     const its = items(1, {
       cls: { aiSuitable: true, humanOwned: false, reviewRequired: false, integration: false },
       ...groupItemShape,
@@ -187,12 +204,56 @@ describe("(1) round-trip: adapted forecast through B's simulator", () => {
     expect(
       Math.abs(Math.log(sum.activeAgentHours.p50 / groupForecast.activeHours.p50)),
     ).toBeLessThan(0.05);
-    // p90: the sim's P90 vs the analytic P90 under the same idio sigma.
-    const analyticP90 = groupForecast.tokens.p50 * Math.exp(Z90 * groupDist.tokensLn.sigmaIdio);
-    expect(Math.abs(Math.log(sum.tokens.p90 / analyticP90))).toBeLessThan(0.08);
+    // Channel composition: idio-only run reproduces sigmaIdio; the full run
+    // adds the group factor (the estimation channel's conservative carrier,
+    // at the simulator's canonical width).
+    expect(
+      Math.abs(sum.varianceDecomposition.sdLnTokensIdioOnly - groupDist.tokensLn.sigmaIdio),
+    ).toBeLessThan(0.05);
+    const expectedFull = Math.hypot(groupDist.tokensLn.sigmaIdio, MEASURED_ANCHORS.groupSigma);
+    expect(Math.abs(sum.varianceDecomposition.sdLnTokensFull - expectedFull)).toBeLessThan(0.07);
     // Failure branch keeps consumption (tokens unaffected) but costs scope.
     expect(sum.failureRateMean).toBeGreaterThan(0.15);
     expect(sum.failureRateMean).toBeLessThan(0.35);
+  });
+
+  it("E-FIX: the estimation component does NOT shrink across a multi-item single-group program", () => {
+    // 16 items all forecast from ONE group's parameters, regime off: the
+    // idiosyncratic channel must sqrt-n-diversify; the group-estimation
+    // channel (shared factor) must NOT.
+    const mk = (n: number) =>
+      simulate(
+        scenario(
+          items(n, {
+            cls: { aiSuitable: true, humanOwned: false, reviewRequired: false, integration: false },
+            ...groupItemShape,
+          }),
+          {
+            itemDistributions: Object.fromEntries(
+              Array.from({ length: n }, (_, i) => [`it-${i + 1}`, groupDist]),
+            ),
+          },
+          regimeOffParams(),
+        ),
+        { seed: 20260815, replicates: 400 },
+      );
+    const one = mk(1);
+    const sixteen = mk(16);
+    const sharedOf = (s: ReturnType<typeof mk>) =>
+      Math.sqrt(
+        Math.max(
+          0,
+          s.varianceDecomposition.sdLnTokensFull ** 2 -
+            s.varianceDecomposition.sdLnTokensIdioOnly ** 2,
+        ),
+      );
+    // Idio channel diversifies (~1/4 at n=16).
+    expect(sixteen.varianceDecomposition.sdLnTokensIdioOnly).toBeLessThan(
+      0.5 * one.varianceDecomposition.sdLnTokensIdioOnly,
+    );
+    // Shared (estimation-carrier) channel does not shrink with n.
+    expect(sharedOf(sixteen)).toBeGreaterThan(0.8 * sharedOf(one));
+    expect(sharedOf(sixteen)).toBeGreaterThan(0.8 * MEASURED_ANCHORS.groupSigma);
   });
 
   it("DOCUMENTED DIVERGENCE: with the regime dial at its policy default the program band is wider than the standalone forecast band", () => {

@@ -183,15 +183,25 @@ export type ResolutionMode = "group" | "type" | "prior";
 
 /**
  * Decomposition of a metric's predictive width for consumers that carry
- * shared factors themselves (the item-distribution contract): `idioLn` is
- * the idiosyncratic run-to-run width; `placementLn` is the task-placement
- * width and is EITHER already resolved into the center (group mode: the
- * task's own measured median pins placement) OR must be carried by the
- * consumer's shared group/repo factors (prior mode). Invariant:
- * sigmaLn == sqrt(idioLn² + placementLn²).
+ * shared factors themselves (the item-distribution contract):
+ *
+ *  - `idioLn`: TRUE idiosyncratic run-to-run width (within-group sd).
+ *    Diversifies across items; the only component that belongs in a
+ *    per-item sigmaIdio.
+ *  - `estimationLn`: estimation error of the group center (within·√(1/k),
+ *    group mode). SHARED by every item forecast from the same group
+ *    parameter — correlated across items, must NOT √n-diversify
+ *    (E overnight code review, stream A fix).
+ *  - `placementLn`: task-placement width. Group mode: 0 (resolved into
+ *    the center by the task's own measured median). Prior mode:
+ *    between·√(1+1/g) — shared-carried; its own √(1/g) estimation part is
+ *    folded in here since both route to the same shared factors.
+ *
+ * Invariant: sigmaLn² == idioLn² + estimationLn² + placementLn².
  */
 export interface SigmaComponents {
   idioLn: number;
+  estimationLn: number;
   placementLn: number;
   placementCarrier: "resolved-in-center" | "shared-factor";
 }
@@ -543,12 +553,14 @@ export function predictFromFit(
   const components = (s: MetricSigmas): SigmaComponents =>
     r.mode === "group"
       ? {
-          idioLn: s.within * Math.sqrt(1 + 1 / Math.max(1, r.k)),
+          idioLn: s.within,
+          estimationLn: s.within * Math.sqrt(1 / Math.max(1, r.k)),
           placementLn: 0,
           placementCarrier: "resolved-in-center",
         }
       : {
           idioLn: s.within,
+          estimationLn: 0, // folded into placementLn (same shared carrier)
           placementLn: s.between * Math.sqrt(1 + 1 / Math.max(1, r.k)),
           placementCarrier: "shared-factor",
         };

@@ -9,16 +9,25 @@
  * CONTRACT RULES HONORED (item-distribution.ts header + coordinator):
  *
  * 1. `sigmaIdio` carries ONLY the idiosyncratic width. The short-horizon
- *    forecast now exports its width decomposition (`sigmaComponents`):
- *      - group mode: placement is resolved into the center by the task's
- *        own measured median, so idioLn (within-group sd, 1+1/k widened)
- *        is the whole predictive width and NO group/repo shared factor is
- *        subscribed — subscribing one would double-count placement the
- *        measurement already resolved.
+ *    forecast exports its width decomposition (`sigmaComponents`):
+ *      - group mode: sigmaIdio = idioLn (bare within-group sd — the true
+ *        run-to-run stochasticity). The 1/k ESTIMATION component
+ *        (within·√(1/k)) is the error of the group-median estimate and is
+ *        SHARED by every item forecast from that median — it must not
+ *        √n-diversify, so it routes to the `group:` shared factor key
+ *        (E overnight code review, stream A fix). NOTE the width
+ *        stand-in: B's simulator draws group factors at its canonical
+ *        measured width (MEASURED_ANCHORS.groupSigma = 0.391), wider than
+ *        the true estimation width (≈ within·√(1/k) ≈ 0.12 at k=3). The
+ *        correlation STRUCTURE is now right and the magnitude errs
+ *        conservative (overstated); the exact-width wiring needs a
+ *        dedicated group-estimation factor on B's side — carried as the
+ *        informational `groupEstimationWidth` link until then.
  *      - prior mode: idioLn is the bare within-group sd; the placement
- *        width (between-group) maps to `group:`/`repo:` sharedFactorKeys
- *        and is DRAWN BY THE SIMULATOR with its own measured widths. The
- *        adapter never copies placement width into sigmaIdio.
+ *        width (between-group, its own estimation part folded in) maps to
+ *        `group:`/`repo:` sharedFactorKeys and is DRAWN BY THE SIMULATOR
+ *        with its own measured widths. The adapter never copies placement
+ *        width into sigmaIdio.
  *      - "regime" is subscribed in EVERY mode: no corpus measurement
  *        resolves regime drift (effective n=1 regime; G3).
  *
@@ -69,7 +78,11 @@ export function fromShortHorizonForecast(
   const grouped = mode === "group";
 
   const sharedFactorKeys: SharedFactorKey[] = ["regime"];
-  if (!grouped) {
+  if (grouped) {
+    // The 1/k estimation error of the group median is shared across every
+    // item using that median: it rides the group factor, never sigmaIdio.
+    sharedFactorKeys.push(`group:${item.taskGroup}`);
+  } else {
     // Placement is unresolved: the simulator's repo/group factors carry it.
     sharedFactorKeys.push(`repo:${item.repoId}`, `group:${item.taskGroup}`);
   }
@@ -106,6 +119,16 @@ export function fromShortHorizonForecast(
       affects: ["totalDeliveryCostUsd"],
     },
   ];
+  if (grouped) {
+    // Informational (affects nothing): records the TRUE estimation width the
+    // group: shared factor stands in for at the simulator's canonical width.
+    links.push({
+      key: "groupEstimationWidth",
+      provenance: "measured",
+      source: `estimation error of the group median: sigmaLn ${forecast.sigmaComponents.tokens.estimationLn.toFixed(3)} (tokens) / ${forecast.sigmaComponents.activeHours.estimationLn.toFixed(3)} (hours); carried by group:${item.taskGroup} at the simulator's canonical group width (conservative stand-in) until a dedicated group-estimation factor exists`,
+      affects: [],
+    });
+  }
 
   const failure: FailureBranch = {
     pFail: forecast.pSuccess.failureProbUpperBound95,
