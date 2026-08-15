@@ -48,9 +48,17 @@ SUPPORTED, outside FALSIFIED; n=3 median; boundaries to the middle band.
 - Measured per-repetition medians: 47,437 | 51,152 | 53,247.
 - n=3 median: **51,152**.
 - **R_ctx = 1.2453 — inside [0.5, 2]. The repository context mapping is
-  SUPPORTED at a second size point** (first size point: cba-ai-layer1,
-  ~98k-scale corpus vs express at 21k LOC). The context-calibration
+  SUPPORTED at a second size point** (first size point: cba-ai-layer1 at
+  112,738 LOC vs express at 21,478 LOC). The context-calibration
   inversion path stays non-priority.
+- Operationalization, disclosed: design §4's literal formula is
+  "cachedRead + uncachedInput + tool per request". There is no "tool"
+  token category among the four provider categories — tool results enter
+  the input side as cache-creation tokens — so the script includes
+  cacheCreation as the "+ tool" term. Robustness under stricter readings:
+  without cacheCreation R_ctx = 1.1737; cachedRead-only R_ctx = 1.1127.
+  The verdict is SUPPORTED under every reading; no definition choice
+  flips it.
 
 ## 3. Cross-repository generalization (confirmatory reading): **SUPPORTS**
 
@@ -78,8 +86,9 @@ before — nothing here changes a production constant.)
 - **C2-survival**: composition stays cache-dominant on the second
   repository/toolchain — cache-read is 83.0–94.4% of input-side tokens;
   uncached input stays ~flat and negligible (0.004–1.0%).
-- **W3**: 8–12 implementer requests/session; median context/request 47–53k
-  tokens against a 41k mapping; output per turn 747–908 tokens.
+- **W3**: 8–12 turns/session (7–10 implementer API requests); median
+  context/request 47–53k tokens against a 41k mapping; output per turn
+  747–908 tokens.
 - **Hours-anchor**: the 4h anchor overshoots express actuals by 131–174x.
 
 ## 5. Spend and validity accounting
@@ -101,9 +110,14 @@ grant ("no further slot expansion after 8").
 
 Validity: r1-valid, r2-valid-b, r3-valid each passed the full 21-check
 deterministic gate (`benchmark:assess`), including acceptance (suite ≥1264
-passing — actuals 1264/1264/1268 — lint clean, change surface exactly
+passing — actuals 1264/1267/1268 — lint clean, change surface exactly
 `test/utils.js`), model pinning, single-source-per-response accounting, and
-reconciliation choosing the direct per-response measurement.
+reconciliation choosing the direct per-response measurement. (Fit-set note:
+the cba side has 11 measured records on disk of which 9 are eligible here —
+the two auth-5 governance-ineligible runs are excluded by this analysis, and
+globtoregexp r3 is contract-refused at store read by the pre-existing
+duplicate-counting backstop, loudly; the store, not this analysis, removes
+it.)
 
 ## 6. Deviations from the original plan (recorded before conclusions)
 
@@ -111,12 +125,22 @@ reconciliation choosing the direct per-response measurement.
    pipeline wedges; dot-directory acceptance storm) — preserved as
    diagnostic/salvage, never confirmatory. Repairs: exit-keyed node-host,
    detached file-redirect launcher, dotless checkout root, setup warmup.
-2. CLI auto-update 2.1.229 → 2.1.232 forced a re-freeze; the confirmatory
+   Slot grants 3 → 4 (replacement, 2026-08-11) and 4 → 5 (recovery,
+   2026-08-13) accompanied these attempts, each owner-issued and recorded
+   verbatim in auth-6.
+2. Owner-authorized task-statement steering revision (2026-08-13,
+   design-addendum-1): a paragraph was appended to the frozen task
+   statement steering the agent to the scoped acceptance suite (the full
+   `npm test` wedged both prior attempts), and the records were re-frozen.
+   ALL THREE confirmatory repetitions ran under this revised statement, so
+   it is a condition of the experiment, not a difference between
+   repetitions.
+3. CLI auto-update 2.1.229 → 2.1.232 forced a re-freeze; the confirmatory
    records were frozen 2026-08-14 at the real version with identical
    forecast (inputsDigest a3cd6bd0...).
-3. Supersession ids (owner decisions): confirmatory dataset runs under
+4. Supersession ids (owner decisions): confirmatory dataset runs under
    r1-valid / r2-valid-b / r3-valid; all prior attempts preserved unchanged.
-4. r2-valid ran but is permanently unavailable: its independent evaluator
+5. r2-valid ran but is permanently unavailable: its independent evaluator
    exited at the default 30-turn ceiling. Harness amendment (adversarially
    reviewed WITHIN-SCOPE before spend): evaluator ceiling fixed at 60 for
    r2-valid-b and r3-valid; evaluator streams now persisted on every exit.
@@ -124,12 +148,12 @@ reconciliation choosing the direct per-response measurement.
    finished at 20 turns and never met its 30 bound, so its verdict could not
    have differed under 60. Implementation conditions identical across all
    three repetitions.
-5. r2-valid-b's first launch was killed pre-agent by a console control event
+6. r2-valid-b's first launch was killed pre-agent by a console control event
    on the launcher's visible window ($0 spent; slot consumed; not
    experimental data). Hardening: hidden-window launch (ShowWindow=0).
-6. Slot allowance: 5 → 6 → 7 → 8 by explicit owner grants, each recorded
+7. Slot allowance: 5 → 6 → 7 → 8 by explicit owner grants, each recorded
    verbatim in auth-6; the final grant forbids any further expansion.
-7. The r1 salvage execution remains attached to the retired r1 record;
+8. The r1 salvage execution remains attached to the retired r1 record;
    old r2/r3 freezes retired unexecuted. Only the three -valid records enter
    this analysis.
 
