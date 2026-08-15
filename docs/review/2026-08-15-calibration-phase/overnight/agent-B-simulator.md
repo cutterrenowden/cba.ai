@@ -186,3 +186,17 @@ prior hours-link refuses the calendar that the E1 fixture otherwise
 emits, with blocker `item:activeHoursPerAttempt` (structural, "provenance
 gates directly"); same-seed byte-identical summaries survive injection,
 and the stub throws until A lands.
+
+## Addendum 2: policy-ACCEPTED path (E code-review fix, commit above)
+
+E's overnight code review found totalDeliveryCostUsd permanently
+unemittable: the rate card is structurally binding and policy provenance
+blocked the gate with no input that could ever unlock it. Chosen fix: the
+acceptance path, because a rate card is an explicit decision, not
+unmeasured uncertainty, and the two deserve different unlocks — priors
+are retired by measurement (E1/E2), policy by a recorded owner
+acknowledgment. `PolicyAcceptance {key, acceptedBy, note}` unlocks POLICY
+blockers only; the emitted output records the applied acceptances so a
+reader sees who owned each decision; acceptances naming PRIOR parameters
+are ignored outright (accepting a review prior still refuses the
+calendar — the laundering guard holds). Suite 19/19 green.
