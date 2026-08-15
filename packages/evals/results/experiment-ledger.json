@@ -241,6 +241,17 @@
       "startedAt": "2026-08-15T00:49:22.386Z",
       "note": "worst case = implementation ceiling + evaluator ceiling",
       "settledAt": "2026-08-15T00:53:23.110Z"
+    },
+    {
+      "id": "benchmark-22-express--express-utils-test-expansion--r3-valid",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r3-valid",
+      "maxExposureUsd": 16,
+      "actualUsd": 1.11761055,
+      "status": "settled",
+      "startedAt": "2026-08-15T00:54:32.180Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-15T01:00:14.719Z"
     }
   ]
 }
