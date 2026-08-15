@@ -24,7 +24,13 @@ const AUTH5_INELIGIBLE = new Set([
 ]);
 
 const OUT_DIR = join(HERE, "..", "results", "calibration");
-const OUT = join(OUT_DIR, "corpus-v1.json");
+// v2 (2026-08-15): composition columns now come from directUsage.totals —
+// the finalized implementer-only roll-up (outputFinalizedFromRollup) — not
+// from summing streamed per-request rows, whose outputTokens is a snapshot
+// LOWER BOUND on older records (56 vs true 4,685 on changesurface r1;
+// found by Agent A in round 1). The streamed sum is kept as its own column
+// for transparency. v1 is immutable and stays on disk with the defect.
+const OUT = join(OUT_DIR, "corpus-v2.json");
 
 function main(): void {
   const records = readBenchmarkRecords().filter((r) => r.outcome.status === "measured");
@@ -56,6 +62,13 @@ function main(): void {
           outputTokens: number;
           totalTokens: number;
         }>;
+        totals?: {
+          uncachedInputTokens: number;
+          cacheCreationInputTokens: number;
+          cacheReadInputTokens: number;
+          outputTokens: number;
+        };
+        outputFinalizedFromRollup?: boolean;
         sessions: Array<{ role: string; requestCount: number; reportedCostUsd: number; rollupTotalTokens: number }>;
       };
     }).directUsage;
@@ -104,10 +117,12 @@ function main(): void {
       activeAgentHours: r.outcome.actualActiveAgentHours ?? null,
       elapsedHours: session?.elapsedHours ?? null,
       apiDurationHours: session?.apiDurationHours ?? null,
-      uncachedInputTokens: sum((q) => q.uncachedInputTokens) || null,
-      cacheCreationTokens: sum((q) => q.cacheCreationInputTokens) || null,
-      cacheReadTokens: sum((q) => q.cacheReadInputTokens) || null,
-      outputTokens: sum((q) => q.outputTokens) || null,
+      uncachedInputTokens: du?.totals?.uncachedInputTokens ?? (sum((q) => q.uncachedInputTokens) || null),
+      cacheCreationTokens: du?.totals?.cacheCreationInputTokens ?? (sum((q) => q.cacheCreationInputTokens) || null),
+      cacheReadTokens: du?.totals?.cacheReadInputTokens ?? (sum((q) => q.cacheReadInputTokens) || null),
+      outputTokens: du?.totals?.outputTokens ?? (sum((q) => q.outputTokens) || null),
+      outputTokensStreamedSum: sum((q) => q.outputTokens) || null,
+      outputFinalizedFromRollup: du?.outputFinalizedFromRollup ?? null,
       implementationTotalTokens: r.outcome.actualTotalTokens ?? null,
       implementationCostUsd: r.outcome.actualAiCostUsd ?? null,
       medianContextPerRequest:
@@ -136,10 +151,10 @@ function main(): void {
 
   rows.sort((a, b) => a.runId.localeCompare(b.runId));
   const corpus = {
-    corpusVersion: "v1",
+    corpusVersion: "v2",
     generatedFrom: "packages/evals/results/benchmark (measured records only)",
     immutability:
-      "corpus-v1.json is IMMUTABLE once committed. New observations produce corpus-v2.json; v1 is never edited.",
+      "corpus files are IMMUTABLE once committed; a change produces the next version. v2 fixes v1s outputTokens (streamed lower bound) using the finalized roll-up.",
     observationCount: rows.length,
     confirmatoryEligibleCount: rows.filter((row) => row.confirmatoryEligible).length,
     notes: [
@@ -153,7 +168,7 @@ function main(): void {
   mkdirSync(OUT_DIR, { recursive: true });
   writeFileSync(OUT, `${JSON.stringify(corpus, null, 2)}\n`);
   process.stdout.write(
-    `corpus v1: ${rows.length} observations (${corpus.confirmatoryEligibleCount} confirmatory-eligible) -> ${OUT}\n`,
+    `corpus v2: ${rows.length} observations (${corpus.confirmatoryEligibleCount} confirmatory-eligible) -> ${OUT}\n`,
   );
 }
 
