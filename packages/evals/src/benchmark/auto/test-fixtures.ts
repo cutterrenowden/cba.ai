@@ -185,6 +185,19 @@ export interface AgentStreamOptions {
   noRollup?: boolean;
 }
 
+/**
+ * Deterministic stream-event timestamps, the shape the real runtime stamps on
+ * every assistant event (one event per content block, each with its own
+ * time). Response `index` starts at 09:0N:00 and each further copy of the
+ * same message lands 200ms later, so the fixtures exercise both the
+ * first/last bracketing and the inter-response gap without any test reading a
+ * clock. Built by string assembly, not `new Date`, because the no-clock
+ * guarantee greps this directory.
+ */
+export function fixtureEventAt(index: number, copy = 0): string {
+  return `2026-08-04T09:0${index}:00.${String(copy * 200).padStart(3, "0")}Z`;
+}
+
 export function agentStreamJson(options: AgentStreamOptions = {}): string {
   const lines: string[] = [
     JSON.stringify({ type: "system", subtype: "init", session_id: IMPL_SESSION_ID }),
@@ -206,6 +219,7 @@ export function agentStreamJson(options: AgentStreamOptions = {}): string {
         JSON.stringify({
           type: "assistant",
           ...(unassociated ? {} : { session_id: foreign ? "somebody-elses-session" : IMPL_SESSION_ID }),
+          timestamp: fixtureEventAt(index, copy),
           message: {
             id: `msg_${index}`,
             model: IMPL_MODEL_ID,
@@ -221,7 +235,10 @@ export function agentStreamJson(options: AgentStreamOptions = {}): string {
                 }),
             content:
               index === 0 && copy === 0
-                ? [{ type: "tool_use", name: "Read" }, { type: "tool_use", name: "Edit" }]
+                ? [
+                    { type: "tool_use", id: "tu_read_0", name: "Read" },
+                    { type: "tool_use", id: "tu_edit_0", name: "Edit" },
+                  ]
                 : [],
           },
         }),
@@ -319,6 +336,7 @@ export function evaluatorStreamJson(options: { replyText?: string } = {}): strin
     JSON.stringify({
       type: "assistant",
       session_id: EVAL_SESSION_ID,
+      timestamp: "2026-08-04T09:20:00.000Z",
       message: { id: "msg_eval_0", model: IMPL_MODEL_ID, usage: EVAL_USAGE, content: [] },
     }),
     JSON.stringify({
