@@ -85,20 +85,30 @@ after owner approval)
   "acceptanceCriteriaCount": 6,
   "acceptanceCommandCount": 4,
   "expectedChangeSurface": ["test/ranges/subset.js"],
-  "notes": "Third-repository probe: floor-crossing cell (6,917 LOC). Predicted divergence C2d 384.0k vs C6 630.7k tokens (|ln| 0.50); mapping predicts 31.2k ctx/request vs measured harness floor 39.5k — first-request context decides the mechanism on run 1."
+  "notes": "Third-repository probe of the mapping's BELOW-VALIDATED-RANGE extrapolation (6,917 LOC < the 21k-113k C2d support). Predicted divergence C2d 384.0k vs C6 630.7k tokens (|ln| 0.50); mapping level 31.2k ctx/request vs floor+budget plateau ~56k. Discriminating readout: median context/request (3.8 sigma at 3 reps, budget term included). Not a global C2d-vs-C6 ranking."
 }
 ```
 
 ## Preregistered readings this run would settle (to be formalized before any
 launch — NOT preregistered by this document)
 
-- First-request input-side context: mapping-level story predicts ~31.2k;
-  floor+budget predicts 39.2–40.1k (the corpus-invariant floor). Disjoint
-  ranges; run 1 decides.
-- Median context/request: 31.2k (C2d/mapping) vs ~52–57k (C6 with
-  test-expansion B); ~5σ per run at geoSD 1.12.
+- SCOPE (per E's code review, binding): semver's 6,917 LOC sits below the
+  mapping's validated 21k–113k support. A C2d miss here impeaches the
+  mapping's DOWNWARD EXTRAPOLATION, not C2d inside its validated range;
+  this run is a small-end mechanism probe, not a global model ranking.
+- **Primary discriminating readout — median context/request:** 31.2k
+  (C2d/mapping level) vs ~52–57k (C6 floor+budget plateau with
+  test-expansion B). Honest power at 3 repetitions: **~3.8σ**
+  (0.59 / √(0.14² + 0.113²/3)) — the task-level budget spread (sd_ln 0.14
+  on the plateau) has effective n=1 across reps of one task and dominates
+  the variance (82%); the replicate-only figure (9.1σ) was round 1's
+  overstatement, corrected in the survey §8.6.
+- First-request input-side context (mapping ~31.2k vs floor 39.2–40.1k):
+  a MECHANICAL CONFIRMATION of the harness floor, expected to confirm on
+  run 1 — recorded, but NOT claimed as an independent test of C2d, whose
+  mapping predicts a mid-session average rather than an opening context.
 - Total tokens: 384.0k (C2d) vs 630.7k (C6); ~2σ per run at replicate σ
-  0.235, ~9σ (median-context basis) at the standard 3 repetitions.
+  0.235, subject to the same budget caveat.
 - N_req: measured support is [7,18]; a value below 7 is a domain-gate datum
   for the size-scaling question, not a failure.
 

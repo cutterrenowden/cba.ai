@@ -61,24 +61,33 @@ C6 = 11 × (39,484 + B + 900) with B = 16,952 (express test-expansion median);
 C6i = C6 with the mapping demoted to the increment (slope 0–11k/decade).
 Full table: `agent-d-third-repo-divergence.mjs`. Key rows:
 
-| candidate | mappedCtx | C2d tokens | C6 tokens | tokens \|ln div\| | ctx level (map/plateau) | first-request (map/floor) | 3-run power (median-ctx σ) |
+Power figures CORRECTED per E's overnight code review (see §8.6): the honest
+3-run power includes the task-level exploration-budget variance (sd_ln 0.14 on
+the plateau, effective n=1 across reps of one task) alongside the replicate
+term (0.113/√3): power = signal/√(0.14² + 0.113²/3). The replicate-only
+figures — the round-1 overstatement — are kept in parentheses for the record.
+
+| candidate | mappedCtx | C2d tokens | C6 tokens | tokens \|ln div\| | ctx level (map/plateau) | first-request (map/floor) | 3-run power (honest / repl-only) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| **semver 6,917** | **31,235** | 383,997 | 630,696 | **0.50** | **0.55x** | **0.79x** | **9.1σ** |
-| iconv-lite 11,657 | 35,769 | 415,485 | 630,696 | 0.42 | 0.63x | 0.91x | 7.0σ |
-| dayjs 19,844 | 40,390 | 447,580 | 630,696 | 0.34 | 0.72x | 1.02x | 5.1σ |
-| date-fns 108,997 | 55,185 | 550,347 | 630,696 | 0.14 | 0.98x | 1.40x | 0.3σ |
-| vue-core 159,235 | 70,995 | 660,157 | 630,696 | 0.05 | 1.26x | 1.80x | 3.5σ (C2d-vs-C6i 0.11) |
-| eslint 539,997 | 69,085 | 646,890 | 630,696 | 0.03 | 1.22x | 1.75x | 3.1σ (C2d-vs-C6i 0.21) |
+| **semver 6,917** | **31,235** | 383,997 | 630,696 | **0.50** | **0.55x** | **0.79x** | **3.8σ** (9.1σ) |
+| iconv-lite 11,657 | 35,769 | 415,485 | 630,696 | 0.42 | 0.63x | 0.91x | 3.0σ (7.0σ) |
+| dayjs 19,844 | 40,390 | 447,580 | 630,696 | 0.34 | 0.72x | 1.02x | 2.2σ (5.1σ) |
+| date-fns 108,997 | 55,185 | 550,347 | 630,696 | 0.14 | 0.98x | 1.40x | 0.1σ (0.3σ) |
+| vue-core 159,235 | 70,995 | 660,157 | 630,696 | 0.05 | 1.26x | 1.80x | 1.5σ (C2d-vs-C6i 0.11) |
+| eslint 539,997 | 69,085 | 646,890 | 630,696 | 0.03 | 1.22x | 1.75x | 1.3σ (C2d-vs-C6i 0.21) |
 
 Three structural readings, all decided by the same run:
 
 1. **semver is the floor-crossing cell.** The mapping predicts 31.2k
    context/request — BELOW the measured repo-invariant harness floor
    (39,243–40,064 in all 14 corpus runs). Under floor+budget that value is
-   physically impossible. One run rules on the mechanism via first-request
-   context alone (0.79x predicted vs 1.00x, against geoSD 1.008); the
-   median-context reading is worth ~5σ per run; tokens ~2σ per run
-   (0.50/0.235 replicate σ), ~9σ at the standard 3 repetitions.
+   physically impossible. The DISCRIMINATING readout is median context per
+   request against the plateau (0.55x predicted; **3.8σ at 3 repetitions**
+   once the budget term is carried — see §8.6). First-request context (0.79x
+   vs 1.00x) is a mechanical confirmation of the harness floor, NOT an
+   independent test of C2d, whose mapping predicts a mid-session average
+   rather than an opening context. Tokens add ~2σ per run (0.50/0.235
+   replicate σ) with the same budget caveat.
 2. **The large end is NOT where the tie breaks** — an under-appreciated
    result of computing instead of guessing: at eslint's 540k LOC, C2d and C6
    agree on TOTALS almost exactly (|ln| 0.03) because the mapping's log-slope
@@ -119,8 +128,13 @@ Three structural readings, all decided by the same run:
 
 ### 8.5 Ranking and winner
 
-1. **semver @ 6e05b7637396ac66522cff8731f07cfe0ef49a29 — WINNER** (breaks
-   the tie: 9.1σ at 3 runs; floor-crossing cell; 14s deterministic suite).
+1. **semver @ 6e05b7637396ac66522cff8731f07cfe0ef49a29 — WINNER** (3.8σ at
+   3 runs, budget term included; floor-crossing cell; 14s deterministic
+   suite). SCOPE (per E, binding): semver's 6,917 LOC sits BELOW C2d's
+   validated 21k–113k range, so a C2d miss there impeaches the mapping's
+   DOWNWARD EXTRAPOLATION regime — it does not demote C2d inside the range
+   where round 3 recommended it. This probe rules on the small-end
+   mechanism, not on a global model ranking.
 2. vue-core — second probe (increment slope, monorepo cell, frozen lockfile;
    needs the warmup step for the cold flake).
 3. date-fns @ a0a3922 — structural-multiplier probe (needs TZ pinning).
@@ -130,6 +144,31 @@ Three structural readings, all decided by the same run:
 
 Frozen-task candidate for the winner (drafted, NOT run, NOT added to
 tasks.ts): `./task-proposal-semver-subset.md`.
+
+### 8.6 FIX (E code review, accepted): the 9.1σ headline over-counted
+
+E's objection, verified: σ3 = (0.59/0.113)·√3 treats within-task replicate
+noise as the ONLY uncertainty. The C6-side plateau prediction depends on the
+task-level exploration budget B, and B's between-task spread — quantified by
+this survey's own bracket check (express vs cba test-expansion budgets:
+ln(64,883/56,436) = 0.140 on the plateau) — has effective n=1 across
+repetitions of ONE task: rerunning the same frozen task three times does not
+re-draw its budget. Variance decomposition at k = 3:
+
+- replicate (median-context, within task): 0.113²/3 = 0.00426
+- budget (task-level, systematic across reps): 0.14² = 0.01960 — 82% of the
+  total variance; the term the round-1 figure omitted
+- power = 0.59 / √0.02386 = **3.8σ** (round-1 figure: 9.1σ, replicate-only —
+  retained in the table in parentheses as the record of the error)
+
+Same correction applied to every row (iconv-lite 7.0→3.0σ, dayjs 5.1→2.2σ,
+vue 3.5→1.5σ, eslint 3.1→1.3σ). The ranking is unchanged and semver still
+wins the slate decisively; the margin over iconv-lite survives, and
+iconv-lite remains rejected on redundancy and non-verification besides.
+The scope correction in §8.5 (below-validated-range extrapolation test, not
+a global C2d ranking) and the first-request demotion in §8.3 are part of the
+same fix. Script updated: `agent-d-third-repo-divergence.mjs` now prints
+both figures.
 
 ---
 
