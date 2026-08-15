@@ -85,16 +85,45 @@ export interface GateRefusal {
   measurementDemand: string[];
 }
 
+/**
+ * An explicit, recorded acknowledgment of a POLICY parameter — an owner
+ * accepting a decision (a rate card, a risk dial) as theirs. Acceptance is
+ * NOT measurement and never substitutes for it: it unlocks POLICY blockers
+ * only. A "prior" is unmeasured uncertainty about the world and can only be
+ * retired by an observation; accepting one would be exactly the laundering
+ * G8 exists to stop, so acceptances naming prior parameters are ignored.
+ *
+ * Why this exists (E's overnight code review, FIX-REQUIRED): the human
+ * rate card is structurally binding for totalDeliveryCostUsd and is
+ * legitimately a decision — without an acceptance path the output was
+ * permanently unemittable, which conflates "unmeasured uncertainty" with
+ * "explicit decision". The two are different failure modes and get
+ * different unlocks: priors -> measurement (E1/E2), policy -> recorded
+ * acceptance.
+ */
+export interface PolicyAcceptance {
+  /** The policy parameter's key (e.g. "humanHourlyRateUsd"). */
+  key: string;
+  /** Who accepted it — recorded in the emitted output. */
+  acceptedBy: string;
+  note?: string;
+}
+
 export type Gated<T> =
-  | { status: "emitted"; value: T }
+  | {
+      status: "emitted";
+      value: T;
+      /** Policy acceptances actually applied to unlock this output. */
+      acceptedPolicies: PolicyAcceptance[];
+    }
   | { status: "refused"; refusal: GateRefusal };
 
 /**
  * The gate itself. An output is refused while ANY of its binding
- * parameters carries provenance "prior" or "policy". "derived" passes only
- * if what it derives from is measured — the caller asserts that by
- * labeling; this prototype treats "derived" as non-blocking and documents
- * the assumption.
+ * parameters carries provenance "prior", or "policy" without a recorded
+ * acceptance. "derived" passes only if what it derives from is measured —
+ * the caller asserts that by labeling; this prototype treats "derived" as
+ * non-blocking and documents the assumption.
  */
 export function gateOutput<T>(
   output: GateRefusal["output"],
@@ -102,9 +131,14 @@ export function gateOutput<T>(
   screen: FeasibilityScreen,
   measurementDemand: string[],
   compute: () => T,
+  acceptances: PolicyAcceptance[] = [],
 ): Gated<T> {
+  const acceptanceFor = (key: string) => acceptances.find((a) => a.key === key);
   const blockers = reports.filter(
-    (r) => r.binding !== "none" && (r.provenance === "prior" || r.provenance === "policy"),
+    (r) =>
+      r.binding !== "none" &&
+      (r.provenance === "prior" ||
+        (r.provenance === "policy" && acceptanceFor(r.key) === undefined)),
   );
   if (blockers.length > 0) {
     return {
@@ -114,12 +148,19 @@ export function gateOutput<T>(
         reason:
           `${output} refused: binding-constraint parameter${blockers.length === 1 ? "" : "s"} ` +
           blockers.map((b) => `"${b.key}" (${b.provenance}, ${b.binding})`).join(", ") +
-          ` ${blockers.length === 1 ? "is" : "are"} not measured. A narrowed or optimistic prior does not unlock this output; a measurement does.`,
+          ` ${blockers.length === 1 ? "is" : "are"} unresolved. A prior is unlocked only by a measurement (never by narrowing, never by acceptance); a policy only by a recorded owner acceptance.`,
         bindingParameters: reports,
         feasibilityScreen: screen,
         measurementDemand,
       },
     };
   }
-  return { status: "emitted", value: compute() };
+  // Record the acceptances that actually unlocked something, so the
+  // emitted output carries who owned each policy decision.
+  const applied = acceptances.filter((a) =>
+    reports.some(
+      (r) => r.key === a.key && r.binding !== "none" && r.provenance === "policy",
+    ),
+  );
+  return { status: "emitted", value: compute(), acceptedPolicies: applied };
 }

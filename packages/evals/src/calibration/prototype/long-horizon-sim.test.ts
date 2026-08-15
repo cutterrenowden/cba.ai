@@ -674,3 +674,93 @@ describe("item-distribution injection contract", () => {
     ).toThrow(/short-horizon/);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Policy-ACCEPTED path (E overnight code-review fix: rate card was
+// structurally binding + policy -> totalDeliveryCostUsd was permanently
+// unemittable; decisions get an acceptance path, priors never do)
+// ---------------------------------------------------------------------------
+
+describe("policy acceptance (G8): decisions are acceptable, priors are not", () => {
+  /** E1+E2 fixture: every COST prior measured; only the rate card (policy) left. */
+  function measuredCostParams(): SimScenarioParams {
+    const p = measuredReviewParams();
+    return {
+      ...p,
+      specAuthoringHoursPerItem: simParam({
+        ...p.specAuthoringHoursPerItem,
+        low: 1.0,
+        central: 1.2,
+        high: 1.5,
+        provenance: "measured",
+        source: "E2 fixture (pretend mini-program measured spec authoring)",
+      }),
+    };
+  }
+
+  it("total delivery cost: refused without acceptance, emitted with it, and the acceptance is recorded in the output", () => {
+    const items = uniformItems(30);
+    const without = simulate(scenario(items, {}, measuredCostParams()), {
+      seed: 314,
+      replicates: 60,
+    });
+    expect(without.totalDeliveryCostUsd.status).toBe("refused");
+    if (without.totalDeliveryCostUsd.status === "refused") {
+      const blockerKeys = without.totalDeliveryCostUsd.refusal.bindingParameters
+        .filter(
+          (b) =>
+            b.binding !== "none" &&
+            (b.provenance === "prior" || b.provenance === "policy"),
+        )
+        .map((b) => b.key);
+      // The rate card is the ONLY remaining blocker in this fixture.
+      expect(blockerKeys).toEqual(["humanHourlyRateUsd"]);
+    }
+
+    const acceptance = {
+      key: "humanHourlyRateUsd",
+      acceptedBy: "owner (fixture)",
+      note: "rate card is a workspace decision, acknowledged as such",
+    };
+    const withAcceptance = simulate(scenario(items, {}, measuredCostParams()), {
+      seed: 314,
+      replicates: 60,
+      policyAcceptances: [acceptance],
+    });
+    expect(withAcceptance.totalDeliveryCostUsd.status).toBe("emitted");
+    if (withAcceptance.totalDeliveryCostUsd.status === "emitted") {
+      expect(withAcceptance.totalDeliveryCostUsd.value.p50).toBeGreaterThan(0);
+      // Acceptance is RECORDED in the emitted output, distinct from measurement.
+      expect(withAcceptance.totalDeliveryCostUsd.acceptedPolicies).toEqual([acceptance]);
+    }
+  });
+
+  it("acceptance can NEVER unlock a prior: accepting the review prior still refuses the calendar", () => {
+    const out = simulate(scenario(uniformItems(30)), {
+      seed: 315,
+      replicates: 60,
+      policyAcceptances: [
+        { key: "reviewServiceHoursPerItem", acceptedBy: "hopeful author" },
+        { key: "qReviewPass", acceptedBy: "hopeful author" },
+      ],
+    });
+    // Review-loop quantities are PRIORS (unmeasured uncertainty), not
+    // decisions — acceptance is ignored; only E1 measurement unlocks them.
+    expect(out.calendarWeeks.status).toBe("refused");
+    if (out.calendarWeeks.status === "refused") {
+      expect(out.calendarWeeks.refusal.reason).toContain("reviewServiceHoursPerItem");
+      expect(out.calendarWeeks.refusal.reason).toContain("never by acceptance");
+    }
+  });
+
+  it("emission without any policy in play records an empty acceptance list", () => {
+    const out = simulate(scenario(uniformItems(20), {}, measuredReviewParams()), {
+      seed: 316,
+      replicates: 60,
+    });
+    expect(out.calendarWeeks.status).toBe("emitted");
+    if (out.calendarWeeks.status === "emitted") {
+      expect(out.calendarWeeks.acceptedPolicies).toEqual([]);
+    }
+  });
+});

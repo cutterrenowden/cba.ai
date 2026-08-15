@@ -45,6 +45,7 @@ import {
   type BindingParameterReport,
   type FeasibilityScreen,
   type Gated,
+  type PolicyAcceptance,
   type SimParam,
 } from "./provenance";
 
@@ -703,6 +704,12 @@ function injectedLinkReports(
 export interface SimulateOptions {
   seed: number;
   replicates: number;
+  /**
+   * Recorded owner acknowledgments of POLICY parameters (e.g. the rate
+   * card). Unlocks policy blockers only — a prior can never be accepted,
+   * only measured (see PolicyAcceptance in provenance.ts).
+   */
+  policyAcceptances?: PolicyAcceptance[];
 }
 
 export function simulate(scenario: SimScenario, options: SimulateOptions): SimSummary {
@@ -772,12 +779,14 @@ export function simulate(scenario: SimScenario, options: SimulateOptions): SimSu
     ],
   };
 
+  const acceptances = options.policyAcceptances ?? [];
   const calendarWeeks = gateOutput(
     "calendarWeeks",
     calendarReports,
     screen,
     MEASUREMENT_DEMAND,
     () => dist(full.map((r) => r.calendarWeeks)),
+    acceptances,
   );
   const totalDeliveryCostUsd = gateOutput(
     "totalDeliveryCostUsd",
@@ -793,6 +802,7 @@ export function simulate(scenario: SimScenario, options: SimulateOptions): SimSu
               p.humanHourlyRateUsd.central,
         ),
       ),
+    acceptances,
   );
 
   const merged = new Map<string, BindingParameterReport>();
