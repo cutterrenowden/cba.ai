@@ -644,15 +644,18 @@ describe("the store", () => {
     // disappears, a human has to look at what changed.
     const stored = readBenchmarkRecords();
     const measured = stored.filter(isBenchmarkEvidence);
-    // Twelfth: Experiment 4's express r1-valid (2026-08-14), the first
-    // measured second-repository execution. Its unmeasured sibling r2-valid
-    // (evaluator died at its ceiling) is stored but is NOT evidence.
-    expect(measured).toHaveLength(12);
+    // Twelve through fourteen: Experiment 4's confirmatory dataset —
+    // r1-valid (2026-08-14), r2-valid-b and r3-valid (2026-08-15), the
+    // second-repository executions. The unmeasured r2-valid (evaluator died
+    // at its ceiling) is stored but is NOT evidence.
+    expect(measured).toHaveLength(14);
     expect(measured.map((record) => record.runId).sort()).toEqual([
       ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-changesurface-match-feature--r${n}`),
       ...[4, 5, 6, 7, 8].map((n) => `cba-ai-layer1--cba-globtoregexp-test-expansion--r${n}`),
       ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-ignorerules-match-feature--r${n}`),
       "express--express-utils-test-expansion--r1-valid",
+      "express--express-utils-test-expansion--r2-valid-b",
+      "express--express-utils-test-expansion--r3-valid",
     ]);
   });
 });

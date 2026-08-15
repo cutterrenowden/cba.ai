@@ -443,25 +443,25 @@ describe("the experiment against this repository's actual corpus", () => {
       scope: "exploratory",
     });
     expect(exploratory.scope).toBe("exploratory");
-    // All twelve measured records contribute (3 rows each) — the twelfth is
-    // express r1-valid (2026-08-14) — and nothing is excluded for governance
-    // in this scope, only for measurement reasons.
-    expect(exploratory.observations).toHaveLength(36);
+    // All fourteen measured records contribute (3 rows each) — the last
+    // three are Experiment 4's express repetitions — and nothing is excluded
+    // for governance in this scope, only for measurement reasons.
+    expect(exploratory.observations).toHaveLength(42);
     expect(exploratory.excluded.some((entry) => entry.reason.includes("auth-5"))).toBe(false);
   });
 
-  it("holds exactly the CONFIRMATORY observations: ten eligible executions of twelve measured", () => {
+  it("holds exactly the CONFIRMATORY observations: twelve eligible executions of fourteen measured", () => {
     // Zero until 2026-08-09; then r4-r8 of the test-expansion task, then
     // experiment 2's r1-r3 of the feature task, then experiment 3's r1-r3 of
-    // the 4h ignorerules task, then Experiment 4's express r1-valid
-    // (2026-08-14, the first second-repository measurement). Twelve records
-    // are sound measurements; the default scope is CONFIRMATORY, which
-    // excludes the two whose execution was not authorization-compliant
-    // (governance defect auth-5) — a pre-registered conclusion may not be
-    // determined by an unauthorized run. Ten records × 3 driver rows each;
-    // the four tasks are four distinct groups.
+    // the 4h ignorerules task, then Experiment 4's complete express dataset
+    // (r1-valid, r2-valid-b, r3-valid — the second-repository
+    // measurements). Fourteen records are sound measurements; the default
+    // scope is CONFIRMATORY, which excludes the two whose execution was not
+    // authorization-compliant (governance defect auth-5) — a pre-registered
+    // conclusion may not be determined by an unauthorized run. Twelve
+    // records × 3 driver rows each; the four tasks are four distinct groups.
     expect(dataset.scope).toBe("confirmatory");
-    expect(dataset.observations).toHaveLength(30);
+    expect(dataset.observations).toHaveLength(36);
     expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(4);
     const governance = dataset.excluded.filter((entry) => entry.reason.includes("auth-5"));
     expect(governance.map((entry) => entry.id).sort()).toEqual([
