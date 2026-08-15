@@ -80,6 +80,7 @@ export const REWORK_FRACTION_BASES = [
   "unavailable",
 ] as const;
 export const PR_OUTCOMES = ["merged", "closed_unmerged"] as const;
+export const VERIFICATION_METHODS = ["gh-api", "manual-review", "unverified"] as const;
 
 /**
  * Base object shape, WITHOUT cross-field refinements — exported so tests can
@@ -92,6 +93,16 @@ export const ReviewObservationBaseSchema = z
     schemaVersion: z.literal(REVIEW_OBSERVATION_SCHEMA_VERSION),
     /** measured_pr = a real PR. synthetic_example = authored to exercise tooling; never evidence. */
     evidenceClass: z.enum(REVIEW_EVIDENCE_CLASSES),
+    /**
+     * ANTI-FABRICATION FIELD. What the AUTOMATIC fields of this row were
+     * checked against before ingest: "gh-api" (collector re-derived them from
+     * the PR API), "manual-review" (a second human compared the row to the
+     * PR page), or "unverified". An internally-consistent row is cheap to
+     * fabricate; a measured-class row must therefore state its verification,
+     * and "unverified" is QUARANTINED out of the measured class entirely
+     * (refined below) — it can exist only as a synthetic example.
+     */
+    verifiedAgainst: z.enum(VERIFICATION_METHODS),
 
     // -- identity -----------------------------------------------------------
     /** Repository slug, e.g. "cba-ai-layer1". AUTOMATIC. */
@@ -200,6 +211,33 @@ export const ReviewObservationSchema = ReviewObservationBaseSchema.superRefine(
         }
       }
     }
+    // MEASURED-CLASS OBLIGATIONS — the fabrication hole named by E's code
+    // review: prUrl/enteredBy optional plus no cross-check meant an
+    // internally-consistent fake row could ingest as measured. A measured
+    // row must be checkable (URL), owned (enteredBy), and verified.
+    if (row.evidenceClass === "measured_pr") {
+      if (row.prUrl === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["prUrl"],
+          message: "a measured_pr row must carry prUrl so any reader can check the PR exists; prUrl is optional only for synthetic examples",
+        });
+      }
+      if (row.enteredBy === undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["enteredBy"],
+          message: "a measured_pr row must state enteredBy (pseudonym): a row nobody owns is a row nobody can be asked about",
+        });
+      }
+      if (row.verifiedAgainst === "unverified") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["verifiedAgainst"],
+          message: 'unverified rows are quarantined out of the measured class: verify the AUTOMATIC fields against "gh-api" or by "manual-review" before ingest, or keep the row synthetic',
+        });
+      }
+    }
     const reworkNull = row.reworkFraction === null;
     const basisUnavailable = row.reworkFractionBasis === "unavailable";
     if (reworkNull !== basisUnavailable) {
@@ -235,6 +273,10 @@ export const REVIEW_FIELD_PROVENANCE: Record<
   evidenceClass: {
     provenance: "AUTOMATIC",
     source: "set by the ingest path: real collection writes measured_pr; fixtures write synthetic_example",
+  },
+  verifiedAgainst: {
+    provenance: "HUMAN_ENTRY",
+    source: "collector states how the row's AUTOMATIC fields were cross-checked (gh-api re-derivation or a second human's manual review); unverified rows cannot be measured-class",
   },
   repositoryId: { provenance: "AUTOMATIC", source: "git remote / PR API repository slug" },
   prNumber: { provenance: "AUTOMATIC", source: "PR API `number`" },

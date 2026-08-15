@@ -108,14 +108,31 @@ const TRIALS = 4000;
 const BASE_SEED = 20260815;
 
 // --- one simulated experiment ---------------------------------------------
-function simulateOnce(design: Design, truth: Shape, sigmaResid: number, rng: Rng) {
+// taskEffect: a level is ONE authored task (or, in the "variant" design, one
+// frozen behaviour subset per rep). "shared": one lognormal task offset per
+// LEVEL, common to its reps — reps cannot average it away. "variant": an
+// independent offset per RUN (distinct frozen subsets per rep) — reps help.
+// "none": the original idealization (kept for reference).
+type TaskEffect = { structure: "none" | "shared" | "variant"; sigmaTask: number };
+
+function simulateOnce(
+  design: Design,
+  truth: Shape,
+  sigmaResid: number,
+  rng: Rng,
+  taskEffect: TaskEffect = { structure: "none", sigmaTask: 0 },
+) {
   const x: number[] = [];
   const y: number[] = [];
   const realizedN: number[] = [];
   for (const level of design.levels) {
+    const levelOffset =
+      taskEffect.structure === "shared" ? taskEffect.sigmaTask * normal(rng) : 0;
     for (let r = 0; r < level.reps; r += 1) {
+      const runOffset =
+        taskEffect.structure === "variant" ? taskEffect.sigmaTask * normal(rng) : levelOffset;
       const n = Math.max(3, Math.round(Math.exp(Math.log(level.targetN) + SIGMA_N * normal(rng))));
-      const tokens = truth.tokens(n) * Math.exp(sigmaResid * normal(rng));
+      const tokens = truth.tokens(n) * Math.exp(sigmaResid * normal(rng) + runOffset);
       realizedN.push(n);
       x.push(Math.log(n));
       y.push(Math.log(tokens));
@@ -187,7 +204,88 @@ for (const sigmaResid of SIGMA_RESID_SCENARIOS) {
   console.log("");
 }
 
-// --- spend table -----------------------------------------------------------
+// --- task random effect (E's code review, fix 2a) --------------------------
+// Each level is a single authored task; task idiosyncrasy (its own B budget,
+// its scope→N quirk) is a random effect the original tables ignored. Under
+// the SHARED structure (one frozen task per level, reps re-run it) the
+// effect never averages out; under the VARIANT structure (each rep is a
+// distinct frozen behaviour subset of the level's size) it enters per-run
+// and repetitions do help. sigma_task grounding: within-group B logSD
+// 0.10–0.12 → ~0.05 on totals is the FLOOR; corpus between-group sd(ln
+// tokens) 0.391 is the ceiling; 0.10/0.20 bracket the plausible range for
+// same-type same-repo subsets of one catalogue.
+console.log("=== TASK RANDOM EFFECT (4-level design, sigma_resid = 0.08 central) ===");
+console.log(
+  "structure | sigma_task | reps/level -> P(band ok|lin) / P(band ok|sat) / P(band ok|quad)",
+);
+const REPS_SWEEP = [2, 3, 4, 5, 6, 8];
+for (const structure of ["shared", "variant"] as const) {
+  for (const sigmaTask of [0.1, 0.2]) {
+    const lines: string[] = [];
+    let repsFor80: number | null = null;
+    for (const reps of REPS_SWEEP) {
+      const design: Design = {
+        id: `4-lvl x${reps}`,
+        levels: [25, 50, 100, 150].map((targetN) => ({ targetN, reps })),
+      };
+      const power: Record<string, number> = {};
+      for (const truthId of ["lin", "sat", "quad"]) {
+        const truth = SHAPES[truthId];
+        const rng = mulberry32(
+          BASE_SEED + 7_000_000 + 100_000 * (structure === "shared" ? 1 : 2) +
+            10_000 * Math.round(100 * sigmaTask) + 100 * reps + ["lin", "sat", "quad"].indexOf(truthId),
+        );
+        let hits = 0;
+        for (let t = 0; t < TRIALS; t += 1) {
+          const result = simulateOnce(design, truth, 0.08, rng, { structure, sigmaTask });
+          if (result.band === TRUE_BAND[truthId]) hits += 1;
+        }
+        power[truthId] = hits / TRIALS;
+      }
+      if (repsFor80 === null && power.sat >= 0.8) repsFor80 = reps;
+      lines.push(
+        `x${reps}: ${(100 * power.lin).toFixed(0)}/${(100 * power.sat).toFixed(0)}/${(100 * power.quad).toFixed(0)}%`,
+      );
+    }
+    console.log(
+      `${structure.padEnd(9)} | ${sigmaTask.toFixed(2)}       | ${lines.join("  ")}  => sat>=80% at reps ${repsFor80 ?? `UNREACHABLE<=${REPS_SWEEP[REPS_SWEEP.length - 1]}`}`,
+    );
+  }
+}
+console.log(
+  "\nReading: under SHARED task-per-level, sat-vs-lin power is capped by the number of\nLEVELS, not runs — no repetition count restores it. The design therefore uses the\nVARIANT structure (distinct frozen subsets per rep) wherever the catalogue allows\n(fully at L1/L2, partially at L3, not at L4), estimates sigma_task from the variant\nspread at L1/L2, and pre-registers sat-vs-lin as decidable only if the estimate\nsupports >=80% within the granted reps. Quad detection survives every scenario.\n",
+);
+
+// --- spend under each truth (E's code review, fix 2b) ----------------------
+// The original spend table priced the LINEAR world. If quadratic is TRUE,
+// upper levels cost an order of magnitude more, and per-run ceilings censor
+// exactly the superlinearity signal. Blended $/Mtok 0.741 central; low/adv
+// scale by the tokens/request range (49.0/56.4, 66.8/56.4).
+console.log("=== PER-RUN IMPL COST UNDER EACH TRUTH (central $/Mtok; E[N]=target) ===");
+const PRICE_PER_MTOK = { low: 0.741 * (49.0 / 56.4), central: 0.741, adversarial: 0.741 * (66.8 / 56.4) };
+console.log("level(target N) | lin $ | sat $ | mild $ | quad $ (central pricing)");
+for (const targetN of [25, 50, 100, 150]) {
+  const cost = (shape: Shape) => (shape.tokens(targetN) / 1e6) * PRICE_PER_MTOK.central;
+  console.log(
+    `L(N=${String(targetN).padEnd(3)})        | $${cost(SHAPES.lin).toFixed(2).padStart(5)} | $${cost(SHAPES.sat).toFixed(2).padStart(5)} | $${cost(SHAPES.mild).toFixed(2).padStart(6)} | $${cost(SHAPES.quad).toFixed(2).padStart(6)}`,
+  );
+}
+console.log(
+  "\n=== QUADRATIC OFF-RAMP (pre-registered level-ascent rule inputs) ===\nAscend to the next level ONLY if the current level's median tokens < geometric\nmidpoint of the linear and quadratic predictions at that level; otherwise declare\nSUPERLINEAR on the evidence in hand and cancel higher levels (their information\nis no longer needed and their quadratic-truth cost is unpayable).",
+);
+console.log("level(target N) | T_lin | T_quad | geo midpoint (tokens M) | ceiling needed for quad run (impl $, adv pricing, P95 N)");
+for (const targetN of [25, 50, 100, 150]) {
+  const tLin = SHAPES.lin.tokens(targetN) / 1e6;
+  const tQuad = SHAPES.quad.tokens(targetN) / 1e6;
+  const mid = Math.sqrt(tLin * tQuad);
+  const p95N = targetN * Math.exp(1.645 * SIGMA_N);
+  const quadCeiling = (SHAPES.quad.tokens(p95N) / 1e6) * PRICE_PER_MTOK.adversarial;
+  console.log(
+    `L(N=${String(targetN).padEnd(3)})        | ${tLin.toFixed(2).padStart(5)}M | ${tQuad.toFixed(1).padStart(6)}M | ${mid.toFixed(2).padStart(6)}M | $${quadCeiling.toFixed(0)}`,
+  );
+}
+
+// --- spend table (linear-world; original) ----------------------------------
 // E[N_realized]/N_target = exp(0.5·sigma_N²) = 1.0202 (lognormal mean).
 const lognormalMean = Math.exp(0.5 * SIGMA_N * SIGMA_N);
 console.log("=== SPEND (from the corpus cost model; observed full runs $0.40–1.12 at N∈[7,18]) ===");

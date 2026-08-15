@@ -44,7 +44,8 @@ fails if a field lacks a provenance entry):
 | --- | --- | --- |
 | schemaVersion | literal | AUTOMATIC (tooling) |
 | evidenceClass | measured_pr \| synthetic_example | AUTOMATIC (ingest path) |
-| repositoryId, prNumber, prUrl | identity | AUTOMATIC (PR API) |
+| verifiedAgainst | gh-api \| manual-review \| unverified | HUMAN-ENTRY (anti-fabrication; see below) |
+| repositoryId, prNumber, prUrl | identity | AUTOMATIC (PR API); **prUrl REQUIRED on measured rows** |
 | itemSizeClass | xs/small/medium/large | HUMAN-ENTRY (declared; G1 caveat travels with it) |
 | declaredEffortHours | number \| null | HUMAN-ENTRY |
 | itemClass | feature/bug_fix/test_expansion/refactor/docs/infra/integration/other | HUMAN-ENTRY |
@@ -59,8 +60,22 @@ fails if a field lacks a provenance entry):
 | filesChanged, linesAdded, linesDeleted | int | AUTOMATIC (diff stat) |
 | openedAt, closedAt, outcome | ISO / enum | AUTOMATIC |
 | calendarSpanDays | number | DERIVED, consistency-checked to 0.1 day against its own timestamps |
-| notes, enteredBy | text / rev-* | HUMAN-ENTRY (must not name a person) |
+| notes, enteredBy | text / rev-* | HUMAN-ENTRY (must not name a person); **enteredBy REQUIRED on measured rows** |
 | capturedAt | ISO | AUTOMATIC (argument — the tooling reads no clock) |
+
+**Anti-fabrication obligations (E's code-review fix, schema-enforced).**
+An internally-consistent row is cheap to fabricate, so a
+`measured_pr` row must be checkable, owned, and verified: `prUrl` and
+`enteredBy` are REQUIRED for the measured class (optional only on
+synthetic examples), and `verifiedAgainst` must state how the AUTOMATIC
+fields were cross-checked — `gh-api` (collector re-derived them from the
+PR API) or `manual-review` (a second human compared the row against the
+PR page). `verifiedAgainst: unverified` is QUARANTINED out of the
+measured class by the schema itself: such a row can only exist as a
+synthetic example, and the ingest tool refuses it into a measured corpus
+at validation, before any corpus logic runs. Tested end-to-end,
+including the exact fabrication path (synthetic content relabeled
+measured): it dies at validation.
 
 Cross-field validation is structural, not conventional: per-round arrays
 must have exactly q entries; a PR cannot close before it opens; the
@@ -124,8 +139,11 @@ exclusions require a written reason in the corpus notes.
    `gh pr view <n> --json number,url,createdAt,closedAt,mergedAt,reviews,files,additions,deletions`
    plus `gh api repos/:owner/:repo/pulls/<n>/reviews` for round
    timestamps; HUMAN-ENTRY fields from the reviewer log and item
-   tracker; run the ingest tool with `--dry-run`, fix issues, ingest,
-   commit the corpus change.
+   tracker; VERIFY the automatic fields (re-derive via gh api, or have a
+   second person check the row against the PR page) and set
+   `verifiedAgainst` accordingly — an unverified row cannot enter the
+   measured corpus; run the ingest tool with `--dry-run`, fix issues,
+   ingest, commit the corpus change.
 
 **Pseudonymization.** Reviewers appear only as `rev-<token>`. The
 mapping pseudonym→person lives in the collector's private notes, outside

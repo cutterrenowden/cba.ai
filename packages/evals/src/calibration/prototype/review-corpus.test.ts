@@ -101,6 +101,7 @@ describe("splitCsv", () => {
 describe("parseReviewObservationCsv", () => {
   const header = [
     "evidenceClass",
+    "verifiedAgainst",
     "repositoryId",
     "prNumber",
     "itemSizeClass",
@@ -127,6 +128,7 @@ describe("parseReviewObservationCsv", () => {
   // SYNTHETIC rows: repository "synthetic-repo", authored for this test.
   const goodRow = [
     "synthetic_example",
+    "unverified",
     "synthetic-repo",
     "77",
     "medium",
@@ -174,6 +176,18 @@ describe("parseReviewObservationCsv", () => {
     const { rows, issues } = parseReviewObservationCsv(`${header}\nonly,three,cells\n`, CAPTURED_AT);
     expect(rows).toHaveLength(0);
     expect(issues[0].message).toContain("cells");
+  });
+
+  it("refuses an internally-consistent measured-class CSV row that is unverified (fabrication gate)", () => {
+    // Same synthetic content, relabeled measured_pr + unverified: the exact
+    // fabrication path E's review named. It must die at validation, before
+    // any corpus logic runs.
+    const fabricated = goodRow.replace("synthetic_example,unverified", "measured_pr,unverified");
+    const { rows, issues } = parseReviewObservationCsv(`${header}\n${fabricated}\n`, CAPTURED_AT);
+    expect(rows).toHaveLength(0);
+    const text = JSON.stringify(issues);
+    expect(text).toContain("quarantined");
+    expect(text).toContain("prUrl"); // and it lacks a checkable URL
   });
 });
 

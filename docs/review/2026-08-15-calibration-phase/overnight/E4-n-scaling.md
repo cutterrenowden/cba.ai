@@ -62,12 +62,19 @@ ratio ≈ 2 requests/behaviour (a measured input, re-checked at level 1):
 | L3 | 50 | ≈100 |
 | L4 | 75 | ≈150 |
 
-Behaviour lists are NESTED (L2 ⊃ L1, etc.) and frozen before any run:
-varying only count, never content mix. The full 75-behaviour catalogue is
-authored and committed before L1's first run; a level's task statement is
-its prefix. If express's documented surface yields fewer than 75
-verifiable behaviours during free authoring, L4 shrinks to the catalogue
-maximum and the preregistration records the change BEFORE any spend.
+The full 75-behaviour catalogue is authored and committed before L1's
+first run. A LEVEL is a behaviour COUNT; a RUN executes a frozen SUBSET
+of that size. Because a level is otherwise a single authored task, task
+idiosyncrasy is a random effect that repetitions of one frozen task can
+never average away (E's code-review finding — §4b) — so reps within a
+level use DISTINCT frozen subsets ("variant" structure) wherever the
+catalogue allows: fully at L1 (3×12 disjoint) and L2 (3×25 disjoint =
+the whole catalogue), partially at L3 (3×50, overlapping by
+construction), not at L4 (75 = the full catalogue; its reps share one
+task and are labeled so). All subsets are frozen and committed before
+any run. If express's documented surface yields fewer than 75 verifiable
+behaviours during free authoring, L4 shrinks to the catalogue maximum
+and the preregistration records the change BEFORE any spend.
 
 **Realized N is the regressor.** Scope targets N but does not fix it
 (within-group logSD(N) ≈ 0.20). Analysis regresses ln(tokens) on
@@ -118,10 +125,41 @@ P(β̂ lands in the true band), central σ_resid = 0.08:
 
 Adversarial σ_resid = 0.12: D2 holds 97.9/85.4/100/99.9; D4 degrades to
 87.5/74.0/100/97.3. RSS selection accuracy ≥93% for D2 in all noise
-scenarios. **Headline: linear-vs-quadratic is decided at 100% by every
-design, including the 8-run stage; the expensive question is saturating-
-vs-linear, and only the 12-run 4-level design keeps it above 94% at
-central noise.**
+scenarios. **These numbers assume no task-level random effect and are
+the IDEALIZED ceiling — see §4b, which supersedes them for the
+saturating-vs-linear contrast.**
+
+### 4b. Task random effect (E's code-review fix — the honest power)
+
+A level is one authored task; its idiosyncrasy (own B budget, scope→N
+quirk) is a random effect σ_task the idealized table ignored. Grounding:
+within-group B logSD 0.10–0.12 (~0.05 on totals) is the floor, corpus
+between-group sd(ln tokens) 0.391 the ceiling; 0.10/0.20 bracket the
+plausible range for same-type, same-repo subsets of one catalogue.
+Simulated (4-level design, central σ_resid, P(band ok) lin/sat/quad):
+
+| structure | σ_task | ×3 reps | ×8 reps | sat ≥80% at |
+| --- | --- | --- | --- | --- |
+| shared task per level | 0.10 | 88/75/100% | 91/75/100% | **UNREACHABLE ≤8** |
+| shared task per level | 0.20 | 61/64/100% | 62/63/100% | **UNREACHABLE ≤8** |
+| variant subsets per rep | 0.10 | 96/83/100% | 100/94/100% | **3 reps** |
+| variant subsets per rep | 0.20 | 83/73/100% | 97/81/100% | **8 reps** |
+
+Honest reading: under a shared task per level, sat-vs-lin power is
+capped by the number of LEVELS — no repetition count restores it. The
+variant-subset design (§2) restores ≥80% at 3 reps if σ_task ≈ 0.10,
+and needs ~8 reps/level (≈32 runs, roughly 2.7× the D2 budget) at
+σ_task ≈ 0.20. **Quadratic detection survives every scenario at 100%.**
+The confirmatory claim is therefore re-scoped: the PRIMARY question E4
+answers unconditionally is SUPERLINEAR-OR-NOT; the sublinear/linear
+separation is CONDITIONAL — decidable only if σ_task, estimated from
+the variant spread at L1/L2 (6 runs, df≈4, admittedly crude), supports
+≥80% power within granted reps. Pre-registered rule: if the σ_task
+estimate implies sat-vs-lin power < 80% at the granted budget, the
+experiment REPORTS "sublinear-vs-linear undecidable at this scale"
+rather than a weak verdict, and the per-run trajectory analysis (§3c,
+level-effect-immune because the plateau is observed within each run)
+carries the mechanism question.
 
 ## 5. Spend (corpus cost model; observed full runs $0.40–1.12 at N∈[7,18])
 
@@ -141,43 +179,83 @@ Per-run: L1 ≈ $1.05 impl / $2.4 total; L4 ≈ $6.4 impl / $14 total
 that IS the price of measuring beyond support, and it is stated rather
 than squeezed.
 
-**Ceiling-censoring hazard (quantified in the script):** at L4 the
-existing $10 per-run implementation ceiling is hit with probability up to
-6.8% (adversarial $/req, upper-tail realized N). A ceiling-hit censors
-exactly the upper tail that tests superlinearity, biasing β̂ DOWNWARD
-(toward "linear/sublinear" — the friendly direction). The grant must
-therefore either (a) raise the impl ceiling to $15 for L4 runs only, or
-(b) pre-register ceiling-hits as recorded censoring events excluded from
-the shape fit with the censoring count reported. Proposal: (a), because
-(b) discards the most informative runs. Evaluator per-run ceiling ($6)
-similarly needs $8 headroom at L4 (evaluator scales with the criteria
-count that scales with behaviours).
+### 5b. Spend if the world is NOT linear (E's code-review fix)
+
+The table above prices the linear world. Per-run implementation cost at
+central pricing UNDER EACH TRUTH (from the script):
+
+| level | lin | sat | mild (β=1.3) | quad |
+| --- | --- | --- | --- | --- |
+| L1 (N≈25) | $1.06 | $0.94 | $1.36 | $2.55 |
+| L2 (N≈50) | $2.13 | $1.70 | $3.35 | **$10.43** |
+| L3 (N≈100) | $4.26 | $3.06 | $8.26 | **$42.15** |
+| L4 (N≈150) | $6.39 | $4.32 | $13.98 | **$95.15** |
+
+Under quadratic truth L3/L4 are unpayable (an uncensored L4 quad run
+needs a ~$218 impl ceiling at P95 realized N) AND unnecessary: the
+quadratic signal is decisive far earlier. The design therefore never
+buys them in a quadratic world:
+
+**Quadratic off-ramp (pre-registered level-ascent rule).** Ascend to the
+next level ONLY if the current level's median implementer tokens < the
+geometric midpoint of the linear and quadratic predictions at that
+level (L1: 2.23M; L2: 6.36M; L3: 18.08M — all frozen here, before any
+run). Otherwise declare SUPERLINEAR on the evidence in hand, cancel the
+higher levels, and report — their information is no longer needed and
+their quadratic-truth cost is unpayable. The superlinearity signal thus
+SURVIVES censoring because the decision is made from completed cheap
+levels, never from truncated expensive ones.
+
+**Per-level implementation ceilings (grant ask), sized so no
+informative run is censored under any still-possible truth at its
+level:** L1 $8 (quad P95 ≈ $6), L2 $25 (quad P95 ≈ $24), L3 $25 and
+L4 $30 (these run only after the L2/L3 off-ramps have excluded the
+quadratic branch; ceilings cover linear/sat/mild upper tails, mild-L4
+P95 ≈ $25). Evaluator per-run ceiling $8 at L3/L4 (scales with criteria
+count). Ceiling-hits, should one still occur, are recorded censoring
+events reported with the fit — never re-run to replace, never trimmed.
 
 ## 6. Recommended execution: two pre-registered stages
 
-**Stage 1 = D4** ({25,50}×3 + {100}×2, 8 runs, total $31–54): decides
-H-quad at 100% and gives a first out-of-support β̂.
-**Stage 2 = complete D2** (add {100}×1 + {150}×3, 4 runs, total $41–69):
-runs UNCONDITIONALLY unless Stage 1 already produced β̂ > 1.5 with RSS
-preferring N(N−1)/2 — in that case the accretion regime is established,
-large-N forecasting moves to the quadratic branch, and the remaining
-budget is returned (the saturating-vs-linear contrast is moot under
-established accretion). The escalation rule is fixed here, before any
-data: Stage 2 is not optional on a friendly Stage-1 result; skipping it
-requires the specific quadratic trigger above.
+**Stage 1 = D4** ({25,50}×3 + {100}×2, 8 runs, variant subsets, total
+$31–54 linear-world): decides H-quad at 100% (with the §5b off-ramp
+usually firing at L1/L2 in a quadratic world, well before L3) and gives
+a first out-of-support β̂ plus the σ_task estimate from the L1/L2
+variant spread.
+**Stage 2 = complete D2** (add {100}×1 + {150}×3, 4 runs, total $41–69
+linear-world): runs UNCONDITIONALLY unless (a) an off-ramp fired —
+superlinear declared, remaining budget returned; or (b) the L1/L2
+medians sit ABOVE the linear prediction but below the off-ramp midpoint
+(mild-world signature): then STOP and return to the owner with the
+measured slope, because L3/L4 costs under the measured shape (up to
+~$14/run central at β=1.3) must be re-approved against the cap rather
+than silently absorbed. The escalation rule is fixed here, before any
+data: Stage 2 is not optional on a friendly Stage-1 result.
 
 Aggregate spend proposal for the grant: **HARD cap $130** (adversarial
-D2 total $123.09), stage-1 sub-cap $55. Existing global ledger and
-worst-case booking continue unchanged.
+linear-world D2 total $123.09; quadratic world off-ramps at ≈$87 total;
+mild world checkpoints at (b) for re-approval), stage-1 sub-cap $55.
+Optional pre-authorized extension (owner's choice, not default): if the
+σ_task estimate lands ≤0.10, +$60 buys reps to 5 at L1–L3 and lifts
+sat-vs-lin power to ~89% (§4b); at σ_task ≈0.20 the honest answer is
+"undecidable at this scale" and no extension is requested. Existing
+global ledger and worst-case booking continue unchanged.
 
 ## 7. Stop rules (mechanical, pre-registered)
 
 1. Ascending level order within each stage; all runs of a level complete
-   before the next level starts.
+   before the next level starts. LEVEL ENTRY is gated by the §5b
+   quadratic off-ramp: median tokens of the completed level must sit
+   below the frozen geometric-midpoint threshold, else SUPERLINEAR is
+   declared and higher levels are cancelled (findings reported from
+   completed levels only).
 2. Before each paid call: refuse if settled-so-far ≥ the applicable cap.
    After each settle: if (remaining planned runs × largest settled
    same-level run cost) > (cap − settled), STOP with "cannot complete
-   within cap" — the run count is never quietly reduced.
+   within cap" — the run count is never quietly reduced. Before each
+   LEVEL: project its cost as reps × the current best-fit shape's
+   prediction at that level; if settled + projection > cap, STOP and
+   re-propose with the measured shape (the mild-world checkpoint, §6(b)).
 3. Scope-lever failure: if a level's realized median N < 0.6× target
    (e.g. the agent batches behaviours), STOP after that level; the
    scope→N design is re-anchored and re-preregistered before any further

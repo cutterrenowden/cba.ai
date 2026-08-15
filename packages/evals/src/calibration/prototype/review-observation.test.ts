@@ -24,6 +24,7 @@ export function syntheticReviewObservation(
   return {
     schemaVersion: REVIEW_OBSERVATION_SCHEMA_VERSION,
     evidenceClass: "synthetic_example",
+    verifiedAgainst: "unverified",
     repositoryId: "synthetic-repo",
     prNumber: 101,
     prUrl: "https://example.invalid/synthetic-repo/pull/101",
@@ -145,6 +146,61 @@ describe("ReviewObservationSchema", () => {
 
   it("derives a stable observation id from repository and PR number", () => {
     expect(reviewObservationId(syntheticReviewObservation())).toBe("synthetic-repo#pr-101");
+  });
+});
+
+describe("measured-class anti-fabrication obligations", () => {
+  /**
+   * A measured-SHAPED row for negative testing only. It still describes no
+   * real PR (repository "synthetic-repo", example.invalid URL); it exists to
+   * prove the schema's measured-class gate, and it never touches a corpus.
+   */
+  const measuredShaped = (overrides: Partial<ReviewObservation> = {}): ReviewObservation =>
+    syntheticReviewObservation({
+      evidenceClass: "measured_pr",
+      verifiedAgainst: "gh-api",
+      ...overrides,
+    });
+
+  it("accepts a measured row carrying prUrl, enteredBy, and a real verification method", () => {
+    expect(ReviewObservationSchema.safeParse(measuredShaped()).success).toBe(true);
+    expect(
+      ReviewObservationSchema.safeParse(measuredShaped({ verifiedAgainst: "manual-review" }))
+        .success,
+    ).toBe(true);
+  });
+
+  it("refuses a measured row without prUrl — an uncheckable row is not a measurement", () => {
+    const row = measuredShaped();
+    delete (row as Partial<ReviewObservation>).prUrl;
+    const parsed = ReviewObservationSchema.safeParse(row);
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(JSON.stringify(parsed.error.issues)).toContain("prUrl");
+    }
+  });
+
+  it("refuses a measured row without enteredBy — a row nobody owns", () => {
+    const row = measuredShaped();
+    delete (row as Partial<ReviewObservation>).enteredBy;
+    expect(ReviewObservationSchema.safeParse(row).success).toBe(false);
+  });
+
+  it("quarantines unverified rows out of the measured class", () => {
+    const parsed = ReviewObservationSchema.safeParse(
+      measuredShaped({ verifiedAgainst: "unverified" }),
+    );
+    expect(parsed.success).toBe(false);
+    if (!parsed.success) {
+      expect(JSON.stringify(parsed.error.issues)).toContain("quarantined");
+    }
+  });
+
+  it("still allows synthetic rows to be unverified and URL-less", () => {
+    const row = syntheticReviewObservation();
+    delete (row as Partial<ReviewObservation>).prUrl;
+    delete (row as Partial<ReviewObservation>).enteredBy;
+    expect(ReviewObservationSchema.safeParse(row).success).toBe(true);
   });
 });
 

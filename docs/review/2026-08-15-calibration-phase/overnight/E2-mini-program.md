@@ -95,16 +95,28 @@ Each maps a long-horizon model prediction to a measured readout with
 bands fixed before execution. Bands partition the space; boundaries to
 the middle band.
 
-**H-E2-1 — correlation floor (the structural protection).** Prediction:
-per-item ln-token residuals (vs the floor+budget forecast) share a
-common program-level offset; they do NOT diversify by √n. Readout: the
-mean pairwise correlation ρ̂ of residuals across the ≥6 AI items.
-Bands: ρ̂ < 0.15 — shared-factor structure NOT visible at this scale
-(the floor stays as policy, unfalsified); ρ̂ ∈ [0.15, 0.9] — correlation
-floor SUPPORTED as measurement; ρ̂ > 0.9 — near-perfect coupling: the
-regime offset dominates and per-item terms are noise (bands must widen
-further than the current model). n=6 makes this coarse; the reading is
-directional, and is pre-labeled exploratory-leaning-confirmatory.
+**H-E2-1 — shared-offset consistency (DIRECTIONAL, revised per E's code
+review).** The original readout (mean pairwise correlation ρ̂ of
+residuals) was undefined: with ONE residual per item there are no pairs
+to correlate — withdrawn. Prediction unchanged: per-item ln-token
+residuals r_i (vs each item's frozen forecast) share a common
+program-level offset and do not diversify by √n. Estimable readouts,
+from the ≥6 AI-item residuals:
+- m̄ = mean(r_i) — the program's REALIZED shared offset (one draw;
+  effective n=1 by construction);
+- s = SD(r_i) — the within-program spread, which independently tests
+  the within-group σ≈0.20 transfer to real items;
+- R = n·m̄²/s² — under no shared factor and unbiased forecasts,
+  approximately F(1, n−1); reported alongside.
+Bands on |m̄| (boundaries to the middle band): |m̄| ≤ 0.10 — no visible
+shared offset (one draw licenses NO narrowing of the floor either way);
+|m̄| ∈ (0.10, 0.9] — consistent with the corpus between-group σ≈0.42
+acting as a shared component (floor supported directionally); |m̄| >
+0.9 (>2σ_between) — the shared component exceeds the modeled scale:
+widen. Pre-stated label: one program is ONE draw of the shared offset;
+the variance SHARE separating shared from idiosyncratic needs ≥3
+programs; this experiment checks consistency and catches gross
+violations, nothing stronger.
 
 **H-E2-2 — rework rate (q, f).** Prediction (central priors): q ∈
 [1, 3] rounds; f such that the attempt multiplier M ∈ [1, 1.27]
@@ -213,11 +225,11 @@ Stop rules (mechanical):
 
 | result pattern | interpretation | consequence |
 | --- | --- | --- |
-| All 8 merged; H-E2-1 ρ̂ ∈ [0.15,0.9]; M̂ ≤ 1.27; queue share 20–60%; overhead ≤ 1.15; N ratio ∈ [0.5,2] | Aggregation model's central structure SUPPORTED at small scale | Program-level bands keep current widths; E1+E3 remain the blocking gaps; propose scaling E2's protocol to the next program |
+| All 8 merged; H-E2-1 \|m̄\| ∈ (0.10,0.9]; M̂ ≤ 1.27; queue share 20–60%; overhead ≤ 1.15; N ratio ∈ [0.5,2] | Aggregation model's central structure SUPPORTED at small scale | Program-level bands keep current widths; E1+E3 remain the blocking gaps; propose scaling E2's protocol to the next program |
 | Items merge but M̂ > 1.6 or overhead > 1.15 | Rework/integration priors were the optimistic fiction B warned about | Widen the rework/integration links to the measured values; the compute-budget cap output widens; naive-anchor destruction gets a second measured leg |
 | Queue share > 60% | Review bottleneck confirmed as dominating at even 8-item scale | The feasibility screen's adversarial edge becomes central; "add review capacity or do not commit" moves from robust advice to measured fact |
 | N ratio > 2 (real items cost ≫ frozen equivalents) | The corpus's pre-scoped precondition was worth ≥2× — small-task excellence was conditional | All program forecasts inherit an unfrozen-item multiplier; E4's frozen-task levels get a stated external-validity caveat |
-| ρ̂ < 0.15 | Shared-factor coupling invisible at n=6 | Correlation floor stays as POLICY (labeled), not measurement; no narrowing is licensed either way |
+| \|m̄\| ≤ 0.10 | Shared offset invisible in this program's single draw | Correlation floor stays as POLICY (labeled), not measurement; no narrowing is licensed either way (one draw cannot retire a floor) |
 | ≥1 item abandoned at 3 attempts | First measured failure-branch observation | P(failure) gets its first real rate; the ≤0.21 rule-of-three bound gets company; reserve becomes partially measured |
 | Program cannot complete under $40 | The cost priors for real items were low — itself a headline measurement | STOP per rule 2; report measured burn vs prior; re-propose with measured numbers (never a silent cap raise) |
 | Spec authoring ≫ declared (i7 or AI-item specs) | The invisible-precondition line (70–652 h at Q4 scale) is real and large | The human line enters program forecasts as a measured level, not a footnote |
