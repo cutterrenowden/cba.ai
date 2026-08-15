@@ -181,6 +181,21 @@ export interface LedgerRow {
 
 export type ResolutionMode = "group" | "type" | "prior";
 
+/**
+ * Decomposition of a metric's predictive width for consumers that carry
+ * shared factors themselves (the item-distribution contract): `idioLn` is
+ * the idiosyncratic run-to-run width; `placementLn` is the task-placement
+ * width and is EITHER already resolved into the center (group mode: the
+ * task's own measured median pins placement) OR must be carried by the
+ * consumer's shared group/repo factors (prior mode). Invariant:
+ * sigmaLn == sqrt(idioLn² + placementLn²).
+ */
+export interface SigmaComponents {
+  idioLn: number;
+  placementLn: number;
+  placementCarrier: "resolved-in-center" | "shared-factor";
+}
+
 export interface ShortHorizonForecast {
   regimeId: string;
   pricingId: string;
@@ -197,6 +212,12 @@ export interface ShortHorizonForecast {
   costUsd: QuantileSet;
   /** Primary hours output = latency-law variant (labeled, contested out-of-group). */
   activeHours: QuantileSet;
+  /** Width decomposition per metric (for shared-factor-carrying consumers). */
+  sigmaComponents: {
+    tokens: SigmaComponents;
+    costUsd: SigmaComponents;
+    activeHours: SigmaComponents;
+  };
   hoursVariants: {
     latencyLaw: QuantileSet;
     /** Train geomean of activeAgentHours — the E-preferred fallback. */
@@ -519,6 +540,18 @@ export function predictFromFit(
   const sigTok = predictiveSigma(fit.sig.tokens, r.mode, r.k);
   const sigCost = predictiveSigma(fit.sig.costUsd, r.mode, r.k);
   const sigHrs = predictiveSigma(fit.sig.activeHours, r.mode, r.k);
+  const components = (s: MetricSigmas): SigmaComponents =>
+    r.mode === "group"
+      ? {
+          idioLn: s.within * Math.sqrt(1 + 1 / Math.max(1, r.k)),
+          placementLn: 0,
+          placementCarrier: "resolved-in-center",
+        }
+      : {
+          idioLn: s.within,
+          placementLn: s.between * Math.sqrt(1 + 1 / Math.max(1, r.k)),
+          placementCarrier: "shared-factor",
+        };
   const tokens = quantiles(tokensP50, sigTok);
   const costUsd = quantiles(costP50, sigCost);
   const latencyLaw = quantiles(hoursLatencyP50, sigHrs);
@@ -618,6 +651,11 @@ export function predictFromFit(
     tokens,
     costUsd,
     activeHours: latencyLaw,
+    sigmaComponents: {
+      tokens: components(fit.sig.tokens),
+      costUsd: components(fit.sig.costUsd),
+      activeHours: components(fit.sig.activeHours),
+    },
     hoursVariants: { latencyLaw, labeledConstant },
     pSuccess,
     divergence: {
