@@ -111,8 +111,9 @@ Evidence produced 2026-08-15 under `%TEMP%\agentd-repos\` (logs:
 Observed corpus economics (14 runs, claude-sonnet-5 @ 2.1.x): implementation
 $0.35–0.70 per run; evaluator $0.37–0.72; fully-settled per-repetition
 totals in Experiment 4: $0.91–1.12. Predicted implementation for this task:
-C6 ~0.63M tokens ≈ $0.45–0.70; C2d ~0.38M ≈ $0.30–0.45 (the disagreement is
-the point of the run).
+floor+budget model ~0.63M tokens ≈ $0.45–0.70; mapping-level extrapolation
+~0.38M ≈ $0.30–0.45. The gap is what the run measures, under §5's scope
+statement.
 
 | item | expected | proposed ceiling |
 | --- | --- | --- |
@@ -127,9 +128,16 @@ NOT auto-respend: it stops and reports to the owner (Experiment-4 lesson).
 
 ## 5. Sequential design — preregistered decision rule (runs 2–3 conditional)
 
-Two readouts per run, roles fixed in advance (E's scoping is binding:
+**SCOPE (E's selection review, binding — this replaces every earlier
+"tie-breaker" framing):** no outcome of this experiment touches C2d inside
+its validated 21k–113k range. The experiment tests exactly two things: the
+mapping's BELOW-RANGE EXTRAPOLATION, and the floor+budget MECHANISM —
+including, separately, its task-keyed budget component (Readout C). Verdicts
+are worded against those claims only, never as a global candidate ranking.
+
+Three readouts per run, roles fixed in advance (E's scoping is binding:
 first-request context is a mechanical floor confirmation, NOT an independent
-C2d test; the mapping predicts a mid-session average):
+test of the mapping, which predicts a mid-session average):
 
 **Readout A — mechanism confirmation (first-request input-side context, C₁):**
 - Floor-consistent: C₁ ∈ **[36.7k, 42.6k]** (corpus floor 39,243–40,064,
@@ -148,6 +156,26 @@ mapping 31,235 × exp(±2×0.113) = [24.9k, 39.2k]; plateau
 - **M ≤ 39.2k**: mapping side (inside the mapping band's upper edge).
 - **39.2k < M < 42.0k**: ambiguous.
 
+**Readout C — budget decomposition (preregistered; E's selection-review
+requirement): B̂ = M − C₁.** The floor+budget model's plateau is C0 + B with
+B TASK-KEYED: the express test-expansion band is **[15.5k, 19.4k]** (median
+16,952). Preregistered acceptance band with ±15% drift margin:
+**B̂ ∈ [13.2k, 22.3k]**. Verdict wording, fixed in advance:
+- M ≥ 42.0k AND B̂ in band → unqualified floor+budget result: floor
+  mechanism AND task-keyed budget component both supported.
+- M ≥ 42.0k AND **B̂ < 13.2k** (equivalently M in roughly [42.0k, 52.7k] at
+  the corpus floor) → **QUALIFIED verdict, exact wording:** "The floor
+  mechanism is supported and the mapping's below-range extrapolation is
+  impeached; the task-keyed budget component of the floor+budget model is
+  ALSO impeached — the measured budget falls below the express task-group
+  band, so B is repo- or size-dependent and the budget table must be
+  re-keyed before reuse." An M in [42k, ~50k] must NOT be scored as an
+  unqualified floor+budget win.
+- **B̂ > 22.3k** → the mirror-image qualified verdict: floor supported,
+  budget above the task-keyed band, same re-keying consequence.
+Readout C qualifies the VERDICT WORDING only; it never changes the §5
+termination decision or the spend.
+
 **Termination rule:**
 - **Run 1 TERMINATES the experiment** iff Readout A is floor-consistent AND
   M ≥ 42.0k: floor+budget confirmed at this cell; the mapping's
@@ -164,6 +192,18 @@ mapping 31,235 × exp(±2×0.113) = [24.9k, 39.2k]; plateau
   median in the ambiguous gap → report "unresolved at this cell", stop.
   There is no fourth run under any outcome.
 
+**Asymmetric termination error rates, stated (E's selection-review
+requirement):**
+- P(run-1 TERMINATING floor+budget verdict when the mapping level is in
+  fact true) = P(M ≥ 42.0k | ln M ~ N(ln 31,235, 0.113)) = Φ(−2.62) ≈
+  **0.4%** — the only path that can END the experiment with a wrong verdict.
+- P(a mapping-side signal when floor+budget is in fact true) =
+  P(M ≤ 39.2k | ln M ~ N(ln 56,436, 0.180)) = Φ(−2.03) ≈ **2.2%** — this
+  path cannot produce a wrong verdict; it spends runs 2–3 replicating a
+  surprise, so its cost is money (≤ the §4 worst case), not a false
+  conclusion. The asymmetry is deliberate: verdict-safety is bought at the
+  cheap end, spend-risk carried at the tolerable one.
+
 **Runs actually required:** 1 in the expected case; 2–3 only on surprise or
 ambiguity. This is deliberately NOT Experiment 4's 3-for-confirmatory
 symmetry: that design estimated replicate variance for a measurement; this
@@ -179,7 +219,9 @@ power-optimal spend here.)
 context on semver falls in the corpus floor band [36.7k, 42.6k], NOT at the
 mapping's extrapolated 31.2k level, AND median context/request falls at or
 above 42.0k. Falsification: C₁ ≤ 34.4k or M ≤ 39.2k sustained across the
-sequential rule above.
+sequential rule above. The budget readout B̂ (Readout C) is preregistered
+alongside it and grades the floor+budget model's task-keyed component
+independently of H-floor's own verdict.
 
 ## 6. What "floor-crossing" means — for the owner, in plain language
 
