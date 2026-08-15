@@ -22,6 +22,10 @@ import {
   type SimWorkItem,
   type WorkItemClassFlags,
 } from "./long-horizon-sim";
+import {
+  fromShortHorizonForecast,
+  type ItemDistribution,
+} from "./item-distribution";
 import { simParam, type SimParam } from "./provenance";
 
 // ---------------------------------------------------------------------------
@@ -534,5 +538,139 @@ describe("ADVERSARIAL: the gate refuses confident optimistic-prior plans", () =>
         .map((b) => b.key);
       expect(keys).toContain("specAuthoringHoursPerItem");
     }
+  });
+});
+
+// ---------------------------------------------------------------------------
+// INTEGRATION CONTRACT: injected item distributions (item-distribution.ts)
+// ---------------------------------------------------------------------------
+
+function mockDistribution(over: Partial<ItemDistribution> = {}): ItemDistribution {
+  return {
+    tokensLn: { mu: Math.log(632_146), sigmaIdio: 0.5 },
+    activeHoursLn: { mu: Math.log(0.0346), sigmaIdio: 0.5 },
+    sharedFactorKeys: ["regime", "repo:r1", "group:g1"],
+    failure: { pFail: 0, provenance: "prior", source: "mock" },
+    links: [
+      {
+        key: "tokensPerAttempt",
+        provenance: "measured",
+        source: "mock short-horizon corpus fit",
+        affects: ["totalDeliveryCostUsd"],
+      },
+      {
+        key: "activeHoursPerAttempt",
+        provenance: "measured",
+        source: "mock short-horizon corpus fit",
+        affects: ["calendarWeeks"],
+      },
+    ],
+    ...over,
+  };
+}
+
+function injectAll(
+  items: SimWorkItem[],
+  dist: ItemDistribution,
+): Record<string, ItemDistribution> {
+  return Object.fromEntries(items.map((i) => [i.id, dist]));
+}
+
+describe("item-distribution injection contract", () => {
+  it("(1) injected idio sigma lands in the idio channel only; the shared channel is untouched", () => {
+    const items = uniformItems(1);
+    const wide = simulate(
+      scenario(items, {
+        itemDistributions: injectAll(
+          items,
+          mockDistribution({ tokensLn: { mu: Math.log(632_146), sigmaIdio: 0.5 } }),
+        ),
+      }, measuredReviewParams()),
+      { seed: 77, replicates: 300 },
+    );
+    const narrow = simulate(
+      scenario(items, {
+        itemDistributions: injectAll(
+          items,
+          mockDistribution({ tokensLn: { mu: Math.log(632_146), sigmaIdio: 0.05 } }),
+        ),
+      }, measuredReviewParams()),
+      { seed: 77, replicates: 300 },
+    );
+    // Idio channel tracks the injected sigma (rework adds a little noise).
+    expect(wide.varianceDecomposition.sdLnTokensIdioOnly).toBeGreaterThan(0.4);
+    expect(wide.varianceDecomposition.sdLnTokensIdioOnly).toBeLessThan(0.65);
+    expect(narrow.varianceDecomposition.sdLnTokensIdioOnly).toBeLessThan(0.2);
+    // Shared channel is the simulator's own and must not move with it.
+    const sharedOf = (s: typeof wide) =>
+      Math.sqrt(
+        Math.max(
+          0,
+          s.varianceDecomposition.sdLnTokensFull ** 2 -
+            s.varianceDecomposition.sdLnTokensIdioOnly ** 2,
+        ),
+      );
+    expect(Math.abs(sharedOf(wide) - sharedOf(narrow))).toBeLessThan(0.15);
+  });
+
+  it("(2) a provenance-prior link in the injected distribution still trips the gate", () => {
+    const items = uniformItems(20);
+    // Control: E1 fixture without injection emits the calendar.
+    const control = simulate(scenario(items, {}, measuredReviewParams()), {
+      seed: 88,
+      replicates: 60,
+    });
+    expect(control.calendarWeeks.status).toBe("emitted");
+    // Same scenario, injected distributions whose HOURS link is a prior.
+    const injectedPrior = mockDistribution({
+      links: [
+        {
+          key: "tokensPerAttempt",
+          provenance: "measured",
+          source: "mock",
+          affects: ["totalDeliveryCostUsd"],
+        },
+        {
+          key: "activeHoursPerAttempt",
+          provenance: "prior",
+          source: "short-horizon N-forecast is a prior for this item class",
+          affects: ["calendarWeeks"],
+        },
+      ],
+    });
+    const gated = simulate(
+      scenario(items, { itemDistributions: injectAll(items, injectedPrior) }, measuredReviewParams()),
+      { seed: 88, replicates: 60 },
+    );
+    expect(gated.calendarWeeks.status).toBe("refused");
+    if (gated.calendarWeeks.status === "refused") {
+      const blocker = gated.calendarWeeks.refusal.bindingParameters.find(
+        (b) => b.key === "item:activeHoursPerAttempt",
+      )!;
+      expect(blocker.provenance).toBe("prior");
+      expect(blocker.binding).toBe("structural");
+      expect(blocker.note).toContain("provenance gates directly");
+    }
+  });
+
+  it("(3) same-seed determinism survives injection; the adapter stub stays a stub", () => {
+    const items = uniformItems(8);
+    const over = { itemDistributions: injectAll(items, mockDistribution()) };
+    const a = simulate(scenario(items, over), { seed: 123, replicates: 60 });
+    const b = simulate(scenario(items, over), { seed: 123, replicates: 60 });
+    expect(JSON.stringify(a)).toBe(JSON.stringify(b));
+    expect(() =>
+      fromShortHorizonForecast(
+        {
+          tokensP50: 632_146,
+          tokensSigmaIdio: 0.206,
+          activeHoursP50: 0.0346,
+          activeHoursSigmaIdio: 0.206,
+          links: [],
+          failure: { pFail: 0, provenance: "prior", source: "stub" },
+        },
+        { repoId: "r1", taskGroup: "g1" },
+      ),
+    ).toThrow(/short-horizon/);
   });
 });

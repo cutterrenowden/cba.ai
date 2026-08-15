@@ -37,6 +37,7 @@
  * it, no Date.now anywhere.
  */
 import { mulberry32, normal, type Rng } from "../../rng";
+import type { GatedOutputKey, ItemDistribution } from "./item-distribution";
 import {
   BINDING_IMPACT_RATIO,
   gateOutput,
@@ -128,6 +129,14 @@ export interface SimScenario {
   humanCapacityHoursPerWeek: number;
   deadlineWeeks: number;
   params: SimScenarioParams;
+  /**
+   * Injected per-item distributions from the short-horizon model (the
+   * item-distribution.ts contract), keyed by item id. An injected
+   * distribution is AUTHORITATIVE for its item: internal size/integration
+   * priors and the pFail scenario param do not apply; its link provenance
+   * flows into the G8 gate.
+   */
+  itemDistributions?: Record<string, ItemDistribution>;
 }
 
 /** Defaults: every unmeasured knob labeled with what it is. */
@@ -340,22 +349,55 @@ function runReplicate(
   for (const item of scenario.items) {
     if (!item.cls.aiSuitable || item.cls.humanOwned) continue;
     aiCount += 1;
-    const sizeMult = item.sizeClass === "in_support" ? 1 : outMult;
-    const base =
-      MEASURED_ANCHORS.tokensPerAttemptInSupport *
-      sizeMult *
-      (item.cls.integration ? integrationMult : 1) *
-      M *
-      (R.get(item.repoId) ?? 1) *
-      (T.get(item.taskGroup) ?? 1);
+    const injected = scenario.itemDistributions?.[item.id];
+    let baseTokens: number;
+    let baseHours: number;
+    let sigmaTok: number;
+    let sigmaHours: number;
+    let itemPFail: number;
+    if (injected) {
+      // The injected distribution is AUTHORITATIVE for this item: internal
+      // size/integration priors do not apply, and shared factors multiply
+      // only where the distribution names them (see item-distribution.ts).
+      const mult =
+        (injected.sharedFactorKeys.includes("regime") ? M : 1) *
+        (injected.sharedFactorKeys.includes(`repo:${item.repoId}`)
+          ? (R.get(item.repoId) ?? 1)
+          : 1) *
+        (injected.sharedFactorKeys.includes(`group:${item.taskGroup}`)
+          ? (T.get(item.taskGroup) ?? 1)
+          : 1);
+      baseTokens = Math.exp(injected.tokensLn.mu) * mult;
+      baseHours = Math.exp(injected.activeHoursLn.mu) * mult;
+      sigmaTok = injected.tokensLn.sigmaIdio;
+      sigmaHours = injected.activeHoursLn.sigmaIdio;
+      itemPFail = injected.failure.pFail;
+    } else {
+      const sizeMult = item.sizeClass === "in_support" ? 1 : outMult;
+      baseTokens =
+        MEASURED_ANCHORS.tokensPerAttemptInSupport *
+        sizeMult *
+        (item.cls.integration ? integrationMult : 1) *
+        M *
+        (R.get(item.repoId) ?? 1) *
+        (T.get(item.taskGroup) ?? 1);
+      baseHours = baseTokens / burn;
+      sigmaTok = MEASURED_ANCHORS.idioSigma;
+      sigmaHours = MEASURED_ANCHORS.idioSigma;
+      itemPFail = pFail;
+    }
 
-    const firstAttempt = base * logNormal(rng, MEASURED_ANCHORS.idioSigma);
-    let itemTokens = firstAttempt;
-    const execHoursByAttempt = [firstAttempt / burn];
+    // ONE idiosyncratic draw per attempt, shared by tokens and hours —
+    // they co-move through burn in the measured corpus. Draw counts are
+    // identical with and without injection, so seeds stay comparable.
+    const z = normal(rng);
+    const firstTokens = baseTokens * Math.exp(sigmaTok * z);
+    let itemTokens = firstTokens;
+    const execHoursByAttempt = [baseHours * Math.exp(sigmaHours * z)];
     let reviewRounds = 0;
     let failed = false;
 
-    if (rng() < pFail) {
+    if (rng() < itemPFail) {
       // FIRST-CLASS FAILURE: consumption kept, scope lost, no review.
       failed = true;
       failures += 1;
@@ -364,9 +406,9 @@ function runReplicate(
         reviewRounds += 1;
         if (rng() < q) break;
         if (round === MAX_REVIEW_ROUNDS) break; // escalated; delivered as-is
-        const rework = f * base * logNormal(rng, MEASURED_ANCHORS.idioSigma);
-        itemTokens += rework;
-        execHoursByAttempt.push(rework / burn);
+        const zRework = normal(rng);
+        itemTokens += f * baseTokens * Math.exp(sigmaTok * zRework);
+        execHoursByAttempt.push(f * baseHours * Math.exp(sigmaHours * zRework));
         reworkAttempts += 1;
       }
     }
@@ -621,6 +663,43 @@ function analyzeBinding(
   return reports.sort((a, b) => b.impactRatio - a.impactRatio);
 }
 
+/**
+ * Gate reports for injected item-distribution links. An injected link has
+ * no aggregator-level range to sweep, so it binds STRUCTURALLY on
+ * provenance alone: a prior/policy link that `affects` a gated output
+ * blocks that output exactly like a prior scenario parameter. Deduped by
+ * link key, keeping a blocking provenance over a non-blocking one.
+ */
+function injectedLinkReports(
+  scenario: SimScenario,
+  output: GatedOutputKey,
+): BindingParameterReport[] {
+  const dists = scenario.itemDistributions;
+  if (!dists) return [];
+  const byKey = new Map<string, BindingParameterReport>();
+  for (const dist of Object.values(dists)) {
+    for (const link of dist.links) {
+      if (!link.affects.includes(output)) continue;
+      const key = `item:${link.key}`;
+      const blocking = link.provenance === "prior" || link.provenance === "policy";
+      const existing = byKey.get(key);
+      const existingBlocking =
+        existing !== undefined &&
+        (existing.provenance === "prior" || existing.provenance === "policy");
+      if (existing && (existingBlocking || !blocking)) continue;
+      byKey.set(key, {
+        key,
+        label: `injected item-distribution link "${link.key}"`,
+        provenance: link.provenance,
+        impactRatio: 1,
+        binding: "structural",
+        note: `injected item-distribution link — not sweepable at aggregator level; provenance gates directly (source: ${link.source})`,
+      });
+    }
+  }
+  return [...byKey.values()];
+}
+
 export interface SimulateOptions {
   seed: number;
   replicates: number;
@@ -650,8 +729,14 @@ export function simulate(scenario: SimScenario, options: SimulateOptions): SimSu
       0,
     ) / full.length;
 
-  const calendarReports = analyzeBinding(scenario, seed, "calendarWeeks");
-  const costReports = analyzeBinding(scenario, seed, "totalDeliveryCostUsd");
+  const calendarReports = [
+    ...analyzeBinding(scenario, seed, "calendarWeeks"),
+    ...injectedLinkReports(scenario, "calendarWeeks"),
+  ];
+  const costReports = [
+    ...analyzeBinding(scenario, seed, "totalDeliveryCostUsd"),
+    ...injectedLinkReports(scenario, "totalDeliveryCostUsd"),
+  ];
 
   const p = scenario.params;
   const aiItems = scenario.items.filter(
