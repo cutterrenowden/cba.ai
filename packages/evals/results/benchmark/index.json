@@ -1,10 +1,10 @@
 {
-  "accuracyClaim": "12 measured execution record(s). Any accuracy figure derived from them must be reported with this sample size beside it, and the corpus additionally holds 0 synthetic record(s) that must never be counted alongside them.",
+  "accuracyClaim": "13 measured execution record(s). Any accuracy figure derived from them must be reported with this sample size beside it, and the corpus additionally holds 0 synthetic record(s) that must never be counted alongside them.",
   "coverage": {
     "repositoryClasses": {
       "large": 0,
       "medium": 11,
-      "small": 1
+      "small": 2
     },
     "taskTypes": {
       "api_integration": 0,
@@ -13,12 +13,12 @@
       "database_migration": 0,
       "multi_service_feature": 0,
       "refactor": 0,
-      "test_expansion": 6,
+      "test_expansion": 7,
       "ui_feature": 0
     }
   },
   "indexVersion": "1.0.0",
-  "measuredEvidenceCount": 12,
+  "measuredEvidenceCount": 13,
   "recordCount": 20,
   "runIds": [
     "cba-ai-layer1--cba-changesurface-match-feature--r1",
@@ -43,5 +43,5 @@
     "express--express-utils-test-expansion--r3-valid"
   ],
   "syntheticRecordCount": 0,
-  "unavailableOutcomeCount": 8
+  "unavailableOutcomeCount": 7
 }
