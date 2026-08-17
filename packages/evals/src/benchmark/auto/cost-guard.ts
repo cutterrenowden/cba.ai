@@ -158,6 +158,28 @@ export interface CostLimits {
    * so a loop that should have run once cannot run six times.
    */
   maxLiveRuns: number;
+  /**
+   * OPTIONAL forecast-ADMISSION ceiling, in USD (--forecast-admission-usd).
+   *
+   * The model-under-test's frozen forecast is an OBSERVATION, and its
+   * pessimistic cost can be high precisely when the forecast is the thing
+   * being measured (semver r1: pessimistic $8.17, expected settle ~$1.2).
+   * Without this field, admitting such a run requires raising the REAL spend
+   * ceilings to fit a number nobody intends to spend.
+   *
+   * When present, the pessimistic-forecast admissibility test runs against
+   * THIS value alone. It AUTHORIZES NO SPEND, structurally: it is booked in no
+   * reservation, it settles nothing, and it appears in no budget arithmetic.
+   * Every real bound is unchanged — the implementation session stays
+   * hard-capped at `implementationUsd` (terminal enforcement, and it gates the
+   * evaluator), the evaluator at `evaluatorUsd`, and the combined/batch
+   * booking becomes the REAL worst case, `implementationUsd + evaluatorUsd` —
+   * the same figure the experiment ledger has always reserved.
+   *
+   * Absent means the old behavior exactly: the pessimistic forecast must fit
+   * the implementation ceiling itself.
+   */
+  forecastAdmissionUsd?: number;
 }
 
 export interface PaidExecutionRequest {
@@ -211,6 +233,10 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
   const refusals: string[] = [];
 
   if (request.mode === "dry_run") {
+    // The admission ceiling is echoed in the dry-run plan with the same words
+    // the live summary uses, so what the operator reads before adding the
+    // live flag is what the guard will actually apply.
+    const dryAdmission = request.limits.forecastAdmissionUsd;
     return {
       authorized: true,
       mode: "dry_run",
@@ -219,7 +245,10 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
       billingMode: null,
       projectedBatchSpendUsd: request.batchSpentUsd,
       summary:
-        "DRY RUN: no agent will execute, no provider will be called, and no record produced by this run can be evidence.",
+        "DRY RUN: no agent will execute, no provider will be called, and no record produced by this run can be evidence." +
+        (typeof dryAdmission === "number" && Number.isFinite(dryAdmission) && dryAdmission > 0
+          ? ` Forecast-admission ceiling $${dryAdmission.toFixed(2)} (admissibility only; it authorizes no spend).`
+          : ""),
     };
   }
 
@@ -291,11 +320,49 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
   }
 
   // ---- the estimate against the ceilings ---------------------------------
+  //
+  // TWO MODES, chosen by whether a forecast-admission ceiling was supplied.
+  //
+  // WITHOUT one (the default, and the exact historical behavior): the
+  // pessimistic forecast must fit the implementation ceiling itself, and the
+  // combined projection books the forecast plus the evaluator's reservation.
+  //
+  // WITH one: the forecast is an OBSERVATION of the model under test, not a
+  // spend intention, so it is tested against the admission ceiling ALONE.
+  // The real bounds do not move: the implementation session remains
+  // hard-capped at its own ceiling (terminal enforcement, and a breach stops
+  // its evaluator and the batch), and the combined projection books the REAL
+  // worst case — implementation ceiling plus evaluator ceiling, the same
+  // figure the experiment ledger reserves. The admission value itself is
+  // booked nowhere, settles nothing, and appears in no spend arithmetic.
+  const admissionRaw = request.limits.forecastAdmissionUsd;
+  if (admissionRaw !== undefined && !positive(admissionRaw)) {
+    refusals.push(
+      `a forecast-admission ceiling was supplied as ${String(admissionRaw)}, which is not a positive number; a mis-typed --forecast-admission-usd must be corrected, not silently ignored`,
+    );
+  }
+  const admissionUsd = admissionRaw !== undefined && positive(admissionRaw) ? admissionRaw : undefined;
+
   const estimate = request.estimatedCostUsdPessimistic;
   if (!Number.isFinite(estimate) || estimate < 0) {
     refusals.push(
       "no usable pessimistic cost estimate was supplied; a run whose worst case is unknown cannot be checked against a ceiling",
     );
+  } else if (admissionUsd !== undefined) {
+    if (estimate > admissionUsd) {
+      refusals.push(
+        `the frozen forecast's worst-case implementation cost $${estimate.toFixed(2)} exceeds the forecast-admission ceiling $${admissionUsd.toFixed(2)}; the run is inadmissible. The admission ceiling authorizes no spend — real spend stays bounded by the session ceilings — so raise --forecast-admission-usd only if a forecast this high should still be attempted.`,
+      );
+    }
+    if (positive(implementationUsd) && positive(evaluatorUsd) && positive(combinedUsd)) {
+      const booked = implementationUsd + evaluatorUsd;
+      const projected = request.batchSpentUsd + booked;
+      if (projected > combinedUsd) {
+        refusals.push(
+          `this run would bring batch worst-case booking to $${projected.toFixed(2)} — $${request.batchSpentUsd.toFixed(2)} already committed plus the $${implementationUsd.toFixed(2)} implementation and $${evaluatorUsd.toFixed(2)} evaluator ceilings — over the combined ceiling $${combinedUsd.toFixed(2)}`,
+        );
+      }
+    }
   } else {
     if (positive(implementationUsd) && estimate > implementationUsd) {
       refusals.push(
@@ -354,10 +421,14 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
       evaluatorUsd: evaluatorUsd as number,
       combinedUsd: combinedUsd as number,
       maxLiveRuns: maxLiveRuns as number,
+      ...(admissionUsd !== undefined ? { forecastAdmissionUsd: admissionUsd } : {}),
     },
     billingMode: declared as BillingMode,
     projectedBatchSpendUsd,
-    summary: `AUTHORISED: run "${request.runId}" (${alreadyStarted + 1} of at most ${maxLiveRuns as number}), worst-case implementation $${estimate.toFixed(2)} against a $${(implementationUsd as number).toFixed(2)} ceiling, evaluator capped at $${(evaluatorUsd as number).toFixed(2)}; batch would reach $${projectedBatchSpendUsd.toFixed(2)} of $${(combinedUsd as number).toFixed(2)}. Billing ${declared}.`,
+    summary:
+      admissionUsd !== undefined
+        ? `AUTHORISED: run "${request.runId}" (${alreadyStarted + 1} of at most ${maxLiveRuns as number}), forecast admitted at $${estimate.toFixed(2)} against the $${admissionUsd.toFixed(2)} forecast-admission ceiling (admissibility only; it authorizes no spend); implementation session hard-capped at $${(implementationUsd as number).toFixed(2)}, evaluator at $${(evaluatorUsd as number).toFixed(2)}; batch worst-case booking $${(request.batchSpentUsd + (implementationUsd as number) + (evaluatorUsd as number)).toFixed(2)} of $${(combinedUsd as number).toFixed(2)}. Billing ${declared}.`
+        : `AUTHORISED: run "${request.runId}" (${alreadyStarted + 1} of at most ${maxLiveRuns as number}), worst-case implementation $${estimate.toFixed(2)} against a $${(implementationUsd as number).toFixed(2)} ceiling, evaluator capped at $${(evaluatorUsd as number).toFixed(2)}; batch would reach $${projectedBatchSpendUsd.toFixed(2)} of $${(combinedUsd as number).toFixed(2)}. Billing ${declared}.`,
   };
 }
 
@@ -447,15 +518,32 @@ export class BenchmarkBudget {
         `${this.runsStarted} live run(s) have already started and the limit is ${this.limits.maxLiveRuns}`,
       );
     }
+    // The same two modes as `authorizePaidExecution`, for the same reason —
+    // this is the second place the admissibility inequality lives, and the two
+    // must move together or a run admitted by one is refused by the other.
+    const admission = this.limits.forecastAdmissionUsd;
+    const admissionMode =
+      typeof admission === "number" && Number.isFinite(admission) && admission > 0;
     // The evaluator's budget is reserved up front, so an implementation cannot
-    // spend the money its own evaluation will need.
-    const needed = estimatedImplementationUsd + this.limits.evaluatorUsd;
+    // spend the money its own evaluation will need. Under an admission
+    // ceiling the implementation's booking is its REAL hard cap — its own
+    // ceiling, terminally enforced — rather than the model's forecast; the
+    // admission value itself is booked nowhere.
+    const needed = admissionMode
+      ? this.limits.implementationUsd + this.limits.evaluatorUsd
+      : estimatedImplementationUsd + this.limits.evaluatorUsd;
     if (needed > this.remainingCombinedUsd) {
       refusals.push(
-        `this run needs $${needed.toFixed(2)} (worst-case implementation plus its reserved evaluator ceiling) and only $${this.remainingCombinedUsd.toFixed(2)} of the combined budget remains`,
+        `this run needs $${needed.toFixed(2)} (${admissionMode ? "implementation ceiling" : "worst-case implementation"} plus its reserved evaluator ceiling) and only $${this.remainingCombinedUsd.toFixed(2)} of the combined budget remains`,
       );
     }
-    if (estimatedImplementationUsd > this.limits.implementationUsd) {
+    if (admissionMode) {
+      if (estimatedImplementationUsd > (admission as number)) {
+        refusals.push(
+          `the worst-case implementation forecast $${estimatedImplementationUsd.toFixed(2)} exceeds the forecast-admission ceiling $${(admission as number).toFixed(2)}; inadmissible (the admission ceiling authorizes no spend)`,
+        );
+      }
+    } else if (estimatedImplementationUsd > this.limits.implementationUsd) {
       refusals.push(
         `the worst-case implementation cost $${estimatedImplementationUsd.toFixed(2)} exceeds the implementation ceiling $${this.limits.implementationUsd.toFixed(2)}`,
       );

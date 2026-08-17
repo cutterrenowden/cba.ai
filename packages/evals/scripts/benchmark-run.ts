@@ -56,6 +56,21 @@
  * own evaluator, which is the one session a post-hoc check can still prevent.
  *
  * ===========================================================================
+ * OPTIONAL: --forecast-admission-usd — admissibility is not spend authority
+ * ===========================================================================
+ *
+ * The frozen forecast's pessimistic cost is the MODEL-UNDER-TEST's number, and
+ * it can be high precisely when the forecast is the thing being measured.
+ * Without this flag, admitting such a run means raising the real ceilings to
+ * fit a figure nobody intends to spend. With it, the pessimistic forecast is
+ * tested against the ADMISSION ceiling alone, while every real bound stays:
+ * the implementation session is hard-capped at --max-implementation-cost-usd,
+ * the evaluator at --max-evaluator-cost-usd, and the combined budget and the
+ * experiment ledger book implementation + evaluator ceilings, exactly as
+ * before. The admission value is booked in no reservation and settles
+ * nothing — it cannot authorize a cent. Absent, behavior is unchanged.
+ *
+ * ===========================================================================
  * NO ADMIN API KEY IS NEEDED
  * ===========================================================================
  *
@@ -182,6 +197,9 @@ async function main(): Promise<void> {
   const combinedUsd =
     numberOrUndefined(map, "max-combined-cost-usd") ?? numberOrUndefined(map, "batch-max-cost-usd");
   const maxLiveRuns = numberOrUndefined(map, "max-live-runs");
+  // Optional: admissibility ceiling for the frozen PESSIMISTIC forecast.
+  // Authorizes no spend (see the header); absent means the old behavior.
+  const forecastAdmissionUsd = numberOrUndefined(map, "forecast-admission-usd");
 
   if (
     live &&
@@ -216,6 +234,10 @@ async function main(): Promise<void> {
     evaluatorUsd: evaluatorUsd ?? Number.POSITIVE_INFINITY,
     combinedUsd: combinedUsd ?? Number.POSITIVE_INFINITY,
     maxLiveRuns: maxLiveRuns ?? Number.MAX_SAFE_INTEGER,
+    // Absent stays absent: the budget and the guard treat "no admission
+    // ceiling" as the historical behavior, and an undefined here must not
+    // become a default anybody could mistake for a chosen one.
+    ...(forecastAdmissionUsd !== undefined ? { forecastAdmissionUsd } : {}),
   };
   const budget = new BenchmarkBudget(limits);
   const records = readBenchmarkRecords(dir);
@@ -362,7 +384,7 @@ async function main(): Promise<void> {
       // share a checkout: the second one would start from the first one's
       // edits, and its token count would describe a different task.
       checkoutDestination: join(checkoutRoot, runId),
-      limits: { implementationUsd, evaluatorUsd, combinedUsd, maxLiveRuns },
+      limits: { implementationUsd, evaluatorUsd, combinedUsd, maxLiveRuns, forecastAdmissionUsd },
       confirmation: one(map, "confirm"),
       declaredBillingMode: billing as BillingMode | undefined,
       batchSpentUsd: budget.spentUsd,
