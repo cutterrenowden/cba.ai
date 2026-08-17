@@ -66,6 +66,7 @@ import {
   type AgentSessionTelemetry,
   type BenchmarkExecutionRecord,
   type BenchmarkMeasuredOutcome,
+  type BillingRoute,
   type DirectUsageLedger,
   type IndependentEvaluation,
   type UsageAttributionWindow,
@@ -76,8 +77,10 @@ import { buildAcceptancePlan, runAcceptance } from "./acceptance";
 import { attributeUsage, fetchAdminUsage, type UsageAttribution } from "./admin-usage";
 import { hoursBetween, measureActiveAgentHours } from "./agent-hours";
 import {
+  AUTH_FAILURE_PATTERN,
   DEFAULT_MAX_TURNS,
   buildAgentInvocation,
+  detectThrottleSignals,
   parseStreamJson,
   type AgentInvocation,
 } from "./claude-code";
@@ -299,6 +302,18 @@ export async function runBenchmarkPipeline(
   );
 
   // ---- 5. the agent -------------------------------------------------------
+  //
+  // The billing route the guard authorised. `claude_subscription` strips
+  // ANTHROPIC_API_KEY from BOTH paid sessions' child environments so the CLI
+  // uses the machine's claude.ai login; the proof (probe result, each
+  // session's own apiKeySource, any violation) lands on the envelope's
+  // `billingRoute` and violations block a measured outcome.
+  const subscriptionRoute = live && decision.billingMode === "claude_subscription";
+  let billingProbe: NonNullable<BillingRoute["probe"]> | undefined;
+  let routeAuthFailure: string | null = null;
+  const billingViolations: string[] = [];
+  const observedApiKeySources: Record<string, string> = {};
+
   const invocation = buildAgentInvocation({
     agentConfig: record.preExecution.agentConfig,
     prompt: record.preExecution.task.statement,
@@ -307,6 +322,7 @@ export async function runBenchmarkPipeline(
     binary: options.agentBinary,
     maxTurns: options.maxTurns ?? DEFAULT_MAX_TURNS,
     timeoutMs: options.agentTimeoutMs,
+    ...(decision.billingMode ? { billingMode: decision.billingMode } : {}),
   });
   say(`agent invocation: ${invocation.rendered}`);
   for (const mapping of invocation.mappings) {
@@ -321,6 +337,45 @@ export async function runBenchmarkPipeline(
     sessionFailure = `the agent configuration cannot be honoured: ${invocation.refusals.join("; ")}`;
     say(sessionFailure);
   } else if (live && checkout.prepared) {
+    // ---- billing-route preflight, claude_subscription only ----------------
+    //
+    // A FREE probe (`claude auth status --json`, no model call) BEFORE the
+    // paid session: if the machine has no claude.ai login, the run is refused
+    // loudly at $0 instead of spawning a session that would either die for
+    // want of auth or silently bill a route the record does not declare.
+    // The probe's stdout carries the account email; it is parsed for three
+    // PII-free fields and never logged or stored raw.
+    if (subscriptionRoute) {
+      billingProbe = { attempted: true, loggedIn: null, authMethod: null, subscriptionType: null };
+      try {
+        const probe = await host.run({
+          command: options.agentBinary ?? "claude",
+          args: ["auth", "status", "--json"],
+          timeoutMs: 60_000,
+        });
+        try {
+          const status = JSON.parse(probe.stdout) as Record<string, unknown>;
+          billingProbe.loggedIn = typeof status.loggedIn === "boolean" ? status.loggedIn : null;
+          billingProbe.authMethod =
+            typeof status.authMethod === "string" ? status.authMethod.slice(0, 60) : null;
+          billingProbe.subscriptionType =
+            typeof status.subscriptionType === "string" ? status.subscriptionType.slice(0, 60) : null;
+        } catch {
+          /* unparseable output reads as loggedIn: null, which refuses below */
+        }
+      } catch {
+        /* a probe that cannot even run reads as loggedIn: null */
+      }
+      if (billingProbe.loggedIn === true) {
+        say(
+          `billing route claude_subscription: login probe confirms a ${billingProbe.authMethod ?? "unknown-method"} login (subscription: ${billingProbe.subscriptionType ?? "unknown"}); ANTHROPIC_API_KEY is stripped from both paid sessions' child environments`,
+        );
+      } else {
+        sessionFailure = `billing mode claude_subscription was declared, but the login probe could not confirm a claude.ai login (loggedIn: ${String(billingProbe.loggedIn)}). NO SESSION WAS STARTED: spawning would either fail for want of auth or silently bill a route this record does not declare.`;
+        say(sessionFailure);
+      }
+    }
+    if (sessionFailure === null) {
     const startedAt = host.now();
     const result = await host.run(invocation.spec);
     const finishedAt = host.now();
@@ -375,6 +430,37 @@ export async function runBenchmarkPipeline(
       reportedCostUsd: parsed.reportedCostUsd,
       declaredModelId: record.preExecution.agentConfig.modelId,
     };
+
+    // ---- billing-route evidence from the session's own stream -------------
+    if (parsed.apiKeySource !== null) {
+      observedApiKeySources.implementer = parsed.apiKeySource.slice(0, 60);
+    }
+    if (subscriptionRoute && parsed.apiKeySource === "ANTHROPIC_API_KEY") {
+      billingViolations.push(
+        "the implementer session's own init event reported apiKeySource ANTHROPIC_API_KEY despite the claude_subscription declaration and the child-env strip; its calls billed API credits, not the subscription",
+      );
+      say(`BILLING ROUTE VIOLATION: ${billingViolations[billingViolations.length - 1]}`);
+    }
+    // FAIL LOUDLY on an auth-shaped death under the subscription route: a
+    // session that died for want of a login must say so on the record, not
+    // read as a generic nonzero exit.
+    if (
+      subscriptionRoute &&
+      result.exitCode !== 0 &&
+      AUTH_FAILURE_PATTERN.test(`${result.stderr} ${parsed.resultText ?? ""}`)
+    ) {
+      routeAuthFailure = `claude_subscription AUTH FAILURE: the implementer session exited ${result.exitCode} with auth-error output. The machine's claude.ai login did not carry the session; nothing about this run may be read as a subscription-regime measurement.`;
+      say(routeAuthFailure);
+    }
+    // Throttle signals are recorded whatever the billing route: stderr's are
+    // detected here, the stream's were detected by the parser.
+    const throttleSignals = [
+      ...parsed.throttleEvents,
+      ...detectThrottleSignals(result.stderr, "stderr"),
+    ]
+      .map((entry) => redactSecrets(entry).slice(0, 600))
+      .slice(0, 20);
+
     if (parsed.sessionId === null) {
       sessionFailure =
         "the agent runtime reported no session id, so the execution cannot be described or correlated with its own logs";
@@ -413,6 +499,12 @@ export async function runBenchmarkPipeline(
         // looked" must not share a spelling, and the validity gate reads this.
         toolDenialCount: parsed.toolDenialCount,
         ...(parsed.toolDenialCount > 0 ? { toolDenialsByName: parsed.toolDenialsByName } : {}),
+        // The session's own account of its auth route, and any throttle the
+        // stream or stderr surfaced. Absent when nothing was reported.
+        ...(parsed.apiKeySource !== null ? { apiKeySource: parsed.apiKeySource.slice(0, 60) } : {}),
+        ...(throttleSignals.length > 0
+          ? { throttleEventCount: throttleSignals.length, throttleEvents: throttleSignals }
+          : {}),
         ...(parsed.warnings.length > 0 || exitCodeNote.length > 0
           ? { notes: [...exitCodeNote, ...parsed.warnings.map(redactSecrets)].slice(0, 40) }
           : {}),
@@ -431,6 +523,7 @@ export async function runBenchmarkPipeline(
         say(sessionFailure);
       }
     }
+    } // closes the billing-route preflight guard (`sessionFailure === null`)
   } else if (live) {
     sessionFailure = "the isolated checkout was not prepared, so no agent was started";
   }
@@ -585,7 +678,19 @@ export async function runBenchmarkPipeline(
     allowedTestCommands: plan.commands.map((c) => `${c.command} ${c.args.join(" ")}`),
     evaluatedAt: host.now(),
     criteriaText: [...record.preExecution.task.acceptanceCriteria],
+    // The evaluator is the second PAID session; it runs under the same
+    // billing route as the implementer, strip and all.
+    ...(decision.billingMode ? { billingMode: decision.billingMode } : {}),
   });
+  if (evaluation.apiKeySource !== null) {
+    observedApiKeySources.evaluator = evaluation.apiKeySource.slice(0, 60);
+  }
+  if (subscriptionRoute && evaluation.apiKeySource === "ANTHROPIC_API_KEY") {
+    billingViolations.push(
+      "the evaluator session's own init event reported apiKeySource ANTHROPIC_API_KEY despite the claude_subscription declaration and the child-env strip; its calls billed API credits, not the subscription",
+    );
+    say(`BILLING ROUTE VIOLATION: ${billingViolations[billingViolations.length - 1]}`);
+  }
   steps.push({
     description: "run the independent evaluator in a separate session",
     command: evaluation.spec.command,
@@ -644,6 +749,42 @@ export async function runBenchmarkPipeline(
     );
   }
 
+  // ---- 10b. the billing route, with its evidence --------------------------
+  //
+  // Assembled ONLY for the subscription regime: api_credits records carry no
+  // billingRoute and mean exactly what they always did. `reportedCostUsd` is
+  // whatever the runtime said (a rate multiplication under any auth route);
+  // `notionalCostUsd` restates a positive figure as the regime's comparable
+  // number and stays null when the runtime reported zero or nothing — the
+  // composition x pricing-snapshot derivation is an offline step, not a
+  // substitution.
+  let billingRoute: BillingRoute | undefined;
+  if (subscriptionRoute) {
+    const reported = directUsage?.reportedCostUsd ?? session?.reportedCostUsd ?? null;
+    billingRoute = {
+      declaredMode: "claude_subscription",
+      apiKeyOmittedFromChildEnv: true,
+      ...(billingProbe !== undefined ? { probe: billingProbe } : {}),
+      ...(Object.keys(observedApiKeySources).length > 0 ? { observedApiKeySources } : {}),
+      reportedCostUsd: reported,
+      notionalCostUsd: reported !== null && reported > 0 ? reported : null,
+      ...(billingViolations.length > 0 ? { violations: billingViolations.slice(0, 10) } : {}),
+      notes: [
+        "Every dollar figure on this record is NOTIONAL: the sessions authenticated with the machine's claude.ai login, so the marginal invoice is ~zero and the runtime's cost figure is a rate-card multiplication, never money billed.",
+        ...(reported !== null && reported > 0
+          ? ["notionalCostUsd restates the runtime's own rate-card figure; a composition x pricing-snapshot derivation may refine it offline."]
+          : ["The runtime reported no positive cost figure under this auth route; the notional cost must be derived offline as composition x pricing snapshot, and null here is that absence, not zero."]),
+        ...(routeAuthFailure !== null ? [routeAuthFailure] : []),
+        ...(evaluation.throttleEvents.length > 0
+          ? [`evaluator throttle signals: ${evaluation.throttleEvents.map((entry) => redactSecrets(entry)).join(" | ").slice(0, 900)}`]
+          : []),
+      ].slice(0, 20),
+    };
+    say(
+      `billing route recorded: claude_subscription, key omitted from child env, observed sources ${JSON.stringify(observedApiKeySources)}, ${billingViolations.length} violation(s)`,
+    );
+  }
+
   // ---- 11. assemble -------------------------------------------------------
   const envelope = AgentExecutionEnvelopeSchema.parse({
     runnerId: AUTO_RUNNER_ID,
@@ -661,6 +802,7 @@ export async function runBenchmarkPipeline(
     ...(mode === "live" && reconciliation ? { reconciliation } : {}),
     acceptance: acceptanceRun.acceptance,
     ...(evaluation.evaluation ? { evaluation: evaluation.evaluation } : {}),
+    ...(billingRoute !== undefined ? { billingRoute } : {}),
     credentialsPresent: credentials.presenceMap,
     // Sliced to the contract's 600-char item cap AT ASSEMBLY, because several
     // producers legitimately build longer sentences (a checkout refusal quotes
@@ -671,6 +813,7 @@ export async function runBenchmarkPipeline(
       ...missingCapabilityStatements(credentials),
       ...budgetRefusals,
       ...(sessionFailure ? [sessionFailure] : []),
+      ...(routeAuthFailure ? [routeAuthFailure] : []),
       ...(evaluation.unavailableReason ? [evaluation.unavailableReason] : []),
       ...checkout.refusals,
       ...invocation.refusals,
@@ -703,6 +846,7 @@ export async function runBenchmarkPipeline(
         reconciliation,
         attribution,
         directUsage,
+        subscriptionRoute: billingRoute !== undefined,
         criteria: merged,
         evaluation: evaluation.evaluation as IndependentEvaluation,
         acceptanceCommandCount: acceptanceRun.acceptance.commands.length,
@@ -902,6 +1046,13 @@ function buildMeasuredOutcome(input: {
   reconciliation: UsageReconciliation;
   attribution: UsageAttribution | null;
   directUsage: DirectUsageLedger | undefined;
+  /**
+   * TRUE when the run billed a claude.ai subscription: every cost figure is
+   * then NOTIONAL (a rate-card multiplication with a ~zero marginal invoice),
+   * and the cost detail says so via `subscription_notional` rather than
+   * claiming billed compute.
+   */
+  subscriptionRoute: boolean;
   criteria: MergedCriterion[];
   evaluation: IndependentEvaluation;
   acceptanceCommandCount: number;
@@ -979,7 +1130,11 @@ function buildMeasuredOutcome(input: {
   // The runtime's own cost figure is a CALCULATION from a rate card, not an
   // invoice. Recorded with the basis that says so, never as `provider_billed`.
   const costUsd = session.reportedCostUsd ?? 0;
-  if (session.reportedCostUsd !== undefined) {
+  if (input.subscriptionRoute) {
+    measurementNotes.push(
+      "BILLING ROUTE: claude_subscription. The sessions authenticated with the machine's claude.ai login, so the marginal invoice is ~zero and every dollar figure on this outcome is NOTIONAL — the runtime's rate-card multiplication at list prices, recorded for cross-regime comparison. `costDetail.costBasis` is subscription_notional; nothing here is money anyone was billed.",
+    );
+  } else if (session.reportedCostUsd !== undefined) {
     measurementNotes.push(
       "Cost is the agent runtime's own estimate at its published rates. It is a rate multiplication, not an invoice; `costDetail.costBasis` records it as an internal compute rate, and a provider invoice would supersede it.",
     );
@@ -1020,7 +1175,17 @@ function buildMeasuredOutcome(input: {
         }
       : {}),
     ...(session.reportedCostUsd !== undefined
-      ? { costDetail: { internalComputeUsd: session.reportedCostUsd, costBasis: "internal_compute_rate" as const } }
+      ? {
+          costDetail: input.subscriptionRoute
+            ? {
+                subscriptionAllocatedUsd: session.reportedCostUsd,
+                costBasis: "subscription_notional" as const,
+              }
+            : {
+                internalComputeUsd: session.reportedCostUsd,
+                costBasis: "internal_compute_rate" as const,
+              },
+        }
       : {}),
     durationDetail: {
       wallClockHours: session.elapsedHours,

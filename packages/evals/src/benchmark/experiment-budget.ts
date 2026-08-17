@@ -73,6 +73,21 @@ export interface ExperimentLedgerEntry {
   startedAt: string;
   settledAt?: string;
   note?: string;
+  /**
+   * TRUE for a `claude_subscription` run: the marginal invoice is ~zero by
+   * construction (the child sessions run without the API key), so the entry
+   * books $0 of DOLLAR exposure while still occupying a ledger line — the
+   * run-count quota it consumed is real even though the invoice is not.
+   */
+  invoiceFree?: true;
+  /**
+   * Tokens the run consumed, recorded at settle for invoice-free entries:
+   * the quota governance for the subscription regime is denominated in
+   * tokens and run counts, not dollars. Null when the run's own accounting
+   * was lost.
+   */
+  tokensConsumed?: number | null;
+  quotaNote?: string;
 }
 
 export interface ExperimentLedger {
@@ -138,13 +153,31 @@ export function reserveExperimentSpend(
     maxExposureUsd: number;
     at: string;
     note?: string;
+    /**
+     * A `claude_subscription` run: books exactly $0 of invoice exposure (and
+     * REQUIRES the stated exposure to be exactly 0 — an invoice-free flag on
+     * a nonzero exposure is a contradiction, refused). The entry still lands
+     * on the ledger: run-count quota and token consumption are governed even
+     * where dollars are not.
+     */
+    invoiceFree?: boolean;
   },
   path: string = EXPERIMENT_LEDGER_PATH,
 ): SpendReservation {
   const ledger = loadExperimentLedger(path);
   const committed = committedSpendUsd(ledger);
 
-  if (!Number.isFinite(request.maxExposureUsd) || request.maxExposureUsd <= 0) {
+  if (request.invoiceFree === true) {
+    if (request.maxExposureUsd !== 0) {
+      return {
+        allowed: false,
+        entryId: null,
+        committedBeforeUsd: committed,
+        remainingAfterUsd: ledger.budgetUsd - committed,
+        reason: `an invoice-free reservation must book exactly $0, got $${request.maxExposureUsd}; a subscription run with dollar exposure is declaring two regimes at once.`,
+      };
+    }
+  } else if (!Number.isFinite(request.maxExposureUsd) || request.maxExposureUsd <= 0) {
     return {
       allowed: false,
       entryId: null,
@@ -174,6 +207,7 @@ export function reserveExperimentSpend(
     status: "reserved",
     startedAt: request.at,
     ...(request.note ? { note: request.note } : {}),
+    ...(request.invoiceFree === true ? { invoiceFree: true as const } : {}),
   });
   saveExperimentLedger(ledger, path);
 
@@ -199,6 +233,12 @@ export function settleExperimentSpend(
   actualUsd: number | null,
   at: string,
   path: string = EXPERIMENT_LEDGER_PATH,
+  /**
+   * The quota note for invoice-free (subscription) settles: the tokens the
+   * run consumed, which is what the subscription regime's governance counts.
+   * Recorded verbatim on the entry; never summed into any dollar figure.
+   */
+  quota?: { tokensConsumed: number | null; note?: string },
 ): { settled: boolean; reason: string } {
   const ledger = loadExperimentLedger(path);
   const entry = ledger.entries.find((candidate) => candidate.id === entryId);
@@ -214,10 +254,14 @@ export function settleExperimentSpend(
   entry.actualUsd = actualUsd;
   entry.status = "settled";
   entry.settledAt = at;
+  if (quota !== undefined) {
+    entry.tokensConsumed = quota.tokensConsumed;
+    if (quota.note !== undefined) entry.quotaNote = quota.note;
+  }
   saveExperimentLedger(ledger, path);
   return {
     settled: true,
-    reason: `entry "${entryId}" settled at $${actualUsd.toFixed(2)} (was reserved at $${entry.maxExposureUsd.toFixed(2)})`,
+    reason: `entry "${entryId}" settled at $${actualUsd.toFixed(2)} (was reserved at $${entry.maxExposureUsd.toFixed(2)})${quota !== undefined ? `; quota note: ${quota.tokensConsumed === null ? "tokens unknown" : `${quota.tokensConsumed.toLocaleString("en-US")} token(s) consumed`}` : ""}`,
   };
 }
 

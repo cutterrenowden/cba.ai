@@ -50,6 +50,14 @@ export interface CommandSpec {
    * DOES put here is the run id and the role, which are identifiers.
    */
   env?: Record<string, string>;
+  /**
+   * Variable NAMES removed from the child's inherited environment before it
+   * starts. The billing-route mechanism: a `claude_subscription` session runs
+   * with ANTHROPIC_API_KEY stripped so the CLI authenticates with the
+   * machine's claude.ai login. Names only — no value is ever read or stored —
+   * and the harness's own environment is untouched.
+   */
+  omitEnv?: string[];
   timeoutMs?: number;
   stdin?: string;
 }

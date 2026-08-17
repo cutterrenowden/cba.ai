@@ -181,6 +181,22 @@ export const AgentSessionTelemetrySchema = z
      */
     toolDenialCount: count.optional(),
     toolDenialsByName: z.record(z.string().max(60), count).optional(),
+    /**
+     * The auth source the runtime's own init event reported (e.g.
+     * "ANTHROPIC_API_KEY", "none" under a claude.ai login). Optional and
+     * additive (2026-08-17): this is the per-session half of the billing-route
+     * proof — what the session SAID it authenticated with, beside what the
+     * harness DID to its environment (`billingRoute` on the envelope).
+     */
+    apiKeySource: z.string().min(1).max(60).optional(),
+    /**
+     * Rate-limit / usage-limit signals observed in the session's stream or
+     * stderr, first-class rather than buried in notes: a throttled session's
+     * duration and request pacing describe the throttle as much as the task.
+     * Absent means none were DETECTED — not that none occurred.
+     */
+    throttleEventCount: count.optional(),
+    throttleEvents: z.array(z.string().min(1).max(600)).max(20).optional(),
     notes: z.array(z.string().max(1000)).max(40).optional(),
   })
   .strict()
@@ -988,6 +1004,64 @@ export type IndependentEvaluation = z.infer<typeof IndependentEvaluationSchema>;
 // ---------------------------------------------------------------------------
 
 /**
+ * WHICH BUDGET A RUN'S MODEL CALLS ACTUALLY WENT TO, with the evidence.
+ *
+ * Exists because `claude_subscription` (2026-08-17) is a distinct billing
+ * REGIME: the spawned CLI sessions run without ANTHROPIC_API_KEY in their
+ * child environment and authenticate with the machine's claude.ai login, so
+ * the marginal invoice is ~zero and every dollar figure on such a record is
+ * NOTIONAL (composition x rate card), never an invoice.
+ *
+ * The proof is two-sided, and both sides are recorded: what the harness DID
+ * (`apiKeyOmittedFromChildEnv`, the pre-spawn login probe) and what each
+ * session SAID (the init event's `apiKeySource`, kept per role). A session
+ * that reports having used the API key under a subscription declaration is a
+ * VIOLATION, and `envelopeBlockers` refuses to measure from the run — the
+ * numbers may be fine, but they belong to a different regime than the record
+ * claims.
+ *
+ * PII rule: the login probe's output includes the account email and org name.
+ * They have NO field here and must never be recorded — this repository does
+ * not meter people (guarantee 1). `loggedIn`, `authMethod` and
+ * `subscriptionType` are the whole of what the record may keep.
+ */
+export const BillingRouteSchema = z
+  .object({
+    declaredMode: z.enum(["subscription", "api_credits", "claude_subscription"]),
+    /** Did the harness strip ANTHROPIC_API_KEY from the paid sessions' env? */
+    apiKeyOmittedFromChildEnv: z.boolean(),
+    /** The pre-spawn login probe (`claude auth status`), PII-free. */
+    probe: z
+      .object({
+        attempted: z.boolean(),
+        loggedIn: z.boolean().nullable(),
+        authMethod: z.string().max(60).nullable(),
+        subscriptionType: z.string().max(60).nullable(),
+      })
+      .strict()
+      .optional(),
+    /** role -> the `apiKeySource` that session's own init event reported. */
+    observedApiKeySources: z.record(z.string().max(20), z.string().max(60)).optional(),
+    /**
+     * What the runtime said the sessions cost. A rate multiplication under
+     * ANY auth route; under a subscription login it may be zero or a figure,
+     * and it is never an invoice.
+     */
+    reportedCostUsd: usd.nullable().optional(),
+    /**
+     * Composition x list prices at a pricing snapshot. Null when it could not
+     * be derived at record time; never silently substituted by the reported
+     * figure.
+     */
+    notionalCostUsd: usd.nullable().optional(),
+    /** Route violations. Non-empty means the record must not be measured. */
+    violations: z.array(z.string().min(1).max(600)).max(10).optional(),
+    notes: z.array(z.string().max(1000)).max(20).optional(),
+  })
+  .strict();
+export type BillingRoute = z.infer<typeof BillingRouteSchema>;
+
+/**
  * Everything the automated runner observed, in one object, attached to a
  * record alongside the measured outcome.
  *
@@ -1046,6 +1120,12 @@ export const AgentExecutionEnvelopeSchema = z
     reconciliation: UsageReconciliationSchema.optional(),
     acceptance: DeterministicAcceptanceSchema.optional(),
     evaluation: IndependentEvaluationSchema.optional(),
+    /**
+     * The billing regime and its evidence. Recorded ONLY for runs declared
+     * under the subscription route; api_credits records predating (and
+     * following) this field carry nothing here and mean what they always did.
+     */
+    billingRoute: BillingRouteSchema.optional(),
     /** Credentials the runner LOOKED FOR — names only, values never read into a field. */
     credentialsPresent: z.record(z.string().max(80), z.boolean()).optional(),
     /** Capabilities the runner could not exercise, and exactly what was missing. */
@@ -1148,6 +1228,15 @@ export function envelopeBlockers(envelope: AgentExecutionEnvelope): string[] {
   if (envelope.evaluation === undefined) {
     blockers.push(
       "no independent evaluation exists; a measured outcome is written only after a separate evaluator session and the deterministic tests have both finished",
+    );
+  }
+  // A run whose sessions demonstrably billed a different route than the
+  // record declares is mislabeled evidence: the numbers may be sound, but
+  // they belong to another regime, and a regime label is part of what a
+  // measured record asserts.
+  if (envelope.billingRoute !== undefined && (envelope.billingRoute.violations?.length ?? 0) > 0) {
+    blockers.push(
+      `the declared billing route (${envelope.billingRoute.declaredMode}) was violated: ${envelope.billingRoute.violations?.[0] ?? ""}`,
     );
   }
   return blockers;

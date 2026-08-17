@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.14.0",
+  "schemaVersion": "1.15.0",
   "data": {
     "goal": "Q4 Platform Modernization - retire the legacy monolith before the holiday freeze.",
     "constraints": {

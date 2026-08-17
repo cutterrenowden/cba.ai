@@ -115,6 +115,16 @@ export interface ScriptOptions {
   evaluatorReplies?: string;
   /** Ways the implementer's stream can be un-measurable. See `AgentStreamOptions`. */
   agentStream?: AgentStreamOptions;
+  /** The auth source the EVALUATOR's init event reports. */
+  evaluatorApiKeySource?: string;
+  /**
+   * Script the `claude auth status --json` login probe. Present ONLY when a
+   * test declares claude_subscription — an api_credits pipeline that probed
+   * would hit the fake host's unmatched-command error, which is exactly the
+   * proof that it never probes. The fixture output deliberately includes an
+   * email and org name so tests can assert the harness never records them.
+   */
+  authProbe?: { loggedIn: boolean; authMethod?: string; subscriptionType?: string } | "broken";
   /**
    * How many files the run appears to have changed. Above the record cap this
    * reproduces the r2 crash shape — hundreds of paths in the diff output.
@@ -183,6 +193,14 @@ export interface AgentStreamOptions {
   hiddenCallTokens?: number;
   /** Omit the roll-up entirely, so there is nothing to check the rows against. */
   noRollup?: boolean;
+  /**
+   * The auth source the init event reports, the way the real stream does
+   * (`apiKeySource: "ANTHROPIC_API_KEY"` under credit billing, "none" under a
+   * claude.ai login). Absent by default, matching every pre-existing fixture.
+   */
+  apiKeySource?: string;
+  /** Emit a usage-limit warning system event, the throttle shape. */
+  usageLimitWarning?: boolean;
 }
 
 /**
@@ -200,8 +218,24 @@ export function fixtureEventAt(index: number, copy = 0): string {
 
 export function agentStreamJson(options: AgentStreamOptions = {}): string {
   const lines: string[] = [
-    JSON.stringify({ type: "system", subtype: "init", session_id: IMPL_SESSION_ID }),
+    JSON.stringify({
+      type: "system",
+      subtype: "init",
+      session_id: IMPL_SESSION_ID,
+      ...(options.apiKeySource !== undefined ? { apiKeySource: options.apiKeySource } : {}),
+    }),
   ];
+
+  if (options.usageLimitWarning === true) {
+    lines.push(
+      JSON.stringify({
+        type: "system",
+        subtype: "usage_limit_warning",
+        session_id: IMPL_SESSION_ID,
+        message: "You are approaching your weekly usage limit.",
+      }),
+    );
+  }
 
   IMPL_RESPONSES.forEach((usage, index) => {
     const foreign = options.foreignSessionOnOneResponse === true && index === 1;
@@ -330,9 +364,16 @@ export function evaluatorVerdictText(): string {
  * the same reason the real invocation uses it: the evaluator is a paid session
  * and the ledger has to be able to see each of its responses individually.
  */
-export function evaluatorStreamJson(options: { replyText?: string } = {}): string {
+export function evaluatorStreamJson(
+  options: { replyText?: string; apiKeySource?: string } = {},
+): string {
   return [
-    JSON.stringify({ type: "system", subtype: "init", session_id: EVAL_SESSION_ID }),
+    JSON.stringify({
+      type: "system",
+      subtype: "init",
+      session_id: EVAL_SESSION_ID,
+      ...(options.apiKeySource !== undefined ? { apiKeySource: options.apiKeySource } : {}),
+    }),
     JSON.stringify({
       type: "assistant",
       session_id: EVAL_SESSION_ID,
@@ -380,14 +421,41 @@ export function scriptFor(options: ScriptOptions = {}): ScriptedCommand[] {
     r.startsWith("claude ") && r.includes("--max-turns") && !isEvaluator(r);
 
   return [
+    // ---- the login probe, scripted only when a test declares it ----
+    ...(options.authProbe !== undefined
+      ? [
+          {
+            match: (r: string) => r.startsWith("claude auth status"),
+            result:
+              options.authProbe === "broken"
+                ? { exitCode: 1, stderr: "error: unknown command 'auth'" }
+                : {
+                    exitCode: 0,
+                    stdout: JSON.stringify({
+                      loggedIn: options.authProbe.loggedIn,
+                      authMethod: options.authProbe.authMethod ?? "claude.ai",
+                      apiProvider: "firstParty",
+                      email: "account-owner@fixture-example.com",
+                      orgId: "org-fixture-0000",
+                      orgName: "account-owner's Organization",
+                      subscriptionType: options.authProbe.subscriptionType ?? "max",
+                    }),
+                  },
+          } satisfies ScriptedCommand,
+        ]
+      : []),
+
     // ---- model sessions, matched before anything that reads a prompt ----
     {
       match: (r) => isEvaluator(r),
       result: {
         exitCode: 0,
-        stdout: evaluatorStreamJson(
-          options.evaluatorReplies === undefined ? {} : { replyText: options.evaluatorReplies },
-        ),
+        stdout: evaluatorStreamJson({
+          ...(options.evaluatorReplies === undefined ? {} : { replyText: options.evaluatorReplies }),
+          ...(options.evaluatorApiKeySource === undefined
+            ? {}
+            : { apiKeySource: options.evaluatorApiKeySource }),
+        }),
       },
     },
     {

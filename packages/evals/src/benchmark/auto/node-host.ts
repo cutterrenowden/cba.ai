@@ -227,6 +227,16 @@ export function openAiTransport(options: { apiKeyEnvVar?: string; timeoutMs?: nu
   };
 }
 
+/** The child's environment: inherit, overlay `env`, then delete `omitEnv` names. */
+function childEnvironment(spec: CommandSpec): NodeJS.ProcessEnv {
+  if (spec.omitEnv === undefined || spec.omitEnv.length === 0) {
+    return spec.env ? { ...process.env, ...spec.env } : process.env;
+  }
+  const merged: NodeJS.ProcessEnv = { ...process.env, ...(spec.env ?? {}) };
+  for (const name of spec.omitEnv) delete merged[name];
+  return merged;
+}
+
 export function nodeRunnerHost(): RunnerHost {
   return {
     async run(spec: CommandSpec): Promise<CommandResult> {
@@ -237,7 +247,10 @@ export function nodeRunnerHost(): RunnerHost {
           cwd: spec.cwd,
           // The child INHERITS the parent's environment. Credentials reach it
           // that way and never through a value this package constructed.
-          env: spec.env ? { ...process.env, ...spec.env } : process.env,
+          // `omitEnv` names are REMOVED from the inherited copy (the parent's
+          // own environment is untouched): the billing-route strip, done at
+          // the one place the child environment is assembled.
+          env: childEnvironment(spec),
           shell: false,
           windowsHide: true,
         });

@@ -74,6 +74,7 @@ import type {
 } from "@cba/contracts";
 
 import { BENCHMARK_ROLE_ENV_VAR, BENCHMARK_RUN_ID_ENV_VAR, type CommandSpec } from "./host";
+import type { BillingMode } from "./cost-guard";
 import { redactSecrets } from "./credentials";
 
 // ---------------------------------------------------------------------------
@@ -120,6 +121,13 @@ export interface BuildInvocationOptions {
   maxTurns: number;
   outputFormat?: "stream-json" | "json";
   timeoutMs?: number;
+  /**
+   * The billing route the run was authorised under. `claude_subscription`
+   * strips ANTHROPIC_API_KEY from THIS child's environment so the CLI
+   * authenticates with the machine's claude.ai login; every other value
+   * leaves the environment exactly as before.
+   */
+  billingMode?: BillingMode;
 }
 
 export const DEFAULT_AGENT_BINARY = "claude";
@@ -254,6 +262,9 @@ export function buildAgentInvocation(options: BuildInvocationOptions): AgentInvo
       [BENCHMARK_RUN_ID_ENV_VAR]: options.runId,
       [BENCHMARK_ROLE_ENV_VAR]: "implementer",
     },
+    // The billing-route strip. Only under claude_subscription, only this
+    // child, names only — the record's `billingRoute` carries the proof.
+    ...(options.billingMode === "claude_subscription" ? { omitEnv: ["ANTHROPIC_API_KEY"] } : {}),
     timeoutMs: options.timeoutMs,
   };
 
@@ -363,6 +374,19 @@ export interface ParsedAgentRun {
     cacheReadInputTokens: number;
     outputTokens: number;
   } | null;
+  /**
+   * The auth source the runtime's init event reported for this session, e.g.
+   * "ANTHROPIC_API_KEY" or "none" (claude.ai login). Null when the stream
+   * carried none. One half of the billing-route proof.
+   */
+  apiKeySource: string | null;
+  /**
+   * Rate-limit / usage-limit signals detected in the stream's system and
+   * (error) result events. Assistant prose is deliberately NOT scanned — a
+   * model discussing rate limiting in code must not read as a throttled
+   * session. Capped at 10; each entry names where it was seen.
+   */
+  throttleEvents: string[];
   toolCallCount: number | null;
   toolCallsByName: Record<string, number> | null;
   /**
@@ -431,6 +455,34 @@ function readUsageBlock(value: unknown): UsageBlock | null {
 const PERMISSION_REFUSAL =
   /requires approval|requested permissions|hasn'?t? been granted|haven'?t granted|permission to use/i;
 
+/**
+ * Spellings of a provider throttle or plan usage limit. Deliberately broad on
+ * vocabulary and narrow on WHERE it is applied (system events, error results,
+ * stderr) — never on assistant prose.
+ */
+export const THROTTLE_SIGNAL_PATTERN =
+  /rate.?limit|usage.?limit|limit reached|too many requests|overloaded|\b429\b|quota exceeded|5-hour limit|weekly limit|out of extra usage/i;
+
+/**
+ * Spellings of "this CLI has no working auth". Under `claude_subscription`
+ * the pipeline uses this to FAIL LOUDLY: a session that died for want of a
+ * login must say so on the record, not read as a generic error exit.
+ */
+export const AUTH_FAILURE_PATTERN =
+  /not logged in|please run \/login|invalid api key|authentication.{0,3}error|no api key|oauth token (?:expired|revoked|invalid)|credit balance is too low/i;
+
+/** Scan free text (e.g. stderr) for throttle signals, one entry per matching line. */
+export function detectThrottleSignals(text: string, source: string): string[] {
+  const out: string[] = [];
+  for (const line of text.split("\n")) {
+    if (out.length >= 10) break;
+    if (line.trim().length > 0 && THROTTLE_SIGNAL_PATTERN.test(line)) {
+      out.push(`${source}: ${line.trim().slice(0, 300)}`);
+    }
+  }
+  return out;
+}
+
 function exitStatusFromResult(subtype: unknown, isError: unknown): AgentSessionExitStatus {
   if (subtype === "error_max_turns" || subtype === "error_max_tokens") return "limit_reached";
   if (subtype === "success" && isError !== true) return "completed";
@@ -487,6 +539,45 @@ export function parseStreamJson(
       sessionId = candidate;
       break;
     }
+  }
+
+  // ---- the session's own account of its auth route -------------------------
+  let apiKeySource: string | null = null;
+  for (const event of events) {
+    if (typeof event.apiKeySource === "string" && event.apiKeySource.length > 0) {
+      apiKeySource = event.apiKeySource;
+      break;
+    }
+  }
+
+  // ---- throttle signals, from the places the runtime speaks in its own voice
+  const throttleEvents: string[] = [];
+  const noteThrottle = (source: string, text: string) => {
+    if (throttleEvents.length < 10) throttleEvents.push(`${source}: ${text.trim().slice(0, 300)}`);
+  };
+  for (const event of events) {
+    if (event.type === "system") {
+      const subtype = typeof event.subtype === "string" ? event.subtype : "";
+      // The init event is a manifest of names (commands, tools) and is judged
+      // by its subtype alone; other system events are scanned whole.
+      const body = subtype === "init" ? subtype : JSON.stringify(event);
+      if (THROTTLE_SIGNAL_PATTERN.test(body)) noteThrottle("stream system event", body);
+    } else if (event.type === "result") {
+      const fields = [event.subtype, event.terminal_reason, event.error].filter(
+        (value): value is string => typeof value === "string",
+      );
+      // The final text is scanned only when the runtime itself flagged the
+      // result as an error; successful prose is the model's, not the runtime's.
+      const errorText =
+        event.is_error === true && typeof event.result === "string" ? event.result : "";
+      const haystack = [...fields, errorText].join(" | ");
+      if (THROTTLE_SIGNAL_PATTERN.test(haystack)) noteThrottle("stream result event", haystack);
+    }
+  }
+  if (throttleEvents.length > 0) {
+    warnings.push(
+      `${throttleEvents.length} rate/usage-limit signal(s) were detected in the stream. A throttled session's duration and pacing describe the throttle as much as the task, so they are recorded first-class on the telemetry.`,
+    );
   }
 
   const result = [...events].reverse().find((event) => event.type === "result");
@@ -802,6 +893,8 @@ export function parseStreamJson(
 
   return {
     sessionId,
+    apiKeySource,
+    throttleEvents,
     turnCount: result ? numberOrNull(result.num_turns) : null,
     reportedCostUsd: result ? numberOrNull(result.total_cost_usd) : null,
     durationMs: result ? numberOrNull(result.duration_ms) : null,

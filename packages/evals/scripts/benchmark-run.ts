@@ -224,9 +224,20 @@ async function main(): Promise<void> {
   }
 
   const billing = one(map, "billing");
-  if (billing !== undefined && billing !== "subscription" && billing !== "api_credits") {
-    throw new Error("--billing must be subscription or api_credits");
+  if (
+    billing !== undefined &&
+    billing !== "subscription" &&
+    billing !== "api_credits" &&
+    billing !== "claude_subscription"
+  ) {
+    throw new Error("--billing must be subscription, api_credits, or claude_subscription");
   }
+  // The subscription REGIME: the paid sessions run without ANTHROPIC_API_KEY
+  // in their child env (the machine's claude.ai login carries them), the
+  // invoice exposure is $0, and every dollar figure is notional. Run-count
+  // quota is still consumed; tokens are recorded at settle for quota
+  // governance.
+  const subscriptionBilling = billing === "claude_subscription";
 
   const host = nodeRunnerHost();
   const limits = {
@@ -346,9 +357,16 @@ async function main(): Promise<void> {
       const reservation = reserveExperimentSpend({
         kind: "benchmark",
         runId,
-        maxExposureUsd: (implementationUsd ?? 0) + (evaluatorUsd ?? 0),
+        // Subscription runs book $0 of INVOICE exposure — the sessions carry
+        // no API key — while still occupying a ledger line and consuming the
+        // run-count quota above. The dollar ceilings still bound the NOTIONAL
+        // rate-card figures the guard and settles work with.
+        maxExposureUsd: subscriptionBilling ? 0 : (implementationUsd ?? 0) + (evaluatorUsd ?? 0),
+        ...(subscriptionBilling ? { invoiceFree: true } : {}),
         at: new Date().toISOString(),
-        note: "worst case = implementation ceiling + evaluator ceiling",
+        note: subscriptionBilling
+          ? "claude_subscription: $0 invoice exposure (machine claude.ai login; marginal invoice ~zero); run-count quota consumed; tokens recorded at settle for quota governance"
+          : "worst case = implementation ceiling + evaluator ceiling",
       });
       process.stdout.write(`  experiment budget: ${reservation.reason}\n`);
       if (!reservation.allowed) {
@@ -420,10 +438,25 @@ async function main(): Promise<void> {
         ledger?.reportedCostUsd ??
         result.record?.execution?.session?.reportedCostUsd ??
         (possiblySpentUnaccounted ? null : 0);
+      // A subscription run's INVOICE is $0 by construction — unless the
+      // record carries a route violation, in which case real credits were
+      // spent and the conservative figure is the rate-card actual.
+      const routeViolated =
+        (result.record?.execution?.billingRoute?.violations?.length ?? 0) > 0;
+      const invoiceFreeSettle = subscriptionBilling && !routeViolated;
       const settlement = settleExperimentSpend(
         experimentEntryId,
-        actual,
+        invoiceFreeSettle ? 0 : actual,
         new Date().toISOString(),
+        undefined,
+        subscriptionBilling
+          ? {
+              tokensConsumed: ledger?.harnessTotals.totalTokens ?? null,
+              note: invoiceFreeSettle
+                ? `claude_subscription: invoice $0; notional rate-card cost ${actual === null ? "unknown" : `$${actual.toFixed(2)}`}`
+                : `claude_subscription ROUTE VIOLATION: sessions billed API credits; settled at the rate-card actual as the conservative figure`,
+            }
+          : undefined,
       );
       process.stdout.write(`  experiment budget: ${settlement.reason}\n`);
     }

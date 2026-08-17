@@ -204,6 +204,13 @@ export interface EvaluatorInvocationOptions {
   maxTurns?: number;
   /** Bash invocations the evaluator is allowed. Scoped, never bare `Bash`. */
   allowedTestCommands: string[];
+  /**
+   * The billing route. Under `claude_subscription` the evaluator's child env
+   * is stripped of ANTHROPIC_API_KEY exactly like the implementer's — the
+   * evaluator is the second PAID session, and a route that only covered one
+   * of the two would split the run across budgets.
+   */
+  billingMode?: import("./cost-guard").BillingMode;
 }
 
 export function buildEvaluatorInvocation(options: EvaluatorInvocationOptions): CommandSpec {
@@ -235,6 +242,7 @@ export function buildEvaluatorInvocation(options: EvaluatorInvocationOptions): C
       [BENCHMARK_RUN_ID_ENV_VAR]: options.runId,
       [BENCHMARK_ROLE_ENV_VAR]: "evaluator",
     },
+    ...(options.billingMode === "claude_subscription" ? { omitEnv: ["ANTHROPIC_API_KEY"] } : {}),
     timeoutMs: options.timeoutMs,
   };
 }
@@ -458,7 +466,16 @@ export async function runIndependentEvaluation(
      */
     transcriptDir?: string;
   },
-): Promise<EvaluationAttempt & { spec: CommandSpec; capture: ControlledSessionCapture | null }> {
+): Promise<
+  EvaluationAttempt & {
+    spec: CommandSpec;
+    capture: ControlledSessionCapture | null;
+    /** The auth source the evaluator's own init event reported. Proof, per session. */
+    apiKeySource: string | null;
+    /** Rate/usage-limit signals from the evaluator's stream. */
+    throttleEvents: string[];
+  }
+> {
   const spec = buildEvaluatorInvocation(options);
   assertNoSessionReuse(spec);
 
@@ -466,6 +483,8 @@ export async function runIndependentEvaluation(
     return {
       spec,
       capture: null,
+      apiKeySource: null,
+      throttleEvents: [],
       evaluation: null,
       unavailableReason:
         "dry run: the independent evaluator was not invoked, because an evaluator session is a paid model call like the implementation it evaluates.",
@@ -530,6 +549,8 @@ export async function runIndependentEvaluation(
     return {
       spec,
       capture,
+      apiKeySource: parsed.apiKeySource,
+      throttleEvents: parsed.throttleEvents,
       evaluation: null,
       // The terminal exit status parsed from the stream names WHY the runtime
       // stopped (e.g. `limit_reached` for error_max_turns) — the stderr slice
@@ -562,6 +583,8 @@ export async function runIndependentEvaluation(
     ...attempt,
     spec,
     capture,
+    apiKeySource: parsed.apiKeySource,
+    throttleEvents: parsed.throttleEvents,
     notes: [...attempt.notes, ...parsed.warnings, ...persistenceNotes],
   };
 }

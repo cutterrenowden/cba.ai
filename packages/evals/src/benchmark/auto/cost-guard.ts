@@ -139,8 +139,17 @@ export type BenchmarkRunMode = "dry_run" | "live";
  *
  * Declared by the caller, checked against the environment. There is no
  * "whichever is available" value, deliberately.
+ *
+ * `claude_subscription` (2026-08-17, owner-approved regime): the harness
+ * STRIPS ANTHROPIC_API_KEY from the child environment of both paid sessions,
+ * so the CLI authenticates with the machine's claude.ai login and the
+ * marginal invoice is ~zero. It is valid whether or not a key is exported in
+ * the harness's own environment — the strip is what enforces the route, and
+ * the record carries the proof (`billingRoute` on the envelope). It is NOT
+ * the legacy `subscription` mode, which merely asserts no key is present and
+ * refuses when one is.
  */
-export type BillingMode = "subscription" | "api_credits";
+export type BillingMode = "subscription" | "api_credits" | "claude_subscription";
 
 export interface CostLimits {
   /** Ceiling for ONE implementation session, in USD. */
@@ -389,13 +398,17 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
     );
   } else if (declared === "subscription" && request.apiKeyPresent) {
     refusals.push(
-      "billing mode was declared as subscription, but an Anthropic API key is present in the environment and the agent would bill API credits. Unset the key or declare api_credits; this runner will not switch budgets on your behalf.",
+      "billing mode was declared as subscription, but an Anthropic API key is present in the environment and the agent would bill API credits. Unset the key or declare api_credits; this runner will not switch budgets on your behalf. (To run on the machine's claude.ai login with the key deliberately stripped from the child sessions, declare claude_subscription.)",
     );
   } else if (declared === "api_credits" && !request.apiKeyPresent) {
     refusals.push(
       "billing mode was declared as api_credits, but no Anthropic API key is present, so the agent would bill subscription usage instead.",
     );
   }
+  // `claude_subscription` is consistent with BOTH environments by design: a
+  // present key is stripped from the child sessions, an absent one leaves the
+  // login as the only route either way. No refusal in either case; the
+  // enforcement is the strip plus the recorded proof, not an env assertion.
 
   const projectedBatchSpendUsd =
     Number.isFinite(estimate) && estimate >= 0 ? request.batchSpentUsd + estimate : request.batchSpentUsd;

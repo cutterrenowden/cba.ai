@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.14.0",
+  "schemaVersion": "1.15.0",
   "data": {
     "id": "fx-missing-information",
     "goal": "Migrate exports",

@@ -568,7 +568,15 @@ export const BenchmarkCostDetailSchema = z
     providerInvoiceUsd: usd.optional(),
     internalComputeUsd: usd.optional(),
     subscriptionAllocatedUsd: usd.optional(),
-    costBasis: z.enum(["provider_billed", "internal_compute_rate", "blended"]).optional(),
+    /**
+     * `subscription_notional` (additive, 2026-08-17): the run billed a
+     * claude.ai subscription, so the dollar figure is composition x rate
+     * card — a NOTIONAL value for cross-regime comparison, with a marginal
+     * invoice of ~zero. It must never be read as money the run cost anybody.
+     */
+    costBasis: z
+      .enum(["provider_billed", "internal_compute_rate", "blended", "subscription_notional"])
+      .optional(),
   })
   .strict();
 
