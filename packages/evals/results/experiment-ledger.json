@@ -314,6 +314,19 @@
       "settledAt": "2026-08-17T17:22:27.936Z",
       "tokensConsumed": 239271,
       "quotaNote": "claude_subscription: invoice = evaluator actual $0.65; implementer rode the login (notional rate-card $0.92 combined); tokensConsumed is the implementer's subscription-quota share"
+    },
+    {
+      "id": "benchmark-28-express--express-utils-test-expansion--sub-c1-b",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--sub-c1-b",
+      "maxExposureUsd": 1,
+      "actualUsd": 0.7180441999999998,
+      "status": "settled",
+      "startedAt": "2026-08-17T17:36:38.667Z",
+      "note": "claude_subscription: invoice worst case = evaluator ceiling only (implementer rides the machine claude.ai login, ~zero marginal invoice); run-count quota consumed; implementer tokens recorded at settle for quota governance",
+      "settledAt": "2026-08-17T17:43:05.336Z",
+      "tokensConsumed": 286230,
+      "quotaNote": "claude_subscription: invoice = evaluator actual $0.72; implementer rode the login (notional rate-card $1.03 combined); tokensConsumed is the implementer's subscription-quota share"
     }
   ]
 }
