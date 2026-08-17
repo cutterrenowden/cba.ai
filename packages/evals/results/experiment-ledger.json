@@ -252,6 +252,17 @@
       "startedAt": "2026-08-15T00:54:32.180Z",
       "note": "worst case = implementation ceiling + evaluator ceiling",
       "settledAt": "2026-08-15T01:00:14.719Z"
+    },
+    {
+      "id": "smoke-23-smoke-tools-semver",
+      "kind": "smoke",
+      "runId": "smoke-tools-semver",
+      "maxExposureUsd": 2,
+      "actualUsd": 0.06112235,
+      "status": "settled",
+      "startedAt": "2026-08-17T02:58:10.633Z",
+      "note": "two claude-haiku-4-5-20251001 sessions, 8-turn ceiling each, proving the Read,Edit,Write,Bash,Grep,Glob and evaluator-style grants on the installed CLI",
+      "settledAt": "2026-08-17T02:58:39.935Z"
     }
   ]
 }
