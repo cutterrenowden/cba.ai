@@ -26,9 +26,13 @@ run exists.
   prompts, so the verifier is held constant and cannot confound the
   comparison. The EVALUATOR stays billed on api_credits (known mode) so that
   exactly one thing varies between sub-c* and the reference: the
-  implementation stream's billing mode. If the subscription surface cannot
-  host that split, both streams go on subscription and the evaluator's own
-  stream joins the §3 schema checks — stated in the record either way.
+  implementation stream's billing mode. The api-billed evaluator is a REAL
+  INVOICE, disclosed in §7 — this design is not zero-invoice.
+  **ESCALATE-IF-NEEDED (never automatic):** if the subscription surface
+  cannot host the split-billing arrangement, running BOTH streams on
+  subscription is a design change — one fewer held-constant variable and a
+  different quota budget — and requires owner re-approval before any run,
+  with the evaluator's stream then joining the §3 schema checks.
 - **Version pinning:** modelId must be claude-sonnet-5; agentVersion must be
   in the 2.1.x family. If the subscription surface forces a newer CLI, the
   runs proceed but the comparison is labeled TWO-axis (billing mode x agent
@@ -70,7 +74,7 @@ number), floored at the sentinel's 0.08 where tighter:
 | --- | --- | --- | --- |
 | total implementation tokens | 391,917 / 352,985 / 533,380 | 0.20 (task-group replicate) | [0.72, 1.39] |
 | ctx/request (median) | 47,437 / 51,152 / 53,247 | 0.061 -> floored 0.08 | [0.88, 1.14] |
-| N (implementer requests) | 8 / 7 / 10 | 0.18 | [0.75, 1.34] -> integer [6, 11] |
+| N (implementer requests) | 8 / 7 / 10 | 0.18 | [0.75, 1.34] -> integer [6, 10] (rounded INWARD: 11 would admit a 1.375x shift, outside the intended ratio bound; 10/8 = 1.25 and 6/8 = 0.75 both sit inside it) |
 | output per turn | 908 / 747 / 789 | 0.09 | [0.86, 1.16] |
 | cache-read share (ln-odds) | 85.3% / 83.0% / 94.4% | 0.68 (wide: the api runs themselves vary) | ln-odds +-1.11 |
 
@@ -123,11 +127,18 @@ not misread as a consumption regime change.
 ## 7. Quota, abort rules, and sequencing
 
 - **Quota per rep** (from express history): implementation ~355–535k tokens
-  (plan ~550k ceiling); evaluator ~865k–1.16M (api-billed under the split
-  design, so subscription quota is the implementation side only). Subscription
+  (plan ~550k ceiling); evaluator ~865k–1.16M api-billed under the split
+  design, so subscription quota is the implementation side only. Subscription
   quota budget: ~0.55M/rep x 3 = **~1.7M tokens, reserve 2.5M** with x1.5
-  headroom. If the evaluator must also run on subscription: +~1.2M/rep,
-  reserve **6M** total.
+  headroom.
+- **The api-billed evaluator is a real invoice, stated:** observed express
+  evaluator costs $0.506 / $0.569 / $0.715 per rep → 3 reps ≈ **~$1.8–2.1
+  expected**. Proposed authorization cap entry: **$3.00**
+  ("subscription-comparability evaluator, api_credits, 3 reps at ≤$1.00
+  each"), inside the cost-safety policy defaults. No subscription-side USD
+  line exists or is invented (§3); this cap is the design's ONLY dollar
+  spend. If the ESCALATE-IF-NEEDED fallback in §1 is ever approved, this
+  entry is superseded by that re-approval, not stretched to cover it.
 - **Abort rules:**
   1. sub-c1 fails any §3 exact gate → STOP the batch (do not run c2/c3);
      fix the adapter/harness; re-approval required. Mechanics failures
