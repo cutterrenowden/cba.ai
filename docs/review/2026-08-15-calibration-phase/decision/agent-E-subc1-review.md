@@ -83,3 +83,78 @@ an operator flag — so sub-c2/c3 cannot forget it.
 **Verdict: fixes VERIFIED (912/912, both adversarial constructions defeated, ledger
 identity proven from the stream); retry APPROVED under option (c) with the evaluator
 subagent-disallow implemented in code; the single owner ask is the +1 slot.**
+
+---
+
+# FINAL-VERDICT — n=3 adversarial pooling ruling (owner-required)
+
+Date: 2026-08-17. Basis: `subscription-comparability-results.md` FINAL section (3474de2),
+the three subscription records (sub-c1-b/c2/c3) and the three api baselines, every number
+recomputed by me from the committed records.
+
+## Independent recomputation — all preregistered bands verified
+
+- Records verified: sub-c1-b/c2/c3 = 286,230/294,605/239,271 tokens, N 6/6/5,
+  apiS/req 11.21/6.78/10.12, agent 2.1.233, zero violations/sidechains. Baselines
+  391,917/352,985/533,380, N 8/7/10, apiS/req 10.13/10.27/10.12.
+- **Tokens: |ln(0.7303)| = 0.3143 vs band 2·0.20·√(2/3) = 0.3266 → INSIDE (0.96×).**
+- **N: |ln(0.75)| = 0.2877 vs 2·0.18·√(2/3) = 0.2939 → INSIDE (0.98×).**
+- ctx/request 0.922, tokens/request 0.949, output/turn 1.096, cache-read ln-odds Δ0.657
+  (band 1.110), latency ratio 0.999 vs X = 1.22, first-request context floor-consistent —
+  all inside, all reproduced. ("Tokens per request" is an ADDED dimension, not in the
+  preregistered §4 table — favorable but harmless: extra dimensions can only add
+  out-of-band chances under the §6 count.)
+
+## The interim→final flip is data mechanics, NOT band manipulation — verified
+
+The n=2 interim band (2σ√(1/2+1/3) = 0.365) was WIDER than the final preregistered
+3-vs-3 band (0.327): the bands NARROWED between analyses. The flip came from median-of-3
+arithmetic: c1-b (286,230) became the sub median, and the tokens flip threshold for any
+third rep was 391,917·e^(−0.3266) = **282,718** — c1-b cleared it by 1.2%. One finding
+against the interim doc: its §6.2 forecast ("one more low rep, N ≤ 6 / ≤ ~300k, confirms
+PARTIAL POOL") was arithmetically WRONG — N=6 yields median 6 → inside, and any tokens
+≥ 282.7k yields inside — so the final verdict contradicts the interim's prediction
+because the prediction was miscomputed, not because anything moved. The N integer band
+was TIGHTENED [6,11] → [6,10] (my earlier objection, applied); the change touched the
+upper edge only and is immaterial to N=6, which sits honestly inside at the lower edge
+under the continuous preregistered statistic (0.98× band).
+
+## The directional evidence, weighed against the rule
+
+Three straight low draws on the correlated tokens/N signal: exact one-sided p = 1/C(6,3)
+= 0.05; known-σ p ≈ 0.015; honest t(2) p ≈ 0.08. The factor CIs (×0.730 [0.52, 1.03];
+×0.750 [0.56, 1.00]) both reach 1.0. This is precisely the sub-band shift the protocol
+§2/§8 PRE-DECLARED it cannot reject at this power. Overriding the pre-committed §6 rule
+on a post-hoc directional test would be the same post-hoc behavior the protocol's
+no-peeking clause forbids in the other direction. The letter returns POOL; the spirit
+(catch regime-CLASS differences — accounting, physics, composition, latency) found every
+mechanism dimension indistinguishable, with the entire deficit in the N link,
+inseparable from the 2.1.232→233 patch by construction.
+
+**Consequence stated, not smoothed: pooling moves the express token anchor from 391,917
+to 323,795 (−17%).** If the low draws are billing/version artifacts, that is
+contamination; if within-spread, it is honest extra n. The rule accepts this risk by
+design; the riders below make it reversible.
+
+## VERDICT: **RATIFY-POOL** — with three BINDING riders (concrete, mechanical)
+
+1. **Unpooling triggers, preregistered now:** re-run the §6 rule immediately when ANY of:
+   (a) the running exact directional test across future baseline-matched subscription
+   reps reaches p ≤ 0.02 (i.e. the next 2 consecutive sub reps also land below the
+   api-only median); (b) the regime sentinel raises a soft flag (|z| ≥ 2) on N or tokens
+   for subscription rows against the POOLED reference on 2 consecutive observations, or
+   any hard flag; (c) any api_credits rep at 2.1.233 lands inside the api-only baseline
+   band while contemporaneous subscription reps sit below it — the observation that
+   separates the version axis from the billing axis. Trigger (c) is also the cheapest
+   discriminating measurement if anyone ever wants the mixture resolved.
+2. **Mixture label travels with the anchors:** the express task group is now a two-axis
+   mixture (billing × one version patch); the corpus notes for any v5+ that includes
+   these rows must carry that label, and any consumer reading express-group anchors
+   inherits it.
+3. **Anchor-shift disclosure:** the first corpus version that pools these rows must state
+   the −17% express-median movement on its face, so the shift is a recorded decision,
+   never a silent drift.
+
+POOL at this power is a non-rejection, not a finding of equality — the rule's own §8
+words. With the riders binding, the verdict is reversible by mechanical trigger rather
+than by argument, which is what an adversarial ratification can honestly sign.
