@@ -42,7 +42,10 @@ import { z } from "zod";
 
 import type { BenchmarkExecutionRecord } from "@cba/contracts";
 
-export const CORPUS_VERSION = "v2";
+// v3 (2026-08-17): extends v2 with semver r1, the third-repository (E3)
+// measured execution that landed under auth-7. Same columns, same rules; v2
+// and v1 stay on disk, immutable.
+export const CORPUS_VERSION = "v3";
 
 // ---------------------------------------------------------------------------
 // Row schema — the exact v2 shape, validated before write
@@ -443,7 +446,7 @@ export function buildCalibrationCorpus(records: BenchmarkExecutionRecord[]): {
     corpusVersion: CORPUS_VERSION,
     generatedFrom: "packages/evals/results/benchmark (measured records only)",
     immutability:
-      "corpus files are IMMUTABLE once committed; a change produces the next version. v2 fixes v1s outputTokens (streamed lower bound) using the finalized roll-up.",
+      "corpus files are IMMUTABLE once committed; a change produces the next version. v3 extends v2 with the semver third-repository execution (2026-08-17). v2 fixes v1s outputTokens (streamed lower bound) using the finalized roll-up.",
     observationCount: rows.length,
     confirmatoryEligibleCount: rows.filter((row) => row.confirmatoryEligible).length,
     notes: [

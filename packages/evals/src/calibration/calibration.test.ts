@@ -443,26 +443,29 @@ describe("the experiment against this repository's actual corpus", () => {
       scope: "exploratory",
     });
     expect(exploratory.scope).toBe("exploratory");
-    // All fourteen measured records contribute (3 rows each) — the last
-    // three are Experiment 4's express repetitions — and nothing is excluded
-    // for governance in this scope, only for measurement reasons.
-    expect(exploratory.observations).toHaveLength(42);
+    // All fifteen measured records contribute (3 rows each) — express's
+    // three repetitions and now semver r1, the third repository — and
+    // nothing is excluded for governance in this scope, only for
+    // measurement reasons.
+    expect(exploratory.observations).toHaveLength(45);
     expect(exploratory.excluded.some((entry) => entry.reason.includes("auth-5"))).toBe(false);
   });
 
-  it("holds exactly the CONFIRMATORY observations: twelve eligible executions of fourteen measured", () => {
+  it("holds exactly the CONFIRMATORY observations: thirteen eligible executions of fifteen measured", () => {
     // Zero until 2026-08-09; then r4-r8 of the test-expansion task, then
     // experiment 2's r1-r3 of the feature task, then experiment 3's r1-r3 of
     // the 4h ignorerules task, then Experiment 4's complete express dataset
     // (r1-valid, r2-valid-b, r3-valid — the second-repository
-    // measurements). Fourteen records are sound measurements; the default
-    // scope is CONFIRMATORY, which excludes the two whose execution was not
-    // authorization-compliant (governance defect auth-5) — a pre-registered
-    // conclusion may not be determined by an unauthorized run. Twelve
-    // records × 3 driver rows each; the four tasks are four distinct groups.
+    // measurements), then semver r1 (2026-08-17, the third repository,
+    // authorized under auth-7). Fifteen records are sound measurements; the
+    // default scope is CONFIRMATORY, which excludes the two whose execution
+    // was not authorization-compliant (governance defect auth-5) — a
+    // pre-registered conclusion may not be determined by an unauthorized
+    // run. Thirteen records × 3 driver rows each; the five tasks are five
+    // distinct groups.
     expect(dataset.scope).toBe("confirmatory");
-    expect(dataset.observations).toHaveLength(36);
-    expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(4);
+    expect(dataset.observations).toHaveLength(39);
+    expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(5);
     const governance = dataset.excluded.filter((entry) => entry.reason.includes("auth-5"));
     expect(governance.map((entry) => entry.id).sort()).toEqual([
       "cba-ai-layer1--cba-ignorerules-match-feature--r2",
@@ -473,14 +476,14 @@ describe("the experiment against this repository's actual corpus", () => {
     expect(dataset.excluded.every((entry) => entry.reason.length > 0)).toBe(true);
   });
 
-  it("fits offline medians; the TASK and TIME holdouts run and score, repository still refuses", () => {
-    // Four task groups in two repositories across three calendar days:
-    // express r1-valid (2026-08-14) gave the corpus its third distinct start
-    // day, so the time holdout runs for the first time alongside the task
-    // holdout. The repository holdout still refuses — two repositories is a
-    // fit set of one and a score set of one, below its minimum. Everything
-    // remains OFFLINE — a scored holdout is evidence about generalization
-    // across THESE tasks and days, not permission to touch the product.
+  it("fits offline medians; the TASK, TIME and — with a third repository — REPOSITORY holdouts run and score", () => {
+    // Five task groups in three repositories: semver r1 (2026-08-17) is the
+    // third repository, so the repository holdout meets its minimum (a fit
+    // set of two, a score set of one) and scores for the first time — the
+    // exact repo-blindness measurement E3 was designed to unlock. The task
+    // and time holdouts keep scoring as before. Everything remains OFFLINE —
+    // a scored holdout is evidence about generalization across THESE tasks,
+    // days and repositories, not permission to touch the product.
     const experiment = runCalibrationExperiment(dataset.observations);
     const fitted = experiment.corrections.filter((row) => row.factor !== null);
     expect(fitted.map((row) => row.driver).sort()).toEqual([
@@ -489,8 +492,10 @@ describe("the experiment against this repository's actual corpus", () => {
     ]);
     const scored = experiment.holdouts.filter((holdout) => holdout.unavailableReason === null);
     expect(scored.map((holdout) => `${holdout.driver}/${holdout.strategy}`).sort()).toEqual([
+      "active_agent_hours/repository",
       "active_agent_hours/task",
       "active_agent_hours/time",
+      "tokens_per_active_agent_hour/repository",
       "tokens_per_active_agent_hour/task",
       "tokens_per_active_agent_hour/time",
     ]);
@@ -511,10 +516,19 @@ describe("the experiment against this repository's actual corpus", () => {
       // surface, not a defect to pin away.
       expect(holdout.calibratedMedianLogError!).toBeLessThan(holdout.baselineMedianLogError!);
     }
+    // The repository holdout scores exactly for the two FITTABLE drivers;
+    // the two unfittable ones (no correction observations) still refuse, and
+    // say why, rather than reporting an empty success.
+    const repoHoldouts = experiment.holdouts.filter((h) => h.strategy === "repository");
     expect(
-      experiment.holdouts
-        .filter((holdout) => holdout.strategy === "repository")
-        .every((holdout) => holdout.unavailableReason !== null),
+      repoHoldouts
+        .filter((h) => ["active_agent_hours", "tokens_per_active_agent_hour"].includes(h.driver))
+        .every((h) => h.unavailableReason === null),
+    ).toBe(true);
+    expect(
+      repoHoldouts
+        .filter((h) => !["active_agent_hours", "tokens_per_active_agent_hour"].includes(h.driver))
+        .every((h) => h.unavailableReason !== null),
     ).toBe(true);
     expect(experiment.appliedToProduct).toBe(false);
   });

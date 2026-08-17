@@ -9,8 +9,9 @@
  *   fails here and must ship as v3 instead, which is the versioning rule made
  *   mechanical.
  *
- *   PINS — 14 observations, 12 confirmatory-eligible. These may not move
- *   without new measured records, and no free (unpaid) work can produce one.
+ *   PINS — 15 observations, 13 confirmatory-eligible (v3, which added the
+ *   semver third-repository run of 2026-08-17). These may not move without
+ *   new measured records, and no free (unpaid) work can produce one.
  *
  *   REFUSALS — a duplicate run or evaluator usage summed into implementation
  *   numbers is an ERROR at build time, not a corpus with a footnote.
@@ -50,10 +51,13 @@ describe("corpus reproduction", () => {
     expect(normalize(serializeCorpus(corpus))).toBe(normalize(readFileSync(COMMITTED, "utf8")));
   });
 
-  it("holds the corpus pins: 14 observations, 12 confirmatory-eligible", () => {
+  it("holds the corpus pins: 15 observations, 13 confirmatory-eligible", () => {
     const { corpus } = buildCalibrationCorpus(records());
-    expect(corpus.observationCount).toBe(14);
-    expect(corpus.confirmatoryEligibleCount).toBe(12);
+    expect(corpus.observationCount).toBe(15);
+    expect(corpus.confirmatoryEligibleCount).toBe(13);
+    // The fifteenth is semver r1, authorized under auth-7 and eligible.
+    const semver = corpus.observations.find((row) => row.repositoryId === "semver");
+    expect(semver?.confirmatoryEligible).toBe(true);
   });
 
   it("validates every observation against the row schema before anything is written", () => {
@@ -137,9 +141,10 @@ describe("corpus diagnostics", () => {
     );
     expect(total).toBe(corpus.observationCount);
     expect(eligible).toBe(corpus.confirmatoryEligibleCount);
-    // The three regimes measured so far. A new regime appearing here means new
-    // measured records exist — which no free work can produce.
-    expect(diagnostics.regimeCoverage.length).toBe(3);
+    // The four regimes measured so far (semver at 2.1.233 joined in v3). A
+    // new regime appearing here means new measured records exist — which no
+    // free work can produce.
+    expect(diagnostics.regimeCoverage.length).toBe(4);
   });
 
   it("is itself reproducible from the corpus alone", () => {

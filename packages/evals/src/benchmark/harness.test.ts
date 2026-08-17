@@ -647,8 +647,10 @@ describe("the store", () => {
     // Twelve through fourteen: Experiment 4's confirmatory dataset —
     // r1-valid (2026-08-14), r2-valid-b and r3-valid (2026-08-15), the
     // second-repository executions. The unmeasured r2-valid (evaluator died
-    // at its ceiling) is stored but is NOT evidence.
-    expect(measured).toHaveLength(14);
+    // at its ceiling) is stored but is NOT evidence. Fifteen: semver r1
+    // (2026-08-17), the THIRD-repository execution under auth-7 — the E3
+    // run that lets the repository holdout score for the first time.
+    expect(measured).toHaveLength(15);
     expect(measured.map((record) => record.runId).sort()).toEqual([
       ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-changesurface-match-feature--r${n}`),
       ...[4, 5, 6, 7, 8].map((n) => `cba-ai-layer1--cba-globtoregexp-test-expansion--r${n}`),
@@ -656,6 +658,7 @@ describe("the store", () => {
       "express--express-utils-test-expansion--r1-valid",
       "express--express-utils-test-expansion--r2-valid-b",
       "express--express-utils-test-expansion--r3-valid",
+      "semver--semver-subset-test-expansion--r1",
     ]);
   });
 });

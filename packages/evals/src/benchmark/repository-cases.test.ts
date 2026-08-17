@@ -389,9 +389,10 @@ describe("the one benchmark task that can be run today", () => {
     // Five gate-valid measured executions landed on 2026-08-09 (r4-r8), then
     // experiment 2's three (feature task r1-r3), then experiment 3's three
     // (the 4h ignorerules task), then Experiment 4's three express
-    // repetitions (r1-valid, r2-valid-b, r3-valid); the pin moved with the
-    // corpus, deliberately and visibly.
-    expect(recomputed.measuredEvidenceCount).toBe(14);
+    // repetitions (r1-valid, r2-valid-b, r3-valid), then semver r1
+    // (2026-08-17, the third repository); the pin moved with the corpus,
+    // deliberately and visibly.
+    expect(recomputed.measuredEvidenceCount).toBe(15);
   });
 
   it("forecasts on REAL repository signals, not on the engine's flat benchmark", () => {
