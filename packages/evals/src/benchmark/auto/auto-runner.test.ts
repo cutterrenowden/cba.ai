@@ -1632,6 +1632,25 @@ describe("independent evaluation", () => {
     expect(tools).not.toContain("Write");
   });
 
+  it("PINS the no-subagents flag: the CLI auto-permits Agent/Task even when not allowlisted", () => {
+    // E's sub-c1 ruling (option c): sub-c1's evaluator spawned two Agent
+    // sidechains despite an allowlist that never granted them, inflating its
+    // cost $0.85 -> $1.50 and breaking verifier-constancy with the
+    // zero-subagent baselines. The explicit denial is what keeps the judge
+    // the same shape on every run — and the no-resume guarantee must survive
+    // the extra flag.
+    const spec = buildEvaluatorInvocation({
+      briefing,
+      modelId: "anthropic/claude-sonnet-5",
+      runId: "bench-run-1",
+      allowedTestCommands: ["pnpm --filter @cba/integrations test"],
+    });
+    const at = spec.args.indexOf("--disallowedTools");
+    expect(at).toBeGreaterThan(-1);
+    expect(spec.args[at + 1]).toBe("Agent,Task");
+    expect(() => assertNoSessionReuse(spec)).not.toThrow();
+  });
+
   it("refuses an evaluator invocation that would attach to an existing conversation", () => {
     expect(() =>
       assertNoSessionReuse({ command: "claude", args: ["-p", "x", "--resume", "sess-1"] }),

@@ -238,6 +238,17 @@ export function buildEvaluatorInvocation(options: EvaluatorInvocationOptions): C
       options.modelId,
       "--allowedTools",
       tools.join(","),
+      // NO SUBAGENTS, EXPLICITLY (E's sub-c1 ruling, option c): the CLI
+      // auto-permits Agent/Task sidechains even when they are not in
+      // --allowedTools — sub-c1's evaluator spawned two, inflating its cost
+      // from ~$0.85 to $1.50 and breaking verifier-constancy with the
+      // zero-subagent baseline evaluators. Denying them keeps the judge the
+      // same shape on every run.
+      // E's pre-committed fallback: if a NO-sidechain evaluator still
+      // breaches its $1.00 ceiling, ESCALATE for an owner-approved $1.75 —
+      // do not raise the ceiling autonomously.
+      "--disallowedTools",
+      "Agent,Task",
       // A ceiling on the second paid session, so it has a worst case at all.
       "--max-turns",
       String(options.maxTurns ?? DEFAULT_EVALUATOR_MAX_TURNS),
