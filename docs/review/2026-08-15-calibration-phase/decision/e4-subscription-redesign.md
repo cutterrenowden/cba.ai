@@ -111,13 +111,20 @@ version** (2 × N≈11 on a block-A cell, 1 × N≈50 on a block-B subset),
 serving two purposes at once: (a) PRICING IDENTITY — recorded cost must
 reproduce from composition × pricing snapshot to ≤$0.0014, keeping the
 cost-derivation link measured while the bulk program runs uninvoiced;
-(b) COMPARABILITY GATE — paired same-task cells; pre-registered band:
-subscription/api paired medians within ×/÷1.25 on tokens AND requests,
-else subscription rows are quarantined from the corpus (they remain
-exploratory telemetry). Cadence: re-run the anchor trio on ANY agent
-version change, model change, or pricing-snapshot change; otherwise
-none. NO subscription run becomes corpus-eligible before the gate
-passes.
+(b) COMPARABILITY GATE — paired same-task cells. **Admission band
+(reconciled per E's review): D's ×/÷1.39 GOVERNS.** Derivation: 1.39 =
+exp(1.645·0.20), the 90% band of the measured within-group logSD, i.e.
+matched to the noise scale of the paired test; my earlier ×/÷1.25 was
+not — at 3v3 anchors it would false-reject genuinely comparable modes
+20.5% of the time versus 6.1% for 1.39 (sim, `COMPARABILITY ADMISSION
+BAND`). Ruling: paired mean-log difference within ×/÷1.39 on tokens AND
+requests = ADMITTED; outside = quarantined (exploratory telemetry
+only); the ×/÷1.25 figure is DEMOTED to a watch threshold — a
+difference in (1.25, 1.39] triggers extending anchors to 4v6 (false
+reject 1.8%, detection of a true ×1.5 shift 70.8%) before any
+admission. Cadence: re-run the anchor trio on ANY agent version change,
+model change, or pricing-snapshot change; otherwise none. NO
+subscription run becomes corpus-eligible before the gate passes.
 
 ## 6. Quota governance (proposal)
 
@@ -125,11 +132,30 @@ passes.
    (impl+eval) per day; max 6h wall-clock per batch; a single run
    exceeding 2h wall-clock is stopped and recorded with its partial
    usage (an observation, not a retry).
-2. **Mandatory stop on throttle/usage-limit:** any throttling or
-   usage-limit event ends the batch immediately; the interrupted run is
-   gate-flagged (throttled latency contaminates hours; tokens to the
-   event are recorded as partial). Repeated events (≥2 in a week) pause
-   the program for owner review — subscription mode must not degrade
+   **The daily token budget is ENFORCED, not intended (E fix 2):
+   REQUIRED harness feature, blocking alongside e2-i2** — before each
+   launch the batch runner reads the day's cumulative `tokensConsumed`
+   from the run ledger and REFUSES the launch when cumulative + the
+   worst-case estimate for the candidate run (its level's adversarial
+   per-run tokens) would exceed 45M. Ships with a unit test: a fixture
+   ledger sitting near the budget must produce a refusal, and a
+   same-day re-check after a settle must see the new total. No launch
+   path may bypass the check (same structural pattern as
+   `assertDriverIntegrity`).
+2. **Mandatory escalation triggers (E fix 3 — mechanical, not notes).**
+   Each of the following ends the batch immediately, gate-flags the
+   affected run, and PAUSES the program pending owner review (resume
+   requires a recorded decision):
+   - throttle or usage-limit EVENT (tokens to the event recorded as
+     partial; hours contaminated and flagged);
+   - throttle WARNING from the provider, even without enforcement;
+   - latency spike: a run's median inter-request latency exceeding 3×
+     the fitted latency-law prediction (1.90 s/req + 115 tok/s) for its
+     size;
+   - any authentication/permission event mid-run;
+   - any evaluator-audit failure under §4's escalation.
+   ≥2 triggers in any 7-day window: the program stays paused until the
+   owner explicitly re-authorizes — subscription mode must not degrade
    the shared plan.
 3. **Sequencing + off-ramps as quota protection:** blocks A → B
    (ascending levels, off-ramp per `e4-tiers.md`: superlinear at a
@@ -145,11 +171,15 @@ passes.
    its next batch's projected CI-width reduction < 5% relative (σ_N,
    β̂, failure rate each tracked); closed questions release their
    remaining cells.
-6. **No run-forever:** hard cap 80 subscription executions for the
-   whole program; every run still enters the run ledger with $0 invoice
-   plus full token counts, under a subscription-mode authorization
-   entry; the pre-registration is amended only BEFORE the affected
-   batch, never after data.
+6. **No run-forever — the cap is MECHANICAL (E fix 1):** the future
+   subscription-mode authorization entry in
+   `packages/evals/results/paid-run-authorizations.json` carries
+   `maxLiveExecutions: 80`, enforced by the existing run-authorization
+   guard exactly as paid grants are — execution 81 is refused
+   structurally, whatever anyone intends. Every run still enters the
+   run ledger with $0 invoice plus full token counts under that entry;
+   the pre-registration is amended only BEFORE the affected batch,
+   never after data.
 
 ## 7. What this supersedes and what it keeps
 

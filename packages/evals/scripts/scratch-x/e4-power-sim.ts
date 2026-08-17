@@ -422,6 +422,29 @@ console.log(
   "\nSubscription program pooled df: in-support block 3 cells x 6 reps (df 15) +\nnested scale block 4 levels x 3 subsets x (3-1) reps (df 24) = df 39 -> rel SE\n11.3%; distinguishes sigma_N 0.20 from 0.30 at >3 sigma, and per-level within-\ntask sd (df 6/level, rel SE 28.9%) powers the trend test for sigma_N growth\nwith N (variance model beyond support).",
 );
 
+// --- comparability admission band: x1.25 vs D's x1.39 (E review, fix 4) ----
+// Paired anchor test: |mean ln(sub) - mean ln(api)| vs ln(band), per-run sd
+// sqrt(sigma_N^2 + sigma_resid^2). D's 1.39 = exp(1.645 * 0.20), the 90%
+// band of the measured within-group logSD — matched to the noise scale.
+console.log("\n=== COMPARABILITY ADMISSION BAND (x1.25 vs x1.39) ===");
+const sdRunLn = Math.sqrt(SIGMA_N * SIGMA_N + 0.08 * 0.08);
+for (const [nApi, nSub] of [
+  [3, 3],
+  [4, 6],
+] as const) {
+  const sdDiff = sdRunLn * Math.sqrt(1 / nApi + 1 / nSub);
+  for (const band of [1.25, 1.39]) {
+    const falseReject = 2 * (1 - phi(Math.log(band) / sdDiff));
+    const detect15 = 1 - phi((Math.log(band) - Math.log(1.5)) / sdDiff);
+    console.log(
+      `anchors ${nApi}v${nSub}, band x${band}: false-reject comparable modes ${(100 * falseReject).toFixed(1)}%, detect true x1.5 shift ${(100 * detect15).toFixed(1)}%`,
+    );
+  }
+}
+console.log(
+  "Ruling: x1.39 GOVERNS admission (false-reject 6% at 3v3 vs 20% for x1.25);\nx1.25 is demoted to a WATCH threshold that extends anchors to 4v6.",
+);
+
 // --- spend under each truth (E's code review, fix 2b) ----------------------
 // The original spend table priced the LINEAR world. If quadratic is TRUE,
 // upper levels cost an order of magnitude more, and per-run ceilings censor
