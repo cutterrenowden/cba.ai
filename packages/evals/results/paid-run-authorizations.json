@@ -251,6 +251,34 @@
       ],
       "note": "GOVERNANCE DEFECT, recorded 2026-08-10: these two executions ran WITHOUT owner authorization. The grant said 'at most ONE paid execution'; the orchestrator's own pre-registered design said 'up to two more repetitions may run autonomously' and the design's allowance was wrongly allowed to override the grant's stricter words. Every dollar ceiling held ($0.8761 and $1.0710 settled against $30 reservations); the run COUNT did not. The measurements are technically valid and preserved; the authorization was not. This module exists because of this entry. Closed with zero quota: it authorizes nothing and never did.",
       "closed": true
+    },
+    {
+      "id": "auth-9-campaign-subscription",
+      "grantedBy": "owner",
+      "grantedOn": "2026-08-18",
+      "scopeTaskIds": [
+        "campaign-task-placeholder-until-preregistration"
+      ],
+      "maxLiveExecutions": 69,
+      "consumed": [],
+      "note": "'Authorized: execute the staged 69-run subscription-backed calibration campaign plus the 3 preregistered api_credits anchors under the committed design... Maintain the existing global $50 settled-spend ceiling; no cap increases are authorized.' Owner grant quoted verbatim (2026-08-18). SUBSCRIPTION-BILLED implementers: $0 invoice by construction (per-role billing; the evaluator is the verifier constant on api_credits), full token counts recorded on every ledger entry for quota governance under decision/e4-subscription-redesign.md SS6: max 6 executions/batch, one batch/day, 45M tokens/day ENFORCED by the campaign batch runner before every launch, mandatory escalation triggers (throttle/usage-limit signal, latency > 3x fitted law, auth event, evaluator-audit miss) end the batch and pause the program pending an owner-RECORDED decision. scopeTaskIds is updated to the authored campaign task ids in the pre-registration commit BEFORE any freeze; the placeholder matches nothing, so no run can consume this entry until then (auth-6 pattern). The $20.00 aggregate cap covers the api-billed subsampled evaluator invoices; it is part of, not additional to, the global $50 settled ceiling.",
+      "closed": false,
+      "aggregateGroupId": "auth-9-group",
+      "aggregateCapUsd": 20.0
+    },
+    {
+      "id": "auth-9-anchors",
+      "grantedBy": "owner",
+      "grantedOn": "2026-08-18",
+      "scopeTaskIds": [
+        "campaign-anchor-placeholder-until-preregistration"
+      ],
+      "maxLiveExecutions": 3,
+      "consumed": [],
+      "note": "'Authorized: execute the staged 69-run subscription-backed calibration campaign plus the 3 preregistered api_credits anchors under the committed design... Maintain the existing global $50 settled-spend ceiling; no cap increases are authorized.' The three preregistered api_credits ANCHORS of the same grant: fully invoiced runs (implementer and evaluator both on api_credits) that anchor the subscription-vs-credits comparability gate before any subscription run becomes corpus-eligible (design SS5). scopeTaskIds placeholder until the pre-registration names the anchor tasks (auth-6 pattern). $8.00 aggregate cap, inside the global $50 settled ceiling; no cap increases are authorized.",
+      "closed": false,
+      "aggregateGroupId": "auth-9-anchors-group",
+      "aggregateCapUsd": 8.0
     }
   ]
 }

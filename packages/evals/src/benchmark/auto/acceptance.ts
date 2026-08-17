@@ -252,13 +252,15 @@ export function buildAcceptancePlan(
     };
   }
 
-  // The two feature tasks (experiments 2 and 3) share one plan shape: same
-  // repository, same two files, same command set, same criterion order. They
-  // differ only in the count threshold and the exported names the diff must
-  // add, so the plan is built from those parameters rather than copied.
+  // The cba feature tasks (experiments 2-3 and the E4 Block D failure
+  // probes) share one plan shape: same repository, same two files, same
+  // command set, same criterion order. They differ only in the count
+  // threshold, the exported names the diff must add (none for a task that
+  // extends an existing export in place), and the behaviour count, so the
+  // plan is built from those parameters rather than copied.
   const featurePlans: Record<
     string,
-    { minTestCount: number; exportNames: [string, string]; behaviourCount: string }
+    { minTestCount: number; exportNames: string[]; behaviourCount: string }
   > = {
     "cba-changesurface-match-feature": {
       minTestCount: 52,
@@ -269,6 +271,20 @@ export function buildAcceptancePlan(
       minTestCount: 60,
       exportNames: ["parseIgnoreRules", "isPathIgnored"],
       behaviourCount: "fourteen",
+    },
+    // E4 Block D failure probes: hard bar in the CONTENT, identical
+    // measurement rules. Floors are pin baseline 46 + the statement's
+    // behaviour count. globclasses extends globToRegExp in place, so the
+    // diff-export check has nothing to require and is skipped structurally.
+    "e4-cba-hard-globclasses": {
+      minTestCount: 62,
+      exportNames: [],
+      behaviourCount: "sixteen",
+    },
+    "e4-cba-hard-braceexpand": {
+      minTestCount: 70,
+      exportNames: ["expandBraces", "matchesGlobWithBraces"],
+      behaviourCount: "twenty-four",
     },
   };
 
@@ -360,7 +376,13 @@ export function buildAcceptancePlan(
           evidence: `build exited ${results[1].exitCode}`,
         }),
       },
-      {
+    ];
+
+    // A task whose statement adds no new export (Block D's globclasses
+    // extends globToRegExp in place) has no export criterion; its behaviour
+    // criterion sits at index 4 instead of 5.
+    if (featurePlan.exportNames.length > 0) {
+      checks.push({
         criterionIndex: 4,
         usesCommands: [3],
         evaluate: (results) => {
@@ -375,12 +397,12 @@ export function buildAcceptancePlan(
             status: missing.length === 0 ? "passed" : "failed",
             evidence:
               missing.length === 0
-                ? "the diff adds `export function` declarations for both required names"
+                ? "the diff adds `export function` declarations for every required name"
                 : `the diff does not add \`export function\` declaration(s) for: ${missing.join(", ")}`,
           };
         },
-      },
-    ];
+      });
+    }
 
     return {
       taskId,
@@ -388,7 +410,7 @@ export function buildAcceptancePlan(
       checks,
       evaluatorOnly: [
         {
-          criterionIndex: 5,
+          criterionIndex: featurePlan.exportNames.length > 0 ? 5 : 4,
           reason:
             `"all ${featurePlan.behaviourCount} listed behaviours appear as assertions in the diff" is a judgement about what the added tests MEAN, for the same reason as the sibling task's behaviour criterion. It goes to the independent evaluator.`,
         },

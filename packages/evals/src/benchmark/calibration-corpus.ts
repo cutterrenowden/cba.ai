@@ -50,7 +50,12 @@ import type { BenchmarkExecutionRecord } from "@cba/contracts";
 // `implementationCostNotionalUsd`. Without this, a subscription run's
 // notional cost would have entered every downstream fit as if invoiced.
 // Prior versions stay on disk, immutable.
-export const CORPUS_VERSION = "v4";
+// v5 (2026-08-18): the three subscription-comparability executions
+// (sub-c1-b, sub-c2, sub-c3) are the first measured rows whose costBasis is
+// `subscription_notional` — invoiced column null, notional column carrying
+// the pricing-snapshot figure. No column changed; the observation set did,
+// which is exactly what a version bump is for.
+export const CORPUS_VERSION = "v5";
 
 // ---------------------------------------------------------------------------
 // Row schema — the exact v2 shape, validated before write

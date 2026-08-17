@@ -443,28 +443,32 @@ describe("the experiment against this repository's actual corpus", () => {
       scope: "exploratory",
     });
     expect(exploratory.scope).toBe("exploratory");
-    // All fifteen measured records contribute (3 rows each) — express's
-    // three repetitions and now semver r1, the third repository — and
-    // nothing is excluded for governance in this scope, only for
-    // measurement reasons.
-    expect(exploratory.observations).toHaveLength(45);
+    // All eighteen measured records contribute (3 rows each) — express's
+    // three api-billed repetitions, semver r1 (the third repository), and
+    // the three subscription-comparability executions pooled per the
+    // ratified verdict — and nothing is excluded for governance in this
+    // scope, only for measurement reasons.
+    expect(exploratory.observations).toHaveLength(54);
     expect(exploratory.excluded.some((entry) => entry.reason.includes("auth-5"))).toBe(false);
   });
 
-  it("holds exactly the CONFIRMATORY observations: thirteen eligible executions of fifteen measured", () => {
+  it("holds exactly the CONFIRMATORY observations: sixteen eligible executions of eighteen measured", () => {
     // Zero until 2026-08-09; then r4-r8 of the test-expansion task, then
     // experiment 2's r1-r3 of the feature task, then experiment 3's r1-r3 of
     // the 4h ignorerules task, then Experiment 4's complete express dataset
     // (r1-valid, r2-valid-b, r3-valid — the second-repository
     // measurements), then semver r1 (2026-08-17, the third repository,
-    // authorized under auth-7). Fifteen records are sound measurements; the
-    // default scope is CONFIRMATORY, which excludes the two whose execution
-    // was not authorization-compliant (governance defect auth-5) — a
-    // pre-registered conclusion may not be determined by an unauthorized
-    // run. Thirteen records × 3 driver rows each; the five tasks are five
-    // distinct groups.
+    // authorized under auth-7), then the three subscription-comparability
+    // executions (2026-08-17/18, pooled with billingMode as metadata per
+    // the ratified POOL verdict and its three riders). Eighteen records are
+    // sound measurements; the default scope is CONFIRMATORY, which excludes
+    // the two whose execution was not authorization-compliant (governance
+    // defect auth-5) — a pre-registered conclusion may not be determined by
+    // an unauthorized run. Sixteen records × 3 driver rows each; the
+    // subscription reps share the express test-expansion group, so the five
+    // tasks remain five distinct groups.
     expect(dataset.scope).toBe("confirmatory");
-    expect(dataset.observations).toHaveLength(39);
+    expect(dataset.observations).toHaveLength(48);
     expect(new Set(dataset.observations.map((row) => row.groupId)).size).toBe(5);
     const governance = dataset.excluded.filter((entry) => entry.reason.includes("auth-5"));
     expect(governance.map((entry) => entry.id).sort()).toEqual([

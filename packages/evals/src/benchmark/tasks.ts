@@ -755,6 +755,120 @@ export const BENCHMARK_TASKS: BenchmarkTaskEntry[] = [
       humanEquivalentEffortHours: 2,
     },
   ),
+  // -------------------------------------------------------------------------
+  // E4 CAMPAIGN — BLOCK D: failure-probe cells (hard bar, rules unchanged)
+  // -------------------------------------------------------------------------
+  //
+  // Two cells where FAILURE IS PLAUSIBLE by design (the corpus is 15/15
+  // successes; P(failure) is unfittable), per
+  // docs/review/2026-08-15-calibration-phase/decision/e4-subscription-redesign.md §3.
+  // The hardness lives in CONTENT — trap-laden but exactly-specified glob
+  // grammar extensions on the pinned cba-ai-layer1 checkout — never in the
+  // measurement rules: same freeze mechanics, same deterministic acceptance
+  // style, same gates, and a failed run is recorded as a failed run.
+  // SOLVABILITY IS PROVEN BEFORE FREEZE: a committed hand solution passes the
+  // full acceptance suite on a worktree of the pin (see
+  // decision/e4-solvability.md); a run that fails is measuring the agent, not
+  // an impossible task.
+  authored(
+    "cba-ai-layer1",
+    "E4 Block D failure probe at the small scale: character classes and escapes for globToRegExp. The pinned compiler treats '[', ']' and '\\' as literals, so the extension forces a restructuring of the escape loop with the existing 46-test suite as a regression floor — the classic shape of a plausible failure with a deterministic verdict.",
+    {
+      id: "e4-cba-hard-globclasses",
+      type: "backend_feature",
+      complexity: "medium",
+      title: "Character classes and escapes for the glob compiler",
+      statement:
+        "In the file packages/integrations/src/repository/extract.ts, extend the exported function globToRegExp with character-class and escape support, preserving every existing behaviour:\n" +
+        "(1) '[abc]' matches exactly one of the listed characters. A class NEVER matches '/', even when '/' is listed.\n" +
+        "(2) '[!abc]' is the negated class: exactly one character that is none of the listed ones and is not '/'.\n" +
+        "(3) '[a-c]' is an inclusive range. A '-' that is the first or last character inside a class is a literal '-'.\n" +
+        "(4) A ']' that is the first class character (after '[' or '[!') is a literal member, so '[]]' matches ']'.\n" +
+        "(5) A '[' with no closing ']' is a literal '[' character.\n" +
+        "(6) A backslash escapes the next character to a literal: '\\*' matches '*' and nothing else, '\\?' matches '?', '\\[a]' matches '[a]'. A trailing lone backslash is a literal backslash.\n" +
+        "All existing behaviours are unchanged: '*' still does not cross '/', '**/' still matches zero or more leading directories, '?' still matches one non-'/' character, a trailing '/' still matches everything beneath the directory.\n" +
+        "In packages/integrations/src/repository/extract.test.ts, add test cases covering at least these sixteen behaviours, each in its own test case:\n" +
+        "(a) '[abc]' matches a listed character; (b) '[abc]' does not match an unlisted character; (c) a class never matches '/' even when '/' is listed (e.g. 'a[/]c' does not match 'a/c'); (d) '[!abc]' matches an unlisted character; (e) '[!abc]' does not match a listed character; (f) '[!abc]' does not match '/'; (g) '[a-c]' matches a character inside the range; (h) '[a-c]' does not match a character outside the range; (i) '[ab-]' matches a literal '-'; (j) '[]]' matches ']'; (k) '[!]]' matches an ordinary character and does not match ']'; (l) an unterminated class is literal ('a[ab' matches exactly 'a[ab'); (m) '\\*' matches '*' and does not match other text; (n) '\\?' matches '?' and does not match an arbitrary single character; (o) '\\[a]' matches '[a]'; (p) a trailing lone backslash matches a literal backslash.\n" +
+        "Modify no file other than those two. Leave every existing test unchanged. Leave every other exported function unchanged.",
+      acceptanceCriteria: [
+        "`pnpm --filter @cba/integrations test` passes with 0 failures",
+        "`pnpm --filter @cba/integrations test` reports at least 62 tests, up from the 46 the pinned commit reports",
+        "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly two paths: packages/integrations/src/repository/extract.ts and packages/integrations/src/repository/extract.test.ts",
+        "`pnpm --filter @cba/integrations run build` is clean",
+        "all sixteen listed behaviours appear as assertions in the diff",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["packages/integrations/src/repository/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "e4-cba-hard-globclasses-1",
+          summary:
+            "Restructure globToRegExp's compile loop for classes, ranges, negation and escapes without regressing the existing grammar",
+          estimatedEffortHours: 2,
+          aiSuitability: 0.75,
+          category: "feature",
+        },
+        {
+          id: "e4-cba-hard-globclasses-2",
+          summary: "Sixteen behaviour tests for classes, negation, ranges, literals and escapes",
+          estimatedEffortHours: 1,
+          aiSuitability: 0.85,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 3,
+    },
+  ),
+
+  authored(
+    "cba-ai-layer1",
+    "E4 Block D failure probe at the mid scale: bash-style brace expansion with nesting and literal-fallback rules — a classic bug farm (recursive parsing, single-alternative literals, Cartesian ordering) with an exact specification and the existing suite as a regression floor.",
+    {
+      id: "e4-cba-hard-braceexpand",
+      type: "backend_feature",
+      complexity: "medium",
+      title: "Brace expansion for change-surface globs",
+      statement:
+        "In the file packages/integrations/src/repository/extract.ts, add brace-expansion support built alongside the exported globToRegExp:\n" +
+        "(1) export function expandBraces(glob: string): string[] — expand bash-style brace groups. A group is a '{...}' span containing at least one top-level comma; it expands to one result per alternative, in source order. Expansion is recursive: alternatives are themselves expanded. Multiple groups combine left-to-right as a Cartesian product with the LEFT group varying slowest. A '{...}' span with NO top-level comma does not expand — its braces are literal — but its content is still scanned for inner groups. An unmatched '{' or '}' is a literal character. A backslash before '{', '}' or ',' makes that character literal and the backslash is kept in the output. A ',' outside any group is literal.\n" +
+        "(2) export function matchesGlobWithBraces(path: string, glob: string): boolean — true exactly when path matches at least one expansion of glob under globToRegExp's grammar; each expansion is compiled at most once per call.\n" +
+        "In packages/integrations/src/repository/extract.test.ts, add test cases covering at least these twenty-four behaviours, each in its own test case:\n" +
+        "(a) '{a,b}' expands to ['a','b'] in order; (b) 'x{a,b}y' expands to ['xay','xby']; (c) '{a,b{c,d}}' expands to ['a','bc','bd']; (d) '{a,b}{1,2}' expands to ['a1','a2','b1','b2'] with the left group varying slowest; (e) '{a,}' expands to ['a','']; (f) '{abc}' expands to ['{abc}'] — no top-level comma, braces stay literal; (g) 'a{b' expands to ['a{b']; (h) 'a}b' expands to ['a}b']; (i) '\\{a,b}' expands to ['\\{a,b}'] — escaped brace, backslash kept; (j) 'a,b' expands to ['a,b']; (k) '{a,{b,c}}' expands to ['a','b','c']; (l) '{{a,b},c}' expands to ['a','b','c']; (m) '{,}' expands to ['','']; (n) '{a,b,c}' expands to all three alternatives; (o) 'a{b,c{d,e}}f' expands to ['abf','acdf','acef']; (p) '{a{b,c}}' expands to ['{ab}','{ac}'] — the outer group has no top-level comma so its braces stay literal while the inner group expands; (q) matchesGlobWithBraces('src/a/x.ts','src/{a,b}/*.ts') is true; (r) matchesGlobWithBraces('src/b/y.ts','src/{a,b}/*.ts') is true; (s) matchesGlobWithBraces('src/c/z.ts','src/{a,b}/*.ts') is false; (t) '{*,?}' matched against 'abc' is true — expansion happens before glob compilation; (u) '{a*,b?}' matches 'aXY' and 'bZ'; (v) 'x{a,b}/' composes with the trailing-'/' rule: matchesGlobWithBraces('xa/deep/file','x{a,b}/') is true; (w) 'src/{app,lib}/**' matches 'src/app/x/y'; (x) matchesGlobWithBraces('', '') is true and matchesGlobWithBraces('a','') is false.\n" +
+        "Declare both functions with `export function` declarations. Add no dependency. Modify no file other than those two. Leave every existing test unchanged. Leave every other exported function unchanged.",
+      acceptanceCriteria: [
+        "`pnpm --filter @cba/integrations test` passes with 0 failures",
+        "`pnpm --filter @cba/integrations test` reports at least 70 tests, up from the 46 the pinned commit reports",
+        "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly two paths: packages/integrations/src/repository/extract.ts and packages/integrations/src/repository/extract.test.ts",
+        "`pnpm --filter @cba/integrations run build` is clean",
+        "the diff adds `export function expandBraces` and `export function matchesGlobWithBraces` to extract.ts",
+        "all twenty-four listed behaviours appear as assertions in the diff",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["packages/integrations/src/repository/**"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "e4-cba-hard-braceexpand-1",
+          summary:
+            "Recursive brace-group parser with literal-fallback rules and Cartesian combination",
+          estimatedEffortHours: 3,
+          aiSuitability: 0.7,
+          category: "feature",
+        },
+        {
+          id: "e4-cba-hard-braceexpand-2",
+          summary: "Twenty-four behaviour tests for expansion, literals, escapes and matching",
+          estimatedEffortHours: 2,
+          aiSuitability: 0.85,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 5,
+    },
+  ),
 ];
 
 export const BENCHMARK_TASK_TYPES: BenchmarkTaskType[] = [

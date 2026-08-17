@@ -392,7 +392,7 @@ describe("the one benchmark task that can be run today", () => {
     // repetitions (r1-valid, r2-valid-b, r3-valid), then semver r1
     // (2026-08-17, the third repository); the pin moved with the corpus,
     // deliberately and visibly.
-    expect(recomputed.measuredEvidenceCount).toBe(15);
+    expect(recomputed.measuredEvidenceCount).toBe(18);
   });
 
   it("forecasts on REAL repository signals, not on the engine's flat benchmark", () => {

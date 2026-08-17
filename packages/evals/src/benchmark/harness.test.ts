@@ -650,7 +650,10 @@ describe("the store", () => {
     // at its ceiling) is stored but is NOT evidence. Fifteen: semver r1
     // (2026-08-17), the THIRD-repository execution under auth-7 — the E3
     // run that lets the repository holdout score for the first time.
-    expect(measured).toHaveLength(15);
+    // Sixteen through eighteen: the auth-8 subscription-comparability trio
+    // (sub-c2, sub-c3, sub-c1-b; 2026-08-17) — the first measured runs under
+    // per-role claude_subscription billing, costBasis subscription_notional.
+    expect(measured).toHaveLength(18);
     expect(measured.map((record) => record.runId).sort()).toEqual([
       ...[1, 2, 3].map((n) => `cba-ai-layer1--cba-changesurface-match-feature--r${n}`),
       ...[4, 5, 6, 7, 8].map((n) => `cba-ai-layer1--cba-globtoregexp-test-expansion--r${n}`),
@@ -658,6 +661,9 @@ describe("the store", () => {
       "express--express-utils-test-expansion--r1-valid",
       "express--express-utils-test-expansion--r2-valid-b",
       "express--express-utils-test-expansion--r3-valid",
+      "express--express-utils-test-expansion--sub-c1-b",
+      "express--express-utils-test-expansion--sub-c2",
+      "express--express-utils-test-expansion--sub-c3",
       "semver--semver-subset-test-expansion--r1",
     ]);
   });
@@ -862,6 +868,14 @@ describe("paid-run authorization", () => {
       // auth-8 (2026-08-17): subscription-comparability — 3 executions,
       // $3.00 cap covers only the api-billed evaluator sessions.
       "auth-8-subscription-comparability",
+      // auth-9 (2026-08-18): the owner's staged campaign — 69
+      // subscription-backed executions ($20 cap on the api-billed evaluator
+      // invoices) plus 3 api_credits anchors ($8 cap), both inside the
+      // global $50 settled ceiling with no cap increases authorized. Task
+      // placeholders until the pre-registration names them (auth-6
+      // pattern), so neither entry can be consumed yet.
+      "auth-9-anchors",
+      "auth-9-campaign-subscription",
     ]);
     // Consumption to date: the smoke (completed, $0.0632) and the FIRST
     // round attempt — whose process was killed externally mid-session, so

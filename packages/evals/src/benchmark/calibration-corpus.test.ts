@@ -9,10 +9,11 @@
  *   fails here and must ship as v3 instead, which is the versioning rule made
  *   mechanical.
  *
- *   PINS — 15 observations, 13 confirmatory-eligible (v3 added the semver
+ *   PINS — 18 observations, 16 confirmatory-eligible (v3 added the semver
  *   third-repository run; v4 added cost-basis columns without changing the
- *   observation set). These may not move without new measured records, and
- *   no free (unpaid) work can produce one.
+ *   observation set; v5 added the three subscription-comparability
+ *   executions, the first rows on the notional branch). These may not move
+ *   without new measured records, and no free (unpaid) work can produce one.
  *
  *   REFUSALS — a duplicate run or evaluator usage summed into implementation
  *   numbers is an ERROR at build time, not a corpus with a footnote.
@@ -52,10 +53,10 @@ describe("corpus reproduction", () => {
     expect(normalize(serializeCorpus(corpus))).toBe(normalize(readFileSync(COMMITTED, "utf8")));
   });
 
-  it("holds the corpus pins: 15 observations, 13 confirmatory-eligible", () => {
+  it("holds the corpus pins: 18 observations, 16 confirmatory-eligible", () => {
     const { corpus } = buildCalibrationCorpus(records());
-    expect(corpus.observationCount).toBe(15);
-    expect(corpus.confirmatoryEligibleCount).toBe(13);
+    expect(corpus.observationCount).toBe(18);
+    expect(corpus.confirmatoryEligibleCount).toBe(16);
     // The fifteenth is semver r1, authorized under auth-7 and eligible.
     const semver = corpus.observations.find((row) => row.repositoryId === "semver");
     expect(semver?.confirmatoryEligible).toBe(true);
@@ -146,12 +147,29 @@ describe("cost-basis routing (agent E, GAP-2)", () => {
     expect(row?.implementationCostNotionalUsd).toBe(outcome.actualAiCostUsd);
   });
 
-  it("records every committed row's basis, and none of them is notional", () => {
+  it("routes every committed row by its basis: 15 invoiced, 3 notional", () => {
+    // The three subscription-comparability executions are the first rows to
+    // exercise the notional branch on committed data. The routing is the
+    // whole point of GAP-2: a notional figure may never sit in the invoiced
+    // column, where a cost analysis would read it as money that was spent.
     const { corpus } = buildCalibrationCorpus(records());
+    const notional = corpus.observations.filter(
+      (row) => row.costBasis === "subscription_notional",
+    );
+    expect(notional.map((row) => row.runId).sort()).toEqual([
+      "express--express-utils-test-expansion--sub-c1-b",
+      "express--express-utils-test-expansion--sub-c2",
+      "express--express-utils-test-expansion--sub-c3",
+    ]);
     for (const row of corpus.observations) {
-      expect(row.costBasis).toBe("internal_compute_rate");
-      expect(row.implementationCostUsd).not.toBeNull();
-      expect(row.implementationCostNotionalUsd).toBeNull();
+      if (row.costBasis === "subscription_notional") {
+        expect(row.implementationCostUsd, row.runId).toBeNull();
+        expect(row.implementationCostNotionalUsd, row.runId).not.toBeNull();
+      } else {
+        expect(row.costBasis, row.runId).toBe("internal_compute_rate");
+        expect(row.implementationCostUsd, row.runId).not.toBeNull();
+        expect(row.implementationCostNotionalUsd, row.runId).toBeNull();
+      }
     }
   });
 });
@@ -176,10 +194,13 @@ describe("corpus diagnostics", () => {
     );
     expect(total).toBe(corpus.observationCount);
     expect(eligible).toBe(corpus.confirmatoryEligibleCount);
-    // The four regimes measured so far (semver at 2.1.233 joined in v3). A
+    // The five regimes measured so far (semver at 2.1.233 joined in v3; the
+    // subscription-comparability reps joined in v5 as express @ 2.1.233,
+    // distinct from the api-billed express reps at 2.1.232 — the version
+    // axis of the pooling verdict's disclosed billing x version mixture). A
     // new regime appearing here means new measured records exist — which no
     // free work can produce.
-    expect(diagnostics.regimeCoverage.length).toBe(4);
+    expect(diagnostics.regimeCoverage.length).toBe(5);
   });
 
   it("is itself reproducible from the corpus alone", () => {

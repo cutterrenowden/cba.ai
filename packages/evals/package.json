@@ -22,6 +22,7 @@
     "benchmark:chart": "tsx scripts/benchmark-chart.ts",
     "benchmark:smoke": "tsx scripts/benchmark-smoke-tools.ts",
     "benchmark:assess": "tsx scripts/benchmark-assess.ts",
+    "benchmark:campaign": "tsx scripts/benchmark-campaign-batch.ts",
     "calibration:sandbox": "tsx scripts/calibration-sandbox.ts"
   },
   "dependencies": {
