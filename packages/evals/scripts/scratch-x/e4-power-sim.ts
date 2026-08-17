@@ -361,6 +361,67 @@ console.log(`T-MIN : 2 x N50  -> central total $${(2 * runTotal(2.13)).toFixed(2
 console.log(`T-MOD : + 1 x N100 -> central total $${(2 * runTotal(2.13) + runTotal(4.26)).toFixed(2)} (quad-world: off-ramp fires at N50, N100 never runs)`);
 console.log(`T-FULL: 12 runs   -> central total $92.30 / adv $123.09 (from the design table above)`);
 
+// --- SUBSCRIPTION-MODE NESTED DESIGN (owner-approved; information-optimal) --
+// ~Zero marginal invoice: optimize information per run, not per dollar.
+// NESTED cells: each scale level carries `subsets` distinct frozen behaviour
+// subsets ("shared" entries — one task offset per subset), each run
+// `repsPerSubset` times identically (identical reps estimate sigma_N and
+// sigma_resid; subsets estimate sigma_task; levels estimate the elasticity).
+const nestedLevels = (subsets: number, repsPerSubset: number): Design["levels"] =>
+  [25, 50, 100, 150].flatMap((targetN) =>
+    Array.from({ length: subsets }, () => ({
+      targetN,
+      reps: repsPerSubset,
+      structure: "shared" as const,
+    })),
+  );
+const SUB_DESIGNS: Design[] = [
+  { id: "S3x3 (36 scale runs)", levels: [...BASELINE_CELLS, ...nestedLevels(3, 3)] },
+  { id: "S4x3 (48 scale runs)", levels: [...BASELINE_CELLS, ...nestedLevels(4, 3)] },
+  { id: "S3x2 (24 scale runs)", levels: [...BASELINE_CELLS, ...nestedLevels(3, 2)] },
+];
+console.log("=== SUBSCRIPTION NESTED-DESIGN POWER (sigma_resid = 0.08; baseline cells 0.39) ===");
+console.log("design               | sigma_task | P(band|lin) P(band|sat) P(band|quad) P(band|mild)");
+for (const design of SUB_DESIGNS) {
+  for (const sigmaTask of [0.1, 0.2]) {
+    const power: Record<string, number> = {};
+    for (const truthId of Object.keys(SHAPES)) {
+      const truth = SHAPES[truthId];
+      const rng = mulberry32(
+        BASE_SEED + 11_000_000 + 100_000 * SUB_DESIGNS.indexOf(design) +
+          10_000 * Math.round(100 * sigmaTask) + Object.keys(SHAPES).indexOf(truthId),
+      );
+      let hits = 0;
+      for (let t = 0; t < TRIALS; t += 1) {
+        const result = simulateOnce(design, truth, 0.08, rng, { structure: "variant", sigmaTask });
+        if (result.band === TRUE_BAND[truthId]) hits += 1;
+      }
+      power[truthId] = hits / TRIALS;
+    }
+    const pct = (v: number) => `${(100 * v).toFixed(1).padStart(5)}%`;
+    console.log(
+      `${design.id.padEnd(20)} | ${sigmaTask.toFixed(2)}       | ${pct(power.lin)}      ${pct(power.sat)}      ${pct(power.quad)}       ${pct(power.mild)}`,
+    );
+  }
+}
+
+// sigma_N precision: pooled sd over identical-rep cells. For a lognormal sd
+// estimated on df pooled degrees of freedom, relative SE ~ 1/sqrt(2*df).
+console.log("\n=== SIGMA_N PRECISION (identical-rep pooling; rel SE of sd ~ 1/sqrt(2 df)) ===");
+console.log("df (sum over cells of reps-1) | rel SE | 90% CI on sigma_N = 0.20");
+for (const df of [6, 15, 24, 39, 51, 63]) {
+  const relSe = 1 / Math.sqrt(2 * df);
+  const lo = 0.2 * Math.exp(-1.645 * relSe);
+  const hi = 0.2 * Math.exp(1.645 * relSe);
+  const note = df === 6 ? "  <- CURRENT corpus (5+3 reps, two cells)" : "";
+  console.log(
+    `df=${String(df).padStart(2)}                        | ${(100 * relSe).toFixed(1).padStart(5)}% | [${lo.toFixed(3)}, ${hi.toFixed(3)}]${note}`,
+  );
+}
+console.log(
+  "\nSubscription program pooled df: in-support block 3 cells x 6 reps (df 15) +\nnested scale block 4 levels x 3 subsets x (3-1) reps (df 24) = df 39 -> rel SE\n11.3%; distinguishes sigma_N 0.20 from 0.30 at >3 sigma, and per-level within-\ntask sd (df 6/level, rel SE 28.9%) powers the trend test for sigma_N growth\nwith N (variance model beyond support).",
+);
+
 // --- spend under each truth (E's code review, fix 2b) ----------------------
 // The original spend table priced the LINEAR world. If quadratic is TRUE,
 // upper levels cost an order of magnitude more, and per-run ceilings censor
