@@ -710,6 +710,51 @@ export const BENCHMARK_TASKS: BenchmarkTaskEntry[] = [
       humanEquivalentEffortHours: 2,
     },
   ),
+
+  // The third-repository probe task (owner-authorized run 1 only; sequential
+  // design). Statement and criteria are VERBATIM from
+  // docs/review/2026-08-15-calibration-phase/decision/semver-prespend.md §2,
+  // whose baselines were measured at the pin: scoped suite 95 assertions,
+  // full suite 10,471 assertions / 51 files / 0 failures / 100% coverage.
+  // Scope (binding, per the selection review): this task tests the
+  // repository-context mapping's below-validated-range extrapolation and the
+  // floor+budget mechanism; no outcome is a global candidate ranking.
+  authored(
+    "semver",
+    "The floor-crossing probe: at 5,991 scanned lines the context mapping extrapolates ~30k tokens/request, below the ~39.5k harness floor observed on every corpus run, so the mapping-level and floor+budget stories make disjoint predictions here. Same task class as the express sibling (documented behaviours -> direct tests, one named file, command-checkable) on an independently owned small repository.",
+    {
+      id: "semver-subset-test-expansion",
+      type: "test_expansion",
+      complexity: "simple",
+      title: "Table-driven edge-case tests for the range subset algorithm",
+      statement:
+        "In the npm/node-semver repository, expand the test coverage of the range subset algorithm in test/ranges/subset.js. Add table-driven cases covering at least: (1) prerelease-versioned bounds on both sides with includePrerelease on and off; (2) `*`/empty-string ANY ranges against bounded ranges in both directions; (3) single-version equality ranges (`=x.y.z`) against overlapping and disjoint compound ranges; (4) ranges that differ only in operator inclusivity (`>` vs `>=`, `<` vs `<=`) at identical bounds. Do not modify any file other than test/ranges/subset.js.\n" +
+        "Use the scoped suite `npx tap test/ranges/subset.js` while working; the full `npm test` also runs lint and is not required during iteration.",
+      acceptanceCriteria: [
+        "`npx tap test/ranges/subset.js` exits 0 at the final tree",
+        "the scoped run reports at least 107 assertions passing (baseline 95 at the pin + 12)",
+        "coverage of ranges/subset.js remains 100% statements/branches/functions/lines in the scoped run",
+        "`git diff --name-only 6e05b7637396ac66522cff8731f07cfe0ef49a29` lists exactly one path: test/ranges/subset.js",
+        "the full suite (`npx tap -j1`, no lint) exits 0 with at least 10,471 assertions passing (baseline 10,471 / 51 files / 0 failures at the pin)",
+        "all four listed behaviour families appear as assertions in the diff",
+      ],
+      expectedChangeSurface: {
+        includeGlobs: ["test/ranges/subset.js"],
+        basis: "task_author",
+      },
+      backlog: [
+        {
+          id: "semver-subset-1",
+          summary:
+            "Add table-driven subset() edge-case tests for prerelease bounds, ANY ranges, equality ranges and operator inclusivity",
+          estimatedEffortHours: 2,
+          aiSuitability: 0.9,
+          category: "test",
+        },
+      ],
+      humanEquivalentEffortHours: 2,
+    },
+  ),
 ];
 
 export const BENCHMARK_TASK_TYPES: BenchmarkTaskType[] = [

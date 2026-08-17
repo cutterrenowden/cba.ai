@@ -1180,6 +1180,33 @@ describe("deterministic acceptance", () => {
     expect(parseTestCount("  1224 passing (12s)\n  2 pending")).toBe(1224);
     expect(parseTestCount("[92m [0m[32m 1224 passing[0m[90m (11s)[0m")).toBe(1224);
   });
+
+  it("counts passing assert lines in a raw TAP stream, and only in one", () => {
+    // node-tap into a pipe: raw TAP, no summary line — the semver toolchain.
+    // Shape captured from the real scoped run at the pin (subset.js).
+    const tap = [
+      "TAP version 13",
+      "# Subtest: test/ranges/subset.js",
+      "    # Subtest: subset",
+      "        ok 1 - [ '1.2.3', '1.2.3', true ]",
+      "        ok 2 - [ '^1.2.3', '1.2.3', false ]",
+      "        not ok 3 - [ '1.2.3', '^1.2.3', true ]",
+      "        ok 4 - reverse",
+      "        1..4",
+      "    ok 1 - subset # time=12.3ms",
+      "    1..1",
+      "ok 1 - test/ranges/subset.js # time=197.369ms",
+      "1..1",
+    ].join("\n");
+    // 5 passing ok-lines (3 asserts + 2 rollups); "not ok" is never counted.
+    expect(parseTestCount(tap)).toBe(5);
+    // Without the TAP declaration the same lines count for nothing: a mocha
+    // or vitest run can never be double-counted by the TAP branch.
+    expect(parseTestCount(tap.split("\n").slice(1).join("\n"))).toBeNull();
+    // The max-across-patterns contract holds when a TAP stream also carries
+    // another reporter's summary (a runner echoing a nested mocha suite).
+    expect(parseTestCount("TAP version 13\nok 1 - a\n  90 passing (2s)")).toBe(90);
+  });
 });
 
 describe("deterministic acceptance for the experiment 2 feature task", () => {
@@ -1362,6 +1389,128 @@ describe("deterministic acceptance for the experiment 4 express task", () => {
       mode: "live",
     });
     expect(widened.criteria[2].status).toBe("failed");
+  });
+});
+
+describe("deterministic acceptance for the semver run-1 task", () => {
+  const SEMVER_PIN = "6e05b7637396ac66522cff8731f07cfe0ef49a29";
+  const record = frozenRecordFixture("semver-subset-test-expansion", SEMVER_PIN);
+
+  const COVERAGE_ROW = " subset.js | 100 | 100 | 100 | 100 | ";
+  /** A raw TAP stream with `okLines` passing asserts, as tap emits into a pipe. */
+  function tapStream(okLines: number, withCoverage = true): string {
+    const lines = [
+      "TAP version 13",
+      "# Subtest: test/ranges/subset.js",
+      ...Array.from({ length: okLines - 1 }, (_, i) => `        ok ${i + 1} - case ${i + 1}`),
+      "ok 1 - test/ranges/subset.js # time=197.369ms",
+      "1..1",
+    ];
+    if (withCoverage) lines.push(COVERAGE_ROW);
+    return lines.join("\n");
+  }
+
+  function hostWith(overrides: {
+    scoped?: string;
+    fullExit?: number;
+    full?: string;
+    paths?: string;
+  }) {
+    return createFakeHost({
+      commands: [
+        {
+          match: (r) => r.includes("tap") && r.includes("subset.js"),
+          result: { exitCode: 0, stdout: overrides.scoped ?? tapStream(107) },
+        },
+        {
+          match: (r) => r.includes("-j1"),
+          result: { exitCode: overrides.fullExit ?? 0, stdout: overrides.full ?? tapStream(10_480) },
+        },
+        {
+          match: (r) => r.includes("diff --name-only"),
+          result: { exitCode: 0, stdout: overrides.paths ?? "test/ranges/subset.js\n" },
+        },
+      ],
+    });
+  }
+
+  it("registers npx tap commands, five checks, and one evaluator-only criterion", () => {
+    const plan = buildAcceptancePlan(record);
+    expect(plan.unavailableReason).toBeNull();
+    expect(plan.commands).toHaveLength(3);
+    expect(plan.commands[0].command).toBe("npx");
+    expect(plan.commands[1].args).toContain("-j1");
+    expect(plan.checks.map((c) => c.criterionIndex)).toEqual([0, 1, 2, 3, 4]);
+    expect(plan.evaluatorOnly.map((e) => e.criterionIndex)).toEqual([5]);
+  });
+
+  it("passes all five deterministic criteria on a conforming run, counting TAP asserts", async () => {
+    const run = await runAcceptance(hostWith({}), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["test/ranges/subset.js"],
+      mode: "live",
+    });
+    expect(run.criteria.slice(0, 5).map((c) => c.status)).toEqual([
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+      "passed",
+    ]);
+    expect(run.criteria[5].status).toBe("not_evaluated");
+  });
+
+  it("holds the scoped floor at 107: the pin's own 95 asserts fail the expansion criterion", async () => {
+    const run = await runAcceptance(hostWith({ scoped: tapStream(95) }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["test/ranges/subset.js"],
+      mode: "live",
+    });
+    expect(run.criteria[0].status).toBe("passed");
+    expect(run.criteria[1].status).toBe("failed");
+    expect(run.criteria[1].evidence).toContain("95");
+  });
+
+  it("fails the coverage criterion when the 100% subset.js row is absent", async () => {
+    const run = await runAcceptance(hostWith({ scoped: tapStream(107, false) }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["test/ranges/subset.js"],
+      mode: "live",
+    });
+    expect(run.criteria[1].status).toBe("passed");
+    expect(run.criteria[2].status).toBe("failed");
+  });
+
+  it("fails the full-suite criterion on a nonzero exit or a shrunken count, and the surface on extra paths", async () => {
+    const broken = await runAcceptance(hostWith({ fullExit: 1 }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["test/ranges/subset.js"],
+      mode: "live",
+    });
+    expect(broken.criteria[4].status).toBe("failed");
+
+    const shrunk = await runAcceptance(hostWith({ full: tapStream(10_000) }), {
+      record,
+      checkoutPath: "/tmp/bench",
+      changedFiles: ["test/ranges/subset.js"],
+      mode: "live",
+    });
+    expect(shrunk.criteria[4].status).toBe("failed");
+
+    const widened = await runAcceptance(
+      hostWith({ paths: "test/ranges/subset.js\nranges/subset.js\n" }),
+      {
+        record,
+        checkoutPath: "/tmp/bench",
+        changedFiles: ["test/ranges/subset.js", "ranges/subset.js"],
+        mode: "live",
+      },
+    );
+    expect(widened.criteria[3].status).toBe("failed");
   });
 });
 

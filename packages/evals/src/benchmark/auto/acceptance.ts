@@ -107,6 +107,20 @@ const TEST_COUNT_PATTERNS = [
  */
 const ANSI_ESCAPES = /\[[0-9;]*m/g;
 
+/**
+ * Passing assert lines in a raw TAP stream ("ok N - ...", any indent).
+ *
+ * node-tap — the third benchmark repository's toolchain — emits raw TAP into
+ * any pipe and prints NO summary count line at all, so the count IS the line
+ * count. Counted only when the output declares itself TAP ("TAP version 13"),
+ * so a mocha/vitest/jest run can never be double-counted by this branch.
+ * "not ok" lines do not match (they start with "not"), which is the point:
+ * this is a count of PASSING asserts, the same rule the semver gate-proof
+ * baselines used (full suite 10,471; scoped subset.js 95 at the pin).
+ */
+const TAP_STREAM_DECLARATION = /^TAP version 1[34]$/m;
+const TAP_OK_LINE = /^\s*ok\s+\d+/gm;
+
 /** Highest test count any known reporter spelling yields. Null when none match. */
 export function parseTestCount(output: string): number | null {
   const plain = output.replace(ANSI_ESCAPES, "");
@@ -114,6 +128,10 @@ export function parseTestCount(output: string): number | null {
   for (const pattern of TEST_COUNT_PATTERNS) {
     const match = pattern.exec(plain);
     if (match) counts.push(Number(match[1]));
+  }
+  if (TAP_STREAM_DECLARATION.test(plain)) {
+    const okLines = plain.match(TAP_OK_LINE);
+    if (okLines && okLines.length > 0) counts.push(okLines.length);
   }
   const finite = counts.filter((value) => Number.isFinite(value));
   return finite.length > 0 ? Math.max(...finite) : null;
@@ -469,6 +487,148 @@ export function buildAcceptancePlan(
           criterionIndex: 4,
           reason:
             "\"all four listed behaviours appear as assertions in the diff\" is a judgement about what the added tests MEAN, for the same reason as the first benchmark task's behaviour criterion. It goes to the independent evaluator.",
+        },
+      ],
+      unavailableReason: null,
+    };
+  }
+
+  if (taskId === "semver-subset-test-expansion") {
+    // The third repository: npm + node-tap, not mocha or vitest. Commands are
+    // the repository's own toolchain at the pin, with two deliberate choices
+    // proven by the pre-spend verification (decision/semver-prespend.md §3):
+    //  - `--reporter=tap` pins the machine-readable stream (tap emits raw TAP
+    //    into a pipe anyway; explicit is stable), and `parseTestCount`'s TAP
+    //    branch counts its passing assert lines because tap prints no summary
+    //    count line at all;
+    //  - the FULL suite runs `-j1`: tap's parallel scheduler reorders file
+    //    blocks and renumbers `test/bin/semver.js` asserts run-to-run, so
+    //    acceptance keys on counts, never on the raw byte stream.
+    // The scoped single-file run needs no `-j1` — it was byte-stable across
+    // repeated runs, assertion order included.
+    // No lint command: semver's `npm test` posttest lint is exercised by the
+    // full-tree criterion set only via the suite itself; criterion 5 (the
+    // behaviour families) goes to the evaluator, exactly as express's does.
+    const commands: AcceptanceCommandSpec[] = [
+      {
+        description: "run the scoped subset suite",
+        command: "npx",
+        args: ["tap", "--reporter=tap", "test/ranges/subset.js"],
+        timeoutMs: 10 * 60 * 1000,
+      },
+      {
+        description: "run the full semver tap suite serially",
+        command: "npx",
+        args: ["tap", "-j1", "--reporter=tap"],
+        timeoutMs: 10 * 60 * 1000,
+      },
+      {
+        description: "list the files the run changed",
+        command: "git",
+        args: ["diff", "--name-only", baseSha],
+      },
+    ];
+
+    const expectedPath = "test/ranges/subset.js";
+    /** The istanbul row tap prints for subset.js: four 100s, in order. */
+    const subsetCoverageRow =
+      /subset\.js\s*\|\s*100(\.\d+)?\s*\|\s*100(\.\d+)?\s*\|\s*100(\.\d+)?\s*\|\s*100(\.\d+)?/;
+    const checks: AcceptanceCheck[] = [
+      {
+        criterionIndex: 0,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const scoped = results[0];
+          return {
+            status: scoped.exitCode === 0 ? "passed" : "failed",
+            evidence: `scoped suite exited ${scoped.exitCode}${scoped.timedOut ? " (timed out)" : ""}`,
+          };
+        },
+      },
+      {
+        criterionIndex: 1,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const combined = `${results[0].stdout}\n${results[0].stderr}`;
+          const count = parseTestCount(combined);
+          if (count === null) {
+            return {
+              status: "failed",
+              evidence:
+                "no assert count could be read from the TAP output, so the criterion cannot be shown to be met; it is recorded failed rather than assumed passed",
+            };
+          }
+          return {
+            status: count >= 107 ? "passed" : "failed",
+            evidence: `TAP stream carries ${count} passing assert line(s); the criterion requires at least 107, up from the 95 the pinned commit reports`,
+          };
+        },
+      },
+      {
+        criterionIndex: 2,
+        usesCommands: [0],
+        evaluate: (results) => {
+          const plain = `${results[0].stdout}\n${results[0].stderr}`.replace(ANSI_ESCAPES, "");
+          const ok = subsetCoverageRow.test(plain);
+          return {
+            status: ok ? "passed" : "failed",
+            evidence: ok
+              ? "the coverage table reports subset.js at 100% statements/branches/functions/lines"
+              : "the coverage table does not report subset.js at 100% on all four columns (or printed no coverage row), so the criterion cannot be shown to be met",
+          };
+        },
+      },
+      {
+        criterionIndex: 3,
+        usesCommands: [2],
+        evaluate: (results) => {
+          const paths = results[2].stdout
+            .split("\n")
+            .map((line) => line.trim())
+            .filter((line) => line.length > 0);
+          const ok = paths.length === 1 && paths[0] === expectedPath;
+          return {
+            status: ok ? "passed" : "failed",
+            evidence: `git reports ${paths.length} changed path(s): ${paths.join(", ") || "(none)"}; the criterion requires exactly ${expectedPath}`,
+          };
+        },
+      },
+      {
+        criterionIndex: 4,
+        usesCommands: [1],
+        evaluate: (results) => {
+          const full = results[1];
+          if (full.exitCode !== 0) {
+            return {
+              status: "failed",
+              evidence: `full suite exited ${full.exitCode}${full.timedOut ? " (timed out)" : ""}`,
+            };
+          }
+          const count = parseTestCount(`${full.stdout}\n${full.stderr}`);
+          if (count === null) {
+            return {
+              status: "failed",
+              evidence:
+                "the full suite exited 0 but no assert count could be read from its TAP output; recorded failed rather than assumed passed",
+            };
+          }
+          return {
+            status: count >= 10_471 ? "passed" : "failed",
+            evidence: `full suite exited 0 with ${count} passing assert line(s); the criterion requires at least the pin's 10,471`,
+          };
+        },
+      },
+    ];
+
+    return {
+      taskId,
+      commands,
+      checks,
+      evaluatorOnly: [
+        {
+          criterionIndex: 5,
+          reason:
+            "\"all four listed behaviour families appear as assertions in the diff\" is a judgement about what the added tests MEAN, for the same reason as the express sibling task's behaviour criterion. It goes to the independent evaluator.",
         },
       ],
       unavailableReason: null,

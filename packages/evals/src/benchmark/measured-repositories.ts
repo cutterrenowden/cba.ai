@@ -229,6 +229,54 @@ export const BENCHMARK_MEASURED_REPOSITORIES: MeasuredRepositorySlot[] = [
   },
 
   {
+    // The third EXECUTED benchmark repository (owner-authorized semver run 1,
+    // sequential design — docs/review/2026-08-15-calibration-phase/decision/
+    // semver-prespend.md). Every number below is transcribed verbatim from
+    // the extractor's JSON at the pin (scan 2026-08-16, git_archive_extract,
+    // clean working tree).
+    ref: {
+      id: "semver",
+      name: "npm/node-semver",
+      url: "https://github.com/npm/node-semver",
+      commitSha: "6e05b7637396ac66522cff8731f07cfe0ef49a29",
+      sizeClass: "small",
+      sizeClassProvenance: "scanned",
+      primaryLanguage: "javascript",
+    },
+    intent:
+      "The third EXECUTED benchmark repository: the floor-crossing cell. At 5,991 scanned lines the repository-context mapping extrapolates ~30k tokens per request - BELOW the harness floor (~39.5k first-request context, invariant across all 14 corpus runs) - so the mapping-level and floor+budget mechanisms make disjoint predictions here. Preregistered in decision/semver-prespend.md; scope: tests the mapping's below-validated-range extrapolation, never a global candidate ranking.",
+    supportsTaskTypes: ["test_expansion", "bug_fix", "refactor"],
+    signals: {
+      provenance: "scanned",
+      capturedAt: "2026-08-16",
+      sourceFileCount: 123,
+      totalLinesOfCode: 5_991,
+      linesOfCodeByLanguage: {
+        javascript: 5_991,
+      },
+      packageCount: 1,
+      monorepo: false,
+      dependencyCount: 4,
+      dependencyDepth: 1,
+      testFileCount: 65,
+      buildSystems: ["npm"],
+      notes: [
+        "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
+        "The change surface of the planned work was not requested and was not counted.",
+        "No deployment marker (Dockerfile, Procfile, serverless, Chart.yaml, fly.toml) was found; the deployable-service count is not known rather than zero.",
+        "Change history was not read; this is a snapshot of size, not of activity.",
+      ],
+    },
+    measurement: {
+      method: "git_archive_extract",
+      extractorId: "local-filesystem",
+      scannedOn: "2026-08-16",
+      workingTreeDirtyFilesAtScan: 0,
+    },
+    evidenceUse: "repository_signals_only",
+  },
+
+  {
     ref: {
       id: "careflow-mvp",
       name: "chenfenlei/careflow",
@@ -365,6 +413,16 @@ export const BENCHMARK_MEASURED_CHANGE_SURFACES: MeasuredChangeSurface[] = [
     includeGlobs: ["test/utils.js"],
     fileCount: 1,
     scannedOn: "2026-08-11",
+  },
+  {
+    // The semver run-1 task surface, counted by the extractor at the semver
+    // pin: exactly the one named test file (scan 2026-08-16).
+    taskId: "semver-subset-test-expansion",
+    repositoryId: "semver",
+    commitSha: "6e05b7637396ac66522cff8731f07cfe0ef49a29",
+    includeGlobs: ["test/ranges/subset.js"],
+    fileCount: 1,
+    scannedOn: "2026-08-16",
   },
 ];
 
