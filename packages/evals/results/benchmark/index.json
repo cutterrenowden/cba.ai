@@ -19,7 +19,7 @@
   },
   "indexVersion": "1.0.0",
   "measuredEvidenceCount": 17,
-  "recordCount": 24,
+  "recordCount": 25,
   "runIds": [
     "cba-ai-layer1--cba-changesurface-match-feature--r1",
     "cba-ai-layer1--cba-changesurface-match-feature--r2",
@@ -42,10 +42,11 @@
     "express--express-utils-test-expansion--r3",
     "express--express-utils-test-expansion--r3-valid",
     "express--express-utils-test-expansion--sub-c1",
+    "express--express-utils-test-expansion--sub-c1-b",
     "express--express-utils-test-expansion--sub-c2",
     "express--express-utils-test-expansion--sub-c3",
     "semver--semver-subset-test-expansion--r1"
   ],
   "syntheticRecordCount": 0,
-  "unavailableOutcomeCount": 7
+  "unavailableOutcomeCount": 8
 }
