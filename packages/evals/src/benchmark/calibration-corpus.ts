@@ -43,9 +43,14 @@ import { z } from "zod";
 import type { BenchmarkExecutionRecord } from "@cba/contracts";
 
 // v3 (2026-08-17): extends v2 with semver r1, the third-repository (E3)
-// measured execution that landed under auth-7. Same columns, same rules; v2
-// and v1 stay on disk, immutable.
-export const CORPUS_VERSION = "v3";
+// measured execution that landed under auth-7.
+// v4 (2026-08-17, agent E GAP-2): cost-basis awareness. `costBasis` is a
+// column; `implementationCostUsd` carries ONLY invoiced/compute figures and
+// is null for subscription_notional records, whose rate-card figure goes in
+// `implementationCostNotionalUsd`. Without this, a subscription run's
+// notional cost would have entered every downstream fit as if invoiced.
+// Prior versions stay on disk, immutable.
+export const CORPUS_VERSION = "v4";
 
 // ---------------------------------------------------------------------------
 // Row schema — the exact v2 shape, validated before write
@@ -104,7 +109,20 @@ export const CorpusObservationSchema = z
     outputTokensStreamedSum: tokenColumn,
     outputFinalizedFromRollup: z.boolean().nullable(),
     implementationTotalTokens: tokenColumn,
+    /**
+     * The INVOICED-or-billed-compute figure only. Null for a record whose
+     * costBasis is subscription_notional — a notional figure in this column
+     * would enter every downstream fit as money, which is GAP-2.
+     */
     implementationCostUsd: z.number().finite().nonnegative().nullable(),
+    /** The record's costDetail.costBasis. Null when the record predates it. */
+    costBasis: z.string().max(60).nullable(),
+    /**
+     * The rate-card figure for subscription_notional records; null for every
+     * other basis. NEVER summed with implementationCostUsd — they are
+     * different regimes' numbers.
+     */
+    implementationCostNotionalUsd: z.number().finite().nonnegative().nullable(),
     medianContextPerRequest: tokenColumn,
     // -- apparatus usage, SEPARATE (never in implementation numbers) ---
     evaluatorRequests: countColumn,
@@ -195,6 +213,11 @@ interface RecordDirectUsage {
   }>;
 }
 
+function costBasisOf(r: MeasuredRecord): string | null {
+  const basis = (r.outcome as { costDetail?: { costBasis?: string } }).costDetail?.costBasis;
+  return typeof basis === "string" ? basis : null;
+}
+
 function buildObservation(r: MeasuredRecord): CorpusObservation {
   const task = r.preExecution.task;
   const signals = r.preExecution.repositorySignals as
@@ -269,7 +292,13 @@ function buildObservation(r: MeasuredRecord): CorpusObservation {
     outputTokensStreamedSum: sum((q) => q.outputTokens) || null,
     outputFinalizedFromRollup: du?.outputFinalizedFromRollup ?? null,
     implementationTotalTokens: r.outcome.actualTotalTokens ?? null,
-    implementationCostUsd: r.outcome.actualAiCostUsd ?? null,
+    // Cost-basis routing (GAP-2): notional figures never sit in the invoiced
+    // column. `actualAiCostUsd` is one field on the record, but which COLUMN
+    // it belongs in depends on what kind of number it is.
+    implementationCostUsd: costBasisOf(r) === "subscription_notional" ? null : (r.outcome.actualAiCostUsd ?? null),
+    costBasis: costBasisOf(r),
+    implementationCostNotionalUsd:
+      costBasisOf(r) === "subscription_notional" ? (r.outcome.actualAiCostUsd ?? null) : null,
     medianContextPerRequest:
       implRequests.length > 0
         ? (() => {
@@ -446,7 +475,7 @@ export function buildCalibrationCorpus(records: BenchmarkExecutionRecord[]): {
     corpusVersion: CORPUS_VERSION,
     generatedFrom: "packages/evals/results/benchmark (measured records only)",
     immutability:
-      "corpus files are IMMUTABLE once committed; a change produces the next version. v3 extends v2 with the semver third-repository execution (2026-08-17). v2 fixes v1s outputTokens (streamed lower bound) using the finalized roll-up.",
+      "corpus files are IMMUTABLE once committed; a change produces the next version. v4 adds cost-basis awareness (invoiced vs subscription-notional columns). v3 extends v2 with the semver third-repository execution (2026-08-17). v2 fixes v1s outputTokens (streamed lower bound) using the finalized roll-up.",
     observationCount: rows.length,
     confirmatoryEligibleCount: rows.filter((row) => row.confirmatoryEligible).length,
     notes: [
@@ -454,6 +483,7 @@ export function buildCalibrationCorpus(records: BenchmarkExecutionRecord[]): {
       "Evaluator/harness usage is recorded in separate fields and must never be added to implementation numbers.",
       "The contract-refused globtoregexp r3 record is excluded by the store's own read-time refusal, not by this script.",
       "Review/rework burden and calendar-duration-with-humans are NOT measured by any current run; those columns do not exist rather than being zero.",
+      "implementationCostUsd carries invoiced/compute figures only; a subscription_notional record's rate-card figure sits in implementationCostNotionalUsd and the two must never be summed.",
     ],
     observations: rows,
   });

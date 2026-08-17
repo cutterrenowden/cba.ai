@@ -27,9 +27,11 @@ import type { BenchmarkExecutionRecord } from "@cba/contracts";
 
 import {
   AUTH_FAILURE_PATTERN,
+  SUBSCRIPTION_STRIPPED_ENV_VARS,
   buildAgentInvocation,
   detectThrottleSignals,
   parseStreamJson,
+  subscriptionRouteViolation,
 } from "./claude-code";
 import { authorizePaidExecution } from "./cost-guard";
 import { buildEvaluatorInvocation } from "./evaluator";
@@ -131,7 +133,10 @@ describe("the API-key strip", () => {
       maxTurns: 10,
       billingMode: "claude_subscription",
     });
-    expect(implementer.spec.omitEnv).toEqual(["ANTHROPIC_API_KEY"]);
+    // The FULL token family (E's GAP-1): key, bearer, header injection, and
+    // the third-party billing routers — not just the key.
+    expect(implementer.spec.omitEnv).toEqual([...SUBSCRIPTION_STRIPPED_ENV_VARS]);
+    expect(implementer.spec.omitEnv).toContain("ANTHROPIC_AUTH_TOKEN");
     const evaluatorSpec = buildEvaluatorInvocation({
       briefing: {
         taskTitle: "t",
@@ -148,7 +153,7 @@ describe("the API-key strip", () => {
       allowedTestCommands: [],
       billingMode: "claude_subscription",
     });
-    expect(evaluatorSpec.omitEnv).toEqual(["ANTHROPIC_API_KEY"]);
+    expect(evaluatorSpec.omitEnv).toEqual([...SUBSCRIPTION_STRIPPED_ENV_VARS]);
 
     // api_credits (and absence): untouched — the byte-identical half.
     const credits = buildAgentInvocation({
@@ -195,7 +200,7 @@ describe("the API-key strip", () => {
     );
     expect(claudeSessions).toHaveLength(2); // implementer + evaluator
     for (const spec of claudeSessions) {
-      expect(spec.omitEnv).toEqual(["ANTHROPIC_API_KEY"]);
+      expect(spec.omitEnv).toEqual([...SUBSCRIPTION_STRIPPED_ENV_VARS]);
     }
     // The probe itself keeps its environment: it must SEE the machine state.
     const probes = specs.filter((spec) => spec.args[0] === "auth");
@@ -317,6 +322,61 @@ describe("the billing-route proof", () => {
     expect(result.record?.outcome.status).toBe("unavailable");
     const blockedOn = (result.record?.outcome as { blockedOn?: string[] }).blockedOn ?? [];
     expect(blockedOn.join(" ")).toContain("billing route");
+  });
+
+  it("is FAIL-CLOSED: an allowlist, not a blacklist (E's GAP-1 scenarios)", async () => {
+    // E's constructed bypasses: an apiKeyHelper configured in settings.json,
+    // and an ANTHROPIC_AUTH_TOKEN bearer — both bill API credits while the
+    // stream reports a source that the old exact-match check ignored. Each
+    // must be a violation that blocks measurement.
+    for (const smuggledSource of ["apiKeyHelper", "ANTHROPIC_AUTH_TOKEN"]) {
+      const record = frozenRecordFixture();
+      const host = createFakeHost({
+        env: subscriptionEnv,
+        files: frozenFiles(record),
+        commands: scriptFor({
+          gitClean: true,
+          agentSucceeds: true,
+          testsPass: true,
+          authProbe: { loggedIn: true },
+          agentStream: { apiKeySource: smuggledSource },
+          evaluatorApiKeySource: "none",
+        }),
+      });
+      const result = await runBenchmarkPipeline(host, subscriptionOptions(record));
+      const route = result.record?.execution?.billingRoute;
+      expect(route?.violations?.[0]).toContain(smuggledSource);
+      expect(route?.violations?.[0]).toContain("not the allowlisted");
+      expect(result.record?.outcome.status).toBe("unavailable");
+    }
+  });
+
+  it("treats a stream that never names its auth source as a violation — absence of proof is not proof", async () => {
+    const record = frozenRecordFixture();
+    const host = createFakeHost({
+      env: subscriptionEnv,
+      files: frozenFiles(record),
+      commands: scriptFor({
+        gitClean: true,
+        agentSucceeds: true,
+        testsPass: true,
+        authProbe: { loggedIn: true },
+        // No apiKeySource on either stream: the fail-closed default.
+        evaluatorApiKeySource: undefined,
+      }),
+    });
+    const result = await runBenchmarkPipeline(host, subscriptionOptions(record));
+    const route = result.record?.execution?.billingRoute;
+    expect(route?.violations?.length).toBe(2); // both sessions, both unproven
+    expect(route?.violations?.[0]).toContain("never named its auth source");
+    expect(result.record?.outcome.status).toBe("unavailable");
+  });
+
+  it("allowlists exactly the claude.ai login and nothing else", () => {
+    expect(subscriptionRouteViolation("implementer", "none")).toBeNull();
+    for (const source of ["ANTHROPIC_API_KEY", "apiKeyHelper", "ANTHROPIC_AUTH_TOKEN", "bedrock", null]) {
+      expect(subscriptionRouteViolation("implementer", source)).not.toBeNull();
+    }
   });
 
   it("names an auth-shaped death for what it is", () => {

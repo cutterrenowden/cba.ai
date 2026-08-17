@@ -262,9 +262,12 @@ export function buildAgentInvocation(options: BuildInvocationOptions): AgentInvo
       [BENCHMARK_RUN_ID_ENV_VAR]: options.runId,
       [BENCHMARK_ROLE_ENV_VAR]: "implementer",
     },
-    // The billing-route strip. Only under claude_subscription, only this
-    // child, names only — the record's `billingRoute` carries the proof.
-    ...(options.billingMode === "claude_subscription" ? { omitEnv: ["ANTHROPIC_API_KEY"] } : {}),
+    // The billing-route strip: the FULL token family (key, bearer, header
+    // injection, third-party routers), only under claude_subscription, only
+    // this child. The record's `billingRoute` carries the proof.
+    ...(options.billingMode === "claude_subscription"
+      ? { omitEnv: [...SUBSCRIPTION_STRIPPED_ENV_VARS] }
+      : {}),
     timeoutMs: options.timeoutMs,
   };
 
@@ -470,6 +473,49 @@ export const THROTTLE_SIGNAL_PATTERN =
  */
 export const AUTH_FAILURE_PATTERN =
   /not logged in|please run \/login|invalid api key|authentication.{0,3}error|no api key|oauth token (?:expired|revoked|invalid)|credit balance is too low/i;
+
+/**
+ * THE SUBSCRIPTION ROUTE IS AN ALLOWLIST, NOT A BLACKLIST (agent E, GAP-1).
+ *
+ * The first cut refused only `apiKeySource === "ANTHROPIC_API_KEY"` — and an
+ * `apiKeyHelper` in settings.json or an ANTHROPIC_AUTH_TOKEN bearer would
+ * have billed API credits while the ledger settled invoice-free at $0. So
+ * the check is now FAIL-CLOSED: the ONE source the claude.ai login reports
+ * ("none" — the CLI's spelling for "no API key; OAuth carried it") is
+ * allowed, and everything else — including a stream that never named its
+ * source — is a violation that blocks measurement and settles at rate card.
+ */
+export const SUBSCRIPTION_ALLOWED_API_KEY_SOURCES: ReadonlySet<string> = new Set(["none"]);
+
+/**
+ * The ENV token family stripped from a subscription session's child env: the
+ * key, the bearer token, header injection, and the third-party billing
+ * routers. `apiKeyHelper` lives in settings.json rather than the environment
+ * and CANNOT be stripped here — which is exactly why the allowlist above
+ * exists and why a helper-authed session is refused by observation.
+ */
+export const SUBSCRIPTION_STRIPPED_ENV_VARS: readonly string[] = [
+  "ANTHROPIC_API_KEY",
+  "ANTHROPIC_AUTH_TOKEN",
+  "ANTHROPIC_CUSTOM_HEADERS",
+  "CLAUDE_CODE_USE_BEDROCK",
+  "CLAUDE_CODE_USE_VERTEX",
+];
+
+/**
+ * The fail-closed route check for one session. Null means clean; a string is
+ * the violation, worded for the record.
+ */
+export function subscriptionRouteViolation(
+  role: "implementer" | "evaluator",
+  apiKeySource: string | null,
+): string | null {
+  if (apiKeySource === null) {
+    return `the ${role} session's stream never named its auth source; claude_subscription requires the allowlisted claude.ai login to be OBSERVED (apiKeySource "none"), and absence of proof is a violation, not a pass`;
+  }
+  if (SUBSCRIPTION_ALLOWED_API_KEY_SOURCES.has(apiKeySource)) return null;
+  return `the ${role} session's init event reported apiKeySource "${apiKeySource}", which is not the allowlisted claude.ai login ("none"); its calls billed a different budget (API key, bearer token, or apiKeyHelper) despite the claude_subscription declaration and the env strip`;
+}
 
 /** Scan free text (e.g. stderr) for throttle signals, one entry per matching line. */
 export function detectThrottleSignals(text: string, source: string): string[] {

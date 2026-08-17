@@ -82,6 +82,7 @@ import {
   buildAgentInvocation,
   detectThrottleSignals,
   parseStreamJson,
+  subscriptionRouteViolation,
   type AgentInvocation,
 } from "./claude-code";
 import {
@@ -432,14 +433,19 @@ export async function runBenchmarkPipeline(
     };
 
     // ---- billing-route evidence from the session's own stream -------------
+    //
+    // FAIL-CLOSED (agent E, GAP-1): the subscription route requires the
+    // ALLOWLISTED claude.ai login to be observed. Any other source — key,
+    // bearer token, apiKeyHelper — or no source at all is a violation.
     if (parsed.apiKeySource !== null) {
       observedApiKeySources.implementer = parsed.apiKeySource.slice(0, 60);
     }
-    if (subscriptionRoute && parsed.apiKeySource === "ANTHROPIC_API_KEY") {
-      billingViolations.push(
-        "the implementer session's own init event reported apiKeySource ANTHROPIC_API_KEY despite the claude_subscription declaration and the child-env strip; its calls billed API credits, not the subscription",
-      );
-      say(`BILLING ROUTE VIOLATION: ${billingViolations[billingViolations.length - 1]}`);
+    if (subscriptionRoute) {
+      const violation = subscriptionRouteViolation("implementer", parsed.apiKeySource);
+      if (violation !== null) {
+        billingViolations.push(violation);
+        say(`BILLING ROUTE VIOLATION: ${violation}`);
+      }
     }
     // FAIL LOUDLY on an auth-shaped death under the subscription route: a
     // session that died for want of a login must say so on the record, not
@@ -685,11 +691,15 @@ export async function runBenchmarkPipeline(
   if (evaluation.apiKeySource !== null) {
     observedApiKeySources.evaluator = evaluation.apiKeySource.slice(0, 60);
   }
-  if (subscriptionRoute && evaluation.apiKeySource === "ANTHROPIC_API_KEY") {
-    billingViolations.push(
-      "the evaluator session's own init event reported apiKeySource ANTHROPIC_API_KEY despite the claude_subscription declaration and the child-env strip; its calls billed API credits, not the subscription",
-    );
-    say(`BILLING ROUTE VIOLATION: ${billingViolations[billingViolations.length - 1]}`);
+  // Same fail-closed allowlist for the second paid session — but only when it
+  // actually RAN (capture non-null): a dry-run evaluator made no billable
+  // call, so it has no route to violate.
+  if (subscriptionRoute && evaluation.capture !== null) {
+    const violation = subscriptionRouteViolation("evaluator", evaluation.apiKeySource);
+    if (violation !== null) {
+      billingViolations.push(violation);
+      say(`BILLING ROUTE VIOLATION: ${violation}`);
+    }
   }
   steps.push({
     description: "run the independent evaluator in a separate session",

@@ -65,7 +65,7 @@ import {
   type CommandSpec,
   type RunnerHost,
 } from "./host";
-import { parseStreamJson } from "./claude-code";
+import { SUBSCRIPTION_STRIPPED_ENV_VARS, parseStreamJson } from "./claude-code";
 import { redactSecrets } from "./credentials";
 import type { ControlledSessionCapture } from "./direct-usage";
 
@@ -242,7 +242,9 @@ export function buildEvaluatorInvocation(options: EvaluatorInvocationOptions): C
       [BENCHMARK_RUN_ID_ENV_VAR]: options.runId,
       [BENCHMARK_ROLE_ENV_VAR]: "evaluator",
     },
-    ...(options.billingMode === "claude_subscription" ? { omitEnv: ["ANTHROPIC_API_KEY"] } : {}),
+    ...(options.billingMode === "claude_subscription"
+      ? { omitEnv: [...SUBSCRIPTION_STRIPPED_ENV_VARS] }
+      : {}),
     timeoutMs: options.timeoutMs,
   };
 }

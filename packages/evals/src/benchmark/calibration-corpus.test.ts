@@ -9,9 +9,10 @@
  *   fails here and must ship as v3 instead, which is the versioning rule made
  *   mechanical.
  *
- *   PINS — 15 observations, 13 confirmatory-eligible (v3, which added the
- *   semver third-repository run of 2026-08-17). These may not move without
- *   new measured records, and no free (unpaid) work can produce one.
+ *   PINS — 15 observations, 13 confirmatory-eligible (v3 added the semver
+ *   third-repository run; v4 added cost-basis columns without changing the
+ *   observation set). These may not move without new measured records, and
+ *   no free (unpaid) work can produce one.
  *
  *   REFUSALS — a duplicate run or evaluator usage summed into implementation
  *   numbers is an ERROR at build time, not a corpus with a footnote.
@@ -118,6 +119,40 @@ describe("corpus refusals", () => {
     du.totals.totalTokens += 1_000;
     const rest = all.filter((r) => r.runId !== victim.runId);
     expect(() => buildCalibrationCorpus([...rest, tampered])).toThrow(/evaluator-leakage/);
+  });
+});
+
+describe("cost-basis routing (agent E, GAP-2)", () => {
+  it("keeps a subscription record's notional cost OUT of the invoiced column", () => {
+    // E's exact scenario: a measured record whose costDetail says
+    // subscription_notional. Its dollar figure must land in the notional
+    // column, with the invoiced column null — not enter the corpus as money.
+    const all = records();
+    const victim = all.find((r) => r.outcome.status === "measured") as BenchmarkExecutionRecord;
+    const tampered = JSON.parse(JSON.stringify(victim)) as BenchmarkExecutionRecord;
+    const outcome = tampered.outcome as {
+      actualAiCostUsd: number;
+      costDetail?: Record<string, unknown>;
+    };
+    outcome.costDetail = {
+      subscriptionAllocatedUsd: outcome.actualAiCostUsd,
+      costBasis: "subscription_notional",
+    };
+    const rest = all.filter((r) => r.runId !== victim.runId);
+    const { corpus } = buildCalibrationCorpus([...rest, tampered]);
+    const row = corpus.observations.find((r) => r.runId === victim.runId);
+    expect(row?.costBasis).toBe("subscription_notional");
+    expect(row?.implementationCostUsd).toBeNull();
+    expect(row?.implementationCostNotionalUsd).toBe(outcome.actualAiCostUsd);
+  });
+
+  it("records every committed row's basis, and none of them is notional", () => {
+    const { corpus } = buildCalibrationCorpus(records());
+    for (const row of corpus.observations) {
+      expect(row.costBasis).toBe("internal_compute_rate");
+      expect(row.implementationCostUsd).not.toBeNull();
+      expect(row.implementationCostNotionalUsd).toBeNull();
+    }
   });
 });
 
