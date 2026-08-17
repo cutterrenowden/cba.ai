@@ -65,7 +65,7 @@ import {
   type CommandSpec,
   type RunnerHost,
 } from "./host";
-import { SUBSCRIPTION_STRIPPED_ENV_VARS, parseStreamJson } from "./claude-code";
+import { parseStreamJson } from "./claude-code";
 import { redactSecrets } from "./credentials";
 import type { ControlledSessionCapture } from "./direct-usage";
 
@@ -205,10 +205,15 @@ export interface EvaluatorInvocationOptions {
   /** Bash invocations the evaluator is allowed. Scoped, never bare `Bash`. */
   allowedTestCommands: string[];
   /**
-   * The billing route. Under `claude_subscription` the evaluator's child env
-   * is stripped of ANTHROPIC_API_KEY exactly like the implementer's — the
-   * evaluator is the second PAID session, and a route that only covered one
-   * of the two would split the run across budgets.
+   * THE EVALUATOR IS THE VERIFIER CONSTANT (E-reviewed protocol, sub-c1
+   * abort, 2026-08-17): it ALWAYS bills api_credits and its environment is
+   * never stripped, under every billing mode including claude_subscription.
+   * A cross-regime comparison must never compare two differently-billed
+   * judges — only the IMPLEMENTER changes regime. The first cut stripped
+   * both sessions; sub-c1's evaluator then ran on the login, breached its
+   * ceiling with a notional figure, and its costs left the invoiced ledger.
+   * This field remains so the pipeline can RECORD the run's route; it never
+   * alters the evaluator's environment.
    */
   billingMode?: import("./cost-guard").BillingMode;
 }
@@ -242,9 +247,9 @@ export function buildEvaluatorInvocation(options: EvaluatorInvocationOptions): C
       [BENCHMARK_RUN_ID_ENV_VAR]: options.runId,
       [BENCHMARK_ROLE_ENV_VAR]: "evaluator",
     },
-    ...(options.billingMode === "claude_subscription"
-      ? { omitEnv: [...SUBSCRIPTION_STRIPPED_ENV_VARS] }
-      : {}),
+    // NO omitEnv, deliberately, whatever the billing mode: the evaluator is
+    // the verifier constant and keeps the api_credits environment. See the
+    // field's doc above.
     timeoutMs: options.timeoutMs,
   };
 }
@@ -529,6 +534,7 @@ export async function runIndependentEvaluation(
     responsesWithoutUsage: parsed.responsesWithoutUsage,
     rollupTotalTokens: parsed.rollupTotalTokens,
     rollupUsage: parsed.rollupUsage,
+    modelUsageRollup: parsed.modelUsageRollup,
     reportedCostUsd: parsed.reportedCostUsd,
     declaredModelId: options.modelId,
   };

@@ -369,7 +369,7 @@ export async function runBenchmarkPipeline(
       }
       if (billingProbe.loggedIn === true) {
         say(
-          `billing route claude_subscription: login probe confirms a ${billingProbe.authMethod ?? "unknown-method"} login (subscription: ${billingProbe.subscriptionType ?? "unknown"}); ANTHROPIC_API_KEY is stripped from both paid sessions' child environments`,
+          `billing route claude_subscription: login probe confirms a ${billingProbe.authMethod ?? "unknown-method"} login (subscription: ${billingProbe.subscriptionType ?? "unknown"}); the token family is stripped from the IMPLEMENTER's child environment only — the evaluator is the verifier constant and bills api_credits`,
         );
       } else {
         sessionFailure = `billing mode claude_subscription was declared, but the login probe could not confirm a claude.ai login (loggedIn: ${String(billingProbe.loggedIn)}). NO SESSION WAS STARTED: spawning would either fail for want of auth or silently bill a route this record does not declare.`;
@@ -428,6 +428,7 @@ export async function runBenchmarkPipeline(
       responsesWithoutUsage: parsed.responsesWithoutUsage,
       rollupTotalTokens: parsed.rollupTotalTokens,
       rollupUsage: parsed.rollupUsage,
+      modelUsageRollup: parsed.modelUsageRollup,
       reportedCostUsd: parsed.reportedCostUsd,
       declaredModelId: record.preExecution.agentConfig.modelId,
     };
@@ -511,8 +512,16 @@ export async function runBenchmarkPipeline(
         ...(throttleSignals.length > 0
           ? { throttleEventCount: throttleSignals.length, throttleEvents: throttleSignals }
           : {}),
-        ...(parsed.warnings.length > 0 || exitCodeNote.length > 0
-          ? { notes: [...exitCodeNote, ...parsed.warnings.map(redactSecrets)].slice(0, 40) }
+        ...(parsed.warnings.length > 0 || exitCodeNote.length > 0 || parsed.lastRateLimitStatus !== null
+          ? {
+              notes: [
+                ...exitCodeNote,
+                ...(parsed.lastRateLimitStatus !== null
+                  ? [`rate-limit status (last stream event): ${parsed.lastRateLimitStatus}`]
+                  : []),
+                ...parsed.warnings.map(redactSecrets),
+              ].slice(0, 40),
+            }
           : {}),
       });
       say(
@@ -770,6 +779,11 @@ export async function runBenchmarkPipeline(
   // substitution.
   let billingRoute: BillingRoute | undefined;
   if (subscriptionRoute) {
+    // Per-role cost separation (sub-c1): the IMPLEMENTER's figure is the
+    // notional one — its calls rode the login. The EVALUATOR's is a real
+    // invoice on api_credits, the verifier constant.
+    const implementerReported = implementerCapture?.reportedCostUsd ?? null;
+    const evaluatorInvoiced = evaluation.capture?.reportedCostUsd ?? null;
     const reported = directUsage?.reportedCostUsd ?? session?.reportedCostUsd ?? null;
     billingRoute = {
       declaredMode: "claude_subscription",
@@ -777,13 +791,14 @@ export async function runBenchmarkPipeline(
       ...(billingProbe !== undefined ? { probe: billingProbe } : {}),
       ...(Object.keys(observedApiKeySources).length > 0 ? { observedApiKeySources } : {}),
       reportedCostUsd: reported,
-      notionalCostUsd: reported !== null && reported > 0 ? reported : null,
+      notionalCostUsd: implementerReported !== null && implementerReported > 0 ? implementerReported : null,
+      evaluatorInvoicedUsd: evaluatorInvoiced,
       ...(billingViolations.length > 0 ? { violations: billingViolations.slice(0, 10) } : {}),
       notes: [
-        "Every dollar figure on this record is NOTIONAL: the sessions authenticated with the machine's claude.ai login, so the marginal invoice is ~zero and the runtime's cost figure is a rate-card multiplication, never money billed.",
-        ...(reported !== null && reported > 0
-          ? ["notionalCostUsd restates the runtime's own rate-card figure; a composition x pricing-snapshot derivation may refine it offline."]
-          : ["The runtime reported no positive cost figure under this auth route; the notional cost must be derived offline as composition x pricing snapshot, and null here is that absence, not zero."]),
+        "PER-ROLE BILLING: the implementer's calls rode the machine's claude.ai login (~zero marginal invoice; its dollar figure is NOTIONAL, a rate-card multiplication). The evaluator is the verifier constant: it billed api_credits and evaluatorInvoicedUsd is a real invoice-basis figure.",
+        ...(implementerReported !== null && implementerReported > 0
+          ? ["notionalCostUsd restates the implementer runtime's own rate-card figure; a composition x pricing-snapshot derivation may refine it offline."]
+          : ["The implementer runtime reported no positive cost figure under the login route; the notional cost must be derived offline as composition x pricing snapshot, and null here is that absence, not zero."]),
         ...(routeAuthFailure !== null ? [routeAuthFailure] : []),
         ...(evaluation.throttleEvents.length > 0
           ? [`evaluator throttle signals: ${evaluation.throttleEvents.map((entry) => redactSecrets(entry)).join(" | ").slice(0, 900)}`]
@@ -791,7 +806,7 @@ export async function runBenchmarkPipeline(
       ].slice(0, 20),
     };
     say(
-      `billing route recorded: claude_subscription, key omitted from child env, observed sources ${JSON.stringify(observedApiKeySources)}, ${billingViolations.length} violation(s)`,
+      `billing route recorded: claude_subscription (implementer on login, evaluator on api_credits), observed sources ${JSON.stringify(observedApiKeySources)}, ${billingViolations.length} violation(s)`,
     );
   }
 

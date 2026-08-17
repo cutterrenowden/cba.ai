@@ -105,6 +105,19 @@ export interface ControlledSessionCapture {
     cacheReadInputTokens: number;
     outputTokens: number;
   } | null;
+  /**
+   * The runtime's per-model whole-session totals. `rollupUsage` covers the
+   * MAIN CHAIN only (sub-c1 finding), so a session that spawned subagents
+   * can be proven whole only against this.
+   */
+  modelUsageRollup: Array<{
+    modelId: string;
+    uncachedInputTokens: number;
+    cacheCreationInputTokens: number;
+    cacheReadInputTokens: number;
+    outputTokens: number;
+    reportedCostUsd: number | null;
+  }> | null;
   /** The runtime's own cost estimate. Not a bill. */
   reportedCostUsd: number | null;
   /** The model the record declared, used only when a response names none. */
@@ -241,6 +254,9 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
         sessionId: session.sessionId,
         role: session.role,
         ...(response.messageId !== null ? { messageId: response.messageId } : {}),
+        ...(response.parentToolUseId !== null
+          ? { parentToolUseId: response.parentToolUseId }
+          : {}),
         modelId: response.modelId ?? session.declaredModelId,
         uncachedInputTokens: response.uncachedInputTokens,
         cacheCreationInputTokens: response.cacheCreationInputTokens,
@@ -288,54 +304,135 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
     // THE COMPLETENESS PROOF — an exact identity, not a tolerance.
     //
     // Input and cache figures are stable across a message's streamed events,
-    // so the row sums must EQUAL the roll-up's components token for token: a
-    // missing call breaks the identity by its own (large) input+cache size,
-    // and an extra one breaks it upward. Output is different in kind — the
-    // rows carry streamed snapshots that lag the final count — so the final
-    // output is TAKEN from the roll-up, stated as such, and the snapshots
-    // remain the per-response lower bounds. The second paid execution showed
-    // both mechanisms in the flesh: duplicate events inflating the count, and
-    // snapshots trailing finals by thousands of tokens.
+    // so row sums must EQUAL roll-up components token for token. CHAIN-AWARE
+    // since sub-c1 (2026-08-17): the runtime's `result.usage` roll-up covers
+    // the MAIN CONVERSATION CHAIN ONLY — a session that spawned subagent
+    // tasks streams the sidechain's responses too, and comparing ALL rows to
+    // a main-only roll-up mis-reads real consumption as phantom calls (the
+    // sub-c1 evaluator: main rows equal the roll-up exactly; 22 sidechain
+    // rows are the entire discrepancy). So:
+    //
+    //   MAIN rows   must equal `rollupUsage` exactly (the old identity).
+    //   SIDE rows   must be covered by `modelUsageRollup`, the per-model
+    //               whole-session figure — the only place they exist. A
+    //               remainder above the rows is consumption that produced no
+    //               stream events (background calls, e.g. haiku title
+    //               generation) and is REFUSED as incomplete, not shrugged
+    //               at: it is real usage this ledger cannot decompose.
     const counted = rows.filter((row) => row.sessionId === session.sessionId);
-    const countedSums = {
-      uncached: counted.reduce((total, row) => total + row.uncachedInputTokens, 0),
-      cacheCreation: counted.reduce((total, row) => total + row.cacheCreationInputTokens, 0),
-      cacheRead: counted.reduce((total, row) => total + row.cacheReadInputTokens, 0),
-      output: counted.reduce((total, row) => total + row.outputTokens, 0),
-    };
+    const mainCounted = counted.filter((row) => row.parentToolUseId === undefined);
+    const sideCounted = counted.filter((row) => row.parentToolUseId !== undefined);
+    const sumOf = (subset: DirectRequestUsage[]) => ({
+      uncached: subset.reduce((total, row) => total + row.uncachedInputTokens, 0),
+      cacheCreation: subset.reduce((total, row) => total + row.cacheCreationInputTokens, 0),
+      cacheRead: subset.reduce((total, row) => total + row.cacheReadInputTokens, 0),
+      output: subset.reduce((total, row) => total + row.outputTokens, 0),
+    });
+    const countedSums = sumOf(counted);
+    const mainSums = sumOf(mainCounted);
+    // What the session ACCOUNT reports as the runtime's own roll-up. For a
+    // single-chain session this is `result.usage`'s total, as ever. For a
+    // sidechain-bearing session it becomes the per-model WHOLE-SESSION total
+    // below — the main-only figure would make the contract's inflation bound
+    // ("the ledger claims more than the runtimes admit to") refuse honest
+    // sidechain consumption.
+    let accountRollupTotal = session.rollupTotalTokens;
     if (session.rollupUsage !== null) {
       const rollup = session.rollupUsage;
       const mismatches: string[] = [];
-      if (countedSums.uncached !== rollup.uncachedInputTokens) {
-        mismatches.push(`uncached input ${countedSums.uncached.toLocaleString("en-US")} vs ${rollup.uncachedInputTokens.toLocaleString("en-US")}`);
+      if (mainSums.uncached !== rollup.uncachedInputTokens) {
+        mismatches.push(`uncached input ${mainSums.uncached.toLocaleString("en-US")} vs ${rollup.uncachedInputTokens.toLocaleString("en-US")}`);
       }
-      if (countedSums.cacheCreation !== rollup.cacheCreationInputTokens) {
-        mismatches.push(`cache creation ${countedSums.cacheCreation.toLocaleString("en-US")} vs ${rollup.cacheCreationInputTokens.toLocaleString("en-US")}`);
+      if (mainSums.cacheCreation !== rollup.cacheCreationInputTokens) {
+        mismatches.push(`cache creation ${mainSums.cacheCreation.toLocaleString("en-US")} vs ${rollup.cacheCreationInputTokens.toLocaleString("en-US")}`);
       }
-      if (countedSums.cacheRead !== rollup.cacheReadInputTokens) {
-        mismatches.push(`cache read ${countedSums.cacheRead.toLocaleString("en-US")} vs ${rollup.cacheReadInputTokens.toLocaleString("en-US")}`);
+      if (mainSums.cacheRead !== rollup.cacheReadInputTokens) {
+        mismatches.push(`cache read ${mainSums.cacheRead.toLocaleString("en-US")} vs ${rollup.cacheReadInputTokens.toLocaleString("en-US")}`);
       }
       if (mismatches.length > 0) {
         completeness = "incomplete";
         refusals.push(
-          `the ${session.role} rows' input/cache sums do not equal the runtime's final roll-up (${mismatches.join("; ")}). These components are stable per message, so this identity holding is the proof that every call was seen — it does not hold, and the difference is a call this ledger cannot account for.`,
+          `the ${session.role} MAIN-CHAIN rows' input/cache sums do not equal the runtime's final roll-up (${mismatches.join("; ")}). These components are stable per message and the roll-up covers exactly the main chain, so this identity holding is the proof that every main-chain call was seen — it does not hold, and the difference is a call this ledger cannot account for.`,
         );
-      } else if (countedSums.output > rollup.outputTokens) {
+      } else if (sideCounted.length === 0) {
+        // ---- no sidechain: the original single-chain accounting ----------
+        if (countedSums.output > rollup.outputTokens) {
+          completeness = "incomplete";
+          refusals.push(
+            `the ${session.role} rows' streamed output snapshots sum to ${countedSums.output.toLocaleString("en-US")}, MORE than the runtime's final output total ${rollup.outputTokens.toLocaleString("en-US")}. A snapshot cannot exceed the final it converges to, so this accounting is inconsistent and refused.`,
+          );
+        } else {
+          const delta = rollup.outputTokens - countedSums.output;
+          outputCorrections.push({
+            role: session.role,
+            delta,
+            models: [...new Set(counted.map((row) => row.modelId))],
+          });
+          if (delta > 0) {
+            notes.push(
+              `The ${session.role} session's final output total (${rollup.outputTokens.toLocaleString("en-US")}) exceeds the streamed per-response snapshots (${countedSums.output.toLocaleString("en-US")}) by ${delta.toLocaleString("en-US")} token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.`,
+            );
+          }
+        }
+      } else if (session.modelUsageRollup === null) {
         completeness = "incomplete";
         refusals.push(
-          `the ${session.role} rows' streamed output snapshots sum to ${countedSums.output.toLocaleString("en-US")}, MORE than the runtime's final output total ${rollup.outputTokens.toLocaleString("en-US")}. A snapshot cannot exceed the final it converges to, so this accounting is inconsistent and refused.`,
+          `the ${session.role} session spawned subagent tasks (${sideCounted.length} sidechain response(s)) but the runtime published no per-model roll-up to verify them against; the main-chain identity holds, and the sidechain remains unproven.`,
         );
       } else {
-        const delta = rollup.outputTokens - countedSums.output;
-        outputCorrections.push({
-          role: session.role,
-          delta,
-          models: [...new Set(counted.map((row) => row.modelId))],
-        });
-        if (delta > 0) {
-          notes.push(
-            `The ${session.role} session's final output total (${rollup.outputTokens.toLocaleString("en-US")}) exceeds the streamed per-response snapshots (${countedSums.output.toLocaleString("en-US")}) by ${delta.toLocaleString("en-US")} token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.`,
+        // ---- sidechain verification against the whole-session figure -----
+        const whole = session.modelUsageRollup.reduce(
+          (acc, entry) => ({
+            uncached: acc.uncached + entry.uncachedInputTokens,
+            cacheCreation: acc.cacheCreation + entry.cacheCreationInputTokens,
+            cacheRead: acc.cacheRead + entry.cacheReadInputTokens,
+            output: acc.output + entry.outputTokens,
+          }),
+          { uncached: 0, cacheCreation: 0, cacheRead: 0, output: 0 },
+        );
+        accountRollupTotal = whole.uncached + whole.cacheCreation + whole.cacheRead + whole.output;
+        const overCoverage =
+          countedSums.uncached > whole.uncached ||
+          countedSums.cacheCreation > whole.cacheCreation ||
+          countedSums.cacheRead > whole.cacheRead;
+        const unsurfaced = {
+          uncached: whole.uncached - countedSums.uncached,
+          cacheCreation: whole.cacheCreation - countedSums.cacheCreation,
+          cacheRead: whole.cacheRead - countedSums.cacheRead,
+        };
+        if (overCoverage) {
+          completeness = "incomplete";
+          refusals.push(
+            `the ${session.role} rows sum to MORE than the runtime's own per-model whole-session totals; the accounting is inconsistent and refused.`,
           );
+        } else if (
+          unsurfaced.uncached > 0 ||
+          unsurfaced.cacheCreation > 0 ||
+          unsurfaced.cacheRead > 0
+        ) {
+          completeness = "incomplete";
+          refusals.push(
+            `the ${session.role} session's per-model roll-up exceeds every streamed row combined by ${unsurfaced.uncached.toLocaleString("en-US")} uncached / ${unsurfaced.cacheCreation.toLocaleString("en-US")} cache-creation / ${unsurfaced.cacheRead.toLocaleString("en-US")} cache-read token(s): calls that produced NO stream events (background model calls are one known shape). The main chain and the ${sideCounted.length} sidechain row(s) are accounted for; this remainder is not, so the capture is a floor rather than a proof.`,
+          );
+        } else {
+          // Sidechain fully covered: finalize output from the whole-session
+          // figure, which is the only one that includes the sidechain's.
+          if (countedSums.output > whole.output) {
+            completeness = "incomplete";
+            refusals.push(
+              `the ${session.role} rows' streamed output snapshots exceed the per-model whole-session output total; the accounting is inconsistent and refused.`,
+            );
+          } else {
+            const delta = whole.output - countedSums.output;
+            outputCorrections.push({
+              role: session.role,
+              delta,
+              models: [...new Set(counted.map((row) => row.modelId))],
+            });
+            notes.push(
+              `The ${session.role} session spawned subagent tasks: ${sideCounted.length} sidechain response(s) are counted as consumption and verified against the runtime's per-model roll-up (the main-chain-only result roll-up cannot see them). Final output is taken from the per-model figure for the same reason.`,
+            );
+          }
         }
       }
     } else if (session.responses.length > 0) {
@@ -365,7 +462,7 @@ export function collectDirectUsage(options: CollectDirectUsageOptions): DirectUs
       role: session.role,
       requestCount: session.responses.length - foreign - unassociated,
       ledgerTotalTokens: ledgerTotal,
-      rollupTotalTokens: session.rollupTotalTokens,
+      rollupTotalTokens: accountRollupTotal,
       reportedCostUsd: session.reportedCostUsd,
     });
   }

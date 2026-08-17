@@ -371,6 +371,15 @@ export const DirectRequestUsageSchema = z
     /** The provider's own id for the response, when the runtime surfaced it. */
     messageId: z.string().min(1).max(200).optional(),
     modelId: z.string().min(1).max(120),
+    /**
+     * The tool_use id of the SUBAGENT task this response belongs to, when the
+     * runtime spawned one (2026-08-17, sub-c1): sidechain responses are real
+     * session consumption but are EXCLUDED from the runtime's `result.usage`
+     * roll-up, which covers the main conversation chain only. Absent for
+     * main-chain responses — which is every response of every record before
+     * the first subagent-bearing session.
+     */
+    parentToolUseId: z.string().min(1).max(200).optional(),
     ...directTokenFields,
     /**
      * When the stream stamped its events: the FIRST and LAST moments this
@@ -1028,7 +1037,13 @@ export type IndependentEvaluation = z.infer<typeof IndependentEvaluationSchema>;
 export const BillingRouteSchema = z
   .object({
     declaredMode: z.enum(["subscription", "api_credits", "claude_subscription"]),
-    /** Did the harness strip ANTHROPIC_API_KEY from the paid sessions' env? */
+    /**
+     * Did the harness strip the token family from the SUBSCRIPTION-billED
+     * session's (implementer's) child env? Per the E-reviewed protocol
+     * (2026-08-17) the EVALUATOR deliberately keeps the api_credits
+     * environment — the judge bills identically across regimes, so a
+     * cross-regime comparison never compares two different evaluators.
+     */
     apiKeyOmittedFromChildEnv: z.boolean(),
     /** The pre-spawn login probe (`claude auth status`), PII-free. */
     probe: z
@@ -1051,9 +1066,16 @@ export const BillingRouteSchema = z
     /**
      * Composition x list prices at a pricing snapshot. Null when it could not
      * be derived at record time; never silently substituted by the reported
-     * figure.
+     * figure. Covers the SUBSCRIPTION-billed (implementer) session only.
      */
     notionalCostUsd: usd.nullable().optional(),
+    /**
+     * What the EVALUATOR invoiced on api_credits (2026-08-17: the evaluator
+     * is the verifier constant — it always bills credits, never the
+     * subscription, so cross-regime comparisons rest on an identically-billed
+     * judge). Null when the runtime reported no figure for it.
+     */
+    evaluatorInvoicedUsd: usd.nullable().optional(),
     /** Route violations. Non-empty means the record must not be measured. */
     violations: z.array(z.string().min(1).max(600)).max(10).optional(),
     notes: z.array(z.string().max(1000)).max(20).optional(),

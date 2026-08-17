@@ -65,6 +65,7 @@ function captureFrom(stdout: string, role: "implementer" | "evaluator"): Control
     responsesWithoutUsage: parsed.responsesWithoutUsage,
     rollupTotalTokens: parsed.rollupTotalTokens,
     rollupUsage: parsed.rollupUsage,
+    modelUsageRollup: parsed.modelUsageRollup,
     reportedCostUsd: parsed.reportedCostUsd,
     declaredModelId: IMPL_MODEL_ID,
   };
@@ -250,6 +251,7 @@ describe("per-request tool attribution", () => {
           responsesWithoutUsage: 0,
           rollupTotalTokens: null,
           rollupUsage: null,
+          modelUsageRollup: null,
           reportedCostUsd: null,
           declaredModelId: IMPL_MODEL_ID,
         },

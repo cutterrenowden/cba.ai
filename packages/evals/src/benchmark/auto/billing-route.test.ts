@@ -34,6 +34,7 @@ import {
   subscriptionRouteViolation,
 } from "./claude-code";
 import { authorizePaidExecution } from "./cost-guard";
+import { collectDirectUsage } from "./direct-usage";
 import { buildEvaluatorInvocation } from "./evaluator";
 import { createFakeHost } from "./fake-host";
 import type { CommandSpec } from "./host";
@@ -100,9 +101,11 @@ describe("claude_subscription as a billing mode", () => {
     ...overrides,
   });
 
-  it("is valid with an API key present (the strip handles it) AND with none (the login carries it)", () => {
+  it("requires an API key: the implementer's is stripped, but the evaluator (verifier constant) bills credits", () => {
     expect(authorizePaidExecution(guardRequest({ apiKeyPresent: true })).authorized).toBe(true);
-    expect(authorizePaidExecution(guardRequest({ apiKeyPresent: false })).authorized).toBe(true);
+    const refused = authorizePaidExecution(guardRequest({ apiKeyPresent: false }));
+    expect(refused.authorized).toBe(false);
+    expect(refused.refusals.join(" ")).toContain("verifier constant");
   });
 
   it("leaves the legacy modes exactly as they were", () => {
@@ -123,7 +126,7 @@ describe("claude_subscription as a billing mode", () => {
 // ===========================================================================
 
 describe("the API-key strip", () => {
-  it("marks both paid sessions' specs, and only theirs", () => {
+  it("marks the IMPLEMENTER's spec only; the evaluator keeps the api_credits env (verifier constant)", () => {
     const record = frozenRecordFixture();
     const implementer = buildAgentInvocation({
       agentConfig: record.preExecution.agentConfig,
@@ -153,7 +156,9 @@ describe("the API-key strip", () => {
       allowedTestCommands: [],
       billingMode: "claude_subscription",
     });
-    expect(evaluatorSpec.omitEnv).toEqual([...SUBSCRIPTION_STRIPPED_ENV_VARS]);
+    // Per-role (sub-c1): the evaluator is NEVER stripped — it must bill
+    // api_credits so the judge is identical across regimes.
+    expect(evaluatorSpec.omitEnv).toBeUndefined();
 
     // api_credits (and absence): untouched — the byte-identical half.
     const credits = buildAgentInvocation({
@@ -188,7 +193,7 @@ describe("the API-key strip", () => {
           testsPass: true,
           authProbe: { loggedIn: true },
           agentStream: { apiKeySource: "none" },
-          evaluatorApiKeySource: "none",
+          evaluatorApiKeySource: "ANTHROPIC_API_KEY",
         }),
       ],
     });
@@ -199,9 +204,17 @@ describe("the API-key strip", () => {
       (spec) => spec.command === "claude" && spec.args.includes("--max-turns"),
     );
     expect(claudeSessions).toHaveLength(2); // implementer + evaluator
+    const isEvaluatorSpec = (spec: CommandSpec) =>
+      spec.args.some((arg) => arg.startsWith("Read,Grep,Glob"));
     for (const spec of claudeSessions) {
-      expect(spec.omitEnv).toEqual([...SUBSCRIPTION_STRIPPED_ENV_VARS]);
+      if (isEvaluatorSpec(spec)) {
+        // The verifier constant: full api_credits environment.
+        expect(spec.omitEnv).toBeUndefined();
+      } else {
+        expect(spec.omitEnv).toEqual([...SUBSCRIPTION_STRIPPED_ENV_VARS]);
+      }
     }
+    expect(claudeSessions.filter(isEvaluatorSpec)).toHaveLength(1);
     // The probe itself keeps its environment: it must SEE the machine state.
     const probes = specs.filter((spec) => spec.args[0] === "auth");
     expect(probes).toHaveLength(1);
@@ -239,7 +252,8 @@ describe("the billing-route proof", () => {
         testsPass: true,
         authProbe: { loggedIn: true, subscriptionType: "max" },
         agentStream: { apiKeySource: "none" },
-        evaluatorApiKeySource: "none",
+        // The verifier constant: the evaluator bills api_credits.
+        evaluatorApiKeySource: "ANTHROPIC_API_KEY",
       }),
     });
     const result = await runBenchmarkPipeline(host, subscriptionOptions(record));
@@ -254,7 +268,10 @@ describe("the billing-route proof", () => {
       authMethod: "claude.ai",
       subscriptionType: "max",
     });
-    expect(route?.observedApiKeySources).toEqual({ implementer: "none", evaluator: "none" });
+    expect(route?.observedApiKeySources).toEqual({
+      implementer: "none",
+      evaluator: "ANTHROPIC_API_KEY",
+    });
     expect(route?.violations).toBeUndefined();
     expect(result.record?.execution?.session?.apiKeySource).toBe("none");
 
@@ -311,7 +328,7 @@ describe("the billing-route proof", () => {
         testsPass: true,
         authProbe: { loggedIn: true },
         agentStream: { apiKeySource: "ANTHROPIC_API_KEY" },
-        evaluatorApiKeySource: "none",
+        evaluatorApiKeySource: "ANTHROPIC_API_KEY",
       }),
     });
     const result = await runBenchmarkPipeline(host, subscriptionOptions(record));
@@ -340,7 +357,7 @@ describe("the billing-route proof", () => {
           testsPass: true,
           authProbe: { loggedIn: true },
           agentStream: { apiKeySource: smuggledSource },
-          evaluatorApiKeySource: "none",
+          evaluatorApiKeySource: "ANTHROPIC_API_KEY",
         }),
       });
       const result = await runBenchmarkPipeline(host, subscriptionOptions(record));
@@ -372,11 +389,18 @@ describe("the billing-route proof", () => {
     expect(result.record?.outcome.status).toBe("unavailable");
   });
 
-  it("allowlists exactly the claude.ai login and nothing else", () => {
+  it("allowlists exactly one source PER ROLE: login for the implementer, api key for the evaluator", () => {
     expect(subscriptionRouteViolation("implementer", "none")).toBeNull();
     for (const source of ["ANTHROPIC_API_KEY", "apiKeyHelper", "ANTHROPIC_AUTH_TOKEN", "bedrock", null]) {
       expect(subscriptionRouteViolation("implementer", source)).not.toBeNull();
     }
+    // The evaluator's allowed source is the OPPOSITE: it must bill credits,
+    // and an evaluator that slid onto the login is also a violation.
+    expect(subscriptionRouteViolation("evaluator", "ANTHROPIC_API_KEY")).toBeNull();
+    for (const source of ["none", "apiKeyHelper", "ANTHROPIC_AUTH_TOKEN", null]) {
+      expect(subscriptionRouteViolation("evaluator", source)).not.toBeNull();
+    }
+    expect(subscriptionRouteViolation("evaluator", "none")).toContain("verifier constant");
   });
 
   it("names an auth-shaped death for what it is", () => {
@@ -404,7 +428,7 @@ describe("notional cost under the subscription regime", () => {
         testsPass: true,
         authProbe: { loggedIn: true },
         agentStream: { apiKeySource: "none" },
-        evaluatorApiKeySource: "none",
+        evaluatorApiKeySource: "ANTHROPIC_API_KEY",
       }),
     });
     const result = await runBenchmarkPipeline(host, subscriptionOptions(record));
@@ -420,9 +444,12 @@ describe("notional cost under the subscription regime", () => {
     });
     expect(outcome.measurementNotes?.join(" ")).toContain("NOTIONAL");
     const route = result.record?.execution?.billingRoute;
+    // Per-role: the NOTIONAL figure is the implementer's alone; the
+    // evaluator's $0.40 is a real api_credits invoice, recorded separately.
     expect(route?.reportedCostUsd).toBeCloseTo(4.9, 10);
-    expect(route?.notionalCostUsd).toBeCloseTo(4.9, 10);
-    expect(route?.notes?.join(" ")).toContain("never money billed");
+    expect(route?.notionalCostUsd).toBeCloseTo(4.5, 10);
+    expect(route?.evaluatorInvoicedUsd).toBeCloseTo(0.4, 10);
+    expect(route?.notes?.join(" ")).toContain("PER-ROLE BILLING");
   });
 
   it("keeps api_credits cost labeling byte-identical, with no billingRoute at all", async () => {
@@ -467,7 +494,7 @@ describe("throttle capture", () => {
         testsPass: true,
         authProbe: { loggedIn: true },
         agentStream: { apiKeySource: "none", usageLimitWarning: true },
-        evaluatorApiKeySource: "none",
+        evaluatorApiKeySource: "ANTHROPIC_API_KEY",
       }),
     });
     const result = await runBenchmarkPipeline(host, subscriptionOptions(record));
@@ -506,6 +533,164 @@ describe("throttle capture", () => {
       { exitCode: 0, timedOut: false },
     );
     expect(chatty.throttleEvents).toHaveLength(0);
+  });
+});
+
+// ===========================================================================
+// Sidechain accounting: the sub-c1 ledger-identity finding
+// ===========================================================================
+
+describe("subagent sidechain accounting (sub-c1 root cause)", () => {
+  /**
+   * A stream shaped exactly like the persisted sub-c1 evaluator's: main-chain
+   * responses that match `result.usage` token for token, sidechain responses
+   * (parent_tool_use_id set) that result.usage does NOT cover, and a
+   * `result.modelUsage` that covers everything — plus, optionally, background
+   * consumption (the haiku title call) that produced no stream rows at all.
+   */
+  function sidechainStream(options: { unsurfacedBackground?: boolean } = {}): string {
+    const session = "sub-c1-eval-session";
+    const main = { input_tokens: 66, cache_creation_input_tokens: 35_319, cache_read_input_tokens: 1_650_214, output_tokens: 14_591 };
+    const side = { input_tokens: 44, cache_creation_input_tokens: 62_956, cache_read_input_tokens: 553_565, output_tokens: 10_441 };
+    const back = options.unsurfacedBackground === true
+      ? { in: 2_265, out: 16 }
+      : { in: 0, out: 0 };
+    return [
+      JSON.stringify({ type: "system", subtype: "init", session_id: session, apiKeySource: "ANTHROPIC_API_KEY" }),
+      JSON.stringify({
+        type: "assistant", session_id: session, parent_tool_use_id: null,
+        message: { id: "msg_main", model: "claude-sonnet-5", usage: main, content: [] },
+      }),
+      JSON.stringify({
+        type: "assistant", session_id: session, parent_tool_use_id: "toolu_task_1",
+        message: { id: "msg_side", model: "claude-sonnet-5", usage: side, content: [] },
+      }),
+      JSON.stringify({
+        type: "result", subtype: "success", is_error: false, session_id: session,
+        num_turns: 33, total_cost_usd: 1.4969, duration_ms: 720_000, duration_api_ms: 600_000,
+        usage: main, // covers the MAIN CHAIN ONLY — the sub-c1 fact
+        modelUsage: {
+          "claude-sonnet-5": {
+            inputTokens: main.input_tokens + side.input_tokens,
+            cacheCreationInputTokens: main.cache_creation_input_tokens + side.cache_creation_input_tokens,
+            cacheReadInputTokens: main.cache_read_input_tokens + side.cache_read_input_tokens,
+            outputTokens: main.output_tokens + side.output_tokens,
+            costUSD: 1.4969,
+          },
+          ...(options.unsurfacedBackground === true
+            ? { "claude-haiku-4-5": { inputTokens: back.in, cacheCreationInputTokens: 0, cacheReadInputTokens: 0, outputTokens: back.out, costUSD: 0.0023 } }
+            : {}),
+        },
+      }),
+    ].join("\n");
+  }
+
+  function captureOf(stdout: string): Parameters<typeof collectDirectUsage>[0]["sessions"][number] {
+    const parsed = parseStreamJson(stdout, { exitCode: 0, timedOut: false });
+    return {
+      role: "implementer",
+      sessionId: parsed.sessionId,
+      responses: parsed.responses,
+      responsesWithoutUsage: parsed.responsesWithoutUsage,
+      rollupTotalTokens: parsed.rollupTotalTokens,
+      rollupUsage: parsed.rollupUsage,
+      modelUsageRollup: parsed.modelUsageRollup,
+      reportedCostUsd: parsed.reportedCostUsd,
+      declaredModelId: "claude-sonnet-5",
+    };
+  }
+
+  it("tags sidechain responses and parses the per-model whole-session roll-up", () => {
+    const parsed = parseStreamJson(sidechainStream(), { exitCode: 0, timedOut: false });
+    expect(parsed.responses.map((r) => r.parentToolUseId)).toEqual([null, "toolu_task_1"]);
+    expect(parsed.modelUsageRollup).toEqual([
+      {
+        modelId: "claude-sonnet-5",
+        uncachedInputTokens: 110,
+        cacheCreationInputTokens: 98_275,
+        cacheReadInputTokens: 2_203_779,
+        outputTokens: 25_032,
+        reportedCostUsd: 1.4969,
+      },
+    ]);
+  });
+
+  it("PROVES a sidechain-bearing session complete when the stream surfaced everything — the sub-c1 shape no longer misreads consumption as phantom calls", () => {
+    const ledger = collectDirectUsage({ runId: "sub-c1", sessions: [captureOf(sidechainStream())] });
+    expect(ledger.completeness).toBe("complete");
+    expect(ledger.refusals).toEqual([]);
+    // The totals carry BOTH chains: main + sidechain, with output finalized
+    // from the per-model figure (the only one that includes the sidechain's).
+    expect(ledger.totals.uncachedInputTokens).toBe(110);
+    expect(ledger.totals.cacheCreationInputTokens).toBe(98_275);
+    expect(ledger.totals.cacheReadInputTokens).toBe(2_203_779);
+    expect(ledger.totals.outputTokens).toBe(25_032);
+    expect((ledger.notes ?? []).join(" ")).toContain("subagent tasks");
+    // And the row keeps its attribution on the record.
+    expect(ledger.requests.find((r) => r.parentToolUseId === "toolu_task_1")).toBeDefined();
+  });
+
+  it("still REFUSES when the per-model roll-up exceeds every streamed row — unsurfaced background calls are a hole, not a rounding error", () => {
+    const ledger = collectDirectUsage({
+      runId: "sub-c1",
+      sessions: [captureOf(sidechainStream({ unsurfacedBackground: true }))],
+    });
+    expect(ledger.completeness).toBe("incomplete");
+    expect(ledger.refusals.join(" ")).toContain("NO stream events");
+    expect(ledger.refusals.join(" ")).toContain("2,265");
+  });
+
+  it("refuses a sidechain with no per-model roll-up to verify it against", () => {
+    // Same stream, but the runtime published no modelUsage.
+    const parsed = parseStreamJson(sidechainStream(), { exitCode: 0, timedOut: false });
+    const ledger = collectDirectUsage({
+      runId: "sub-c1",
+      sessions: [
+        {
+          role: "implementer",
+          sessionId: parsed.sessionId,
+          responses: parsed.responses,
+          responsesWithoutUsage: 0,
+          rollupTotalTokens: parsed.rollupTotalTokens,
+          rollupUsage: parsed.rollupUsage,
+          modelUsageRollup: null,
+          reportedCostUsd: parsed.reportedCostUsd,
+          declaredModelId: "claude-sonnet-5",
+        },
+      ],
+    });
+    expect(ledger.completeness).toBe("incomplete");
+    expect(ledger.refusals.join(" ")).toContain("sidechain remains unproven");
+  });
+
+  it("captures a rate_limit_event: telemetry when allowed, a throttle when not", () => {
+    const session = "s";
+    const base = [
+      JSON.stringify({ type: "system", subtype: "init", session_id: session }),
+      JSON.stringify({
+        type: "rate_limit_event",
+        session_id: session,
+        rate_limit_info: { status: "allowed", resetsAt: 1_786_992_600, rateLimitType: "five_hour", overageStatus: "rejected", isUsingOverage: false },
+      }),
+    ];
+    const allowed = parseStreamJson(base.join("\n"), { exitCode: 0, timedOut: false });
+    expect(allowed.lastRateLimitStatus).toContain("status allowed");
+    expect(allowed.lastRateLimitStatus).toContain("five_hour");
+    expect(allowed.throttleEvents).toHaveLength(0); // telemetry, not a throttle
+
+    const throttled = parseStreamJson(
+      [
+        base[0],
+        JSON.stringify({
+          type: "rate_limit_event",
+          session_id: session,
+          rate_limit_info: { status: "rejected", rateLimitType: "five_hour" },
+        }),
+      ].join("\n"),
+      { exitCode: 0, timedOut: false },
+    );
+    expect(throttled.throttleEvents).toHaveLength(1);
+    expect(throttled.throttleEvents[0]).toContain("rate_limit_event");
   });
 });
 

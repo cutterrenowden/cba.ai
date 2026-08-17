@@ -53,6 +53,7 @@ function captureFrom(
     responsesWithoutUsage: parsed.responsesWithoutUsage,
     rollupTotalTokens: parsed.rollupTotalTokens,
     rollupUsage: parsed.rollupUsage,
+    modelUsageRollup: parsed.modelUsageRollup,
     reportedCostUsd: parsed.reportedCostUsd,
     declaredModelId: IMPL_MODEL_ID,
   };
@@ -188,7 +189,7 @@ describe("a call that cannot be accounted for is a refusal", () => {
     expect(ledger.completeness).toBe("incomplete");
     expect(directUsageIsMeasurable(ledger)).toBe(false);
     expect(ledger.refusals.join(" ")).toContain("do not equal the runtime's final roll-up");
-    expect(ledger.refusals.join(" ")).toContain("every call was seen");
+    expect(ledger.refusals.join(" ")).toContain("every main-chain call was seen");
   });
 
   it("REFUSES when a response reported no usage", () => {
@@ -238,6 +239,7 @@ describe("a call that cannot be accounted for is a refusal", () => {
       responsesWithoutUsage: 0,
       rollupTotalTokens: null,
       rollupUsage: null,
+      modelUsageRollup: null,
       reportedCostUsd: null,
       declaredModelId: IMPL_MODEL_ID,
     };

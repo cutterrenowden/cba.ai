@@ -71,6 +71,20 @@
  * nothing — it cannot authorize a cent. Absent, behavior is unchanged.
  *
  * ===========================================================================
+ * --billing=claude_subscription IS PER-ROLE (sub-c1 protocol)
+ * ===========================================================================
+ *
+ * The IMPLEMENTER runs with the token family stripped from its child env and
+ * bills the machine's claude.ai login (~zero marginal invoice; its dollar
+ * figures are notional). The EVALUATOR is the verifier constant: it keeps
+ * the api_credits environment, is invoiced normally, and its ceiling is the
+ * run's booked invoice exposure. Sub-c1's evaluator, granted 60 turns, spent
+ * $1.50 at rate card (55 responses, two CLI-spawned subagent tasks, 31
+ * permission denials); the earlier 30-turn express evaluators cost
+ * $0.51-0.72. Pair --evaluator-max-turns=60 with a ceiling of at least
+ * $1.75, or keep the default 30 turns under a $1.00 ceiling.
+ *
+ * ===========================================================================
  * NO ADMIN API KEY IS NEEDED
  * ===========================================================================
  *
@@ -357,15 +371,17 @@ async function main(): Promise<void> {
       const reservation = reserveExperimentSpend({
         kind: "benchmark",
         runId,
-        // Subscription runs book $0 of INVOICE exposure — the sessions carry
-        // no API key — while still occupying a ledger line and consuming the
-        // run-count quota above. The dollar ceilings still bound the NOTIONAL
-        // rate-card figures the guard and settles work with.
-        maxExposureUsd: subscriptionBilling ? 0 : (implementationUsd ?? 0) + (evaluatorUsd ?? 0),
-        ...(subscriptionBilling ? { invoiceFree: true } : {}),
+        // Subscription runs (per-role since sub-c1): the IMPLEMENTER bills
+        // the machine's claude.ai login (invoice-free), but the EVALUATOR is
+        // the verifier constant on api_credits — so the run's INVOICE worst
+        // case is the evaluator ceiling, and that is what gets booked. The
+        // implementer's tokens are recorded at settle for quota governance.
+        maxExposureUsd: subscriptionBilling
+          ? (evaluatorUsd ?? 0)
+          : (implementationUsd ?? 0) + (evaluatorUsd ?? 0),
         at: new Date().toISOString(),
         note: subscriptionBilling
-          ? "claude_subscription: $0 invoice exposure (machine claude.ai login; marginal invoice ~zero); run-count quota consumed; tokens recorded at settle for quota governance"
+          ? "claude_subscription: invoice worst case = evaluator ceiling only (implementer rides the machine claude.ai login, ~zero marginal invoice); run-count quota consumed; implementer tokens recorded at settle for quota governance"
           : "worst case = implementation ceiling + evaluator ceiling",
       });
       process.stdout.write(`  experiment budget: ${reservation.reason}\n`);
@@ -438,23 +454,31 @@ async function main(): Promise<void> {
         ledger?.reportedCostUsd ??
         result.record?.execution?.session?.reportedCostUsd ??
         (possiblySpentUnaccounted ? null : 0);
-      // A subscription run's INVOICE is $0 by construction — unless the
-      // record carries a route violation, in which case real credits were
-      // spent and the conservative figure is the rate-card actual.
+      // A subscription run's INVOICE is the evaluator's actual (the verifier
+      // constant bills api_credits); the implementer's share is invoice-free
+      // by construction — unless the record carries a route violation, in
+      // which case the conservative figure is the FULL rate-card actual.
       const routeViolated =
         (result.record?.execution?.billingRoute?.violations?.length ?? 0) > 0;
-      const invoiceFreeSettle = subscriptionBilling && !routeViolated;
+      const evaluatorInvoiced =
+        result.record?.execution?.directUsage?.sessions.find((s) => s.role === "evaluator")
+          ?.reportedCostUsd ?? null;
+      const subscriptionSettle = subscriptionBilling
+        ? routeViolated
+          ? actual // conservative: everything at rate card
+          : evaluatorInvoiced ?? (possiblySpentUnaccounted ? null : 0)
+        : actual;
       const settlement = settleExperimentSpend(
         experimentEntryId,
-        invoiceFreeSettle ? 0 : actual,
+        subscriptionSettle,
         new Date().toISOString(),
         undefined,
         subscriptionBilling
           ? {
-              tokensConsumed: ledger?.harnessTotals.totalTokens ?? null,
-              note: invoiceFreeSettle
-                ? `claude_subscription: invoice $0; notional rate-card cost ${actual === null ? "unknown" : `$${actual.toFixed(2)}`}`
-                : `claude_subscription ROUTE VIOLATION: sessions billed API credits; settled at the rate-card actual as the conservative figure`,
+              tokensConsumed: ledger?.totals.totalTokens ?? null,
+              note: routeViolated
+                ? `claude_subscription ROUTE VIOLATION: settled at the full rate-card actual as the conservative figure`
+                : `claude_subscription: invoice = evaluator actual${evaluatorInvoiced !== null ? ` $${evaluatorInvoiced.toFixed(2)}` : " (unknown)"}; implementer rode the login (notional rate-card ${actual === null ? "unknown" : `$${actual.toFixed(2)}`} combined); tokensConsumed is the implementer's subscription-quota share`,
             }
           : undefined,
       );

@@ -320,6 +320,14 @@ export interface CapturedResponse {
   outputTokens: number;
   totalTokens: number;
   /**
+   * The subagent task this response belongs to (`parent_tool_use_id` on its
+   * events), null for the main conversation chain. Load-bearing for the
+   * completeness proof: the runtime's `result.usage` roll-up covers the MAIN
+   * CHAIN ONLY, so sidechain rows must be verified against the per-model
+   * roll-up instead (sub-c1, 2026-08-17).
+   */
+  parentToolUseId: string | null;
+  /**
    * The FIRST and LAST stream-event timestamps observed for this response.
    * The runtime stamps each event (one per content block) with its own
    * timestamp, so these bracket the interval over which the response was seen
@@ -370,6 +378,11 @@ export interface ParsedAgentRun {
    * The roll-up's components. The only place final OUTPUT tokens exist — the
    * per-row figures are streamed snapshots — so the ledger takes its output
    * aggregate from here, stated as such on the record.
+   *
+   * COVERS THE MAIN CHAIN ONLY: a session that spawned subagent tasks
+   * consumed more than this says, and the sidechain's share exists only in
+   * `modelUsageRollup` (proven against the persisted sub-c1 evaluator stream,
+   * where the main-chain rows equal this figure token for token).
    */
   rollupUsage: {
     uncachedInputTokens: number;
@@ -377,6 +390,27 @@ export interface ParsedAgentRun {
     cacheReadInputTokens: number;
     outputTokens: number;
   } | null;
+  /**
+   * The runtime's per-model end-of-session totals (`result.modelUsage`),
+   * which — unlike `rollupUsage` — cover EVERYTHING: main chain, subagent
+   * sidechains, and background calls (e.g. haiku title generation) that
+   * produce no stream rows at all. The authoritative whole-session figure,
+   * and the only place a sidechain-bearing capture can be checked against.
+   */
+  modelUsageRollup: Array<{
+    modelId: string;
+    uncachedInputTokens: number;
+    cacheCreationInputTokens: number;
+    cacheReadInputTokens: number;
+    outputTokens: number;
+    reportedCostUsd: number | null;
+  }> | null;
+  /**
+   * The last `rate_limit_event` the stream carried, rendered compactly
+   * (status, limit type, overage posture). Subscription-regime quota
+   * telemetry; null when the stream carried none.
+   */
+  lastRateLimitStatus: string | null;
   /**
    * The auth source the runtime's init event reported for this session, e.g.
    * "ANTHROPIC_API_KEY" or "none" (claude.ai login). Null when the stream
@@ -475,17 +509,26 @@ export const AUTH_FAILURE_PATTERN =
   /not logged in|please run \/login|invalid api key|authentication.{0,3}error|no api key|oauth token (?:expired|revoked|invalid)|credit balance is too low/i;
 
 /**
- * THE SUBSCRIPTION ROUTE IS AN ALLOWLIST, NOT A BLACKLIST (agent E, GAP-1).
+ * THE SUBSCRIPTION ROUTE IS AN ALLOWLIST, NOT A BLACKLIST (agent E, GAP-1),
+ * AND IT IS PER ROLE (sub-c1 abort, 2026-08-17).
  *
  * The first cut refused only `apiKeySource === "ANTHROPIC_API_KEY"` — and an
  * `apiKeyHelper` in settings.json or an ANTHROPIC_AUTH_TOKEN bearer would
  * have billed API credits while the ledger settled invoice-free at $0. So
- * the check is now FAIL-CLOSED: the ONE source the claude.ai login reports
- * ("none" — the CLI's spelling for "no API key; OAuth carried it") is
- * allowed, and everything else — including a stream that never named its
- * source — is a violation that blocks measurement and settles at rate card.
+ * the check is FAIL-CLOSED, and each role has exactly ONE acceptable source:
+ *
+ *   implementer  "none"                (the claude.ai login carried it)
+ *   evaluator    "ANTHROPIC_API_KEY"   (the verifier constant bills credits)
+ *
+ * Everything else — including a stream that never named its source — is a
+ * violation that blocks measurement and settles at rate card.
  */
-export const SUBSCRIPTION_ALLOWED_API_KEY_SOURCES: ReadonlySet<string> = new Set(["none"]);
+export const SUBSCRIPTION_ALLOWED_API_KEY_SOURCES: Readonly<
+  Record<"implementer" | "evaluator", string>
+> = {
+  implementer: "none",
+  evaluator: "ANTHROPIC_API_KEY",
+};
 
 /**
  * The ENV token family stripped from a subscription session's child env: the
@@ -510,11 +553,14 @@ export function subscriptionRouteViolation(
   role: "implementer" | "evaluator",
   apiKeySource: string | null,
 ): string | null {
+  const required = SUBSCRIPTION_ALLOWED_API_KEY_SOURCES[role];
   if (apiKeySource === null) {
-    return `the ${role} session's stream never named its auth source; claude_subscription requires the allowlisted claude.ai login to be OBSERVED (apiKeySource "none"), and absence of proof is a violation, not a pass`;
+    return `the ${role} session's stream never named its auth source; claude_subscription requires this role's allowlisted source ("${required}") to be OBSERVED, and absence of proof is a violation, not a pass`;
   }
-  if (SUBSCRIPTION_ALLOWED_API_KEY_SOURCES.has(apiKeySource)) return null;
-  return `the ${role} session's init event reported apiKeySource "${apiKeySource}", which is not the allowlisted claude.ai login ("none"); its calls billed a different budget (API key, bearer token, or apiKeyHelper) despite the claude_subscription declaration and the env strip`;
+  if (apiKeySource === required) return null;
+  return role === "implementer"
+    ? `the implementer session's init event reported apiKeySource "${apiKeySource}", which is not the allowlisted claude.ai login ("none"); its calls billed a different budget (API key, bearer token, or apiKeyHelper) despite the claude_subscription declaration and the env strip`
+    : `the evaluator session's init event reported apiKeySource "${apiKeySource}", not the required "ANTHROPIC_API_KEY": the verifier constant must bill api_credits, and an evaluator that slid onto another route makes the cross-regime comparison a comparison of judges`;
 }
 
 /** Scan free text (e.g. stderr) for throttle signals, one entry per matching line. */
@@ -597,6 +643,7 @@ export function parseStreamJson(
   }
 
   // ---- throttle signals, from the places the runtime speaks in its own voice
+  let lastRateLimitStatus: string | null = null;
   const throttleEvents: string[] = [];
   const noteThrottle = (source: string, text: string) => {
     if (throttleEvents.length < 10) throttleEvents.push(`${source}: ${text.trim().slice(0, 300)}`);
@@ -618,6 +665,21 @@ export function parseStreamJson(
         event.is_error === true && typeof event.result === "string" ? event.result : "";
       const haystack = [...fields, errorText].join(" | ");
       if (THROTTLE_SIGNAL_PATTERN.test(haystack)) noteThrottle("stream result event", haystack);
+    } else if (event.type === "rate_limit_event") {
+      // A first-class quota event (observed in the sub-c1 stream under the
+      // subscription route). `status: "allowed"` is telemetry, kept in
+      // lastRateLimitStatus; anything else is a throttle.
+      const info = (event.rate_limit_info ?? {}) as Record<string, unknown>;
+      const status = typeof info.status === "string" ? info.status : "unknown";
+      lastRateLimitStatus =
+        `status ${status}` +
+        (typeof info.rateLimitType === "string" ? `, type ${info.rateLimitType}` : "") +
+        (typeof info.resetsAt === "number" ? `, resetsAt ${info.resetsAt}` : "") +
+        (typeof info.overageStatus === "string" ? `, overage ${info.overageStatus}` : "") +
+        (info.isUsingOverage === true ? ", USING OVERAGE" : "");
+      if (status !== "allowed" || info.isUsingOverage === true) {
+        noteThrottle("stream rate_limit_event", JSON.stringify(info));
+      }
     }
   }
   if (throttleEvents.length > 0) {
@@ -770,11 +832,14 @@ export function parseStreamJson(
     const meta = messageId !== null ? metaByMessageId.get(messageId) : undefined;
     const ownEventAt = readEventTimestamp(event);
     const ownTools = meta === undefined ? readToolUses(message?.content) : null;
+    const parentToolUse = event.parent_tool_use_id;
     const row: CapturedResponse = {
       index: responses.length,
       sessionId,
       messageId,
       modelId,
+      parentToolUseId:
+        typeof parentToolUse === "string" && parentToolUse.length > 0 ? parentToolUse : null,
       uncachedInputTokens: uncached,
       cacheCreationInputTokens: cacheWrite,
       cacheReadInputTokens: cacheRead,
@@ -937,10 +1002,32 @@ export function parseStreamJson(
     exitStatus = "error";
   }
 
+  // ---- the per-model roll-up: the only WHOLE-SESSION figure ----------------
+  const modelUsageRollup = (() => {
+    const raw = result?.modelUsage;
+    if (!raw || typeof raw !== "object") return null;
+    const rows: NonNullable<ParsedAgentRun["modelUsageRollup"]> = [];
+    for (const [modelId, value] of Object.entries(raw as Record<string, unknown>)) {
+      if (!value || typeof value !== "object") continue;
+      const v = value as Record<string, unknown>;
+      rows.push({
+        modelId,
+        uncachedInputTokens: numberOrNull(v.inputTokens) ?? 0,
+        cacheCreationInputTokens: numberOrNull(v.cacheCreationInputTokens) ?? 0,
+        cacheReadInputTokens: numberOrNull(v.cacheReadInputTokens) ?? 0,
+        outputTokens: numberOrNull(v.outputTokens) ?? 0,
+        reportedCostUsd: numberOrNull(v.costUSD),
+      });
+    }
+    return rows.length > 0 ? rows : null;
+  })();
+
   return {
     sessionId,
     apiKeySource,
     throttleEvents,
+    lastRateLimitStatus,
+    modelUsageRollup,
     turnCount: result ? numberOrNull(result.num_turns) : null,
     reportedCostUsd: result ? numberOrNull(result.total_cost_usd) : null,
     durationMs: result ? numberOrNull(result.duration_ms) : null,

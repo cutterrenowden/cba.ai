@@ -140,14 +140,15 @@ export type BenchmarkRunMode = "dry_run" | "live";
  * Declared by the caller, checked against the environment. There is no
  * "whichever is available" value, deliberately.
  *
- * `claude_subscription` (2026-08-17, owner-approved regime): the harness
- * STRIPS ANTHROPIC_API_KEY from the child environment of both paid sessions,
- * so the CLI authenticates with the machine's claude.ai login and the
- * marginal invoice is ~zero. It is valid whether or not a key is exported in
- * the harness's own environment — the strip is what enforces the route, and
- * the record carries the proof (`billingRoute` on the envelope). It is NOT
- * the legacy `subscription` mode, which merely asserts no key is present and
- * refuses when one is.
+ * `claude_subscription` (2026-08-17, owner-approved regime; per-role since
+ * the sub-c1 abort): the harness strips the token family from the
+ * IMPLEMENTER's child environment only, so the model-under-test bills the
+ * machine's claude.ai login (~zero marginal invoice) while the EVALUATOR —
+ * the verifier constant — keeps the api_credits environment and is invoiced
+ * and settled normally. Requires an API key to be present (the evaluator
+ * needs it). The record carries the per-role proof (`billingRoute`). It is
+ * NOT the legacy `subscription` mode, which merely asserts no key is present
+ * and refuses when one is.
  */
 export type BillingMode = "subscription" | "api_credits" | "claude_subscription";
 
@@ -405,10 +406,15 @@ export function authorizePaidExecution(request: PaidExecutionRequest): PaidExecu
       "billing mode was declared as api_credits, but no Anthropic API key is present, so the agent would bill subscription usage instead.",
     );
   }
-  // `claude_subscription` is consistent with BOTH environments by design: a
-  // present key is stripped from the child sessions, an absent one leaves the
-  // login as the only route either way. No refusal in either case; the
-  // enforcement is the strip plus the recorded proof, not an env assertion.
+  else if (declared === "claude_subscription" && !request.apiKeyPresent) {
+    refusals.push(
+      "billing mode claude_subscription runs the IMPLEMENTER on the machine's claude.ai login but its EVALUATOR on api_credits (the verifier constant; sub-c1 protocol), and no Anthropic API key is present for the evaluator to bill.",
+    );
+  }
+  // With a key present, `claude_subscription` needs no further env check: the
+  // key is stripped from the implementer's child env (the login carries it)
+  // and kept for the evaluator's. The enforcement is the per-role strip plus
+  // the recorded per-role proof, not an env assertion.
 
   const projectedBatchSpendUsd =
     Number.isFinite(estimate) && estimate >= 0 ? request.batchSpentUsd + estimate : request.batchSpentUsd;
