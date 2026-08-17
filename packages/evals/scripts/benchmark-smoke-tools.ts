@@ -141,7 +141,11 @@ async function main(): Promise<void> {
   // CLI still honors the frozen tool-grant identifiers and stream-json shape.
   // The express-toolchain proof was obtained free (host-spawned npm test /
   // lint at the pin), and this consumption note records that division.
-  const smokeRunId = argv.includes("--second-repo") ? "smoke-tools-second-repo" : "smoke-tools";
+  const smokeRunId = argv.includes("--semver")
+    ? "smoke-tools-semver"
+    : argv.includes("--second-repo")
+      ? "smoke-tools-second-repo"
+      : "smoke-tools";
   const grant = consumePaidRunAuthorization({
     taskId: smokeRunId,
     runId: smokeRunId,

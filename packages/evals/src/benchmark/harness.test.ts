@@ -849,9 +849,13 @@ describe("paid-run authorization", () => {
     // grant: 3 rounds (task placeholder until the pre-registration names the
     // task) + 1 smoke. Everything else is closed history.
     const open = committed.authorizations.filter((entry) => entry.closed !== true);
+    // auth-7 (2026-08-16): the owner's semver run-1-only grant — one smoke
+    // + one repetition, $4 aggregate cap; runs 2-3 need new approval.
     expect(open.map((entry) => entry.id).sort()).toEqual([
       "auth-6-second-repository-rounds",
       "auth-6-smoke",
+      "auth-7-semver-run1",
+      "auth-7-smoke",
     ]);
     // Consumption to date: the smoke (completed, $0.0632) and the FIRST
     // round attempt — whose process was killed externally mid-session, so

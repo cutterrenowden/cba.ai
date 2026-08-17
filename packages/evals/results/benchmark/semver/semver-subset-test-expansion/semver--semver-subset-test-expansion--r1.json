@@ -1,0 +1,200 @@
+{
+  "evidenceClass": "measured",
+  "notes": [
+    "Forecast priced at $3/M input and $15/M output. Basis: packages/contracts/fixtures/pricing-models.json snapshot. These are NOT necessarily the rates this run will be billed at; if they are not, re-freeze with the real rates before comparing the cost half of this forecast against an invoice.",
+    "Engine cba-core-estimate-ai-usage plan-engine-v13. Forecast inputs digest b7fe438924788c3b6416fa5d128f5508; manifest digest 7a60415adc803c196c6aad725cf4d32a.",
+    "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
+    "No engine constant was changed to produce this record. It becomes a calibration input only if its execution passes the deterministic validity gate (assessCalibrationValidity); until then it is a frozen forecast awaiting a run.",
+    "SEQUENTIAL DESIGN (decision/semver-prespend.md, E-reviewed, owner-authorized run 1 ONLY 2026-08-16): repetition 1 of at most 3; runs 2-3 fire only on the preregistered surprise/ambiguity boundaries and require new owner approval. Floor-crossing cell: the repo mapping predicts ~30.0k context/request at 5,991 LOC, BELOW the measured repo-invariant harness floor ~39.5k; H: measured first-request context tracks the floor, not the mapping. Preregistered readouts: C1 (first-request context), M (median context/request) with boundaries 39.2k/42.0k/52.7k, and B-hat = M - C1 vs express band [15.5k,19.4k] (+/-15% [13.2k,22.3k]) - a mid-range M impeaches the task-keyed budget, never an unqualified win. Frozen at agent 2.1.233 (installed at launch)."
+  ],
+  "outcome": {
+    "attemptedSources": [],
+    "blockedOn": [
+      "check out npm/node-semver at 6e05b7637396ac66522cff8731f07cfe0ef49a29 in an isolated environment",
+      "run the agent configured as claude-code@2.1.233 on model claude-sonnet-5 against the task statement",
+      "export provider usage for the run window and ingest it with ingestProviderUsageExport",
+      "record active agent-hours, duration and completed scope, which no usage export contains",
+      "verify the task's acceptance criteria after the run; every one of them is a shell command with a yes-or-no answer (see preExecution.task.acceptanceCriteria)",
+      "isolate the workspace or API key for the run window: a usage export covering shared traffic cannot be attributed to this task and the ingester's window will not save you from it",
+      "actualTotalTokens — AUTOMATIC from a provider usage export, if and only if the export window covers this run and nothing else",
+      "actualAiCostUsd — AUTOMATIC from the same export when it carries a cost column; otherwise it is a rate multiplication and must be recorded as such",
+      "actualActiveAgentHours — MANUAL. No usage export contains it. Record agents-running time, not wall-clock",
+      "actualDurationHours — MANUAL. Elapsed start to finish, from the run log",
+      "completedScopeFraction — MANUAL. Check the acceptance criteria in this record's task and report the fraction met",
+      "success.taskCompleted and verifiedBy — MANUAL. The acceptance criteria here are shell commands; run them and record which passed"
+    ],
+    "reason": "Frozen before execution. The inputs and the forecast in this record are final; the outcome is unavailable because no agent has been run against this checkout. Attach an outcome with `pnpm --filter @cba/evals run benchmark:record`, which will refuse to invent any measurement it is not given.",
+    "status": "unavailable"
+  },
+  "preExecution": {
+    "agentConfig": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.233",
+      "configDigest": "f1a4f8ef6e4ce0a18eee3fb2152c2bd9",
+      "maxConcurrentAgents": 1,
+      "modelId": "claude-sonnet-5",
+      "promptCachingEnabled": true,
+      "toolsEnabled": [
+        "Read",
+        "Edit",
+        "Write",
+        "Bash",
+        "Grep",
+        "Glob"
+      ]
+    },
+    "capturedAt": "2026-08-16T00:00:00Z",
+    "executionStrategy": {
+      "environment": "local_container",
+      "humanInLoop": false,
+      "plannedAgents": 1,
+      "plannedDurationDays": 1,
+      "plannedRepetitions": 3,
+      "repetitionIndex": 1,
+      "reviewPolicy": "tests_only",
+      "templateId": "ai_heavy"
+    },
+    "forecast": {
+      "agentHours": {
+        "expected": 4,
+        "optimistic": 2.1709402181680137,
+        "pessimistic": 8.643365042507499
+      },
+      "aiItemCount": 1,
+      "assumptions": [
+        {
+          "source": "derived",
+          "text": "30k tokens of codebase context re-read per loop, from 6k lines of source (small codebase). Context grows with the neighbourhood of a change, not with the whole repository, so a codebase ten times larger implies about 20k more per loop rather than ten times more. Codebase size comes from the connected repository; how that size maps to context per loop is still a benchmark."
+        },
+        {
+          "source": "benchmark",
+          "text": "4 active agent-hours from 2 human-equivalent effort-hours of AI-assigned work at 2 agent operating hours each. Agents are metered on the work, not on elapsed calendar time, so changing the schedule — review waits that stretch it, extra review capacity that compresses it — does not change these tokens or their cost."
+        },
+        {
+          "source": "benchmark",
+          "text": "2 agent operating hours per human-equivalent effort-hour of AI work (range 1.2–4): operating time covers exploration, test/verify cycles, failed attempts, and parallel agents on the same item, summed across concurrent agents."
+        },
+        {
+          "source": "benchmark",
+          "text": "8 execution loops per active hour, ~61k tokens per loop across context re-reads, tool traffic, and output."
+        },
+        {
+          "source": "derived",
+          "text": "Work complexity read as \"medium\" from the profiled review intensity of the AI-assigned items."
+        },
+        {
+          "source": "benchmark",
+          "text": "Retry/debugging ×1.3 and review-response ×1.12 applied to non-cached tokens; repository context is re-read from cache each loop."
+        },
+        {
+          "source": "derived",
+          "text": "Schedule check: the plan's 1 elapsed working days could hold 8 agent-hours at this staffing (1 agent × 8 active hours × 1 working days), comfortably above the 4 the AI work needs — the spare calendar is idle time, and idle time bills nothing."
+        },
+        {
+          "source": "pricing_snapshot",
+          "text": "Token rates $3/M input, $15/M output, $0.30/M cache read, $3.75/M cache write (pricing snapshot)."
+        },
+        {
+          "source": "derived",
+          "text": "Cache-read and cache-write rates (10% and 125% of the input rate) derived from pricing snapshot; provide them in the AI cost profile to override."
+        }
+      ],
+      "costUsd": {
+        "expected": 4.703304000000001,
+        "optimistic": 2.923304559406585,
+        "pessimistic": 8.171215892600332
+      },
+      "durationDays": {
+        "expected": 1,
+        "optimistic": 0.7,
+        "pessimistic": 1.4
+      },
+      "engineId": "cba-core-estimate-ai-usage",
+      "engineVersion": "plan-engine-v13",
+      "generatedBeforeExecution": true,
+      "inputsDigest": "b7fe438924788c3b6416fa5d128f5508",
+      "loops": {
+        "expected": 32,
+        "optimistic": 13.025641309008083,
+        "pessimistic": 86.43365042507499
+      },
+      "totalTokens": {
+        "expected": 1936686.08,
+        "optimistic": 1355189.3613046298,
+        "pessimistic": 3018149.3005181197
+      },
+      "validationStatus": "passed"
+    },
+    "manifestDigest": "7a60415adc803c196c6aad725cf4d32a",
+    "projectClass": "small",
+    "projectDescription": "Table-driven edge-case tests for the range subset algorithm in npm/node-semver (small repository, test_expansion). The floor-crossing probe: at 5,991 scanned lines the context mapping extrapolates ~30k tokens/request, below the ~39.5k harness floor observed on every corpus run, so the mapping-level and floor+budget stories make disjoint predictions here. Same task class as the express sibling (documented behaviours -> direct tests, one named file, command-checkable) on an independently owned small repository.",
+    "repository": {
+      "commitSha": "6e05b7637396ac66522cff8731f07cfe0ef49a29",
+      "id": "semver",
+      "name": "npm/node-semver",
+      "primaryLanguage": "javascript",
+      "sizeClass": "small",
+      "sizeClassProvenance": "scanned",
+      "url": "https://github.com/npm/node-semver"
+    },
+    "repositorySignals": {
+      "buildSystems": [
+        "npm"
+      ],
+      "capturedAt": "2026-08-16",
+      "changeSurfaceFileCount": 1,
+      "dependencyCount": 4,
+      "dependencyDepth": 1,
+      "linesOfCodeByLanguage": {
+        "javascript": 5991
+      },
+      "monorepo": false,
+      "notes": [
+        "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
+        "The change-surface count applies the same exclusions but a wider extension policy than the source counts, so a migration's .sql and a pipeline's .yaml are inside it.",
+        "No deployment marker (Dockerfile, Procfile, serverless, Chart.yaml, fly.toml) was found; the deployable-service count is not known rather than zero.",
+        "Change history was not read; this is a snapshot of size, not of activity."
+      ],
+      "packageCount": 1,
+      "provenance": "scanned",
+      "sourceFileCount": 123,
+      "testFileCount": 65,
+      "totalLinesOfCode": 5991
+    },
+    "task": {
+      "acceptanceCriteria": [
+        "`npx tap test/ranges/subset.js` exits 0 at the final tree",
+        "the scoped run reports at least 107 assertions passing (baseline 95 at the pin + 12)",
+        "coverage of ranges/subset.js remains 100% statements/branches/functions/lines in the scoped run",
+        "`git diff --name-only 6e05b7637396ac66522cff8731f07cfe0ef49a29` lists exactly one path: test/ranges/subset.js",
+        "the full suite (`npx tap -j1`, no lint) exits 0 with at least 10,471 assertions passing (baseline 10,471 / 51 files / 0 failures at the pin)",
+        "all four listed behaviour families appear as assertions in the diff"
+      ],
+      "backlog": [
+        {
+          "aiSuitability": 0.9,
+          "category": "test",
+          "estimatedEffortHours": 2,
+          "id": "semver-subset-1",
+          "summary": "Add table-driven subset() edge-case tests for prerelease bounds, ANY ranges, equality ranges and operator inclusivity"
+        }
+      ],
+      "complexity": "simple",
+      "expectedChangeSurface": {
+        "basis": "task_author",
+        "includeGlobs": [
+          "test/ranges/subset.js"
+        ]
+      },
+      "humanEquivalentEffortHours": 2,
+      "id": "semver-subset-test-expansion",
+      "statement": "In the npm/node-semver repository, expand the test coverage of the range subset algorithm in test/ranges/subset.js. Add table-driven cases covering at least: (1) prerelease-versioned bounds on both sides with includePrerelease on and off; (2) `*`/empty-string ANY ranges against bounded ranges in both directions; (3) single-version equality ranges (`=x.y.z`) against overlapping and disjoint compound ranges; (4) ranges that differ only in operator inclusivity (`>` vs `>=`, `<` vs `<=`) at identical bounds. Do not modify any file other than test/ranges/subset.js.\nUse the scoped suite `npx tap test/ranges/subset.js` while working; the full `npm test` also runs lint and is not required during iteration.",
+      "title": "Table-driven edge-case tests for the range subset algorithm",
+      "type": "test_expansion"
+    }
+  },
+  "recordId": "semver--semver-subset-test-expansion--r1--735855fd",
+  "recordedAt": "2026-08-16T00:00:00Z",
+  "runId": "semver--semver-subset-test-expansion--r1",
+  "schemaVersion": "1.0.0"
+}
