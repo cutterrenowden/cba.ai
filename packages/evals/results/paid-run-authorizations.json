@@ -208,11 +208,20 @@
         "express-utils-test-expansion"
       ],
       "maxLiveExecutions": 3,
-      "consumed": [],
+      "consumed": [
+        {
+          "runId": "express--express-utils-test-expansion--sub-c1",
+          "startedAt": "2026-08-17T14:40:49.415Z"
+        },
+        {
+          "runId": "express--express-utils-test-expansion--sub-c2",
+          "startedAt": "2026-08-17T17:12:10.263Z"
+        }
+      ],
       "note": "OWNER MANDATE (subscription-mode design, 2026-08-17): 'First task: prove regime comparability... run a free/low-cost comparability design.' Three subscription-billed executions of the express task under NEW frozen ids sub-c1..c3 per the E-reviewed protocol (decision/subscription-comparability.md, commits cfa9122/52b0ac6): implementer billing_mode=claude_subscription (zero invoice; quota recorded via tokensConsumed; reserve 2.5M tokens); evaluator stays api_credits to hold the verifier constant - the design's ONLY dollar spend, expected ~$1.8-2.1, capped at $3.00 aggregate. Two-layer gates with rep-1 abort; five abort rules; closed api_credits records untouched.",
       "closed": false,
       "aggregateGroupId": "auth-8-group",
-      "aggregateCapUsd": 3.0
+      "aggregateCapUsd": 3
     },
     {
       "id": "auth-5-GOVERNANCE-DEFECT-unauthorized-expansion",
