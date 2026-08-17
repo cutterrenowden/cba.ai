@@ -859,6 +859,9 @@ describe("paid-run authorization", () => {
       "auth-6-smoke",
       "auth-7-semver-run1",
       "auth-7-smoke",
+      // auth-8 (2026-08-17): subscription-comparability — 3 executions,
+      // $3.00 cap covers only the api-billed evaluator sessions.
+      "auth-8-subscription-comparability",
     ]);
     // Consumption to date: the smoke (completed, $0.0632) and the FIRST
     // round attempt — whose process was killed externally mid-session, so
