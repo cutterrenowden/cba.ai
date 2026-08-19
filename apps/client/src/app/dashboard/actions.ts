@@ -1,7 +1,10 @@
 "use server";
 
 import { can } from "@cba/api";
-import { ContextImportSchema, loadFixture } from "@cba/contracts";
+import { ContextImportSchema } from "@cba/contracts";
+// Static import (not `loadFixture`): the fixture must be inlined into the
+// server bundle - the production standalone image has no fixtures directory.
+import contextImportTemplateJson from "@cba/contracts/fixtures/context-import-template.json";
 import { redirect } from "next/navigation";
 
 import { requireUser } from "@/lib/auth";
@@ -39,9 +42,7 @@ export async function loadDemoProjectAction(): Promise<void> {
   if (can(user, "manageAssumptions")) {
     const existing = await dataSource.getContext();
     if (!existing.ok && existing.error.code === "NOT_FOUND") {
-      const template = ContextImportSchema.safeParse(
-        loadFixture("context-import-template"),
-      );
+      const template = ContextImportSchema.safeParse(contextImportTemplateJson);
       if (template.success) {
         // Best-effort: a failed import must not block the demo analysis.
         await dataSource.importContext(template.data);
