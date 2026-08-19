@@ -72,13 +72,13 @@ export default function SafetyPage() {
             <h2 className="font-display text-headline-lg text-on-surface">
               How the product earns confidence.
             </h2>
-            <ul className="mt-4 space-y-3 font-sans text-body-sm leading-relaxed text-on-surface-variant">
-              <li>Assumptions, confidence, and warnings stay visible.</li>
-              <li>Deterministic services recompute all math.</li>
-              <li>Material events are audit logged.</li>
-              <li>Reports carry source context and calculated tradeoffs.</li>
-              <li>Rollouts start with crisp scope and success metrics.</li>
-            </ul>
+            <p className="mt-4 font-sans text-body-sm leading-relaxed text-on-surface-variant">
+              Beyond the principles above: only your work-item text (titles and
+              descriptions) is sent to the AI provider. Rates, salaries,
+              budgets, and staffing costs are never sent — they are priced
+              deterministically inside the engine. Every analysis records which
+              data categories its prompts included.
+            </p>
           </div>
           <div className="border border-outline-variant p-stack-md">
             <h2 className="font-display text-headline-md text-on-surface">

@@ -27,6 +27,33 @@ const nextConfig: NextConfig = {
       },
     ];
   },
+  // Baseline security headers. CSP sets only frame-ancestors/base-uri/
+  // object-src so it does not block the reCAPTCHA script/frame (which are
+  // governed by script-src/frame-src, left unset here).
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+          },
+          {
+            key: "Strict-Transport-Security",
+            value: "max-age=63072000; includeSubDomains; preload",
+          },
+          {
+            key: "Content-Security-Policy",
+            value: "frame-ancestors 'none'; base-uri 'self'; object-src 'none'",
+          },
+        ],
+      },
+    ];
+  },
 };
 
 export default nextConfig;

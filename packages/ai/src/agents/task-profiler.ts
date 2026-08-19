@@ -23,8 +23,16 @@ const TaskProfileLlmResponseSchema = z.object({
   securitySensitivityGuess: SensitivityLevelSchema,
   /** Verbatim quotes from the item that support the assessment. */
   evidence: z.array(z.string()).default([]),
-  /** Facts the profiler needed but the item does not state. */
-  missingInformation: z.array(z.string()).default([]),
+  /**
+   * Facts the profiler needed but the item does not state. The prompt asks
+   * for at most 3 material gaps; tolerant truncation (not .max()) enforces
+   * the cap so an over-eager model never burns the repair retry — question
+   * volume is a product constraint, not a validity failure.
+   */
+  missingInformation: z
+    .array(z.string())
+    .default([])
+    .transform((gaps) => gaps.slice(0, 3)),
   /**
    * Identifiers/titles of other work this item appears to depend on, quoted
    * from the text. Hints for humans only - they never mutate the DAG.

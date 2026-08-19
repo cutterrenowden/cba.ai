@@ -3,10 +3,19 @@
  * and assignment, in USD triplets. Every user-visible number comes from
  * here (never from an LLM); assumptions and fallbacks are reported, never
  * silent.
+ *
+ * AI compute is NOT priced here anymore: the retired tokens-per-effort-hour
+ * formula (30k in / 15k out per human-equivalent hour ⇒ ~$0.35/effort-hour)
+ * modeled agents as one call-stream per task and produced $2–17 "AI-heavy"
+ * projects. The three-layer estimate in ai-usage.ts owns AI compute; its
+ * attributed total is passed in as `aiCompute` and becomes the `ai` bucket.
+ * The blended per-effort-hour fallback survives ONLY for plans with no
+ * usable estimate (keyless/no-pricing), always labeled.
  */
 import type { Triplet } from "@cba/contracts";
 
 import { T } from "./triplet";
+import type { AiUsageBenchmarks } from "./ai-usage";
 import type { ExecutionPlanInput } from "./types";
 
 /** Minimal pricing view; the API layer maps @cba/pricing into this. */
@@ -30,8 +39,6 @@ export interface PlanCostConfig {
   defaultReworkProbability: number;
   /** Fraction of (labor + ai) cost incurred when rework happens. */
   reworkFraction: number;
-  /** Token throughput assumption per human-equivalent effort hour. */
-  aiTokensPerEffortHour: { input: number; output: number };
   /**
    * Human orchestration per AI-executed effort hour: specifying the task,
    * steering the agent, integrating and accepting the result — work that
@@ -42,10 +49,15 @@ export interface PlanCostConfig {
    * reported as an assumption; not yet calibrated from real usage.
    */
   aiOrchestrationFraction: number;
-  /** Blended $/effort-hour when model pricing is unavailable. */
+  /**
+   * Blended $/effort-hour used ONLY when no AI usage estimate is available
+   * (keyless/no-pricing). Always labeled with a warning.
+   */
   fallbackAiUsdPerEffortHour: number;
   /** Rate used for review steps whose resource has no configured rate. */
   fallbackReviewerHourlyUsd: number;
+  /** Layer-1 operating benchmarks for the AI usage estimate (ai-usage.ts). */
+  aiUsageBenchmarks?: AiUsageBenchmarks;
 }
 
 export const DEFAULT_PLAN_COST_CONFIG: PlanCostConfig = {
@@ -55,7 +67,6 @@ export const DEFAULT_PLAN_COST_CONFIG: PlanCostConfig = {
   reworkProbabilityByCategory: {},
   defaultReworkProbability: 0.15,
   reworkFraction: 0.3,
-  aiTokensPerEffortHour: { input: 30_000, output: 15_000 },
   aiOrchestrationFraction: 0.15,
   fallbackAiUsdPerEffortHour: 4,
   fallbackReviewerHourlyUsd: 90,
@@ -71,6 +82,13 @@ export interface PlanCostBreakdown {
   coordination: Triplet;
   rework: Triplet;
   total: Triplet;
+  /**
+   * Per-packet rollup: the packet's labor + review + qa + security review
+   * + rework, plus its allocated share of the plan-level AI bucket
+   * (proportional to the packet's AI share-hours). Invariant:
+   * sum(packetCosts) + coordination + mentor = total (within rounding).
+   */
+  packetCosts: Record<string, Triplet>;
   assumptions: string[];
   warnings: string[];
 }
@@ -80,13 +98,18 @@ export function computePlanCost(
   durationWeeks: Triplet,
   aiPricing: AiModelPricing | null,
   config: PlanCostConfig = DEFAULT_PLAN_COST_CONFIG,
+  /**
+   * Attributed AI compute from the three-layer usage estimate
+   * (ai-usage.ts). When provided it BECOMES the ai bucket; when absent the
+   * labeled per-effort-hour fallback prices AI work.
+   */
+  aiCompute?: Triplet,
 ): PlanCostBreakdown {
   const resourceByRef = new Map(plan.resources.map((r) => [r.ref, r]));
   const assumptions: string[] = [];
   const warnings: string[] = [];
 
   let labor = T.zero();
-  let ai = T.zero();
   let reviewer = T.zero();
   let qa = T.zero();
   let securityReview = T.zero();
@@ -103,11 +126,21 @@ export function computePlanCost(
         ratedHumansForRate.length
       : config.fallbackReviewerHourlyUsd;
 
+  interface PacketAccumulator {
+    nonAi: Triplet; // labor + review + qa + security + rework
+    aiFallback: Triplet;
+    aiShareHoursExpected: number;
+  }
+  const perPacket = new Map<string, PacketAccumulator>();
+
   let plansHasAiWork = false;
   let totalOrchestrationHours = 0;
+  let totalAiShareHoursExpected = 0;
+  let aiFallbackTotal = T.zero();
+
   for (const packet of plan.packets) {
     let packetLabor = T.zero();
-    let packetAi = T.zero();
+    let packetAiFallback = T.zero();
     let packetAiHours = T.zero();
     let hasAiWork = false;
 
@@ -120,19 +153,19 @@ export function computePlanCost(
         hasAiWork = true;
         plansHasAiWork = true;
         packetAiHours = T.add(packetAiHours, shareHours);
-        const reliability = resource.profile.aiModel?.reliability ?? 0.9;
-        const retryFactor = 1 / reliability;
-        if (aiPricing) {
-          const inputCost = T.scale(shareHours, (config.aiTokensPerEffortHour.input / 1_000_000) * aiPricing.inputPer1M);
-          const outputCost = T.scale(shareHours, (config.aiTokensPerEffortHour.output / 1_000_000) * aiPricing.outputPer1M);
-          packetAi = T.add(packetAi, T.scale(T.add(inputCost, outputCost), retryFactor));
-          assumptions.push(
-            `AI cost for ${packet.id}: ${config.aiTokensPerEffortHour.input / 1000}k in / ${config.aiTokensPerEffortHour.output / 1000}k out tokens per effort hour, retry factor 1/${reliability} (~${retryFactor.toFixed(2)}) from model reliability.`,
+        if (!aiCompute) {
+          // No usage estimate: labeled blended fallback, never the retired
+          // token formula.
+          const reliability = resource.profile.aiModel?.reliability ?? 0.9;
+          const retryFactor = 1 / reliability;
+          packetAiFallback = T.add(
+            packetAiFallback,
+            T.scale(shareHours, config.fallbackAiUsdPerEffortHour * retryFactor),
           );
-        } else {
-          packetAi = T.add(packetAi, T.scale(shareHours, config.fallbackAiUsdPerEffortHour * retryFactor));
           warnings.push(
-            `Model pricing unavailable for ${packet.id}; used fallback blended rate $${config.fallbackAiUsdPerEffortHour}/effort-hour.`,
+            aiPricing
+              ? `No AI usage estimate available for ${packet.id}; used fallback blended rate $${config.fallbackAiUsdPerEffortHour}/effort-hour.`
+              : `Model pricing unavailable for ${packet.id}; used fallback blended rate $${config.fallbackAiUsdPerEffortHour}/effort-hour.`,
           );
         }
         // Human orchestration of agent work — specification, steering,
@@ -163,6 +196,9 @@ export function computePlanCost(
 
     // Review chain, with the AI-review floor.
     const chain = plan.reviewChains[packet.id] ?? [];
+    let packetReviewer = T.zero();
+    let packetQa = T.zero();
+    let packetSecurity = T.zero();
     let humanReviewHours = T.zero();
     for (const step of chain) {
       const resource = resourceByRef.get(step.resourceRef);
@@ -174,10 +210,10 @@ export function computePlanCost(
         );
       }
       const cost = T.mul(step.hours, rate);
-      if (step.kind === "qa") qa = T.add(qa, cost);
-      else if (step.kind === "security_review") securityReview = T.add(securityReview, cost);
+      if (step.kind === "qa") packetQa = T.add(packetQa, cost);
+      else if (step.kind === "security_review") packetSecurity = T.add(packetSecurity, cost);
       else {
-        reviewer = T.add(reviewer, cost);
+        packetReviewer = T.add(packetReviewer, cost);
         humanReviewHours = T.add(humanReviewHours, step.hours);
       }
     }
@@ -188,7 +224,7 @@ export function computePlanCost(
         expected: Math.max(0, config.minAiReviewHours.expected - humanReviewHours.expected),
         pessimistic: Math.max(0, config.minAiReviewHours.pessimistic - humanReviewHours.pessimistic),
       };
-      reviewer = T.add(reviewer, T.scale(shortfall, config.fallbackReviewerHourlyUsd));
+      packetReviewer = T.add(packetReviewer, T.scale(shortfall, config.fallbackReviewerHourlyUsd));
       warnings.push(
         `Packet ${packet.id} has AI-generated work with insufficient human review; review hours floored to the policy minimum.`,
       );
@@ -207,31 +243,39 @@ export function computePlanCost(
         .find((rate): rate is Triplet => rate !== undefined) ??
       T.fromNumber(config.fallbackReviewerHourlyUsd, 1);
     const reworkBase = T.add(packetLabor, T.mul(packetAiHours, humanFixRate));
-    rework = T.add(rework, T.scale(reworkBase, reworkProbability * config.reworkFraction));
+    const packetRework = T.scale(reworkBase, reworkProbability * config.reworkFraction);
 
     labor = T.add(labor, packetLabor);
-    ai = T.add(ai, packetAi);
+    reviewer = T.add(reviewer, packetReviewer);
+    qa = T.add(qa, packetQa);
+    securityReview = T.add(securityReview, packetSecurity);
+    rework = T.add(rework, packetRework);
+    aiFallbackTotal = T.add(aiFallbackTotal, packetAiFallback);
+    totalAiShareHoursExpected += packetAiHours.expected;
+
+    perPacket.set(packet.id, {
+      nonAi: T.sum([packetLabor, packetReviewer, packetQa, packetSecurity, packetRework]),
+      aiFallback: packetAiFallback,
+      aiShareHoursExpected: packetAiHours.expected,
+    });
   }
 
+  // AI bucket: the three-layer estimate's attributed total when available,
+  // else the accumulated labeled fallback.
+  const ai = plansHasAiWork && aiCompute ? aiCompute : aiFallbackTotal;
+
   if (plansHasAiWork) {
+    if (aiCompute) {
+      assumptions.push(
+        "AI compute from the three-layer usage estimate; see the AI operating plan.",
+      );
+    }
     assumptions.push(
       "Rework of AI-generated work is priced at the human fix rate (reviewer rate, else fallback), not token rates: humans diagnose and fix agent output.",
     );
     if (config.aiOrchestrationFraction > 0) {
       assumptions.push(
         `AI orchestration: ${config.aiOrchestrationFraction} human hours per AI effort-hour (~${Math.round(totalOrchestrationHours)}h at avg $${avgHumanRate.toFixed(0)}/h) priced as engineering labor — specification, steering, integration, and acceptance beyond formal review. Asserted constant, not yet calibrated.`,
-      );
-    }
-    const aiModelIds = [
-      ...new Set(
-        plan.resources
-          .filter((r) => r.profile.type === "ai_agent" && r.profile.aiModel?.id)
-          .map((r) => r.profile.aiModel!.id),
-      ),
-    ];
-    if (aiPricing && aiModelIds.length > 0) {
-      assumptions.push(
-        `AI usage priced for ${aiModelIds.join(", ")} at $${aiPricing.inputPer1M}/1M input and $${aiPricing.outputPer1M}/1M output tokens (pricing snapshot; effective date on the analysis). Cached-token discounts are not modeled.`,
       );
     }
   }
@@ -264,6 +308,34 @@ export function computePlanCost(
     );
   }
 
+  // Per-packet rollup: the plan-level AI bucket is allocated across the
+  // AI-assigned packets proportionally to their AI share-hours, so
+  // sum(packetCosts) + coordination + mentor reconciles to total exactly
+  // (before rounding).
+  const packetCosts: Record<string, Triplet> = {};
+  const aiAssignedPackets = new Set(
+    plan.assignments.filter((a) => a.executionMode === "ai_generation").map((a) => a.packetId),
+  );
+  for (const packet of plan.packets) {
+    const acc = perPacket.get(packet.id)!;
+    let packetAi: Triplet;
+    if (plansHasAiWork && aiCompute) {
+      // Weight by expected AI share-hours; when every AI-assigned packet
+      // has zero expected effort (degenerate input), split evenly so the
+      // bucket still reconciles.
+      const weight =
+        totalAiShareHoursExpected > 0
+          ? acc.aiShareHoursExpected / totalAiShareHoursExpected
+          : aiAssignedPackets.has(packet.id)
+            ? 1 / aiAssignedPackets.size
+            : 0;
+      packetAi = T.scale(ai, weight);
+    } else {
+      packetAi = acc.aiFallback;
+    }
+    packetCosts[packet.id] = T.round(T.add(acc.nonAi, packetAi));
+  }
+
   const buckets = {
     labor: T.round(labor),
     ai: T.round(ai),
@@ -289,6 +361,7 @@ export function computePlanCost(
         buckets.rework,
       ]),
     ),
+    packetCosts,
     assumptions,
     warnings,
   };

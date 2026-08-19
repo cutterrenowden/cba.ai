@@ -50,8 +50,10 @@ export function ThemeToggle() {
       type="button"
       role="switch"
       aria-checked={theme === "dark"}
-      aria-label={`Switch to ${nextTheme} mode`}
-      title={`Switch to ${nextTheme} mode`}
+      // Static name; the boolean state lives in aria-checked (a11y pass:
+      // an action-phrased flipping label inverted the announced state).
+      aria-label="Dark mode"
+      title="Dark mode"
       onClick={toggleTheme}
       className="relative inline-flex h-7 w-14 items-center rounded-full border border-outline-variant bg-surface-container-low p-1 text-on-surface transition-colors hover:border-gold active:bg-surface-container-high focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
     >

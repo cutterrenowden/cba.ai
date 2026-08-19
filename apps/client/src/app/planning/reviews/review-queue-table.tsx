@@ -3,7 +3,6 @@ import type { PendingReview } from "@cba/api";
 import { describeOverrides } from "@cba/api";
 import { scenarioDisplayName } from "@cba/contracts";
 import {
-  ConfidenceBadge,
   DataTable,
   ReviewStatusChip,
   type DataTableColumn,
@@ -107,12 +106,27 @@ export function ReviewQueueTable({
       ),
     },
     {
-      header: "Overall confidence",
+      // Evidence standing, not the uncalibrated confidence decimal: the
+      // queue used to render "Overall confidence 0.78 (Moderate)" — a
+      // number with no validated probability meaning that clustered around
+      // the same value for unrelated analyses. Reviewers get what actually
+      // supports the numbers, plus what to confirm first.
+      header: "Evidence",
       cell: (review) =>
-        review.confidence === null ? (
-          <span className="text-on-surface-variant">Not available</span>
+        review.evidenceStanding ? (
+          <div className="flex flex-col gap-0.5">
+            <span className="text-on-surface">
+              {review.evidenceStanding === "provisional" ? "Provisional" : "Grounded inputs"}
+            </span>
+            {review.evidenceStanding === "provisional" &&
+            (review.confirmBeforeApproval?.length ?? 0) > 0 ? (
+              <span className="font-plan-sans text-body-sm text-on-surface-variant">
+                Confirm before approval: {review.confirmBeforeApproval![0]}
+              </span>
+            ) : null}
+          </div>
         ) : (
-          <ConfidenceBadge value={review.confidence} label="Overall confidence" />
+          <span className="text-on-surface-variant">—</span>
         ),
     },
     {

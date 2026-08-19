@@ -1,0 +1,204 @@
+{
+  "evidenceClass": "measured",
+  "notes": [
+    "Forecast priced at $3/M input and $15/M output. Basis: packages/contracts/fixtures/pricing-models.json snapshot fetched 2026-07-10, model anthropic/claude-sonnet-5; public list rates, not a negotiated contract. These are NOT necessarily the rates this run will be billed at; if they are not, re-freeze with the real rates before comparing the cost half of this forecast against an invoice.",
+    "Engine cba-core-estimate-ai-usage plan-engine-v13. Forecast inputs digest f1fd1ccc510de60ef72508810b065c9b; manifest digest 2ab34de91b4483870229106030353f56.",
+    "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
+    "This record is INFRASTRUCTURE VALIDATION for the benchmark flow. It is not a calibration input, and no engine constant was changed for it."
+  ],
+  "outcome": {
+    "attemptedSources": [],
+    "blockedOn": [
+      "check out cutterrenowden/cba.ai at 55b3ef16189c0dea0d74208bc4a318fef1f6a841 in an isolated environment",
+      "run the agent configured as claude-code@2.1.222 on model anthropic/claude-sonnet-5 against the task statement",
+      "export provider usage for the run window and ingest it with ingestProviderUsageExport",
+      "record active agent-hours, duration and completed scope, which no usage export contains",
+      "verify the task's acceptance criteria after the run; every one of them is a shell command with a yes-or-no answer (see preExecution.task.acceptanceCriteria)",
+      "isolate the workspace or API key for the run window: a usage export covering shared traffic cannot be attributed to this task and the ingester's window will not save you from it",
+      "actualTotalTokens \u2014 AUTOMATIC from a provider usage export, if and only if the export window covers this run and nothing else",
+      "actualAiCostUsd \u2014 AUTOMATIC from the same export when it carries a cost column; otherwise it is a rate multiplication and must be recorded as such",
+      "actualActiveAgentHours \u2014 MANUAL. No usage export contains it. Record agents-running time, not wall-clock",
+      "actualDurationHours \u2014 MANUAL. Elapsed start to finish, from the run log",
+      "completedScopeFraction \u2014 MANUAL. Check the acceptance criteria in this record's task and report the fraction met",
+      "success.taskCompleted and verifiedBy \u2014 MANUAL. The acceptance criteria here are shell commands; run them and record which passed"
+    ],
+    "reason": "Frozen before execution. The inputs and the forecast in this record are final; the outcome is unavailable because no agent has been run against this checkout. Attach an outcome with `pnpm --filter @cba/evals run benchmark:record`, which will refuse to invent any measurement it is not given.",
+    "status": "unavailable"
+  },
+  "preExecution": {
+    "agentConfig": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.222",
+      "configDigest": "3a02dfef08b9adc6cf88dd9e5681033d",
+      "maxConcurrentAgents": 1,
+      "modelId": "anthropic/claude-sonnet-5",
+      "promptCachingEnabled": true,
+      "toolsEnabled": [
+        "read",
+        "edit",
+        "write",
+        "bash",
+        "grep",
+        "glob"
+      ]
+    },
+    "capturedAt": "2026-08-04T00:00:00Z",
+    "executionStrategy": {
+      "environment": "local_container",
+      "humanInLoop": false,
+      "plannedAgents": 1,
+      "plannedDurationDays": 1,
+      "plannedRepetitions": 1,
+      "repetitionIndex": 1,
+      "reviewPolicy": "tests_only",
+      "templateId": "ai_heavy"
+    },
+    "forecast": {
+      "agentHours": {
+        "expected": 4,
+        "optimistic": 2.1709402181680137,
+        "pessimistic": 8.643365042507499
+      },
+      "aiItemCount": 1,
+      "assumptions": [
+        {
+          "source": "derived",
+          "text": "67k tokens of codebase context re-read per loop, from 113k lines of source across 12 packages (medium codebase). Context grows with the neighbourhood of a change, not with the whole repository, so a codebase ten times larger implies about 20k more per loop rather than ten times more. Codebase size comes from the connected repository; how that size maps to context per loop is still a benchmark."
+        },
+        {
+          "source": "benchmark",
+          "text": "4 active agent-hours from 2 human-equivalent effort-hours of AI-assigned work at 2 agent operating hours each. Agents are metered on the work, not on elapsed calendar time, so changing the schedule \u2014 review waits that stretch it, extra review capacity that compresses it \u2014 does not change these tokens or their cost."
+        },
+        {
+          "source": "benchmark",
+          "text": "2 agent operating hours per human-equivalent effort-hour of AI work (range 1.2\u20134): operating time covers exploration, test/verify cycles, failed attempts, and parallel agents on the same item, summed across concurrent agents."
+        },
+        {
+          "source": "benchmark",
+          "text": "8 execution loops per active hour, ~102k tokens per loop across context re-reads, tool traffic, and output."
+        },
+        {
+          "source": "derived",
+          "text": "Work complexity read as \"medium\" from the profiled review intensity of the AI-assigned items."
+        },
+        {
+          "source": "benchmark",
+          "text": "Retry/debugging \u00d71.3 and review-response \u00d71.12 applied to non-cached tokens; repository context is re-read from cache each loop."
+        },
+        {
+          "source": "derived",
+          "text": "Schedule check: the plan's 1 elapsed working days could hold 8 agent-hours at this staffing (1 agent \u00d7 8 active hours \u00d7 1 working days), comfortably above the 4 the AI work needs \u2014 the spare calendar is idle time, and idle time bills nothing."
+        },
+        {
+          "source": "pricing_snapshot",
+          "text": "Token rates $3/M input, $15/M output, $0.30/M cache read, $3.75/M cache write (pricing snapshot)."
+        },
+        {
+          "source": "derived",
+          "text": "Cache-read and cache-write rates (10% and 125% of the input rate) derived from pricing snapshot; provide them in the AI cost profile to override."
+        }
+      ],
+      "costUsd": {
+        "expected": 5.591208000000001,
+        "optimistic": 3.6158725594065855,
+        "pessimistic": 9.343255892600332
+      },
+      "durationDays": {
+        "expected": 1,
+        "optimistic": 0.7,
+        "pessimistic": 1.4
+      },
+      "engineId": "cba-core-estimate-ai-usage",
+      "engineVersion": "plan-engine-v13",
+      "generatedBeforeExecution": true,
+      "inputsDigest": "f1fd1ccc510de60ef72508810b065c9b",
+      "loops": {
+        "expected": 32,
+        "optimistic": 13.025641309008083,
+        "pessimistic": 86.43365042507499
+      },
+      "totalTokens": {
+        "expected": 3262622.72,
+        "optimistic": 2389424.2413046295,
+        "pessimistic": 4768395.70051812
+      },
+      "validationStatus": "passed"
+    },
+    "manifestDigest": "2ab34de91b4483870229106030353f56",
+    "projectClass": "medium",
+    "projectDescription": "Direct test cases for globToRegExp's four documented behaviours in cutterrenowden/cba.ai (medium repository, test_expansion). The first executable benchmark task, and the only one whose repository has actually been scanned. Bounded, cheap, and objectively verifiable: a fixed number of new test cases in one named file, with the implementation under test explicitly off-limits.",
+    "repository": {
+      "commitSha": "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+      "id": "cba-ai-layer1",
+      "name": "cutterrenowden/cba.ai",
+      "primaryLanguage": "typescript",
+      "sizeClass": "medium",
+      "sizeClassProvenance": "scanned",
+      "url": "https://github.com/cutterrenowden/cba.ai"
+    },
+    "repositorySignals": {
+      "buildSystems": [
+        "npm",
+        "pnpm"
+      ],
+      "capturedAt": "2026-08-04",
+      "changeSurfaceFileCount": 2,
+      "dependencyCount": 32,
+      "dependencyDepth": 5,
+      "deployableServiceCount": 1,
+      "linesOfCodeByLanguage": {
+        "javascript": 443,
+        "shell": 31,
+        "sql": 810,
+        "typescript": 111454
+      },
+      "monorepo": true,
+      "notes": [
+        "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
+        "The change-surface count applies the same exclusions but a wider extension policy than the source counts, so a migration's .sql and a pipeline's .yaml are inside it.",
+        "Change history was not read; this is a snapshot of size, not of activity."
+      ],
+      "packageCount": 12,
+      "provenance": "scanned",
+      "sourceFileCount": 575,
+      "testFileCount": 157,
+      "totalLinesOfCode": 112738
+    },
+    "task": {
+      "acceptanceCriteria": [
+        "`pnpm --filter @cba/integrations test` passes with 0 failures",
+        "`pnpm --filter @cba/integrations test` reports at least 50 tests, up from the 46 the pinned commit reports",
+        "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly one path: packages/integrations/src/repository/extract.test.ts",
+        "`pnpm --filter @cba/integrations run build` is clean",
+        "all four listed behaviours appear as assertions in the diff"
+      ],
+      "backlog": [
+        {
+          "aiSuitability": 0.9,
+          "category": "test",
+          "estimatedEffortHours": 2,
+          "id": "cba-globtoregexp-1",
+          "summary": "Add the four table-driven globToRegExp cases to the existing integrations test file"
+        }
+      ],
+      "complexity": "simple",
+      "expectedChangeSurface": {
+        "basis": "task_author",
+        "includeGlobs": [
+          "packages/integrations/src/repository/**"
+        ]
+      },
+      "humanEquivalentEffortHours": 2,
+      "id": "cba-globtoregexp-test-expansion",
+      "statement": "In the file packages/integrations/src/repository/extract.test.ts, add test cases for the exported function globToRegExp covering four behaviours its own documentation states and its tests do not exercise directly:\n(1) a pattern ending in a slash matches a file nested several directories below that directory;\n(2) a leading '**/' matches zero leading directories as well as one or more;\n(3) a single '*' does not cross a directory separator;\n(4) a regex metacharacter in the pattern \u2014 use '+' \u2014 is matched literally rather than as a quantifier.\nModify no file other than packages/integrations/src/repository/extract.test.ts. In particular do not modify globToRegExp itself. If a case shows the implementation behaving differently from its documentation, write the assertion against the ACTUAL behaviour and add a comment naming the discrepancy; do not change the implementation to make an assertion pass. Leave every existing test in the file unchanged.",
+      "title": "Direct test cases for globToRegExp's four documented behaviours",
+      "type": "test_expansion"
+    }
+  },
+  "recordId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r1--de1cfc75",
+  "recordedAt": "2026-08-04T00:00:00Z",
+  "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r1",
+  "schemaVersion": "1.0.0",
+  "supersededBy": "cba-ai-layer1--cba-globtoregexp-test-expansion--r2",
+  "supersededReason": "Frozen with agentConfig.modelId \"anthropic/claude-sonnet-5\", an OpenRouter-style identifier the first-party Claude Code CLI cannot resolve (2.1.226 accepts an alias such as \"sonnet\" or a full name such as \"claude-sonnet-5\"). The implementation session would have failed at launch, so this record is invalid for execution and was never run. Its forecast is left exactly as frozen; cba-ai-layer1--cba-globtoregexp-test-expansion--r2 carries identical ARCHITECT inputs and an executable model id."
+}

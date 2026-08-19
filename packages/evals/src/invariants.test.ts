@@ -19,13 +19,36 @@ describe("engine invariants — dev cases", () => {
     });
   }
 
-  it("no_viable_plan actually produces zero candidates and keeps the rejected set", () => {
+  it("no_viable_plan (impossible targets) yields DISCLOSED near-feasible candidates, not a dead end", () => {
+    // plan-engine-v2: budget/deadline are targets. The old behavior —
+    // empty candidates + "No policy-valid plan" — was rescue root cause
+    // RC1 (a business tradeoff rendered as failure).
     const devCase = devCases().find((c) => c.name === "no_viable_plan")!;
     const set = generateScenarios(devCase.inputs);
+    expect(set.candidates.length).toBeGreaterThan(0);
+    expect(set.feasibility).toBe("near_feasible");
+    expect(set.recommendationBasis).toBe("over_targets");
+    expect(set.recommendedPlanId).not.toBeNull();
+    for (const candidate of set.candidates) {
+      expect(candidate.policy.withinTargets).toBe(false);
+      expect(candidate.policy.targetOverages.length).toBeGreaterThan(0);
+    }
+    expect(set.warnings.join(" ")).toMatch(/exceeds at least one submitted target/);
+  });
+
+  it("hard-constraint elimination is the ONLY zero-candidate path with plans evaluated", () => {
+    // Prohibited data hard-blocks every template: feasibility "none" with
+    // the rejected set retained for the blocked-plans explanation.
+    const devCase = devCases().find((c) => c.name === "no_viable_plan")!;
+    const set = generateScenarios({
+      ...devCase.inputs,
+      policy: { ...devCase.inputs.policy, prohibitedDataDetected: true },
+    });
     expect(set.candidates).toHaveLength(0);
+    expect(set.feasibility).toBe("none");
     expect(set.rejected.length).toBeGreaterThan(0);
     expect(set.recommendedPlanId).toBeNull();
-    expect(set.warnings.join(" ")).toMatch(/No policy-valid plan/);
+    expect(set.warnings.join(" ")).toMatch(/hard constraints/);
   });
 
   it("empty_backlog returns the explicit empty-set warning", () => {

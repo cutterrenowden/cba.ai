@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.7.0",
+  "schemaVersion": "1.16.0",
   "org": {
     "goals": ["Ship the v2 customer portal before the fall conference", "Cut infrastructure cost 15%"],
     "strategy": "Win mid-market accounts with faster onboarding.",
@@ -20,6 +20,20 @@
       "allowedUseCases": ["code generation with review", "test generation", "documentation"],
       "forbiddenDataClasses": ["customer PII", "credentials"],
       "allowRatesInPrompts": false
+    },
+    "aiCostProfile": {
+      "source": "customer_input",
+      "rates": {
+        "inputPer1M": 3,
+        "outputPer1M": 15,
+        "cacheReadPer1M": 0.3,
+        "cacheWritePer1M": 3.75
+      },
+      "discountPct": 0.15,
+      "internalComputePerAgentHourUsd": 0,
+      "subscriptionMonthlyUsd": 0,
+      "subscriptionAttributionPct": 1,
+      "committedSpend": false
     },
     "techStack": ["TypeScript", "Next.js", "Postgres", "AWS"],
     "domainNotes": ["Billing integrates with a legacy SOAP service; changes there are high risk"]

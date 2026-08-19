@@ -10,10 +10,10 @@ import { ButtonLink, CtaSection, Section } from "@/components/marketing";
 
 const routeOptions = [
   {
-    route: "AI-only",
-    cost: "$1,450",
-    turnaround: "18h",
-    note: "Rework risk",
+    scenario: "AI-heavy",
+    cost: "$3.4M budgeted ($4.3M realistic)",
+    lands: "Feb — stretched",
+    note: "7 weeks past the deadline",
     recommended: false,
   },
   {
@@ -24,10 +24,10 @@ const routeOptions = [
     recommended: true,
   },
   {
-    route: "Engineer-only",
-    cost: "$1,120",
-    turnaround: "12h",
-    note: "Most context",
+    scenario: "Engineer-led",
+    cost: "$5.6M",
+    lands: "Jan 30",
+    note: "6 weeks past the deadline",
     recommended: false,
   },
 ];

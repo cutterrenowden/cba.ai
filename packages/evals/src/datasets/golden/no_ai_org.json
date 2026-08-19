@@ -1,10 +1,13 @@
 {
-  "recommendedPlanId": "engineer_only@0.7",
+  "recommendedPlanId": "engineer_only@1",
+  "feasibility": "feasible",
+  "recommendationBasis": "within_targets",
   "named": {
     "cheapest": "intern_friendly@0.7",
     "fastest": "engineer_only@0.7",
     "lowest_risk": "engineer_only@1",
-    "balanced": "engineer_only@0.7",
+    "balanced": "engineer_only@1",
+    "best_within_constraints": "engineer_only@1",
     "engineer_heavy": "engineer_only@1",
     "intern_friendly": "intern_friendly@1"
   },
@@ -24,15 +27,30 @@
       },
       "risk": 0.06,
       "confidence": 0.705,
-      "paretoOptimal": false,
-      "dominatedBy": [
-        "engineer_only@0.7"
-      ],
+      "paretoOptimal": true,
+      "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
+        "balanced",
+        "best_within_constraints",
         "engineer_heavy",
         "lowest_risk"
-      ]
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": true,
+      "targetOverages": [],
+      "aiUsage": null,
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.07,
+      "moreReviewCapacitySavedShare": 0.068,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "intern_friendly@1",
@@ -53,7 +71,22 @@
       "rejectionCodes": [],
       "tags": [
         "intern_friendly"
-      ]
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": true,
+      "targetOverages": [],
+      "aiUsage": null,
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 12.47,
+      "moreReviewCapacitySavedShare": 0.237,
+      "reviewConstrainedPacketCount": 8
     },
     {
       "id": "contractor_boost@1",
@@ -71,12 +104,24 @@
       "confidence": 0.712,
       "paretoOptimal": false,
       "dominatedBy": [
-        "contractor_boost@0.7",
-        "engineer_only@0.7",
         "engineer_only@1"
       ],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": true,
+      "targetOverages": [],
+      "aiUsage": null,
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 21.09,
+      "moreReviewCapacitySavedShare": 0.184,
+      "reviewConstrainedPacketCount": 8
     },
     {
       "id": "engineer_only@0.7",
@@ -96,9 +141,22 @@
       "dominatedBy": [],
       "rejectionCodes": [],
       "tags": [
-        "balanced",
         "fastest"
-      ]
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": true,
+      "targetOverages": [],
+      "aiUsage": null,
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.07,
+      "moreReviewCapacitySavedShare": 0.059,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "intern_friendly@0.7",
@@ -119,7 +177,21 @@
       "rejectionCodes": [],
       "tags": [
         "cheapest"
-      ]
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": true,
+      "targetOverages": [],
+      "aiUsage": null,
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 4.56,
+      "moreReviewCapacitySavedShare": 0.213,
+      "reviewConstrainedPacketCount": 6
     },
     {
       "id": "contractor_boost@0.7",
@@ -140,7 +212,21 @@
         "engineer_only@0.7"
       ],
       "rejectionCodes": [],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": true,
+      "targetOverages": [],
+      "aiUsage": null,
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 16.8,
+      "moreReviewCapacitySavedShare": 0.203,
+      "reviewConstrainedPacketCount": 6
     }
   ],
   "rejected": []

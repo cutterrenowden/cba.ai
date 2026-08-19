@@ -13,7 +13,8 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@cba/contracts": "workspace:*"
+    "@cba/contracts": "workspace:*",
+    "@cba/core": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "^20.17.0",

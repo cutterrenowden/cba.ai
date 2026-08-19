@@ -36,6 +36,8 @@ enum AnalysisStatus {
   complete
   failed
   review_required
+  /// Terminal technical failure (LLM outage, interruption); retryable.
+  error
 }
 
 enum ReviewStatus {
@@ -377,6 +379,11 @@ model OutcomeRecord {
   unplannedHours          Float?
   /// Packet ids from the plan that were NOT delivered (scope drift).
   undeliveredPacketIdsJson Json?
+  /// Recorded ACTUAL AI usage for the delivery (contracts AiUsageActuals):
+  /// workspace/analysis-level aggregates only (tokens, agent-hours, loops,
+  /// retries, provider spend). Source is manual entry or a synthetic
+  /// export FIXTURE — no live provider tracking exists. NULL = none.
+  aiUsageActualsJson       Json?
   /// True = met, false = missed, null = unknown/not tracked.
   deadlineMet             Boolean?
   notes                   String?
@@ -675,11 +682,25 @@ model PlanningAnalysis {
   /// sha256 of the stored scenario+sensitivity JSON: lets "does today's
   /// engine reproduce this row?" be answered without recomputing on read.
   outputHash                 String?
+  /// Live pipeline progress (AnalysisProgress shape) while status="running".
+  progressJson               Json?
+  /// Terminal failure detail (AnalysisError shape) when status="error".
+  errorJson                  Json?
+  /// The submitted request (goal, backlogText/workItems/source, constraints):
+  /// enables retry after failure and full input restoration in the composer.
+  rawInputJson               Json?
+  /// Triaged planning questions (PlanningQuestion[]) generated at completion.
+  questionsJson              Json?
+  /// Saved question answers (QuestionAnswer[]).
+  answersJson                Json?
+  /// sha256 over the submitted request, for duplicate-submission detection.
+  inputFingerprint           String?
   createdAt                  DateTime  @default(now())
   company                    Company   @relation(fields: [companyId], references: [id])
   analysisRun                AnalysisRun @relation(fields: [analysisRunId], references: [id])
 
   @@index([companyId, createdAt])
+  @@index([companyId, inputFingerprint])
 }
 
 model PromptVersion {

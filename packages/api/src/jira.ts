@@ -106,6 +106,61 @@ export async function disconnectJira(user: SessionUser) {
   return connection;
 }
 
+/**
+ * Deletes all Jira data imported for the caller's company: synced work items
+ * (including the issue text in normalizedJson) and the sync-run history. This
+ * is the "delete my imported data" control — distinct from disconnect, which
+ * only clears credentials and deliberately retains items so a reconnect can
+ * resume. Tenant-scoped: only the caller's own companyId is ever touched.
+ *
+ * Returns the deleted counts. Idempotent (deleting again removes nothing).
+ * Auth: manageIntegrations (admin).
+ */
+export async function purgeJiraData(
+  user: SessionUser,
+): Promise<{ workItemsDeleted: number; syncRunsDeleted: number }> {
+  assertCan(user, "manageIntegrations");
+
+  const connection = await prisma.integrationConnection.findUnique({
+    where: { companyId_provider: { companyId: user.companyId, provider: JIRA_PROVIDER } },
+    select: { id: true },
+  });
+
+  const [workItems, syncRuns] = await prisma.$transaction([
+    prisma.externalWorkItem.deleteMany({
+      where: { companyId: user.companyId, provider: JIRA_PROVIDER },
+    }),
+    prisma.integrationSyncRun.deleteMany({
+      where: connection
+        ? { companyId: user.companyId, connectionId: connection.id }
+        : { companyId: user.companyId },
+    }),
+  ]);
+
+  if (connection) {
+    // No imported data remains, so the "last synced" marker is meaningless.
+    await prisma.integrationConnection.update({
+      where: { id: connection.id },
+      data: { lastSyncAt: null },
+    });
+  }
+
+  await writeAuditLog({
+    companyId: user.companyId,
+    actorId: user.id,
+    eventType: "integration.data_purged",
+    targetId: connection?.id ?? null,
+    // Counts only - never issue titles or descriptions.
+    payload: {
+      provider: JIRA_PROVIDER,
+      workItemsDeleted: workItems.count,
+      syncRunsDeleted: syncRuns.count,
+    },
+  });
+
+  return { workItemsDeleted: workItems.count, syncRunsDeleted: syncRuns.count };
+}
+
 /** Internal: decrypted credentials for the sync service. Never expose via API. */
 export async function getJiraCredentials(
   companyId: string,

@@ -1,8 +1,10 @@
 {
   "recommendedPlanId": null,
+  "feasibility": "none",
+  "recommendationBasis": null,
   "named": {},
   "warnings": [
-    "No policy-valid plan exists for this input; see rejected candidates for the binding constraints."
+    "No plan satisfies the hard constraints (company policy or team capacity); see the blocked plans for exactly which constraint binds."
   ],
   "candidates": [],
   "rejected": [
@@ -25,7 +27,24 @@
       "rejectionCodes": [
         "REVIEWER_CAPACITY_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": true,
+      "targetOverages": [],
+      "aiUsage": null,
+      "phaseCount": 5,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.068,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "engineer_only@0.7",
@@ -46,7 +65,22 @@
       "rejectionCodes": [
         "REVIEWER_CAPACITY_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": true,
+      "targetOverages": [],
+      "aiUsage": null,
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.068,
+      "reviewConstrainedPacketCount": 0
     }
   ]
 }

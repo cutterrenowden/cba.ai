@@ -333,8 +333,8 @@ export function SampleDemo() {
               </button>
             </div>
             <StageProgress
-              label="Sizing the work"
-              detail="Signals light up as ARCHITECT scores risk, quality, and turnaround."
+              label="Computing review capacity"
+              detail="Senior review hours sustained vs the review load each staffing mix creates."
               progress={stageProgress}
             />
             <TicketRow ticket={selectedWorkspace.ticket} active />

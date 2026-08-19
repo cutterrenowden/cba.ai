@@ -4,6 +4,7 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import type { ExternalWorkItemResponse } from "@cba/contracts";
 
 import {
+  Banner,
   Button,
   ErrorBanner,
   fieldErrorId,
@@ -27,6 +28,9 @@ import { WorkItemPicker } from "./WorkItemPicker";
 // Idle form state lives here, not in `./actions`: a module-level `"use server"`
 // file may only export async functions. Types are erased and remain importable.
 const IDLE_STATE: CreateAnalysisActionState = { status: "idle" };
+
+/** sessionStorage breadcrumb for a submission in its pre-progress window. */
+const PENDING_SUBMISSION_KEY = "cba-pending-analysis";
 
 const INPUT_MODE_TABS: { value: InputMode; label: string; hint: string }[] = [
   {
@@ -97,20 +101,20 @@ const SAMPLE_PROJECT: {
   goal: string;
   budgetUsd: string;
   deadlineWeeks: string;
-  items: { title: string; estimatedHours: string; labels: string }[];
+  items: { title: string; estimatedHours: string; labels: string; dependsOn: string }[];
 } = {
   goal: "Deliver the client portal rebuild in 12 weeks",
   budgetUsd: "250000",
   deadlineWeeks: "12",
   items: [
-    { title: "Auth and session management on the new identity service", estimatedHours: "64", labels: "backend, security" },
-    { title: "Tenant onboarding, roles, and permissions", estimatedHours: "48", labels: "backend" },
-    { title: "Dashboard widget grid with saved layouts", estimatedHours: "72", labels: "frontend" },
-    { title: "Usage-report exports (CSV/PDF)", estimatedHours: "28", labels: "backend, reports" },
-    { title: "Billing integration with the legacy SOAP service", estimatedHours: "60", labels: "backend" },
-    { title: "Notification center (email and in-app)", estimatedHours: "36", labels: "frontend, backend" },
-    { title: "Test-suite hardening and end-to-end coverage", estimatedHours: "40", labels: "testing" },
-    { title: "Docs and onboarding guides", estimatedHours: "20", labels: "docs" },
+    { title: "Auth and session management on the new identity service", estimatedHours: "64", labels: "backend, security", dependsOn: "" },
+    { title: "Tenant onboarding, roles, and permissions", estimatedHours: "48", labels: "backend", dependsOn: "" },
+    { title: "Dashboard widget grid with saved layouts", estimatedHours: "72", labels: "frontend", dependsOn: "" },
+    { title: "Usage-report exports (CSV/PDF)", estimatedHours: "28", labels: "backend, reports", dependsOn: "" },
+    { title: "Billing integration with the legacy SOAP service", estimatedHours: "60", labels: "backend", dependsOn: "" },
+    { title: "Notification center (email and in-app)", estimatedHours: "36", labels: "frontend, backend", dependsOn: "" },
+    { title: "Test-suite hardening and end-to-end coverage", estimatedHours: "40", labels: "testing", dependsOn: "" },
+    { title: "Docs and onboarding guides", estimatedHours: "20", labels: "docs", dependsOn: "" },
   ],
 };
 
@@ -125,9 +129,24 @@ function StepLabel({ n, children }: { n: number; children: React.ReactNode }) {
   );
 }
 
-export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResponse[] }) {
+export function NewAnalysisForm({
+  workItems,
+  initialGoal,
+  initialValues,
+}: {
+  workItems: ExternalWorkItemResponse[];
+  /** Pre-fills the goal when returning from an analysis (e.g. "Back to backlog"). */
+  initialGoal?: string;
+  /** Full composer restoration (from a stored analysis's rawInput). */
+  initialValues?: ComposerFormValues;
+}) {
   const [state, formAction, isPending] = useActionState(createAnalysisAction, IDLE_STATE);
-  const [values, setValues] = useState<ComposerFormValues>(emptyComposerFormValues());
+  const [values, setValues] = useState<ComposerFormValues>(() =>
+    initialValues ?? {
+      ...emptyComposerFormValues(),
+      goal: initialGoal ?? "",
+    },
+  );
   const [clientErrors, setClientErrors] = useState<FieldErrors>({});
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -193,7 +212,46 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
       focusFirstInvalidField(errors);
     } else {
       setClientErrors({});
+      // A refresh during the brief inline start phase (before the progress
+      // page mounts) stranded users on an empty form while the run kept
+      // going server-side (pass-2 skeptic P2) — leave a breadcrumb.
+      try {
+        sessionStorage.setItem(
+          PENDING_SUBMISSION_KEY,
+          JSON.stringify({ goal: values.goal, at: Date.now() }),
+        );
+      } catch {
+        // Storage unavailable (private mode): the breadcrumb is best-effort.
+      }
     }
+  }
+
+  // Pending-submission breadcrumb (see handleSubmit): shown only on a
+  // fresh form so a normal return visit is not nagged.
+  const [pendingNote, setPendingNote] = useState<string | null>(null);
+  useEffect(() => {
+    if (initialValues || initialGoal) return;
+    try {
+      const raw = sessionStorage.getItem(PENDING_SUBMISSION_KEY);
+      if (!raw) return;
+      const marker = JSON.parse(raw) as { goal?: string; at?: number };
+      if (marker.at && Date.now() - marker.at < 5 * 60 * 1000) {
+        setPendingNote(marker.goal ?? "");
+      } else {
+        sessionStorage.removeItem(PENDING_SUBMISSION_KEY);
+      }
+    } catch {
+      // Unreadable marker: ignore.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  function dismissPendingNote() {
+    try {
+      sessionStorage.removeItem(PENDING_SUBMISSION_KEY);
+    } catch {
+      // best-effort
+    }
+    setPendingNote(null);
   }
 
   const activeTab = INPUT_MODE_TABS.find((tab) => tab.value === values.inputMode);
@@ -201,6 +259,22 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
 
   return (
     <form ref={formRef} action={formAction} onSubmit={handleSubmit} className="flex flex-col gap-stack-lg">
+      {pendingNote !== null ? (
+        <Banner>
+          A submission from a moment ago may still be running — check the{" "}
+          <a href="/planning/analyses" className="text-gold underline underline-offset-4">
+            Analyses list
+          </a>
+          .{" "}
+          <button
+            type="button"
+            onClick={dismissPendingNote}
+            className="font-plan-sans text-body-sm text-on-surface-variant underline underline-offset-4"
+          >
+            Dismiss
+          </button>
+        </Banner>
+      ) : null}
       <input type="hidden" name="values" value={JSON.stringify(values)} readOnly />
 
       {state.formError ? (
@@ -295,7 +369,7 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
               {values.structuredItems.map((item, index) => (
                 <div
                   key={index}
-                  className="grid grid-cols-1 gap-2 rounded-plan-lg border border-outline-variant p-stack-sm md:grid-cols-[2fr_1fr_1fr_auto]"
+                  className="grid grid-cols-1 gap-2 rounded-plan-lg border border-outline-variant p-stack-sm md:grid-cols-[2fr_1fr_1fr_1fr_auto]"
                 >
                   <FormField label="Title" htmlFor={`item-title-${index}`} className="mb-0">
                     <Input
@@ -322,6 +396,14 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
                       value={item.labels}
                       onChange={(event) => updateStructuredItem(index, { labels: event.target.value })}
                       placeholder="backend, security"
+                    />
+                  </FormField>
+                  <FormField label="Depends on" htmlFor={`item-depends-${index}`} className="mb-0">
+                    <Input
+                      id={`item-depends-${index}`}
+                      value={item.dependsOn}
+                      onChange={(event) => updateStructuredItem(index, { dependsOn: event.target.value })}
+                      placeholder="Other item titles"
                     />
                   </FormField>
                   <div className="flex items-end">
@@ -420,11 +502,16 @@ export function NewAnalysisForm({ workItems }: { workItems: ExternalWorkItemResp
           Generate scenarios
         </Button>
         {/* Polite live region announcing the in-flight state (audit BL-13);
-            the visible text doubles as the sighted progress indicator. */}
+            the visible text doubles as the sighted progress indicator.
+            Honest latency (rescue RC3): structured items compute in
+            seconds; AI-read paths take minutes and hand off to the live
+            progress page immediately after submit. */}
         <p aria-live="polite" className="font-plan-sans text-body-sm text-on-surface-variant">
           {isPending
-            ? "Generating scenarios — computing ranked staffing plans…"
-            : "Runs in seconds. You'll land on the ranked scenario comparison next."}
+            ? "Starting the analysis…"
+            : values.inputMode === "structured"
+              ? "Structured items compute without AI — usually well under a minute."
+              : "ARCHITECT reads each work item with AI — typically a few minutes. You'll see live progress on the next page."}
         </p>
       </div>
     </form>

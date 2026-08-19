@@ -1,11 +1,21 @@
 {
-  "recommendedPlanId": null,
-  "named": {},
+  "recommendedPlanId": "ai_heavy@0.7",
+  "feasibility": "near_feasible",
+  "recommendationBasis": "over_targets",
+  "named": {
+    "cheapest": "ai_heavy@0.7",
+    "fastest": "engineer_only@0.7",
+    "lowest_risk": "engineer_only@1",
+    "balanced": "ai_heavy@0.7",
+    "best_near_feasible": "ai_heavy@0.7",
+    "ai_heavy": "ai_heavy@1",
+    "engineer_heavy": "engineer_only@1",
+    "intern_friendly": "intern_friendly@1"
+  },
   "warnings": [
-    "No policy-valid plan exists for this input; see rejected candidates for the binding constraints."
+    "Every credible plan exceeds at least one submitted target (budget or deadline); the recommendation is the closest plan with the overage quantified."
   ],
-  "candidates": [],
-  "rejected": [
+  "candidates": [
     {
       "id": "engineer_only@1",
       "costTotal": {
@@ -20,57 +30,171 @@
       },
       "risk": 0.06,
       "confidence": 0.705,
-      "paretoOptimal": false,
+      "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [
+        "engineer_heavy",
+        "lowest_risk"
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 119988.44,
+          "overBy": 118988.44,
+          "overPct": 118.9884,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 10.18,
+          "overBy": 9.18,
+          "overPct": 9.18,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": null,
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.07,
+      "moreReviewCapacitySavedShare": 0.068,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "ai_heavy@1",
       "costTotal": {
-        "optimistic": 33656.8,
-        "expected": 54043.17,
-        "pessimistic": 87295.15
+        "optimistic": 34573.39,
+        "expected": 55634.85,
+        "pessimistic": 90192.38
       },
       "durationWeeks": {
-        "optimistic": 15.07,
-        "expected": 21.09,
-        "pessimistic": 29.53
+        "optimistic": 15.21,
+        "expected": 21.29,
+        "pessimistic": 29.81
       },
       "risk": 0.284,
-      "confidence": 0.72,
-      "paretoOptimal": false,
+      "confidence": 0.719,
+      "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [
+        "ai_heavy"
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": {
+        "p3": "low_ai_suitability",
+        "p5": "policy_restricted",
+        "p7": "low_ai_suitability"
+      },
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 55634.85,
+          "overBy": 54634.85,
+          "overPct": 54.6349,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 21.29,
+          "overBy": 20.29,
+          "overPct": 20.29,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": {
+        "totalTokensExpected": 942152960,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 1840.18
+      },
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 21.42,
+      "moreReviewCapacitySavedShare": 0.49,
+      "reviewConstrainedPacketCount": 8
     },
     {
       "id": "balanced_hybrid@1",
       "costTotal": {
-        "optimistic": 41179.44,
-        "expected": 67104.29,
-        "pessimistic": 109830.97
+        "optimistic": 42069.02,
+        "expected": 68597.8,
+        "pessimistic": 112461.09
       },
       "durationWeeks": {
-        "optimistic": 6.68,
-        "expected": 9.36,
-        "pessimistic": 13.1
+        "optimistic": 11.26,
+        "expected": 15.76,
+        "pessimistic": 22.07
       },
       "risk": 0.241,
       "confidence": 0.715,
-      "paretoOptimal": false,
+      "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": {
+        "p5": "policy_restricted"
+      },
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 68597.8,
+          "overBy": 67597.8,
+          "overPct": 67.5978,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 15.76,
+          "overBy": 14.76,
+          "overPct": 14.76,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": {
+        "totalTokensExpected": 759030272,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 1482.51
+      },
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.042,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "intern_friendly@1",
@@ -87,12 +211,49 @@
       "risk": 0.294,
       "confidence": 0.705,
       "paretoOptimal": false,
-      "dominatedBy": [],
+      "dominatedBy": [
+        "ai_heavy@1",
+        "balanced_hybrid@1"
+      ],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [
+        "intern_friendly"
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 72661.15,
+          "overBy": 71661.15,
+          "overPct": 71.6611,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 22.96,
+          "overBy": 21.96,
+          "overPct": 21.96,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": null,
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 12.47,
+      "moreReviewCapacitySavedShare": 0.237,
+      "reviewConstrainedPacketCount": 8
     },
     {
       "id": "contractor_boost@1",
@@ -109,12 +270,45 @@
       "risk": 0.06,
       "confidence": 0.712,
       "paretoOptimal": false,
-      "dominatedBy": [],
+      "dominatedBy": [
+        "engineer_only@1"
+      ],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 132084.13,
+          "overBy": 131084.13,
+          "overPct": 131.0841,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 30.55,
+          "overBy": 29.55,
+          "overPct": 29.55,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": null,
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 21.09,
+      "moreReviewCapacitySavedShare": 0.184,
+      "reviewConstrainedPacketCount": 8
     },
     {
       "id": "engineer_only@0.7",
@@ -130,57 +324,168 @@
       },
       "risk": 0.06,
       "confidence": 0.705,
-      "paretoOptimal": false,
+      "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [
+        "fastest"
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 92197.93,
+          "overBy": 91197.93,
+          "overPct": 91.1979,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 7.71,
+          "overBy": 6.71,
+          "overPct": 6.71,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": null,
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0.07,
+      "moreReviewCapacitySavedShare": 0.059,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "ai_heavy@0.7",
       "costTotal": {
-        "optimistic": 25628.33,
-        "expected": 41119.37,
-        "pessimistic": 66371.31
+        "optimistic": 26338.36,
+        "expected": 42352.36,
+        "pessimistic": 68615.65
       },
       "durationWeeks": {
-        "optimistic": 11.4,
-        "expected": 15.96,
-        "pessimistic": 22.34
+        "optimistic": 11.93,
+        "expected": 16.71,
+        "pessimistic": 23.39
       },
       "risk": 0.286,
-      "confidence": 0.721,
-      "paretoOptimal": false,
+      "confidence": 0.719,
+      "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [
+        "balanced",
+        "best_near_feasible",
+        "cheapest"
+      ],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": {
+        "p3": "low_ai_suitability",
+        "p7": "low_ai_suitability"
+      },
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 42352.36,
+          "overBy": 41352.36,
+          "overPct": 41.3524,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 16.71,
+          "overBy": 15.71,
+          "overPct": 15.71,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": {
+        "totalTokensExpected": 729836800,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 1425.49
+      },
+      "phaseCount": 3,
+      "phaseParallelWithPrevious": [
+        false,
+        true,
+        true
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 16.14,
+      "moreReviewCapacitySavedShare": 0.495,
+      "reviewConstrainedPacketCount": 6
     },
     {
       "id": "balanced_hybrid@0.7",
       "costTotal": {
-        "optimistic": 30556.94,
-        "expected": 49669.03,
-        "pessimistic": 81112.69
+        "optimistic": 31268.93,
+        "expected": 50865.26,
+        "pessimistic": 83221.1
       },
       "durationWeeks": {
-        "optimistic": 5.04,
-        "expected": 7.06,
-        "pessimistic": 9.88
+        "optimistic": 8.62,
+        "expected": 12.06,
+        "pessimistic": 16.89
       },
       "risk": 0.249,
-      "confidence": 0.716,
-      "paretoOptimal": false,
+      "confidence": 0.715,
+      "paretoOptimal": true,
       "dominatedBy": [],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": {},
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 50865.26,
+          "overBy": 49865.26,
+          "overPct": 49.8653,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 12.06,
+          "overBy": 11.06,
+          "overPct": 11.06,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": {
+        "totalTokensExpected": 610408960,
+        "validationStatus": "passed",
+        "attributedTotalExpected": 1192.23
+      },
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": false,
+      "reviewWaitWeeks": 0,
+      "moreReviewCapacitySavedShare": 0.036,
+      "reviewConstrainedPacketCount": 0
     },
     {
       "id": "intern_friendly@0.7",
@@ -197,12 +502,46 @@
       "risk": 0.31,
       "confidence": 0.705,
       "paretoOptimal": false,
-      "dominatedBy": [],
+      "dominatedBy": [
+        "ai_heavy@0.7",
+        "balanced_hybrid@0.7"
+      ],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 52712.54,
+          "overBy": 51712.54,
+          "overPct": 51.7125,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 18.06,
+          "overBy": 17.06,
+          "overPct": 17.06,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": null,
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 4.56,
+      "moreReviewCapacitySavedShare": 0.213,
+      "reviewConstrainedPacketCount": 6
     },
     {
       "id": "contractor_boost@0.7",
@@ -219,12 +558,46 @@
       "risk": 0.06,
       "confidence": 0.712,
       "paretoOptimal": false,
-      "dominatedBy": [],
+      "dominatedBy": [
+        "engineer_only@0.7"
+      ],
       "rejectionCodes": [
         "BUDGET_EXCEEDED",
         "DEADLINE_EXCEEDED"
       ],
-      "tags": []
+      "tags": [],
+      "policyReroutedPacketIds": [],
+      "humanOwnershipReasons": null,
+      "withinTargets": false,
+      "targetOverages": [
+        {
+          "target": "budget",
+          "limitValue": 1000,
+          "actualValue": 102212.88,
+          "overBy": 101212.88,
+          "overPct": 101.2129,
+          "unit": "usd"
+        },
+        {
+          "target": "deadline",
+          "limitValue": 1,
+          "actualValue": 23.05,
+          "overBy": 22.05,
+          "overPct": 22.05,
+          "unit": "weeks"
+        }
+      ],
+      "aiUsage": null,
+      "phaseCount": 2,
+      "phaseParallelWithPrevious": [
+        false,
+        false
+      ],
+      "reviewerBound": true,
+      "reviewWaitWeeks": 16.8,
+      "moreReviewCapacitySavedShare": 0.203,
+      "reviewConstrainedPacketCount": 6
     }
-  ]
+  ],
+  "rejected": []
 }

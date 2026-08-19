@@ -224,7 +224,8 @@ export function DemoRequestForm() {
         </p>
         {RECAPTCHA_SITE_KEY ? (
           <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
-            This form is protected by reCAPTCHA.
+            This site is protected by reCAPTCHA. See our privacy notice for how
+            reCAPTCHA processes data.
           </p>
         ) : null}
       </form>

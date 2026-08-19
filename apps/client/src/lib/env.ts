@@ -78,39 +78,63 @@ export function collectProductionEnvIssues(
 }
 
 /**
- * Hard-fails in production when configuration is missing or unsafe.
- * No-op outside production so local development keeps working.
+ * Whether the insecure development conveniences (the hard-coded dev auth
+ * secret, skipped config validation) are permitted. Only the two NODE_ENV
+ * values Next.js uses for `next dev` and the test runner qualify, plus an
+ * explicit `ALLOW_DEV_AUTH_SECRET=1` opt-in. Crucially this is NOT the
+ * negation of `production`: a deployment with NODE_ENV unset, "staging",
+ * "preview", or a typo is treated as untrusted and must be securely
+ * configured — closing the gap where such a box would otherwise sign
+ * sessions with a public constant.
+ */
+export function devAuthConveniencesAllowed(
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return (
+    env.NODE_ENV === "development" ||
+    env.NODE_ENV === "test" ||
+    env.ALLOW_DEV_AUTH_SECRET === "1"
+  );
+}
+
+/**
+ * Hard-fails when configuration is missing or unsafe. Runs everywhere EXCEPT
+ * explicit development/test (or with ALLOW_DEV_AUTH_SECRET=1), so staging,
+ * preview, and mis-set NODE_ENV deployments are validated too. Never runs
+ * during `next build` (instrumentation registers on server start only).
  */
 export function assertProductionEnv(env: NodeJS.ProcessEnv = process.env): void {
-  if (env.NODE_ENV !== "production") {
+  if (devAuthConveniencesAllowed(env)) {
     return;
   }
   const issues = collectProductionEnvIssues(env);
   if (issues.length > 0) {
     throw new Error(
-      "Refusing to start with unsafe production configuration:\n- " +
-        issues.join("\n- "),
+      "Refusing to start with unsafe configuration:\n- " + issues.join("\n- "),
     );
   }
 }
 
 /**
- * Returns the session-signing secret. In production a missing, default, or
- * short AUTH_SECRET throws instead of silently signing with a known value.
+ * Returns the session-signing secret. Outside explicit development/test, a
+ * missing, default, or short AUTH_SECRET throws instead of silently signing
+ * with a known value — so a staging/preview/unset deployment cannot mint
+ * forgeable admin sessions.
  */
 export function getAuthSecret(env: NodeJS.ProcessEnv = process.env): string {
   const secret = env.AUTH_SECRET;
-  if (env.NODE_ENV === "production") {
-    if (
-      !secret ||
-      secret === DEV_AUTH_SECRET ||
-      secret.length < MIN_AUTH_SECRET_LENGTH
-    ) {
-      throw new Error(
-        "AUTH_SECRET is missing or unsafe in production. Set a unique random value (32+ characters).",
-      );
-    }
-    return secret;
+  if (devAuthConveniencesAllowed(env)) {
+    return secret ?? DEV_AUTH_SECRET;
   }
-  return secret ?? DEV_AUTH_SECRET;
+  if (
+    !secret ||
+    secret === DEV_AUTH_SECRET ||
+    secret.length < MIN_AUTH_SECRET_LENGTH
+  ) {
+    throw new Error(
+      "AUTH_SECRET is missing or unsafe. Set a unique random value (32+ characters), " +
+        "or set ALLOW_DEV_AUTH_SECRET=1 for a local/dev environment.",
+    );
+  }
+  return secret;
 }

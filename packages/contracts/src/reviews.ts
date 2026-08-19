@@ -100,6 +100,14 @@ export const PendingReviewSchema = z.object({
    */
   parentAnalysisId: z.string().nullable().optional(),
   overrides: RecomputeOverridesSchema.nullable().optional(),
+  /**
+   * Evidence standing for the queue row (added in 1.8.0) — the honest
+   * replacement for surfacing the uncalibrated confidence decimal to
+   * reviewers. Null for legacy task-intake rows without a stored analysis.
+   */
+  evidenceStanding: z.enum(["grounded", "provisional"]).nullable().optional(),
+  /** Top confirm-before-approval actions for provisional rows (max 3). */
+  confirmBeforeApproval: z.array(z.string()).max(3).optional(),
 });
 export type PendingReview = z.infer<typeof PendingReviewSchema>;
 

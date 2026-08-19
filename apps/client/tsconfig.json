@@ -31,11 +31,22 @@
   "include": [
     "**/*.ts",
     "**/*.tsx",
+    ".next-build/types/**/*.ts",
+    ".next-e2e-error/types/**/*.ts",
+    ".next-e2e-fixture/types/**/*.ts",
+    ".next-eval/types/**/*.ts",
+    ".next-measure/types/**/*.ts",
+    ".next-verify/types/**/*.ts",
     ".next/types/**/*.ts",
     "next-env.d.ts",
-    ".next-build/types/**/*.ts"
+    ".next-fold/types/**/*.ts"
   ],
   "exclude": [
-    "node_modules"
+    "node_modules",
+    ".next-eval",
+    ".next-verify",
+    ".next-e2e-fixture",
+    ".next-e2e-error",
+    ".next-build"
   ]
 }

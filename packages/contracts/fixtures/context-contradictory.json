@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "1.7.0",
+  "schemaVersion": "1.16.0",
   "org": {
     "goals": [
       "Ship the v2 customer portal before the fall conference",
@@ -54,6 +54,20 @@
       ],
       "allowRatesInPrompts": false
     },
+    "aiCostProfile": {
+      "source": "customer_input",
+      "rates": {
+        "inputPer1M": 3,
+        "outputPer1M": 15,
+        "cacheReadPer1M": 0.3,
+        "cacheWritePer1M": 3.75
+      },
+      "discountPct": 0.15,
+      "internalComputePerAgentHourUsd": 0,
+      "subscriptionMonthlyUsd": 0,
+      "subscriptionAttributionPct": 1,
+      "committedSpend": false
+    },
     "techStack": [
       "TypeScript",
       "Next.js",
@@ -85,8 +99,7 @@
           "postgres",
           "architecture"
         ],
-        "mentorHoursPerWeek": 4,
-        "reviewHoursPerWeek": 6
+        "mentorHoursPerWeek": 4
       },
       {
         "label": "Mid-level engineers",
@@ -105,8 +118,7 @@
           "typescript",
           "react",
           "api"
-        ],
-        "reviewHoursPerWeek": 3
+        ]
       },
       {
         "label": "QA engineers",
@@ -168,6 +180,26 @@
           ],
           "reliability": 0.9
         }
+      },
+      {
+        "label": "Staff engineer (review rotation)",
+        "type": "reviewer",
+        "level": "staff",
+        "headcount": 1,
+        "availabilityPct": 0.8,
+        "allocationPct": 0,
+        "maxConcurrency": 2,
+        "hourlyCostUsd": {
+          "optimistic": 120,
+          "expected": 140,
+          "pessimistic": 165
+        },
+        "skills": [
+          "code review",
+          "architecture",
+          "security"
+        ],
+        "reviewHoursPerWeek": 4
       }
     ],
     "hiringConstraints": [
@@ -180,7 +212,7 @@
       "plannedCount": 2
     },
     "mentorCapacityHoursPerWeek": 8,
-    "reviewCapacityHoursPerWeek": 15
+    "reviewCapacityHoursPerWeek": 4
   },
   "work": {
     "initiatives": [

@@ -22,8 +22,17 @@ export function analysisLifecycleStatus(
   status: AnalysisResponse["status"] | string,
   reviewStatus: ReviewStatus | string,
 ): LifecycleStatus {
+  if (status === "running") {
+    return { label: "Analyzing…", tone: "pending" };
+  }
+  if (status === "error") {
+    return { label: "Interrupted — retry available", tone: "rejected" };
+  }
   if (status === "failed") {
-    return { label: "No viable plan", tone: "rejected" };
+    // Engine outcome "nothing plannable" (hard constraints / empty input) —
+    // distinct from a technical error, and no longer used for ordinary
+    // budget/deadline overages (those keep near-feasible candidates).
+    return { label: "No plan possible", tone: "rejected" };
   }
   switch (reviewStatus) {
     case "approved":

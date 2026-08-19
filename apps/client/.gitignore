@@ -1,0 +1,16 @@
+
+.next-e2e-fixture/
+.next-e2e-error/
+.next-verify/
+e2e/.auth/
+test-results/
+playwright-report/
+.next-eval/
+.eval-pd/
+.eval-tmp/
+.eval-vpe/
+.eval-panel*/
+.eval2/
+eval-*.png
+*.eval.png
+.next-build-check/

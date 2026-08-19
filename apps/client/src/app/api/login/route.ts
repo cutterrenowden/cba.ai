@@ -2,7 +2,13 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 
 import { attachSessionCookie, authenticate } from "@/lib/auth";
-import { loginRateLimiter, loginRateLimitKey } from "@/lib/rate-limit";
+import { isCrossOriginRequest } from "@/lib/request-origin";
+import {
+  loginIpRateLimiter,
+  loginIpRateLimitKey,
+  loginRateLimiter,
+  loginRateLimitKey,
+} from "@/lib/rate-limit";
 
 import { rateLimitedResponse } from "../v1/_lib/handler";
 import { logApiRequest } from "../v1/_lib/logger";
@@ -10,6 +16,29 @@ import { logApiRequest } from "../v1/_lib/logger";
 export async function POST(request: Request) {
   const requestId = randomUUID();
   const startedAt = Date.now();
+
+  // Login CSRF / session-fixation guard. Unlike /api/v1/* this route accepts a
+  // form POST (so it cannot require application/json), so it must reject
+  // cross-site submissions itself: a cross-origin auto-submitting form would
+  // otherwise install the ATTACKER's session in the victim's browser, silently
+  // capturing everything the victim then enters (backlogs, Jira, exports).
+  if (isCrossOriginRequest(request)) {
+    const response = NextResponse.json(
+      { error: "Cross-origin login requests are not allowed." },
+      { status: 403 },
+    );
+    response.headers.set("x-request-id", requestId);
+    logApiRequest({
+      requestId,
+      method: "POST",
+      path: "/api/login",
+      status: 403,
+      durationMs: Date.now() - startedAt,
+      errorCode: "FORBIDDEN",
+    });
+    return response;
+  }
+
   const form = await request.formData();
   const email = String(form.get("email") ?? "");
   const password = String(form.get("password") ?? "");
@@ -27,18 +56,29 @@ export async function POST(request: Request) {
     });
 
   const rateKey = loginRateLimitKey(request, email);
+  const ipKey = loginIpRateLimitKey(request);
   const rateStatus = loginRateLimiter.status(rateKey);
-  if (rateStatus.limited) {
-    const response = rateLimitedResponse(rateStatus.retryAfterSeconds);
+  const ipStatus = loginIpRateLimiter.status(ipKey);
+  if (rateStatus.limited || ipStatus.limited) {
+    const retryAfter = Math.max(
+      rateStatus.retryAfterSeconds,
+      ipStatus.retryAfterSeconds,
+    );
+    const response = rateLimitedResponse(retryAfter);
     response.headers.set("x-request-id", requestId);
     log(429, { errorCode: "RATE_LIMITED" });
     return response;
   }
 
+  // Record the attempt BEFORE the expensive bcrypt compare so a burst of
+  // concurrent requests cannot all slip through the window between status()
+  // and record() (TOCTOU). A successful login clears the per-account bucket
+  // below, so only failures ultimately accumulate against it.
+  loginRateLimiter.record(rateKey);
+  loginIpRateLimiter.record(ipKey);
+
   const authenticated = await authenticate(email, password);
   if (!authenticated) {
-    // Only failed attempts count toward the limit.
-    loginRateLimiter.record(rateKey);
     const response = NextResponse.redirect(new URL("/login?error=invalid", base), 303);
     response.headers.set("x-request-id", requestId);
     log(401, { errorCode: "UNAUTHORIZED" });

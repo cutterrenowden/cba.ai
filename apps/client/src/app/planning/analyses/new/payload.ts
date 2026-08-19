@@ -26,6 +26,8 @@ export type StructuredItemDraft = {
   title: string;
   estimatedHours: string;
   labels: string;
+  /** Comma-separated titles (or keys) of items this one depends on. */
+  dependsOn: string;
 };
 
 export type ComposerFormValues = {
@@ -43,6 +45,7 @@ export const EMPTY_STRUCTURED_ITEM: StructuredItemDraft = {
   title: "",
   estimatedHours: "",
   labels: "",
+  dependsOn: "",
 };
 
 export function emptyComposerFormValues(): ComposerFormValues {
@@ -87,6 +90,14 @@ export function buildCreateAnalysisCandidate(values: ComposerFormValues): unknow
           .map((label) => label.trim())
           .filter((label) => label.length > 0);
         if (labels.length > 0) workItem.labels = labels;
+        // Dependencies reference other items by TITLE (or key); the server
+        // resolves titles to keys and turns unresolvable references into
+        // external-dependency timing questions instead of failures.
+        const dependencies = item.dependsOn
+          .split(",")
+          .map((dep) => dep.trim())
+          .filter((dep) => dep.length > 0);
+        if (dependencies.length > 0) workItem.dependencies = dependencies;
         const hours = Number(item.estimatedHours);
         if (item.estimatedHours.trim() !== "" && Number.isFinite(hours) && hours > 0) {
           // Manual entry only captures a single "expected" hours figure; the
@@ -109,6 +120,75 @@ export function buildCreateAnalysisCandidate(values: ComposerFormValues): unknow
   }
 
   return candidate;
+}
+
+/**
+ * Rebuilds composer state from a stored CreateAnalysisRequest (the
+ * analysis's rawInput) so "Back to backlog" / "Edit inputs" restore the
+ * FULL submission — backlog text, items, constraints — not just the goal.
+ * Defensive: the input is unknown-shaped (legacy rows lack it entirely).
+ */
+export function composerValuesFromRawInput(raw: unknown): ComposerFormValues | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const input = raw as {
+    goal?: unknown;
+    backlogText?: unknown;
+    workItems?: unknown;
+    workItemSource?: unknown;
+    constraints?: { budgetUsd?: unknown; deadlineWeeks?: unknown; riskTolerance?: unknown };
+  };
+  if (typeof input.goal !== "string") return null;
+  const values = emptyComposerFormValues();
+  values.goal = input.goal;
+  if (typeof input.backlogText === "string") {
+    values.inputMode = "backlog";
+    values.backlogText = input.backlogText;
+  } else if (Array.isArray(input.workItems) && input.workItems.length > 0) {
+    values.inputMode = "structured";
+    values.structuredItems = input.workItems.map((item) => {
+      const record = (typeof item === "object" && item !== null ? item : {}) as {
+        title?: unknown;
+        estimatedHours?: { expected?: unknown };
+        labels?: unknown;
+      };
+      const draft = (typeof item === "object" && item !== null ? item : {}) as {
+        dependencies?: unknown;
+      };
+      return {
+        title: typeof record.title === "string" ? record.title : "",
+        estimatedHours:
+          typeof record.estimatedHours?.expected === "number"
+            ? String(record.estimatedHours.expected)
+            : "",
+        labels: Array.isArray(record.labels) ? record.labels.join(", ") : "",
+        dependsOn: Array.isArray(draft.dependencies) ? draft.dependencies.join(", ") : "",
+      };
+    });
+  } else if (typeof input.workItemSource === "object" && input.workItemSource !== null) {
+    values.inputMode = "jira";
+    const source = input.workItemSource as { externalKeys?: unknown };
+    values.jiraExternalKeys = Array.isArray(source.externalKeys)
+      ? source.externalKeys.filter((key): key is string => typeof key === "string")
+      : [];
+  }
+  const constraints = input.constraints ?? {};
+  if (typeof constraints.budgetUsd === "number") values.budgetUsd = String(constraints.budgetUsd);
+  if (typeof constraints.deadlineWeeks === "number") values.deadlineWeeks = String(constraints.deadlineWeeks);
+  if (
+    constraints.riskTolerance === "low" ||
+    constraints.riskTolerance === "medium" ||
+    constraints.riskTolerance === "high"
+  ) {
+    values.riskTolerance = constraints.riskTolerance;
+  }
+  return values;
+}
+
+/** Invisible characters that must not count as content (zero-width family). */
+const INVISIBLE_CHARS = /[​-‍⁠⁣﻿]/g;
+
+export function visibleLength(text: string): number {
+  return text.replace(INVISIBLE_CHARS, "").trim().length;
 }
 
 export type FieldErrors = Record<string, string>;
@@ -147,7 +227,7 @@ export function validateComposerFormValues(values: ComposerFormValues): FieldErr
     errors.goal = "Goal is required.";
   }
 
-  if (values.inputMode === "backlog" && values.backlogText.trim() === "") {
+  if (values.inputMode === "backlog" && visibleLength(values.backlogText) === 0) {
     errors.backlogText = MISSING_WORK_ITEMS_MESSAGE;
   }
 

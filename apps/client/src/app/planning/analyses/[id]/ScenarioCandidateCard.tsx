@@ -4,7 +4,16 @@ import { scenarioDisplayName } from "@cba/contracts";
 
 import { Panel, TripletBar } from "@/components/planning/ui";
 import { AlertIcon } from "@/components/planning/ui/icons";
-import { formatUsd, formatWeeks } from "../format";
+import {
+  formatUsd,
+  formatWorkingCompact,
+  formatWorkingDelta,
+  formatWorkingDuration,
+  humanizeWeekMentions,
+} from "../format";
+import { formatTokenCount, roundBroadUsd } from "./AiOperatingPlan";
+import { humanOwnedByReason, humanOwnershipDetail } from "./human-ownership";
+import { itemLabel } from "./item-names";
 import { capacityWaitNotice } from "./scenario-notices";
 
 function riskLabel(risk: number): string {
@@ -26,7 +35,34 @@ const NAMED_TAG_LABELS: Record<string, string> = {
   cheapest: "Cheapest",
   fastest: "Fastest",
   lowest_risk: "Lowest risk",
+  best_near_feasible: "Closest to targets",
 };
+
+/**
+ * One quantified sentence per exceeded target (rescue RC1): near-feasible
+ * candidates are kept and disclosed, never hidden — the disclosure IS the
+ * decision support ("$865 over the $30,000 budget (2.9%)").
+ */
+function overageSentence(overage: NonNullable<PublicExecutionPlan["targetOverages"]>[number]): string {
+  // Past 500% a percentage reads as noise ("256913%"); a multiple of the
+  // target is the honest framing for extreme mismatches.
+  // "total ≈N×" names the referent: the leading figure is cost MINUS
+  // target while the multiple is cost OVER target (iteration-2 nit).
+  const scale =
+    overage.overPct > 5
+      ? `total ≈${Math.round((overage.actualValue / overage.limitValue) * 10) / 10}× the target`
+      : `${Math.round(overage.overPct * 100)}% beyond`;
+  // "14.34w past the 10-week deadline" was misread as total-vs-deadline
+  // (timing-honesty audit): the delta, the total, and the target are each
+  // named explicitly so no reading collapses them.
+  if (overage.target === "budget") {
+    return `${formatUsd(overage.overBy)} over budget — total ${formatUsd(overage.actualValue)} vs the ${formatUsd(overage.limitValue)} target (${scale})`;
+  }
+  const deadlineLabel = Number.isInteger(overage.limitValue)
+    ? `${overage.limitValue}-week deadline`
+    : `${formatWorkingDuration(overage.limitValue)} deadline`;
+  return `${formatWorkingDelta(overage.overBy)} late — total ${formatWorkingDuration(overage.actualValue)} vs the ${deadlineLabel} (${scale})`;
+}
 
 /** Badge labels for named picks (cheapest/fastest/…) matching this plan. */
 function namedTagsFor(planId: string, named: PublicScenarioSet["named"]): string[] {
@@ -135,8 +171,7 @@ function CostBreakdown({ plan }: { plan: PublicExecutionPlan }) {
           </tbody>
         </table>
         <p className="mt-2 font-plan-sans text-body-sm text-on-surface-variant">
-          The eight buckets sum to the plan total. Optimistic / expected /
-          pessimistic follow the same range convention as the card above.
+          The eight buckets sum to the plan total.
         </p>
       </div>
     </details>
@@ -148,10 +183,13 @@ export function ScenarioCandidateCard({
   named,
   recommended,
   deadlineWeeks = null,
+  itemTitles = {},
 }: {
   plan: PublicExecutionPlan;
   named: PublicScenarioSet["named"];
   recommended: boolean;
+  /** Item key → title, so deferred work is named, not coded. */
+  itemTitles?: Record<string, string>;
   /**
    * The deadline this analysis was evaluated against (override-aware),
    * for the recommended card's deadline-risk note (audit BL-51). Null =
@@ -164,15 +202,27 @@ export function ScenarioCandidateCard({
   const deadlineNotice = recommended
     ? deadlineRiskSentence(deadlineWeeks, plan.durationWeeks)
     : null;
+  const overages = plan.withinTargets === false ? (plan.targetOverages ?? []) : [];
+  const policyOwned = humanOwnedByReason(plan).policy_restricted;
 
   return (
     <Panel>
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <h3 className="font-display text-headline-md text-on-surface">
+          {/* Styled as a heading but NOT an h3: eight candidate cards would
+              octuple the page's section count (pass-3 target: ≤12 H2/H3
+              customer sections in the default view). */}
+          <p className="font-display text-headline-md text-on-surface">
             {scenarioDisplayName(plan.id)}
-          </h3>
-          <p className="font-plan-sans text-body-sm text-on-surface-variant">{plan.label}</p>
+          </p>
+          {/* The engine appends "(reduced scope — lowest-priority work
+              deferred to fit a 70% target)" to the label of every
+              reduced-scope plan, and the card's own title, its scope line and
+              its deferral line all say that already — four statements of one
+              fact across six cards. */}
+          <p className="font-plan-sans text-body-sm text-on-surface-variant">
+            {plan.label.replace(/\s*\(reduced scope[^)]*\)\s*$/i, "")}
+          </p>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {recommended ? <Tag label="Recommended" /> : null}
@@ -199,6 +249,16 @@ export function ScenarioCandidateCard({
         </div>
       </div>
 
+      {overages.length > 0 ? (
+        <div className="mt-stack-sm flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
+          <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
+          <p>
+            Exceeds {overages.length === 1 ? "a target" : "targets"}:{" "}
+            {overages.map(overageSentence).join(" · ")}.
+          </p>
+        </div>
+      ) : null}
+
       <div className="mt-stack-md grid grid-cols-1 gap-stack-md md:grid-cols-2">
         <div>
           <p className="font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant">
@@ -219,7 +279,7 @@ export function ScenarioCandidateCard({
             optimistic={plan.durationWeeks.optimistic}
             expected={plan.durationWeeks.expected}
             pessimistic={plan.durationWeeks.pessimistic}
-            format={formatWeeks}
+            format={formatWorkingCompact}
           />
           {capacityNotice ? (
             // Static informational note — deliberately NOT a live region
@@ -235,7 +295,7 @@ export function ScenarioCandidateCard({
             // as the capacity notice — icon + text, no live region.
             <div className="mt-3 flex items-start gap-2 rounded-plan border border-gold/50 bg-surface-container-low p-2 font-plan-sans text-body-sm text-on-surface">
               <AlertIcon className="mt-0.5 h-4 w-4 shrink-0 text-gold" />
-              <p>{deadlineNotice}</p>
+              <p>{humanizeWeekMentions(deadlineNotice)}</p>
             </div>
           ) : null}
         </div>
@@ -260,21 +320,59 @@ export function ScenarioCandidateCard({
         </span>
       </div>
 
+      {/* The governance disclosure, keyed off the ENGINE's canonical reason
+          rather than `policyReroutedPacketIds`. That list records only work
+          AI would OTHERWISE have executed, so it was empty — and this line
+          absent — on exactly the plan where agents do the most work: an
+          AI-heavy plan whose security-labeled items also score low on AI
+          suitability. The recommended card carried no policy disclosure
+          while the hero and the evidence section each claimed a different
+          reason for the same items (evaluator: VP). */}
+      {/* Compacted for comparison (deletion pass): the WHICH is what a
+          reader compares between cards, and it stays; the WHY was the same
+          40-word sentence on every reduced-scope card and now sits once in
+          the section's reading guide. */}
+      {policyOwned.length > 0 ? (
+        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          Kept human-owned under the AI usage policy:{" "}
+          {policyOwned.slice(0, 4).map((id) => itemLabel(id, itemTitles)).join(", ")}
+          {policyOwned.length > 4 ? ` +${policyOwned.length - 4} more` : ""}{" "}
+          — {humanOwnershipDetail("policy_restricted")}.
+        </p>
+      ) : null}
+
       {plan.scopePct < 1 && (plan.deferredPacketIds?.length ?? 0) > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Deferred at this scope:{" "}
-          {plan.deferredPacketIds!.slice(0, 6).join(", ")}
+          Defers:{" "}
+          {plan.deferredPacketIds!.slice(0, 6).map((id) => itemLabel(id, itemTitles)).join(", ")}
           {plan.deferredPacketIds!.length > 6
             ? ` and ${plan.deferredPacketIds!.length - 6} more`
-            : ""}{" "}
-          — lowest-priority work whose dependents are also deferred.
+            : ""}
+          {plan.packets.some((packet) => packet.priority)
+            ? " — lowest-priority work whose dependents are also deferred."
+            : " — chosen among equals, since no priorities were set."}
         </p>
       ) : null}
 
       {plan.resources.length > 0 ? (
         <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
-          Resources:{" "}
-          {plan.resources.map((resource) => `${resource.quantity}x ${resource.label}`).join(", ")}
+          Staffing:{" "}
+          {plan.resources.map((resource) => `${resource.label} × ${resource.quantity}`).join(", ")}
+        </p>
+      ) : null}
+
+      {/* One-line AI summary for non-recommended candidates; the
+          recommended plan's full AI operating plan renders at page level. */}
+      {!recommended && plan.aiUsage ? (
+        <p className="mt-stack-sm font-plan-sans text-body-sm text-on-surface-variant">
+          AI usage: ~{formatTokenCount(plan.aiUsage.workload.totalTokens.expected)} tokens,{" "}
+          {formatUsd(
+            roundBroadUsd(
+              plan.aiUsage.cost.providerTotal.expected +
+                plan.aiUsage.cost.internalComputeUsd.expected,
+            ),
+          )}{" "}
+          expected AI compute.
         </p>
       ) : null}
 
@@ -308,6 +406,51 @@ export function ScenarioCandidateCard({
             </div>
           ) : null}
         </dl>
+        {plan.schedule.length > 0 ? (
+          <div className="mt-2 overflow-x-auto">
+            {/* The per-item schedule is the proof that dependency chains
+                were honored; it always existed in the payload and rendered
+                nowhere (iteration-2 P2). */}
+            <table className="w-full min-w-[24rem] border-collapse font-plan-sans text-body-sm">
+              <thead>
+                <tr className="border-b border-outline-variant text-left">
+                  <th scope="col" className="py-1 pr-3 font-medium text-on-surface-variant">
+                    Item
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium text-on-surface-variant">
+                    Start wk
+                  </th>
+                  <th scope="col" className="py-1 pr-3 text-right font-medium text-on-surface-variant">
+                    Finish wk
+                  </th>
+                  <th scope="col" className="py-1 text-right font-medium text-on-surface-variant">
+                    Critical path
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {[...plan.schedule]
+                  .sort((a, b) => a.startWeek - b.startWeek)
+                  .map((entry) => (
+                    <tr key={entry.packetId} className="border-b border-outline-variant/40">
+                      <td className="py-1 pr-3 text-on-surface">
+                        {itemLabel(entry.packetId, itemTitles)}
+                      </td>
+                      <td className="py-1 pr-3 text-right text-on-surface-variant">
+                        {Math.round(entry.startWeek * 100) / 100}
+                      </td>
+                      <td className="py-1 pr-3 text-right text-on-surface-variant">
+                        {Math.round(entry.finishWeek * 100) / 100}
+                      </td>
+                      <td className="py-1 text-right text-on-surface-variant">
+                        {entry.onCriticalPath ? "✓" : "—"}
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+        ) : null}
       </details>
     </Panel>
   );

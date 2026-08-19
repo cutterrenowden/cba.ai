@@ -11,9 +11,37 @@ import {
 } from "@cba/contracts";
 import { prisma } from "@cba/db";
 
+import { deriveEvidenceFromStored } from "./evidence";
 import { storedRecommendedPlanId } from "./planning-map";
 import { assertCan, type SessionUser } from "./rbac";
 import { submitReviewDecision } from "./review";
+
+/**
+ * Evidence standing for a queue row, derived from the stored analysis the
+ * same way the analysis page derives it — the queue used to surface the
+ * raw confidence decimal (an uncalibrated heuristic) as "Overall
+ * confidence 0.78", which read as a validated probability. Best-effort:
+ * legacy or malformed rows yield null rather than failing the queue.
+ */
+function evidenceForQueueRow(
+  planningAnalysis: {
+    normalizedInputsJson: unknown;
+    sensitivityJson: unknown;
+    contextSnapshotJson: unknown;
+    completenessScore: number;
+  } | null,
+): { standing: "grounded" | "provisional" | null; confirmBeforeApproval: string[] } {
+  if (!planningAnalysis) return { standing: null, confirmBeforeApproval: [] };
+  try {
+    const evidence = deriveEvidenceFromStored(planningAnalysis);
+    return {
+      standing: evidence.standing,
+      confirmBeforeApproval: evidence.confirmBeforeApproval.slice(0, 3),
+    };
+  } catch {
+    return { standing: null, confirmBeforeApproval: [] };
+  }
+}
 
 /**
  * GET /api/v1/reviews — recommendations awaiting human review for the
@@ -31,13 +59,17 @@ export async function listPendingReviews(user: SessionUser): Promise<ReviewsResp
     orderBy: { createdAt: "desc" },
     take: 100,
   });
-  const reviews: PendingReview[] = rows.map((row) => ({
+  const reviews: PendingReview[] = rows.map((row) => {
+    const evidence = evidenceForQueueRow(row.analysisRun.planningAnalysis ?? null);
+    return {
     analysisId: row.analysisRun.planningAnalysis?.id ?? null,
     recommendationId: row.id,
     goal: row.analysisRun.planningAnalysis?.goal ?? null,
     requiresHumanReview: row.requiresHumanReview,
     reviewStatus: row.reviewStatus,
     confidence: row.confidence,
+    evidenceStanding: evidence.standing,
+    confirmBeforeApproval: evidence.confirmBeforeApproval,
     // The stored plan id ("ai_heavy@0.7") keeps the scope qualifier in the
     // queue's display name; the Recommendation row's bare template id is
     // the legacy fallback (audit 03-vp-eng-buyer-V1-N3 / 05-cfo-v1-02).
@@ -49,7 +81,8 @@ export async function listPendingReviews(user: SessionUser): Promise<ReviewsResp
     parentAnalysisId: row.analysisRun.planningAnalysis?.parentId ?? null,
     overrides: (row.analysisRun.planningAnalysis?.overridesJson ??
       null) as PendingReview["overrides"],
-  }));
+    };
+  });
   return { reviews };
 }
 

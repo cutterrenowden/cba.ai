@@ -8,11 +8,12 @@ Runs with the workspace test suite: `pnpm --filter @cba/evals test`.
 
 | Suite | File | What it proves |
 |---|---|---|
-| Invariants | `src/invariants.test.ts` | Determinism (value-identical rerun), packet-order invariance, triplet ordering on every reported number, cost buckets summing to the total, schedule/DAG consistency, critical-path slack, policy gates re-derived from raw facts, Pareto dominance recomputed from scratch, named-pick argmins — over 12 hand-written dev cases and a 60-seed generated corpus. |
-| Monotonicity | `src/monotonicity.test.ts` | Directional properties per surviving plan id: more effort/rates never cheaper or faster, more reviewer capacity never slower, AI price scales exactly the AI bucket, reduced scope never costs more, widening uncertainty moves no expected value. |
+| Invariants | `src/invariants.test.ts` | Determinism (value-identical rerun), packet-order invariance, triplet ordering on every reported number, cost buckets summing to the total, schedule/DAG consistency, critical-path slack, policy gates re-derived from raw facts, Pareto dominance recomputed from scratch, named-pick argmins, AI-usage reconciliation/scale/cross-strategy ordering, phase partition/window/cost reconciliation, and (plan-engine-v5) AI agent-hours bounded by both the schedule's capacity and the AI-assigned effort plus phase-sequence honesty (a phase never depends on a later phase; a long multi-item plan with real completion gaps never renders as one phase), and (plan-engine-v7) capacity-wait consistency (a plan is reviewer-bound exactly when the engine's own counterfactual — the same schedule at 4x review capacity — takes a material share off it, no item averages a wait longer than the plan containing it, and per-item review attribution never contradicts the plan-level verdict) plus (plan-engine-v6) phase-parallel honesty (a phase claims to run alongside its predecessor only when it is not dependency-downstream of it and genuinely overlaps it) — over 12 hand-written dev cases and a 60-seed generated corpus. |
+| Monotonicity | `src/monotonicity.test.ts` | Directional properties per surviving plan id: more effort/rates never cheaper or faster, more reviewer capacity never slower, AI price scales exactly the AI bucket, reduced scope never costs more, widening uncertainty moves no expected value, and (plan-engine-v5) a schedule stretched by halved reviewer capacity leaves a work-bound plan's AI tokens and AI cost unchanged. |
 | Sensitivity | `src/sensitivity-flips.test.ts` | Every reported flip multiplier actually flips the recommendation when applied; every "no flip" is probe-complete; absorption-ceiling arithmetic (ratio + linearity in reviewer hours — the arithmetic the client's what-if clause displays). |
 | Calibration (holdout) | `src/calibration-holdout.test.ts` | Estimator behavior on synthetic worlds with a train/holdout split: correction direction, clamping, abstention below the sample minimum, robustness margin, material improvement on biased worlds. |
-| Golden regression | `src/golden.test.ts` + `src/datasets/golden/` | Pinned per-case summaries; any number an engine change moves shows up as a reviewable JSON diff. |
+| AI-cost accuracy | `src/ai-accuracy/` | Forecast-vs-actual error over completed-project fixtures: median error, signed bias, prediction-range coverage, and error by company / project type / execution strategy / model / provider / familiarity, each reported with its N and gated (headline at 3 recorded outcomes, coverage percentages at 20). Keeps the standard's two questions apart — arithmetic reconciliation and scale credibility are different metrics, and `unavailable` survives to the report. Includes the defect-injection regression: a 10x error in AI effort-hours must move every error metric by 10x AND leave every ratio-based scale check bit-identical. See `docs/review/2026-08-03-ai-cost-accuracy/accuracy-framework.md`. |
+| Golden regression | `src/golden.test.ts` + `src/datasets/golden/` | Pinned per-case summaries; any number an engine change moves shows up as a reviewable JSON diff. Also pins the two customer-facing flags that carry no number of their own: each plan's `reviewerBound` / review-wait weeks and its per-phase `parallelWithPrevious` list. |
 | Benchmark | `src/benchmark.test.ts` + `results/` | One headline-metrics JSON per run (`current.json`) gated against the committed `baseline.json`. |
 
 ## Dataset roles
@@ -26,6 +27,12 @@ Runs with the workspace test suite: `pnpm --filter @cba/evals test`.
 - **Calibration training vs holdout** (`src/calibration-holdout.test.ts`) —
   simulated outcome worlds; the calibrator sees only the training split
   and is scored on projects it never saw.
+- **Completed-project fixtures** (`src/ai-accuracy/fixtures.ts`) — 10
+  hand-authored synthetic completed projects (8 reference, 2 hold-out)
+  over 3 fictional companies, each carrying project shape, execution
+  strategy, model/provider, company, and an authored "actual" outcome.
+  Hold-out fixtures use project shapes the reference set has never seen
+  and never contribute evidence to any forecast.
 - **Regression cases** (`src/datasets/golden/`) — current pinned outputs
   of every dev case. To update: delete the JSON, re-run, review the diff,
   commit deliberately. Never edit a golden file by hand to make a test pass.
@@ -42,6 +49,11 @@ real historical delivery outcomes, so:
 - The invariant/monotonicity suites prove internal mathematical
   consistency, not that the cost model's constants match any real
   organization.
+- The AI-cost accuracy framework scores forecasts against *authored*
+  outcomes. It proves the metrics compute, group, gate, and move when a
+  forecast is deliberately broken — and it **refuses to emit a headline
+  accuracy claim at any sample size while the corpus contains no recorded
+  outcome**. Its report opens with a banner saying so.
 - The AI input-processing layer (`@cba/ai`) is exercised elsewhere with a
   mock provider; judging real LLM interpretation quality needs labeled
   real backlogs and is out of scope here. The architectural boundary the
@@ -56,6 +68,20 @@ comparability: bump them whenever a case is added or changed, and
 regenerate goldens + baseline in the same commit.
 `JIRA_FIXTURES_VERSION` (src/jira-workflow/authoring.ts) does the same
 for the synthetic workspaces and is stamped into every run's provenance.
+`AI_ACCURACY_FIXTURES_VERSION` (src/ai-accuracy/fixtures.ts) does the same
+for the completed-project fixtures and is stamped into every accuracy
+report.
+
+## AI-cost accuracy report
+
+Deterministic — no clock, no randomness, no network, no database. Two runs
+on two machines produce byte-identical files, so the output is reviewable
+as a diff.
+
+```bash
+pnpm --filter @cba/evals run ai:accuracy              # writes results/ai-accuracy/
+pnpm --filter @cba/evals run ai:accuracy -- --stdout  # print the markdown
+```
 
 ## Synthetic-Jira workflow harness
 

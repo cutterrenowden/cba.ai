@@ -26,7 +26,7 @@ const buckets = [
   {
     name: "AI usage (tokens)",
     formula:
-      "Effort hours × token throughput (30k input / 15k output tokens per effort hour) × the model's price per million tokens × a retry factor of 1 ÷ model reliability.",
+      "Agent operating hours × the tokens an agent consumes per hour × the model's price per million tokens — counting cached context reads, cache writes, tool calls, and retries separately.",
     applies: "Every AI-agent assignment.",
   },
   {
@@ -76,15 +76,15 @@ const principles = [
   },
   {
     title: "AI compute is token-metered",
-    body: "Model reliability below 1.0 adds a retry factor to token spend. Regeneration is cheap; the human cost of unreliability is captured where it actually lands — in review and rework.",
+    body: "Retries and repeated context reads are counted in token spend. Regeneration is cheap; the human cost of unreliability is captured where it actually lands — in review and rework.",
   },
 ];
 
 const simplifications = [
-  "AI seat and subscription costs are not modeled — only metered tokens. Organizations paying per-seat agent licenses can fold that into an agent's hourly cost.",
-  "Cached-token and batch pricing discounts are not modeled; token costs assume the model's standard input/output rates.",
+  "AI seat and subscription costs, internal-model compute, and negotiated enterprise discounts are modeled when you provide them, alongside metered tokens.",
+  "Cached-context reads and cache writes are priced as their own token types; batch pricing is not modeled.",
   "The AI-orchestration fraction (0.15 human hours per AI effort-hour) is an asserted constant, reported as an assumption; it is not yet calibrated from usage data.",
-  "Token throughput per effort hour (30k in / 15k out) is an asserted constant, reported as an assumption on every analysis; it is not yet calibrated from usage data.",
+  "Agent token consumption per operating hour is a benchmark default, reported as an assumption on every analysis; it is not yet calibrated from your usage data.",
   "The coordination constant k = 0.05 is an asserted, Brooks’s-law-shaped pairwise term, also reported as an assumption.",
   "Range arithmetic is component-wise (no correlation model), so ranges are conservative.",
   "Rework probability defaults to 0.15, is overridden by measured history when provided, and calibrates from logged outcomes — every analysis labels which of these applied.",

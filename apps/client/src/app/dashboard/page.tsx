@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AppShell } from "@/components/app-shell";
 import {
   AnalysisLifecycleChip,
-  Button,
   ButtonLink,
   ErrorBanner,
   Panel,
@@ -18,8 +17,7 @@ import { dataSource } from "@/lib/planning-data-source";
 import { pricingFetchedAt, pricingStatus } from "@/lib/pricing-freshness";
 import { contextViewState } from "@/app/planning/context/context-sections";
 
-import { loadDemoProjectAction } from "./actions";
-import { formatCapacityHours } from "@/app/planning/capacity/capacity-sections";
+import { ReviewCapacityCard } from "./review-capacity-card";
 import { formatDateTime } from "@/app/planning/analyses/format";
 import { recomputeVersionLabels } from "@/app/planning/analyses/version-labels";
 import {
@@ -165,7 +163,7 @@ export default async function DashboardPage({
 
   const canReview = can(user, "reviewRecommendations");
 
-  const [contextResult, analysesResult, reviewsResult, reportsResult, pricingResult, capacityResult] =
+  const [contextResult, analysesResult, reviewsResult, reportsResult, pricingResult, capacityResult, integrationsResult] =
     canView
       ? await Promise.all([
           dataSource.getContext(),
@@ -174,8 +172,9 @@ export default async function DashboardPage({
           dataSource.getReports(),
           dataSource.getPricingModels(),
           dataSource.getCapacity(),
+          dataSource.getIntegrations(),
         ])
-      : [null, null, null, null, null, null];
+      : [null, null, null, null, null, null, null];
 
   const analyses: AnalysisResponse[] = analysesResult?.ok
     ? [...analysesResult.data].sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -192,6 +191,11 @@ export default async function DashboardPage({
     : [];
   const firstTimeUser = isFirstTimeUser(analyses);
   const firstName = user.name.split(" ")[0] || user.name;
+  const jiraConnected =
+    integrationsResult?.ok === true &&
+    integrationsResult.data.integrations.some(
+      (integration) => integration.provider === "jira" && integration.status === "connected",
+    );
   const pricing = pricingResult?.ok ? pricingResult.data : undefined;
   const freshness = pricingStatus(pricing);
 
@@ -231,7 +235,7 @@ export default async function DashboardPage({
     },
     {
       label: "Generate scenarios",
-      hint: "Six ranked staffing plans, in seconds.",
+      hint: "Ranked staffing plans with live progress while they compute.",
       href: hasAnalyses && featured ? `/planning/analyses/${featured.id}` : "/planning/analyses/new",
       done: hasAnalyses,
     },
@@ -276,7 +280,6 @@ export default async function DashboardPage({
   const ceiling: CapacityReportResponse["absorptionCeiling"] | null = capacityResult?.ok
     ? capacityResult.data.absorptionCeiling
     : null;
-  const ceilingRatio = ceiling?.maxAiThroughputMultiplier ?? null;
 
   return (
     <div className="min-h-screen bg-background text-on-surface">
@@ -357,43 +360,41 @@ export default async function DashboardPage({
               </div>
             </div>
           ) : (
-            <Panel title="Start a planning scenario">
-              <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="max-w-xl font-plan-sans text-body-sm text-on-surface-variant">
-                  Turn a backlog into ranked staffing scenarios with cost, timeline, and risk in one place.
-                </p>
-                <div className="flex flex-col gap-2 sm:flex-row">
-                  {canRun ? (
-                    <ButtonLink
-                      href="/planning/analyses/new"
-                      variant="primary"
-                      className="normal-case tracking-normal"
-                    >
-                      Start an analysis
-                    </ButtonLink>
-                  ) : (
-                    <ButtonLink
-                      href="/planning/reviews"
-                      variant="primary"
-                      className="normal-case tracking-normal"
-                    >
-                      Open review queue
-                    </ButtonLink>
-                  )}
-                  {canRun ? (
-                    <form action={loadDemoProjectAction}>
-                      <Button
-                        variant="secondary"
-                        type="submit"
-                        className="w-full normal-case tracking-normal sm:w-auto"
-                      >
-                        Load demo project
-                      </Button>
-                    </form>
-                  ) : null}
-                </div>
+            <div className="rounded-plan-xl border border-outline-variant bg-surface p-6">
+              {/* The project card IS the start of the golden path: connect
+                  the backlog, then analyze. No sample analyses are created
+                  from here - the composer flow owns analysis creation. */}
+              <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
+                Meridian Web Co.
+              </p>
+              <h2 className="mt-1 font-display text-headline-md text-on-surface">
+                Q4 Platform Modernization
+              </h2>
+              <p className="mt-2 max-w-xl font-plan-sans text-body-sm text-on-surface-variant">
+                {jiraConnected
+                  ? "Backlog connected. ARCHITECT can now analyze staffing, cost, timeline, and execution strategy."
+                  : "Connect Jira to import your backlog and let ARCHITECT analyze staffing, cost, timeline, and execution strategy."}
+              </p>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row">
+                {jiraConnected ? (
+                  <ButtonLink
+                    href="/planning/analyses/new"
+                    variant="primary"
+                    className="normal-case tracking-normal"
+                  >
+                    Analyze project
+                  </ButtonLink>
+                ) : (
+                  <ButtonLink
+                    href="/planning/integrations"
+                    variant="primary"
+                    className="normal-case tracking-normal"
+                  >
+                    Connect Jira
+                  </ButtonLink>
+                )}
               </div>
-            </Panel>
+            </div>
           )}
           {pricingResult ? (
             <PricingStatusNotice status={freshness} fetchedAt={pricingFetchedAt(pricing)} />
@@ -476,28 +477,7 @@ export default async function DashboardPage({
                 />
               </>
             )}
-            {ceiling && ceilingRatio !== null ? (
-              <Panel>
-                <p className="font-plan-sans text-label-caps uppercase tracking-widest text-gold">
-                  Absorption ceiling
-                </p>
-                <p className="mt-1 font-plan-sans text-body-md font-semibold text-on-surface">
-                  {ceilingRatio >= 1
-                    ? `Review capacity supports the full proposed AI output (${formatCapacityHours(ceilingRatio)}x headroom)`
-                    : `Review capacity supports ${Math.round(ceilingRatio * 100)}% of proposed AI output`}
-                </p>
-                <p className="mt-1 font-plan-sans text-body-sm text-on-surface-variant">
-                  {formatCapacityHours(ceiling.reviewHoursPerWeekAvailable)} review h/wk sustained vs{" "}
-                  {formatCapacityHours(ceiling.reviewHoursPerWeekRequiredAtFullAi)} needed.
-                </p>
-                <Link
-                  href="/planning/capacity"
-                  className="mt-2 inline-block rounded-plan font-plan-sans text-body-sm text-gold underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  Open capacity board
-                </Link>
-              </Panel>
-            ) : null}
+            {ceiling ? <ReviewCapacityCard ceiling={ceiling} /> : null}
           </div>
 
           <Panel className="lg:col-span-2">

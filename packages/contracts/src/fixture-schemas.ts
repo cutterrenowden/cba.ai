@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { ProviderUsageExportFixtureSchema } from "./ai-usage-actuals";
 import {
   AnalysisConstraintsSchema,
   AnalysisResponseSchema,
@@ -61,6 +62,9 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
   // Context
   "context-import-template": ContextImportSchema,
   "demo-backlog": DemoBacklogFixtureSchema,
+  // YC demo fixtures (Meridian Web Co.): same shapes as the templates above.
+  "meridian-context": ContextImportSchema,
+  "meridian-backlog": DemoBacklogFixtureSchema,
   // Deadline-bound companion demo (audit BL-37, added in 1.4.0): the same
   // portal program sliced into 24 sprint-sized tickets under a 16-week
   // deadline, so the constraint bites — agent-heavy plans stretch past the
@@ -117,4 +121,10 @@ export const FIXTURE_SCHEMAS: Record<string, z.ZodTypeAny> = {
 
   // Capacity (Phase 3)
   "capacity-report": CAPACITY_FIXTURE_SCHEMA,
+
+  // AI-usage actuals (pass 3): SYNTHETIC provider usage-export fixtures for
+  // parseProviderUsageExport. No live provider ingestion exists — real
+  // export ingestion is future work gated on the trust workstream.
+  "provider-usage-export-anthropic": ProviderUsageExportFixtureSchema,
+  "provider-usage-export-anthropic-partial": ProviderUsageExportFixtureSchema,
 };

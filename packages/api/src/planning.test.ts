@@ -4,7 +4,12 @@
  * always the scripted mock provider — no key, no network.
  */
 import { createLlmClient } from "@cba/ai";
-import { ContextImportSchema, loadFixture, AnalysisResponseSchema } from "@cba/contracts";
+import {
+  AnalysisResponseSchema,
+  ContextImportSchema,
+  CreateAnalysisRequestSchema,
+  loadFixture,
+} from "@cba/contracts";
 import { prisma } from "@cba/db";
 import type { PricingResult } from "@cba/pricing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -14,10 +19,15 @@ import { decideParameter } from "./calibration-parameters";
 import { getCompanyContext, importCompanyContext } from "./context";
 import {
   aiPricingFrom,
+  answerPlanningQuestions,
   createPlanningAnalysis,
+  executePlanningAnalysis,
   getPlanningAnalysis,
   recomputePlanningAnalysis,
+  retryPlanningAnalysis,
+  startPlanningAnalysis,
 } from "./planning";
+import { overridesFromAnswers } from "./questions";
 import type { SessionUser } from "./rbac";
 
 const pricing: PricingResult = {
@@ -179,6 +189,187 @@ describe("createPlanningAnalysis (structured items, fully deterministic)", () =>
     expect(JSON.stringify(again.scenarioSet)).toBe(JSON.stringify(doubled.scenarioSet));
   });
 
+  it("a declared review-capacity override changes the plan instead of nothing", async () => {
+    // The single most-reported defect of the evaluation panel, end to end:
+    // raising declared review capacity (3.2 -> 8, 3.2 -> 40) produced a
+    // recompute identical in EVERY figure — same cost, same duration, same
+    // phases — because the override landed only on the policy gate while the
+    // scheduler kept reading the untouched per-profile review hours.
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Review capacity override",
+        workItems: template.work.items,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+    const declared = base.capacityContext?.reviewerHoursPerWeekAvailable ?? 0;
+    expect(declared).toBeGreaterThan(0);
+
+    const raised = await recomputePlanningAnalysis(
+      user,
+      base.id,
+      { reviewCapacityHoursPerWeek: declared * 10 },
+      { pricing },
+    );
+
+    const durationOf = (r: typeof base) =>
+      r.scenarioSet.candidates.find((c) => c.id === r.scenarioSet.recommendedPlanId)
+        ?.durationWeeks.expected ?? Number.NaN;
+
+    expect(raised.capacityContext?.reviewerHoursPerWeekAvailable).toBeCloseTo(declared * 10, 6);
+    expect(durationOf(raised)).toBeLessThan(durationOf(base));
+    // ...and the whole scenario set moved, not just the displayed capacity.
+    expect(JSON.stringify(raised.scenarioSet)).not.toBe(JSON.stringify(base.scenarioSet));
+  });
+
+  it("a scope override selects whole deliverables instead of thinning every item", async () => {
+    // The reported defect, end to end: choosing "70% of scope" produced a
+    // plan naming the IDENTICAL delivered items and the IDENTICAL deferred
+    // items as the unscoped run, with every figure exactly 0.7x — because
+    // `applyOverrides` scaled packet effort (`applyMultiplier(…,
+    // "scope_pct", 0.7)`) instead of running the engine's whole-item
+    // deferral. At 90% every figure was exactly 0.9x with the same items.
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Scope override",
+        workItems: template.work.items,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+    // A full-scope candidate carries the submitted backlog verbatim.
+    const fullScope = base.scenarioSet.candidates.find((c) => c.scopePct === 1)!;
+    expect(fullScope).toBeDefined();
+    expect(fullScope.deferredPacketIds ?? []).toEqual([]);
+    const backlog = fullScope.packets;
+    const backlogIds = backlog.map((p) => p.id).sort();
+    const submittedEffort = new Map(backlog.map((p) => [p.id, p.effortHours]));
+    expect(backlogIds.length).toBeGreaterThan(2);
+
+    const seventy = await recomputePlanningAnalysis(user, base.id, { scopePct: 0.7 }, { pricing });
+    const ninety = await recomputePlanningAnalysis(user, base.id, { scopePct: 0.9 }, { pricing });
+
+    const recommendedOf = (r: typeof base) =>
+      r.scenarioSet.candidates.find((c) => c.id === r.scenarioSet.recommendedPlanId)!;
+
+    for (const run of [seventy, ninety]) {
+      for (const plan of run.scenarioSet.candidates) {
+        // Delivered + deferred partition the SUBMITTED backlog…
+        const delivered = plan.packets.map((p) => p.id);
+        const deferred = plan.deferredPacketIds ?? [];
+        expect([...delivered, ...deferred].sort()).toEqual(backlogIds);
+        expect(delivered.filter((id) => deferred.includes(id))).toEqual([]);
+        // …and nothing delivered was thinned to represent the reduction.
+        for (const p of plan.packets) {
+          expect(p.effortHours, `${plan.id} ${p.id}`).toEqual(submittedEffort.get(p.id));
+        }
+        // Nobody is assigned to, reviewed on, or billed for deferred work.
+        for (const id of deferred) {
+          expect(plan.assignments.some((a) => a.packetId === id)).toBe(false);
+          expect(plan.reviewChains[id]).toBeUndefined();
+          expect(plan.schedule.some((s) => s.packetId === id)).toBe(false);
+        }
+      }
+    }
+
+    const deferredOf = (r: typeof base) => [...(recommendedOf(r).deferredPacketIds ?? [])].sort();
+    const deliveredOf = (r: typeof base) => recommendedOf(r).packets.map((p) => p.id).sort();
+    const costOf = (r: typeof base) => recommendedOf(r).cost.total.expected;
+
+    // The core claim: two different scope targets do not name the same
+    // deliverables unless they genuinely defer the same work — and when
+    // they do, the figures match too, because the work is identical.
+    if (JSON.stringify(deferredOf(seventy)) === JSON.stringify(deferredOf(ninety))) {
+      expect(deliveredOf(seventy)).toEqual(deliveredOf(ninety));
+      expect(costOf(seventy)).toBe(costOf(ninety));
+    } else {
+      expect(deliveredOf(seventy)).not.toEqual(deliveredOf(ninety));
+    }
+    // And the reported signature is gone: neither run is the base run's
+    // figures multiplied by the requested percentage.
+    expect(costOf(seventy) / costOf(base)).not.toBeCloseTo(0.7, 3);
+    expect(costOf(ninety) / costOf(base)).not.toBeCloseTo(0.9, 3);
+    // The share the plan reports delivering is derived from the kept set,
+    // not echoed back from the request.
+    const share = recommendedOf(seventy).deliveredEffortShare;
+    expect(share).toBeDefined();
+    const keptEffort = recommendedOf(seventy).packets.reduce(
+      (sum, p) => sum + p.effortHours.expected,
+      0,
+    );
+    const totalEffort = backlog.reduce((sum, p) => sum + p.effortHours.expected, 0);
+    expect(share!).toBeCloseTo(keptEffort / totalEffort, 3);
+  });
+
+  it("a declared scope target survives a later, unrelated recompute", async () => {
+    // Scope no longer lives in the packets (it defers whole items rather
+    // than thinning them), so it has to be pinned like pricing and cost
+    // config or the next recompute silently restores the deferred work.
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Scope stickiness",
+        workItems: template.work.items,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+    const scoped = await recomputePlanningAnalysis(user, base.id, { scopePct: 0.7 }, { pricing });
+    const deferred = scoped.scenarioSet.candidates[0]?.deferredPacketIds ?? [];
+    expect(deferred.length).toBeGreaterThan(0);
+
+    const later = await recomputePlanningAnalysis(
+      user,
+      scoped.id,
+      { laborRateMultiplier: 1.1 },
+      { pricing },
+    );
+    for (const plan of later.scenarioSet.candidates) {
+      expect([...(plan.deferredPacketIds ?? [])].sort()).toEqual([...deferred].sort());
+    }
+  });
+
+  it("a low declared review capacity stretches the schedule instead of rejecting every plan", async () => {
+    // With deadline and budget headroom, the product's stated model is that
+    // review-constrained plans stretch to fit and stay decidable. Eight plans
+    // were hard-rejected at 1.6 h/week instead (evaluator panel: VP,
+    // planning-engine reviewer, designer).
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Review capacity squeeze",
+        workItems: template.work.items,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+    const lowered = await recomputePlanningAnalysis(
+      user,
+      base.id,
+      { reviewCapacityHoursPerWeek: 0.5 },
+      { pricing },
+    );
+    expect(lowered.scenarioSet.candidates.length).toBeGreaterThan(0);
+    expect(lowered.scenarioSet.recommendedPlanId).not.toBeNull();
+    expect(
+      lowered.scenarioSet.rejected.flatMap((p) =>
+        p.rejectionReasons.map((r) => r.code),
+      ),
+    ).not.toContain("REVIEWER_CAPACITY_EXCEEDED");
+
+    const durationOf = (r: typeof base) =>
+      r.scenarioSet.candidates.find((c) => c.id === r.scenarioSet.recommendedPlanId)
+        ?.durationWeeks.expected ?? Number.NaN;
+    expect(durationOf(lowered)).toBeGreaterThan(durationOf(base));
+  });
+
   it("supports the aiToolingAvailable=false override", async () => {
     const template = ContextImportSchema.parse(loadFixture("context-import-template"));
     const base = await createPlanningAnalysis(
@@ -189,6 +380,197 @@ describe("createPlanningAnalysis (structured items, fully deterministic)", () =>
     const withoutAi = await recomputePlanningAnalysis(user, base.id, { aiToolingAvailable: false }, { pricing });
     const allPlans = [...withoutAi.scenarioSet.candidates, ...withoutAi.scenarioSet.rejected];
     expect(allPlans.every((p) => p.resources.every((r) => r.type !== "ai_agent"))).toBe(true);
+  });
+
+  it("re-enabling AI tooling actually restores AI plans and the recommendation is recalculated", async () => {
+    // THE P0, end to end. Turning AI off used to DELETE the ai_agent
+    // profiles (and the pinned AI pricing) from the stored inputs, and
+    // `applyOverrides` had no branch for `true` at all — so the next
+    // version recorded "AI tooling available", announced it in the version
+    // banner, and ran the identical human-only candidate set. Rendered:
+    // "Recomputed version (v3) … changed in this version: AI tooling
+    // available." above "RECOMMENDED PLAN — ENGINEER-LED / AI's role: none
+    // — implementation in this plan is all-human / the 2 plans compared".
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      { goal: "AI toggle round trip", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+    const aiPlanIds = (r: typeof base) =>
+      [...r.scenarioSet.candidates, ...r.scenarioSet.rejected]
+        .filter((p) => p.resources.some((res) => res.type === "ai_agent"))
+        .map((p) => p.id)
+        .sort();
+
+    expect(base.inputsUsed?.aiToolingAvailable).toBe(true);
+    expect(aiPlanIds(base).length).toBeGreaterThan(0);
+
+    const off = await recomputePlanningAnalysis(user, base.id, { aiToolingAvailable: false }, { pricing });
+    expect(off.inputsUsed?.aiToolingAvailable).toBe(false);
+    expect(aiPlanIds(off)).toEqual([]);
+    // The profile is WITHHELD, never deleted — that is what makes the next
+    // step possible at all.
+    expect(off.inputsUsed?.aiToolingConfigured).toBe(true);
+
+    const on = await recomputePlanningAnalysis(user, off.id, { aiToolingAvailable: true }, { pricing });
+    expect(on.inputsUsed?.aiToolingAvailable).toBe(true);
+    expect(aiPlanIds(on)).toEqual(aiPlanIds(base));
+    // (2) the engine received it, (4) every strategy is compared under the
+    // same rules, and the ranking ran again over the restored pool.
+    expect(on.scenarioSet.candidates.length).toBe(base.scenarioSet.candidates.length);
+    expect(on.scenarioSet.recommendedPlanId).toBe(base.scenarioSet.recommendedPlanId);
+    expect(JSON.stringify(on.scenarioSet)).not.toBe(JSON.stringify(off.scenarioSet));
+    // (5) the version claims exactly the change it made — no more, no less.
+    expect(on.overrides?.aiToolingAvailable).toBe(true);
+  });
+
+  it("re-asserting a value already in force records no change instead of forking a false version", async () => {
+    // Requirement (5)/(8): the lineage banner prints `overrides` as
+    // "changed in this version", so an override equal to the value already
+    // in force produced a version claiming a change whose figures were
+    // identical to its parent's.
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      { goal: "No-op overrides", workItems: template.work.items, constraints: { budgetUsd: 50_000, deadlineWeeks: 12 } },
+      { pricing },
+    );
+    expect(base.inputsUsed?.aiToolingAvailable).toBe(true);
+
+    const replay = await recomputePlanningAnalysis(
+      user,
+      base.id,
+      {
+        aiToolingAvailable: true,
+        scopePct: 1,
+        budgetUsd: 50_000,
+        deadlineWeeks: 12,
+        riskTolerance: base.inputsUsed!.riskTolerance,
+        laborRateMultiplier: 1,
+      },
+      { pricing },
+    );
+    expect(replay.overrides ?? {}).toEqual({});
+    // Structural equality, not string equality: the packets round-trip
+    // through JSONB, which reorders object keys without changing anything.
+    expect(replay.scenarioSet).toEqual(base.scenarioSet);
+    // …while a genuine change still records itself.
+    const real = await recomputePlanningAnalysis(user, base.id, { aiToolingAvailable: false }, { pricing });
+    expect(real.overrides?.aiToolingAvailable).toBe(false);
+  });
+
+  it("exposes the scope and AI values this version used, and full scope retires a declared target", async () => {
+    // Requirement for the edit panel: "current" must be the value THIS
+    // version used. Scope and AI availability had no read-side field at
+    // all, so the panel hard-coded "Full scope (current)" on a 70%-scope
+    // analysis and "Available (current)" on an all-human one.
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      { goal: "Inputs used", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+    expect(base.inputsUsed).toMatchObject({ scopePct: 1, scopeDeclared: false, aiToolingAvailable: true });
+
+    const scoped = await recomputePlanningAnalysis(user, base.id, { scopePct: 0.7 }, { pricing });
+    expect(scoped.inputsUsed).toMatchObject({ scopePct: 0.7, scopeDeclared: true });
+    expect(scoped.scenarioSet.candidates.every((p) => p.scopePct === 0.7)).toBe(true);
+
+    // Choosing Full scope from a 70% analysis is a REAL change: it retires
+    // the declared target instead of inheriting it forever.
+    const restored = await recomputePlanningAnalysis(user, scoped.id, { scopePct: 1 }, { pricing });
+    expect(restored.overrides?.scopePct).toBe(1);
+    expect(restored.inputsUsed).toMatchObject({ scopePct: 1, scopeDeclared: false });
+    expect(restored.scenarioSet.candidates.some((p) => p.scopePct === 1)).toBe(true);
+    const stillDeferring = restored.scenarioSet.candidates
+      .filter((p) => p.scopePct === 1)
+      .every((p) => (p.deferredPacketIds ?? []).length === 0);
+    expect(stillDeferring).toBe(true);
+  });
+
+  it("repairs a row whose ancestors DELETED the AI profiles, and reports it as a change", async () => {
+    // Rows written before AI availability became a reversible flag have no
+    // ai_agent profile in their stored inputs at all. Re-enabling has to
+    // restore one (with a disclosure that it came from today's profile) —
+    // and must still record the change: pruning against the already-repaired
+    // inputs made the version print "nothing changed in this version
+    // (identical-input replay)" over a plan set that went 2 → 6.
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    const base = await createPlanningAnalysis(
+      user,
+      { goal: "Legacy AI strip", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+    const stripped = await recomputePlanningAnalysis(user, base.id, { aiToolingAvailable: false }, { pricing });
+
+    // Simulate the OLD destructive override on the stored row.
+    const row = await prisma.planningAnalysis.findUniqueOrThrow({ where: { id: stripped.id } });
+    const stored = row.normalizedInputsJson as { profiles: Array<{ type: string }>; policy: Record<string, unknown> };
+    const { aiToolingAvailable: _dropped, ...legacyPolicy } = stored.policy;
+    await prisma.planningAnalysis.update({
+      where: { id: stripped.id },
+      data: {
+        normalizedInputsJson: {
+          ...stored,
+          profiles: stored.profiles.filter((p) => p.type !== "ai_agent"),
+          policy: legacyPolicy,
+          aiPricing: null,
+        } as unknown as object,
+      },
+    });
+
+    const legacy = await getPlanningAnalysis(user, stripped.id);
+    expect(legacy?.inputsUsed?.aiToolingAvailable).toBe(false);
+    expect(legacy?.inputsUsed?.aiToolingConfigured).toBe(false);
+
+    const repaired = await recomputePlanningAnalysis(user, stripped.id, { aiToolingAvailable: true }, { pricing });
+    expect(repaired.inputsUsed?.aiToolingAvailable).toBe(true);
+    expect(repaired.overrides?.aiToolingAvailable).toBe(true);
+    expect(
+      [...repaired.scenarioSet.candidates, ...repaired.scenarioSet.rejected].some((p) =>
+        p.resources.some((r) => r.type === "ai_agent"),
+      ),
+    ).toBe(true);
+    expect(repaired.warnings.join(" ")).toContain("AI tooling was re-enabled on this version");
+  });
+
+  it("refuses to claim AI tooling it cannot enable", async () => {
+    // Requirement (6): a failed application must say so, never come back
+    // as a version headed "changed in this version: AI tooling available".
+    const noAiCompany = await prisma.company.create({
+      data: { name: `No AI Co ${Date.now()}`, jurisdictionPolicy: { US: true } as object },
+    });
+    const noAiDbUser = await prisma.user.create({
+      data: { companyId: noAiCompany.id, email: `no-ai-${Date.now()}@test.local`, name: "No AI", role: "admin", passwordHash: "x" },
+    });
+    const noAiUser: SessionUser = {
+      id: noAiDbUser.id,
+      companyId: noAiCompany.id,
+      email: noAiDbUser.email,
+      name: noAiDbUser.name,
+      role: "admin",
+    };
+    const template = ContextImportSchema.parse(loadFixture("context-import-template"));
+    await importCompanyContext(noAiUser, {
+      ...template,
+      team: {
+        ...template.team,
+        resourceProfiles: template.team.resourceProfiles.filter((p) => p.type !== "ai_agent"),
+      },
+    });
+    const base = await createPlanningAnalysis(
+      noAiUser,
+      { goal: "No AI workspace", workItems: template.work.items, constraints: { budgetUsd: null, deadlineWeeks: null } },
+      { pricing },
+    );
+    // Honest read-back: this workspace has no AI tooling to offer.
+    expect(base.inputsUsed?.aiToolingAvailable).toBe(false);
+    expect(base.inputsUsed?.aiToolingConfigured).toBe(false);
+
+    await expect(
+      recomputePlanningAnalysis(noAiUser, base.id, { aiToolingAvailable: true }, { pricing }),
+    ).rejects.toThrow(/no AI agent resource profile is configured/i);
   });
 
   it("replays the pinned AI pricing even when the current snapshot moved", async () => {
@@ -492,3 +874,245 @@ function recommendedCost(response: { scenarioSet: { candidates: Array<{ id: stri
   const plan = response.scenarioSet.candidates.find((c) => c.id === response.scenarioSet.recommendedPlanId);
   return plan?.cost.total.expected ?? 0;
 }
+
+describe("rescue: async lifecycle, near-feasible ladder, answers", () => {
+  // Parsed through the request schema so the literals carry the same
+  // defaulted shape the HTTP route produces.
+  const structuredItems = CreateAnalysisRequestSchema.parse({
+    goal: "shape-only",
+    workItems: [
+      {
+        title: "Auth hardening",
+        estimatedHours: { optimistic: 60, expected: 80, pessimistic: 120 },
+        labels: ["backend", "security"],
+      },
+      {
+        title: "Billing exports",
+        estimatedHours: { optimistic: 40, expected: 60, pessimistic: 90 },
+        labels: ["backend"],
+      },
+      {
+        title: "Docs refresh",
+        estimatedHours: { optimistic: 10, expected: 16, pessimistic: 30 },
+        labels: ["docs"],
+        priority: "low",
+      },
+    ],
+  }).workItems!;
+
+  it("keeps over-target plans as near-feasible candidates with quantified overages, never 'failed'", async () => {
+    const response = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Rescue near-feasible ladder",
+        workItems: structuredItems,
+        constraints: { budgetUsd: 1_000, deadlineWeeks: 1 },
+      },
+      { pricing },
+    );
+
+    expect(response.status).not.toBe("failed");
+    expect(["review_required", "complete"]).toContain(response.status);
+    expect(response.scenarioSet.feasibility).toBe("near_feasible");
+    expect(response.scenarioSet.recommendationBasis).toBe("over_targets");
+    expect(response.scenarioSet.recommendedPlanId).not.toBeNull();
+    expect(response.scenarioSet.candidates.length).toBeGreaterThan(0);
+
+    const recommended = response.scenarioSet.candidates.find(
+      (c) => c.id === response.scenarioSet.recommendedPlanId,
+    );
+    expect(recommended?.withinTargets).toBe(false);
+    expect(recommended?.targetOverages?.length).toBeGreaterThan(0);
+    for (const overage of recommended?.targetOverages ?? []) {
+      expect(overage.overBy).toBeGreaterThan(0);
+      expect(overage.actualValue - overage.limitValue).toBeCloseTo(overage.overBy, 1);
+      expect(overage.overPct).toBeGreaterThan(0);
+    }
+  });
+
+  it("recommends a full-scope within-targets plan under generous targets", async () => {
+    const response = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Rescue generous targets",
+        workItems: structuredItems,
+        constraints: { budgetUsd: 10_000_000, deadlineWeeks: 500 },
+      },
+      { pricing },
+    );
+    expect(response.scenarioSet.feasibility).toBe("feasible");
+    expect(response.scenarioSet.recommendationBasis).toBe("within_targets");
+    const recommended = response.scenarioSet.candidates.find(
+      (c) => c.id === response.scenarioSet.recommendedPlanId,
+    );
+    expect(recommended?.scopePct).toBe(1);
+    expect(recommended?.withinTargets).toBe(true);
+  });
+
+  it("start creates a running row with progress + stored input; execute completes the SAME row", async () => {
+    const request = {
+      goal: "Rescue start/execute lifecycle",
+      workItems: CreateAnalysisRequestSchema.parse({
+        goal: "shape-only",
+        workItems: [{ title: "Unestimated item A" }, { title: "Unestimated item B" }],
+      }).workItems!,
+      constraints: { budgetUsd: null, deadlineWeeks: null },
+    };
+    const started = await startPlanningAnalysis(user, request, { pricing });
+    expect(started.created).toBe(true);
+    expect(started.analysis.status).toBe("running");
+    expect(started.analysis.progress?.stage).toBe("queued");
+    expect(started.analysis.rawInput).toBeDefined();
+
+    const completed = await executePlanningAnalysis(user, started.analysis.id, { pricing });
+    expect(completed.id).toBe(started.analysis.id);
+    expect(["review_required", "complete"]).toContain(completed.status);
+    expect(completed.progress).toBeNull();
+    // Unestimated items produce the single grouped estimates question.
+    expect(completed.questions?.some((q) => q.id === "estimates")).toBe(true);
+
+    const reread = await getPlanningAnalysis(user, started.analysis.id);
+    expect(reread?.status).toBe(completed.status);
+    expect(reread?.questions?.length).toBe(completed.questions?.length);
+  });
+
+  it("duplicate in-flight submissions return the existing run without creating a second row", async () => {
+    const request = {
+      goal: "Rescue duplicate guard",
+      workItems: structuredItems,
+      constraints: { budgetUsd: null, deadlineWeeks: null },
+    };
+    const first = await startPlanningAnalysis(user, request, { pricing });
+    const second = await startPlanningAnalysis(user, request, { pricing });
+    expect(first.created).toBe(true);
+    expect(second.created).toBe(false);
+    expect(second.analysis.id).toBe(first.analysis.id);
+
+    const rows = await prisma.planningAnalysis.count({
+      where: { companyId, goal: "Rescue duplicate guard" },
+    });
+    expect(rows).toBe(1);
+
+    // Completing the run frees the fingerprint for future submissions.
+    await executePlanningAnalysis(user, first.analysis.id, { pricing });
+    const third = await startPlanningAnalysis(user, request, { pricing });
+    expect(third.created).toBe(true);
+    await executePlanningAnalysis(user, third.analysis.id, { pricing });
+  });
+
+  it("answers persist and flow through recompute as declared estimates", async () => {
+    const parent = await createPlanningAnalysis(
+      user,
+      {
+        goal: "Rescue answers flow",
+        workItems: CreateAnalysisRequestSchema.parse({
+          goal: "shape-only",
+          workItems: [{ title: "Mystery migration" }, { title: "Mystery integration" }],
+        }).workItems!,
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      },
+      { pricing },
+    );
+    const estimates = parent.questions?.find((q) => q.id === "estimates");
+    expect(estimates).toBeDefined();
+    const [keyA, keyB] = estimates!.relatedItems.map((i) => i.key);
+
+    const saved = await answerPlanningQuestions(user, parent.id, [
+      {
+        questionId: "estimates",
+        response: "answered",
+        itemValues: { [keyA]: 200, [keyB]: 120 },
+      },
+    ]);
+    expect(saved.answers?.some((a) => a.questionId === "estimates")).toBe(true);
+
+    const overrides = overridesFromAnswers(saved.questions ?? [], saved.answers ?? []);
+    expect(overrides.itemEffortHours).toEqual({ [keyA]: 200, [keyB]: 120 });
+
+    const child = await recomputePlanningAnalysis(user, parent.id, overrides, { pricing });
+    expect(recommendedCost(child)).toBeGreaterThan(recommendedCost(parent));
+
+    const childRow = await prisma.planningAnalysis.findUniqueOrThrow({ where: { id: child.id } });
+    const childInputs = childRow.normalizedInputsJson as {
+      packets: Array<{ id: string; effortProvenance: string; effortHours: { expected: number } }>;
+    };
+    const packetA = childInputs.packets.find((p) => p.id === keyA);
+    expect(packetA?.effortProvenance).toBe("declared");
+    expect(packetA?.effortHours.expected).toBe(200);
+  });
+
+  it("a broken LLM run persists a retryable error and retry + working client completes it", async () => {
+    const badClient = createLlmClient(
+      { mode: "managed", provider: "mock", model: "mock-model", credentialsRef: "none" },
+      { mockResponder: () => "this is not json at all" },
+    );
+    const goodClient = createLlmClient(
+      { mode: "managed", provider: "mock", model: "mock-model", credentialsRef: "none" },
+      {
+        mockResponder: ({ user: prompt }) =>
+          prompt.includes("Normalize the following raw backlog")
+            ? JSON.stringify({
+                items: [{ title: "Rebuild reports page", description: "", dependencies: [] }],
+                duplicates: [],
+                clarifications: [],
+                confidence: 0.8,
+              })
+            : JSON.stringify({
+                category: "frontend",
+                requiredSkills: ["react"],
+                aiSuitability: 0.5,
+                aiSuitabilityRationale: "Standard UI work",
+                reviewIntensity: 0.4,
+                complexity: 0.4,
+                ambiguity: 0.3,
+                securitySensitivityGuess: "none",
+                evidence: [],
+                missingInformation: [],
+                dependencyHints: [],
+                confidence: 0.8,
+              }),
+      },
+    );
+
+    const request = {
+      goal: "Rescue error retry",
+      backlogText: "rebuild the reports page",
+      constraints: { budgetUsd: null, deadlineWeeks: null },
+    };
+    const started = await startPlanningAnalysis(user, request, { llmClient: badClient, pricing });
+    expect(started.created).toBe(true);
+
+    await expect(
+      executePlanningAnalysis(user, started.analysis.id, { llmClient: badClient, pricing }),
+    ).rejects.toThrow();
+
+    const errored = await getPlanningAnalysis(user, started.analysis.id);
+    expect(errored?.status).toBe("error");
+    expect(errored?.error?.code).toBe("LLM_INVALID_OUTPUT");
+    expect(errored?.error?.retryable).toBe(true);
+    // Failure states never show half-built result sections.
+    expect(errored?.scenarioSet.candidates).toEqual([]);
+    // The stored input survives for retry / edit.
+    expect(errored?.rawInput).toBeDefined();
+
+    const rerun = await retryPlanningAnalysis(user, started.analysis.id);
+    expect(rerun.status).toBe("running");
+
+    const completed = await executePlanningAnalysis(user, started.analysis.id, {
+      llmClient: goodClient,
+      pricing,
+    });
+    expect(["review_required", "complete"]).toContain(completed.status);
+    expect(completed.error).toBeNull();
+  });
+
+  it("whitespace-only backlogText is rejected at the contract, before any LLM call", () => {
+    expect(() =>
+      CreateAnalysisRequestSchema.parse({
+        goal: "x",
+        backlogText: "   ",
+        constraints: { budgetUsd: null, deadlineWeeks: null },
+      }),
+    ).toThrow();
+  });
+});
