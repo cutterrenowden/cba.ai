@@ -1,8 +1,12 @@
 import {
-  loadFixture,
   type CreateAnalysisRequest,
   type WorkItemInput,
 } from "@cba/contracts";
+// Static JSON imports (not `loadFixture`): the fixtures must be inlined into
+// the server bundle, because the production standalone/Docker image does not
+// ship packages/contracts/fixtures/ and a runtime fs read 500s the dashboard.
+import demoBacklogJson from "@cba/contracts/fixtures/demo-backlog.json";
+import demoDeadlineBacklogJson from "@cba/contracts/fixtures/demo-deadline-backlog.json";
 
 /**
  * The "Load demo project" sample comes from the shared `demo-backlog`
@@ -34,7 +38,7 @@ interface DemoBacklogFixture {
   };
 }
 
-const fixture = loadFixture("demo-backlog") as DemoBacklogFixture;
+const fixture = demoBacklogJson as unknown as DemoBacklogFixture;
 
 export const DEMO_ANALYSIS_REQUEST: CreateAnalysisRequest = {
   goal: fixture.data.goal,
@@ -52,7 +56,7 @@ export const DEMO_ANALYSIS_REQUEST: CreateAnalysisRequest = {
  * demo content. Loaded after the flagship so it is the analysis a manager
  * lands on first.
  */
-const deadlineFixture = loadFixture("demo-deadline-backlog") as DemoBacklogFixture;
+const deadlineFixture = demoDeadlineBacklogJson as unknown as DemoBacklogFixture;
 
 export const DEMO_DEADLINE_ANALYSIS_REQUEST: CreateAnalysisRequest = {
   goal: deadlineFixture.data.goal,

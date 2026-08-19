@@ -10,7 +10,9 @@
  * pipeline. This file is the entire extent of the demo fixture; no result
  * number originates here.
  */
-import { loadFixture } from "@cba/contracts";
+// Static import (not `loadFixture`): the fixture must be inlined into the
+// server bundle - the production standalone image has no fixtures directory.
+import meridianBacklogJson from "@cba/contracts/fixtures/meridian-backlog.json";
 
 export const DEMO_JIRA_HOST = "https://meridian-demo.atlassian.net";
 
@@ -42,7 +44,7 @@ function adf(text: string) {
 }
 
 function demoIssues() {
-  const backlog = loadFixture("meridian-backlog") as {
+  const backlog = meridianBacklogJson as unknown as {
     data: { items: BacklogItem[] };
   };
   return backlog.data.items.map((item) => ({

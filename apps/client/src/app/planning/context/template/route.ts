@@ -1,4 +1,6 @@
-import { loadFixture } from "@cba/contracts";
+// Static import (not `loadFixture`): the fixture must be inlined into the
+// server bundle - the production standalone image has no fixtures directory.
+import contextImportTemplateJson from "@cba/contracts/fixtures/context-import-template.json";
 import { NextResponse } from "next/server";
 import { requireUser } from "@/lib/auth";
 
@@ -11,8 +13,7 @@ import { requireUser } from "@/lib/auth";
  */
 export async function GET() {
   await requireUser();
-  const template = loadFixture("context-import-template");
-  return new NextResponse(JSON.stringify(template, null, 2), {
+  return new NextResponse(JSON.stringify(contextImportTemplateJson, null, 2), {
     headers: {
       "Content-Type": "application/json",
       "Content-Disposition": 'attachment; filename="context-import-template.json"',
