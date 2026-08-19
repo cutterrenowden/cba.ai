@@ -151,6 +151,32 @@ export function describeOverrides(overrides: RecomputeOverrides | null): string[
   if (overrides.aiToolingAvailable !== undefined) {
     parts.push(overrides.aiToolingAvailable ? "AI tooling available" : "AI tooling unavailable");
   }
+  // Answer-driven overrides (rescue iteration 2): a version created from
+  // question answers used to fall through every branch above and be
+  // narrated as "no overrides (identical-input replay)" while its numbers
+  // visibly changed — the version system answering "what changed?" falsely
+  // (evaluator panel P1, confirmed by four roles + skeptic).
+  if (overrides.itemEffortHours && Object.keys(overrides.itemEffortHours).length > 0) {
+    const n = Object.keys(overrides.itemEffortHours).length;
+    parts.push(`Answered effort estimates for ${n} ${n === 1 ? "item" : "items"}`);
+  }
+  if (overrides.reviewCapacityHoursPerWeek !== undefined) {
+    parts.push(`Review capacity ${overrides.reviewCapacityHoursPerWeek} h/week (declared)`);
+  }
+  if (overrides.addDependencies && overrides.addDependencies.length > 0) {
+    const n = overrides.addDependencies.length;
+    parts.push(`${n} confirmed ${n === 1 ? "dependency" : "dependencies"} added`);
+  }
+  if (overrides.answersApplied !== undefined && overrides.answersApplied > 0) {
+    parts.push(`${overrides.answersApplied} saved ${overrides.answersApplied === 1 ? "answer" : "answers"} applied`);
+  }
+  if (overrides.answersRecorded !== undefined && overrides.answersRecorded > 0) {
+    // Free-text answers inform reviewers; they never move the numbers —
+    // saying "applied" for them overclaimed (iteration-3 P1).
+    parts.push(
+      `${overrides.answersRecorded} ${overrides.answersRecorded === 1 ? "answer" : "answers"} recorded for reviewers (does not change the numbers)`,
+    );
+  }
   return parts;
 }
 

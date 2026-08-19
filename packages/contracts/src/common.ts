@@ -82,5 +82,31 @@ export const RecomputeOverridesSchema = z.object({
   riskTolerance: RiskToleranceSchema.optional(),
   /** false removes ai_agent profiles from candidate generation. */
   aiToolingAvailable: z.boolean().optional(),
+  /**
+   * Answer-driven overrides (added in 1.8.0), applied deterministically on
+   * recompute. Keys are work-item external keys; values replace the item's
+   * expected effort hours (range re-derived at ±30%).
+   */
+  itemEffortHours: z.record(z.number().min(0).max(10_000)).optional(),
+  /** Declared weekly review capacity (replaces the unconfigured default). */
+  reviewCapacityHoursPerWeek: z.number().min(0).max(1_000).optional(),
+  /** Confirmed dependencies to add to the packet DAG (from answers). */
+  addDependencies: z
+    .array(z.object({ itemKey: z.string(), dependsOnKey: z.string() }))
+    .max(500)
+    .optional(),
+  /**
+   * Metadata only (never feeds a computation): how many saved question
+   * answers were applied to this recompute, so the lineage banner can
+   * account for answers (including free-text ones) that produce no
+   * numeric override.
+   */
+  answersApplied: z.number().int().min(0).optional(),
+  /**
+   * Metadata only: saved answers that are RECORDED for reviewers but do
+   * not feed any computation (free-text answers). Split from
+   * answersApplied so the lineage never overclaims what moved the numbers.
+   */
+  answersRecorded: z.number().int().min(0).optional(),
 });
 export type RecomputeOverrides = z.infer<typeof RecomputeOverridesSchema>;

@@ -66,8 +66,16 @@ export class FixedWindowRateLimiter {
   }
 }
 
-/** Login brute-force protection: 10 failed attempts per 5 minutes per key. */
+/** Login brute-force protection: 10 failed attempts per 5 minutes per ip:email. */
 export const loginRateLimiter = new FixedWindowRateLimiter(10, 5 * 60 * 1000);
+
+/**
+ * Per-IP aggregate login throttle: 50 attempts per 5 minutes per IP,
+ * regardless of which account is targeted. The ip:email limiter above gives
+ * each account a fresh budget, so on its own it does not stop password
+ * SPRAYING (one guess against many accounts from one IP). This bucket does.
+ */
+export const loginIpRateLimiter = new FixedWindowRateLimiter(50, 5 * 60 * 1000);
 
 /**
  * Password-reset request throttle: 5 per 15 minutes per key. Lower than the
@@ -99,11 +107,21 @@ export const invitationSendRateLimiter = new FixedWindowRateLimiter(
 /**
  * Client IP from proxy headers.
  *
- * Uses the RIGHTMOST x-forwarded-for hop: that entry is appended by our own
- * reverse proxy (Railway) from the actual TCP peer and cannot be forged by
- * the client. Any hops the client sends itself sit to the LEFT of it, so
- * keying on the first hop would let an attacker rotate fake IPs to bypass
- * the per-key limit.
+ * Prefers `x-real-ip`: on Railway/Vercel the edge proxy sets and OVERWRITES
+ * this header with the connecting client's IP (client-supplied values never
+ * reach the app), making it the platform-recommended single source of truth.
+ * This mirrors the marketing app (apps/marketing/src/lib/rate-limit.ts) so
+ * both apps key rate limits the same way; the previous rightmost-XFF-only
+ * approach here collapsed every request into a shared "unknown" bucket when
+ * XFF was absent.
+ *
+ * Fallback uses the RIGHTMOST x-forwarded-for hop: with append semantics that
+ * entry is our own reverse proxy's actual TCP peer and cannot be forged by the
+ * client (client-sent hops sit to the LEFT of it).
+ *
+ * Deployment assumption: the app is only reachable through a proxy that
+ * controls these headers. Rate-limit keys are best-effort abuse mitigation,
+ * not an authorization boundary.
  */
 /** Minimal shape shared by `Headers` and next/headers' `ReadonlyHeaders`. */
 export interface HeaderLookup {
@@ -111,9 +129,16 @@ export interface HeaderLookup {
 }
 
 export function clientIpFromHeaders(headers: HeaderLookup): string {
+  const realIp = headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
   const forwarded = headers.get("x-forwarded-for");
   const hops = forwarded?.split(",").map((hop) => hop.trim()).filter(Boolean) ?? [];
   return hops[hops.length - 1] || "unknown";
+}
+
+/** Per-IP rate-limit key (account-independent), for the spray limiter. */
+export function loginIpRateLimitKey(request: Request): string {
+  return clientIpFromHeaders(request.headers);
 }
 
 /** Rate-limit key: client IP + normalized email. */

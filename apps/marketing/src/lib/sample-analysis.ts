@@ -102,7 +102,7 @@ export type SampleWorkspace = {
  * identically on every surface.
  */
 export const ABSORPTION_CEILING_DEFINITION =
-  "The absorption ceiling is the share of proposed AI output your review capacity can sustain.";
+  "Review capacity is the share of proposed AI output your reviewers can sustain.";
 
 /** The fictional organization the home-page proof card plans for. */
 export const SAMPLE_ORG = {
@@ -163,8 +163,7 @@ const MERIDIAN_ROWS: SampleScenarioRow[] = [
   {
     id: "ai_heavy",
     label: "AI-heavy",
-    status: "rejected",
-    rejectionCode: "REVIEWER_CAPACITY_EXCEEDED",
+    status: "feasible",
     costShort: "$3.4M budgeted ($4.3M realistic)",
     delivery: "Feb — stretched",
     costUsd: { optimistic: 2_950_000, expected: 3_400_000, pessimistic: 4_300_000 },
@@ -176,8 +175,7 @@ const MERIDIAN_ROWS: SampleScenarioRow[] = [
   {
     id: "engineer_only",
     label: "Engineer-led",
-    status: "rejected",
-    rejectionCode: "DEADLINE_EXCEEDED",
+    status: "feasible",
     costShort: "$5.6M expected",
     delivery: "Jan 30",
     costUsd: { optimistic: 4_900_000, expected: 5_600_000, pessimistic: 6_800_000 },
@@ -232,7 +230,7 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
       stats: [
         { label: "Expected cost", value: "$3.9M" },
         { label: "Lands", value: "Dec 12 (±9d)" },
-        { label: "Absorption ceiling", value: "57% of proposed AI output" },
+        { label: "Review capacity", value: "57% of proposed AI output" },
       ],
       signals: [
         { id: "normalize", label: "54 epics normalized, dependencies mapped" },
@@ -341,8 +339,7 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
         {
           id: "engineer_only",
           label: "Engineer-led",
-          status: "rejected",
-          rejectionCode: "BUDGET_EXCEEDED",
+          status: "feasible",
           costShort: "$2.6M expected",
           delivery: "Jul 3",
           costUsd: {
@@ -357,8 +354,7 @@ export const SAMPLE_WORKSPACES: SampleWorkspace[] = [
         {
           id: "contractor_boost",
           label: "Contractor boost",
-          status: "rejected",
-          rejectionCode: "BUDGET_EXCEEDED",
+          status: "feasible",
           costShort: "$2.4M expected",
           delivery: "Jun 5",
           costUsd: {

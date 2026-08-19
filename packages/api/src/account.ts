@@ -6,6 +6,7 @@ import { prisma } from "@cba/db";
 import bcrypt from "bcryptjs";
 
 import { writeAuditLog } from "./audit";
+import { PASSWORD_BCRYPT_COST } from "./password";
 import type { SessionUser } from "./rbac";
 
 /** Current password re-verification failed (HTTP 401). */
@@ -33,7 +34,7 @@ export async function changeOwnPassword(
   const verified = await bcrypt.compare(input.currentPassword, dbUser.passwordHash);
   if (!verified) throw new InvalidCurrentPasswordError();
 
-  const passwordHash = await bcrypt.hash(input.newPassword, 10);
+  const passwordHash = await bcrypt.hash(input.newPassword, PASSWORD_BCRYPT_COST);
   // Bumping sessionVersion revokes every outstanding session for the user;
   // the caller re-issues the current session's cookie afterwards.
   await prisma.user.update({

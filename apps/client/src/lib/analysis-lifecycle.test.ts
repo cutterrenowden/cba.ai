@@ -28,7 +28,7 @@ describe("analysisLifecycleStatus", () => {
   });
 
   it("failed runs read as no-viable-plan regardless of review state", () => {
-    expect(analysisLifecycleStatus("failed", "pending").label).toBe("No viable plan");
+    expect(analysisLifecycleStatus("failed", "pending").label).toBe("No plan possible");
     expect(analysisLifecycleStatus("failed", "pending").tone).toBe("rejected");
   });
 

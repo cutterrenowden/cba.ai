@@ -9,6 +9,7 @@ import {
   LlmValidationError,
 } from "@cba/ai";
 import {
+  DeletionConfirmationError,
   HTTP_STATUS_BY_ERROR_CODE,
   IntegrationNotConnectedError,
   InvalidCurrentPasswordError,
@@ -178,6 +179,11 @@ export function toErrorResponse(err: unknown): NextResponse {
   }
   if (err instanceof InvalidCurrentPasswordError) {
     return apiError("UNAUTHORIZED", err.message);
+  }
+  if (err instanceof DeletionConfirmationError) {
+    // Wrong password / mismatched workspace name on account deletion — a
+    // user-correctable client error, not a server fault.
+    return apiError("VALIDATION_ERROR", err.message);
   }
   if (err instanceof IntegrationNotConnectedError) {
     return apiError("INTEGRATION_NOT_CONNECTED", err.message, { provider: err.provider });

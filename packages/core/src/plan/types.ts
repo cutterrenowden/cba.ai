@@ -108,10 +108,16 @@ export interface ExecutionPlanInput {
   /** Pricing-table id of the AI model used by ai_agent resources. */
   aiModelId?: string;
   /**
-   * Declared scope of the plan (1 = full). Since the deferral model
-   * (trust cycle 3) this is a LABEL: reduced-scope plans contain only the
-   * kept packets at full effort, and the reduction lives in
-   * deferredPacketIds — nothing multiplies effort by scopePct anymore.
+   * The scope TARGET this plan was generated at (1 = full backlog) — the
+   * ladder rung, and the `@suffix` in the plan id. Since the deferral model
+   * (trust cycle 3) it is a LABEL, never a factor: reduced-scope plans
+   * contain only the kept packets at FULL effort, and the reduction lives
+   * in deferredPacketIds. Nothing multiplies effort by scopePct.
+   *
+   * It is a floor, not an outcome: whole items rarely divide to the
+   * requested percentage, so a scope-0.7 plan usually delivers more than
+   * 70%. Surfaces quoting a delivered percentage must read
+   * `deliveredEffortShare`, not this.
    */
   scopePct: number;
   /**
@@ -120,7 +126,64 @@ export interface ExecutionPlanInput {
    * effort budget. Empty/absent for full-scope plans.
    */
   deferredPacketIds?: string[];
+  /**
+   * What this plan ACTUALLY delivers: kept expected effort as a share of
+   * the submitted backlog's expected effort (1 = full backlog). Together
+   * with `packets` and `deferredPacketIds` it partitions the submission —
+   * the delivered set, the deferred set, and the share of the work each
+   * carries all come from one selection. Absent on plans stored before the
+   * field existed; readers should fall back to `scopePct` there.
+   */
+  deliveredEffortShare?: number;
+  /**
+   * Packets the template routed to HUMAN execution because company policy
+   * forbids AI implementation at their security sensitivity. Disclosure
+   * for the UI ("kept human-owned per policy"); the assignments already
+   * reflect the routing.
+   *
+   * DELIBERATELY NARROW: it records only items AI would OTHERWISE have
+   * executed — those scoring above the template's own suitability
+   * threshold. It is therefore NOT the answer to "why is this item
+   * human-owned?", and surfaces that used it as one disagreed with each
+   * other. Read `humanOwnershipReasons` for that.
+   */
+  policyReroutedPacketIds?: string[];
+  /**
+   * The ONE canonical reason each fully human-owned packet is not executed
+   * by AI (see `HumanOwnershipReason`). Present on plans that staff AI at
+   * all; absent (and to be treated as unknown) on plans stored before the
+   * field existed.
+   */
+  humanOwnershipReasons?: Record<string, HumanOwnershipReason>;
 }
+
+/**
+ * Why an item in an AI-staffed plan is human-owned — derived once, in the
+ * engine, so every surface tells the same story.
+ *
+ * THE DEFECT THIS EXISTS FOR (evaluator: VP). On an AI-heavy plan the hero
+ * said two security-labeled items stayed human because they were "a poor fit
+ * for AI generation", the evidence section said they stayed human "under the
+ * AI usage policy" because they were security-labeled, and the recommended
+ * card showed no policy disclosure at all — three surfaces, three stories,
+ * about the governance guarantee that matters most. Each surface had derived
+ * the reason for itself from a different signal: the card and the hero from
+ * `policyReroutedPacketIds` (which records only work AI would otherwise have
+ * done, so it is empty when a restricted item ALSO scores low on
+ * suitability), the evidence from the security classification.
+ *
+ * THE TIE-BREAK RULE. An item can be human-owned for both reasons at once.
+ * When policy would keep a security-sensitive item human, that is the
+ * governance-relevant fact and it wins — the customer's guarantee is that
+ * policy holds regardless of how the profiler scored the work. Where policy
+ * has nothing to say, the reason is suitability, and it is stated as such
+ * rather than dressed up as policy.
+ */
+export type HumanOwnershipReason =
+  /** Security-sensitive, and company policy keeps it off AI. */
+  | "policy_restricted"
+  /** Policy is silent; the profiler rated it a poor fit for AI generation. */
+  | "low_ai_suitability";
 
 const SHARE_TOLERANCE = 1e-6;
 

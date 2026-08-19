@@ -113,6 +113,17 @@ export function availableHoursPerWeek(profile: ResourceProfile, config = DEFAULT
   return profile.headcount * config.baseWeekHours * profile.availabilityPct * (1 - profile.allocationPct);
 }
 
+/**
+ * Review hours/week this profile contributes to the org's declared review
+ * capacity. Single definition, used by the capacity report, by the
+ * declared-capacity redistribution (scenario.ts), and by anything that must
+ * compare the two — they drifted apart once already, and the drift is what
+ * made a declared-capacity override inert on the schedule.
+ */
+export function declaredReviewHoursPerWeek(profile: ResourceProfile): number {
+  return (profile.reviewHoursPerWeek ?? 0) * profile.headcount * profile.availabilityPct;
+}
+
 const SENSITIVITY_ORDER: SensitivityLevel[] = ["none", "low", "medium", "high"];
 
 /**
@@ -242,7 +253,7 @@ export function computeCapacityReport(
 
   // --- Reviewer capacity: AI throughput is review-bound ---
   const reviewerHoursAvailable = profiles.reduce(
-    (sum, p) => sum + (p.reviewHoursPerWeek ?? 0) * p.headcount * p.availabilityPct,
+    (sum, p) => sum + declaredReviewHoursPerWeek(p),
     0,
   );
 
@@ -334,7 +345,14 @@ export function computeAbsorptionCeiling(args: {
     bindingConstraint: reviewerBound ? "reviewer_capacity" : "ai_suitable_work_volume",
     notes: reviewerBound
       ? [
-          `Review capacity supports ${Math.round(multiplier * 100)}% of the proposed AI output, assuming the backlog's review load spreads evenly over ${horizonWeeks} weeks: full agent execution needs ${round2(requiredPerWeek)} review h/wk on that assumption and the org sustains ${round2(reviewerHoursAvailable)} (demand exceeds capacity by ${shortfall} h/wk). A shorter actual schedule concentrates the load and lowers the supported share. Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity — and are only rejected when a deadline, budget, or policy makes that stretch infeasible.`,
+          // The last sentence states the engine's actual behavior. It used to
+          // promise rejection "when a deadline, budget, or policy makes that
+          // stretch infeasible" — but deadline and budget are TARGETS that
+          // disclose an overage rather than remove a plan, and the engine was
+          // meanwhile rejecting plans that could stretch. Both halves are now
+          // true: plans stretch, the delay is disclosed against the targets,
+          // and only a hard constraint removes a plan.
+          `Review capacity supports ${Math.round(multiplier * 100)}% of the proposed AI output, assuming the backlog's review load spreads evenly over ${horizonWeeks} weeks: full agent execution needs ${round2(requiredPerWeek)} review h/wk on that assumption and the org sustains ${round2(reviewerHoursAvailable)} (demand exceeds capacity by ${shortfall} h/wk). A shorter actual schedule concentrates the load and lowers the supported share. Agent-heavy plans remain schedulable — their timelines stretch to fit review capacity, and the added wait is inside the durations shown and measured against your deadline and budget targets. A plan is removed only by a hard constraint: company policy, staffing limits, or review capacity of zero, which no schedule can stretch to fit.`,
         ]
       : [
           `Review capacity (${round2(reviewerHoursAvailable)} h/wk) supports the full proposed AI output with ${round2(multiplier)}x headroom, assuming the backlog's review load spreads evenly over ${horizonWeeks} weeks; AI-suitable work volume is the binding constraint.`,

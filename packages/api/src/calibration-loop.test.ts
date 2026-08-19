@@ -9,6 +9,7 @@ import { prisma } from "@cba/db";
 import type { PricingResult } from "@cba/pricing";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
+import { parseProviderUsageExport } from "./ai-usage-actuals";
 import {
   getCalibrationOverview,
   listAnalysisOutcomes,
@@ -284,6 +285,229 @@ describe("outcome integrity", () => {
     expect(partialRow?.effortRatio).toBeNull();
     expect(partialRow?.notes.some((n) => n.includes("not comparable"))).toBe(true);
     expect(overview.analysesWithoutOutcome).toBeGreaterThanOrEqual(0);
+  });
+});
+
+describe("AI-usage actuals on outcomes", () => {
+  it("persists actuals with the outcome and reads them back with derived burn", async () => {
+    const analysis = await makeAnalysis(admin, "AI actuals roundtrip");
+    await logAnalysisOutcome(admin, analysis.id, {
+      actualTimeHours: 200,
+      aiUsageActuals: {
+        source: "manual",
+        periodCovered: { from: "2026-07-06", to: "2026-07-17" },
+        totalTokens: 82_970_000,
+        agentHours: 160,
+        loops: 1_200,
+        retriesObserved: 300,
+        providerSpendUsd: 127,
+        notes: "Typed from the provider console for the delivery window.",
+      },
+    });
+
+    const outcomes = await listAnalysisOutcomes(admin, analysis.id);
+    expect(outcomes[0].aiUsageActuals).toMatchObject({
+      source: "manual",
+      totalTokens: 82_970_000,
+      agentHours: 160,
+      tokensPerAgentHour: 518_563, // derived at read time, never stored
+    });
+
+    // A record without actuals stays SQL NULL (never `{}`) and reads null.
+    const bare = await logAnalysisOutcome(admin, analysis.id, { actualTimeHours: 210 });
+    const bareRow = await prisma.outcomeRecord.findUniqueOrThrow({ where: { id: bare.id } });
+    expect(bareRow.aiUsageActualsJson).toBeNull();
+    const relisted = await listAnalysisOutcomes(admin, analysis.id);
+    expect(relisted[0].aiUsageActuals).toBeNull();
+    expect(relisted[1].aiUsageActuals?.totalTokens).toBe(82_970_000);
+  });
+
+  it("rejects negative and contradictory actuals at the door", async () => {
+    const analysis = await makeAnalysis(admin, "AI actuals validation");
+    await expect(
+      logAnalysisOutcome(admin, analysis.id, {
+        actualTimeHours: 100,
+        aiUsageActuals: { source: "manual", totalTokens: -1 },
+      }),
+    ).rejects.toThrow();
+    await expect(
+      logAnalysisOutcome(admin, analysis.id, {
+        actualTimeHours: 100,
+        aiUsageActuals: {
+          source: "manual",
+          totalTokens: 1_000,
+          tokensByType: {
+            uncachedInput: 900,
+            cachedRead: 900,
+            cacheWrite: 100,
+            tool: 50,
+            output: 50,
+          },
+        },
+      }),
+    ).rejects.toThrow(/contradicts/);
+  });
+
+  it("a parsed provider-export fixture logs and reads back as fixture-sourced actuals", async () => {
+    const analysis = await makeAnalysis(admin, "AI actuals from export fixture");
+    const actuals = parseProviderUsageExport(
+      loadFixture("provider-usage-export-anthropic"),
+    );
+    await logAnalysisOutcome(admin, analysis.id, {
+      actualTimeHours: 320,
+      aiUsageActuals: actuals,
+    });
+    const [latest] = await listAnalysisOutcomes(admin, analysis.id);
+    expect(latest.aiUsageActuals?.source).toBe("provider_export_fixture");
+    expect(latest.aiUsageActuals?.totalTokens).toBe(82_970_000);
+    expect(latest.aiUsageActuals?.providerSpendUsd).toBe(127);
+    // The export knows no agent-hours, so no burn rate is invented.
+    expect(latest.aiUsageActuals?.tokensPerAgentHour).toBeNull();
+    expect(latest.aiUsageActuals?.notes).toMatch(/SYNTHETIC/);
+  });
+
+  it("overview aiCalibration gates below 3 recorded outcomes, then derives the median", async () => {
+    // Isolated tenant: sample counts must not depend on sibling tests.
+    const c = await makeTenant("C", "admin");
+    try {
+      await importCompanyContext(c.user, loadFixture("context-import-template"));
+
+      const first = await makeAnalysis(c.user, "AI calibration sample 1");
+      await logAnalysisOutcome(c.user, first.id, {
+        actualTimeHours: 250,
+        aiUsageActuals: { source: "manual", totalTokens: 80_000_000, agentHours: 200 },
+      });
+      const gated = await getCalibrationOverview(c.user);
+      expect(gated.aiCalibration).toMatchObject({
+        tokensPerAgentHour: null,
+        sampleSize: 1,
+      });
+      expect(gated.aiCalibration?.confidenceNote).toMatch(/Insufficient history/);
+      expect(gated.aiCalibration?.confidenceNote).toMatch(/1 of 3/);
+
+      const second = await makeAnalysis(c.user, "AI calibration sample 2");
+      await logAnalysisOutcome(c.user, second.id, {
+        actualTimeHours: 260,
+        aiUsageActuals: { source: "manual", totalTokens: 100_000_000, agentHours: 200 },
+      });
+      const third = await makeAnalysis(c.user, "AI calibration sample 3");
+      await logAnalysisOutcome(c.user, third.id, {
+        actualTimeHours: 270,
+        aiUsageActuals: { source: "manual", totalTokens: 120_000_000, agentHours: 200 },
+      });
+
+      const derived = await getCalibrationOverview(c.user);
+      expect(derived.aiCalibration).toMatchObject({
+        tokensPerAgentHour: 500_000, // median of 400k / 500k / 600k
+        sampleSize: 3,
+      });
+      expect(derived.aiCalibration?.confidenceNote).toMatch(/median/i);
+    } finally {
+      await cleanupTenant(c.companyId);
+    }
+  });
+
+  it("recorded actuals reach the ESTIMATE, not just the calibration report", async () => {
+    // The gap this closes: recorded AI usage used to stop at the overview
+    // above. Nothing supplied it to the estimator, so every scale check the
+    // engine ran was a benchmark checking a benchmark — and it said so.
+    const c = await makeTenant("D", "admin");
+    try {
+      await importCompanyContext(c.user, loadFixture("context-import-template"));
+
+      const before = await makeAnalysis(c.user, "AI estimate with no history");
+      const beforePlan = before.scenarioSet.candidates.find((p) => p.aiUsage)!;
+      expect(beforePlan).toBeDefined();
+      const beforeCheck = beforePlan.aiUsage!.validation.scaleChecks?.find(
+        (check) => check.method === "company_history_burn",
+      );
+      // Unavailable — never a silent pass.
+      expect(beforeCheck?.status).toBe("unavailable");
+      expect(beforePlan.aiUsage!.evidence).toMatchObject({
+        calibrationApplied: false,
+        recordedSampleSize: 0,
+      });
+
+      // Three recorded outcomes at 400k / 500k / 600k tokens per agent-hour.
+      for (const [i, tokens] of [80_000_000, 100_000_000, 120_000_000].entries()) {
+        const run = await makeAnalysis(c.user, `AI estimate history ${i}`);
+        await logAnalysisOutcome(c.user, run.id, {
+          actualTimeHours: 250,
+          aiUsageActuals: { source: "manual", totalTokens: tokens, agentHours: 200 },
+        });
+      }
+
+      const after = await makeAnalysis(c.user, "AI estimate with history");
+      const plan = after.scenarioSet.candidates.find((p) => p.aiUsage)!;
+      const usage = plan.aiUsage!;
+
+      // Layer 1 is calibrated, and labeled as company history.
+      expect(usage.evidence).toMatchObject({ calibrationApplied: true, recordedSampleSize: 3 });
+      expect(usage.assumptions.some((a) => a.source === "company_history")).toBe(true);
+      const burn = usage.workload.totalTokens.expected / usage.workload.agentHours;
+      expect(burn).toBeGreaterThan(450_000);
+      expect(burn).toBeLessThan(550_000);
+
+      // Layer 3's measured check RAN.
+      const check = usage.validation.scaleChecks?.find(
+        (c_) => c_.method === "company_history_burn",
+      );
+      expect(check?.status).toBe("passed");
+      expect(check?.detail).toMatch(/3 recorded outcome/);
+
+      // …and the honesty ledger crossed the boundary intact.
+      expect(usage.reconciliation?.reconciles).toBe(true);
+      expect(usage.reconciliation?.toolTokenTreatment).toMatch(/input rate/);
+      expect(
+        usage.validation.scaleChecks?.find((c_) => c_.method === "repository_scale")?.status,
+      ).toBe("unavailable");
+      expect(
+        usage.workloadDrivers?.find((d) => d.key === "cachedReadPerLoop")?.origin,
+      ).toBe("company_history");
+      // The driver the whole forecast is proportional to is still a
+      // benchmark, and does not get relabeled by a burn calibration.
+      expect(
+        usage.workloadDrivers?.find((d) => d.key === "agentHoursPerEffortHour")?.origin,
+      ).toBe("benchmark");
+    } finally {
+      await cleanupTenant(c.companyId);
+    }
+  });
+
+  it("pins the history a run was calibrated against, so a recompute replays it", async () => {
+    const c = await makeTenant("E", "admin");
+    try {
+      await importCompanyContext(c.user, loadFixture("context-import-template"));
+      for (const [i, tokens] of [80_000_000, 100_000_000, 120_000_000].entries()) {
+        const run = await makeAnalysis(c.user, `pinned history ${i}`);
+        await logAnalysisOutcome(c.user, run.id, {
+          actualTimeHours: 250,
+          aiUsageActuals: { source: "manual", totalTokens: tokens, agentHours: 200 },
+        });
+      }
+      const original = await makeAnalysis(c.user, "pinned AI history");
+      const originalUsage = original.scenarioSet.candidates.find((p) => p.aiUsage)!.aiUsage!;
+      expect(originalUsage.evidence?.recordedSampleSize).toBe(3);
+
+      // A fourth outcome logged AFTER the run, at a very different burn.
+      const later = await makeAnalysis(c.user, "pinned history 4");
+      await logAnalysisOutcome(c.user, later.id, {
+        actualTimeHours: 250,
+        aiUsageActuals: { source: "manual", totalTokens: 600_000_000, agentHours: 200 },
+      });
+
+      // Recompute replays the pinned history: a recompute that changed
+      // nothing else must not silently reprice AI on newer records.
+      const replay = await recomputePlanningAnalysis(c.user, original.id, {}, { pricing });
+      const replayUsage = replay.scenarioSet.candidates.find((p) => p.aiUsage)!.aiUsage!;
+      expect(replayUsage.evidence?.recordedSampleSize).toBe(3);
+      expect(replayUsage.workload.totalTokens.expected).toBeCloseTo(
+        originalUsage.workload.totalTokens.expected,
+        3,
+      );
+    } finally {
+      await cleanupTenant(c.companyId);
+    }
   });
 });
 

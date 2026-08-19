@@ -195,15 +195,13 @@ export function applyMultiplier(
         ),
       };
     case "scope_pct":
-      // Scope variants are generated as explicit candidates; probing scales
-      // packet effort equivalently.
-      return {
-        ...inputs,
-        packets: inputs.packets.map((p) => ({
-          ...p,
-          effortHours: scaleTriplet(p.effortHours, multiplier),
-        })),
-      };
+      // Scope selects whole DELIVERABLES; it never thins an item. Probing
+      // it pins the engine's scope ladder to the probed rung so the same
+      // `applyScope` selection runs — scaling packet effort here (what this
+      // case used to do) modelled "do all the work for less", which is a
+      // productivity assumption, not a scope decision. Multipliers at or
+      // above 1 clamp to the full backlog: there is no scope above 100%.
+      return { ...inputs, scopeLadder: [Math.min(1, Math.max(0.01, multiplier))] };
     case "uncertainty_spread": {
       // Widen/narrow ranges around the expected value without moving it.
       return {

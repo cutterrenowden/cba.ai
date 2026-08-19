@@ -12,6 +12,7 @@ import {
   disconnectJira,
   getJiraCredentials,
   listIntegrationStatuses,
+  purgeJiraData,
 } from "./jira";
 import type { SessionUser } from "./rbac";
 
@@ -132,5 +133,113 @@ describe("credentials + status", () => {
       where: { companyId_provider: { companyId, provider: "jira" } },
     });
     expect(connection?.credentialsJson).toBeNull();
+  });
+});
+
+describe("purgeJiraData", () => {
+  // Two tenants, each with imported Jira work items + a sync run, to prove the
+  // purge is tenant-scoped: purging tenant A must not touch tenant B.
+  let coA: string;
+  let coB: string;
+  let adminA: SessionUser;
+  let managerA: SessionUser;
+
+  async function seedTenant(name: string): Promise<string> {
+    const company = await prisma.company.create({
+      data: { name, jurisdictionPolicy: { US: true } as object },
+    });
+    const connection = await prisma.integrationConnection.create({
+      data: {
+        companyId: company.id,
+        provider: "jira",
+        status: "connected",
+        scopes: ["issues:read"],
+        dataCategories: ["issue metadata"],
+        credentialsJson: { encrypted: "sealed", site: "x.atlassian.net" },
+        lastSyncAt: new Date(),
+      },
+    });
+    await prisma.externalWorkItem.createMany({
+      data: [1, 2].map((n) => ({
+        companyId: company.id,
+        connectionId: connection.id,
+        provider: "jira" as const,
+        externalKey: `${name}-${n}`,
+        title: `Issue ${n}`,
+        status: "To Do",
+        contentHash: `hash-${name}-${n}`,
+        normalizedJson: { description: "secret issue text" } as object,
+        rawJson: {} as object,
+      })),
+    });
+    await prisma.integrationSyncRun.create({
+      data: { companyId: company.id, connectionId: connection.id, status: "succeeded" },
+    });
+    return company.id;
+  }
+
+  beforeAll(async () => {
+    coA = await seedTenant(`Purge A ${Date.now()}`);
+    coB = await seedTenant(`Purge B ${Date.now()}`);
+    const [ua, ma] = await Promise.all([
+      prisma.user.create({
+        data: { companyId: coA, email: `pa-admin-${Date.now()}@t.local`, name: "a", passwordHash: "x", role: "admin" },
+      }),
+      prisma.user.create({
+        data: { companyId: coA, email: `pa-mgr-${Date.now()}@t.local`, name: "m", passwordHash: "x", role: "manager" },
+      }),
+    ]);
+    adminA = { id: ua.id, email: ua.email, name: "a", role: "admin", companyId: coA };
+    managerA = { id: ma.id, email: ma.email, name: "m", role: "manager", companyId: coA };
+  });
+
+  afterAll(async () => {
+    for (const id of [coA, coB]) {
+      await prisma.externalWorkItem.deleteMany({ where: { companyId: id } });
+      await prisma.integrationSyncRun.deleteMany({ where: { companyId: id } });
+      await prisma.integrationConnection.deleteMany({ where: { companyId: id } });
+      await prisma.auditLog.deleteMany({ where: { companyId: id } });
+      await prisma.user.deleteMany({ where: { companyId: id } });
+      await prisma.company.deleteMany({ where: { id } });
+    }
+  });
+
+  it("is admin-only (manager is forbidden)", async () => {
+    await expect(purgeJiraData(managerA)).rejects.toThrow(/Forbidden/);
+  });
+
+  it("deletes the caller's imported items and sync runs, leaving other tenants untouched", async () => {
+    const result = await purgeJiraData(adminA);
+    expect(result.workItemsDeleted).toBe(2);
+    expect(result.syncRunsDeleted).toBe(1);
+
+    // Tenant A is empty.
+    expect(await prisma.externalWorkItem.count({ where: { companyId: coA } })).toBe(0);
+    expect(await prisma.integrationSyncRun.count({ where: { companyId: coA } })).toBe(0);
+
+    // Tenant B is completely untouched.
+    expect(await prisma.externalWorkItem.count({ where: { companyId: coB } })).toBe(2);
+    expect(await prisma.integrationSyncRun.count({ where: { companyId: coB } })).toBe(1);
+
+    // Audit row records counts only, never issue text.
+    const audit = await prisma.auditLog.findFirst({
+      where: { companyId: coA, eventType: "integration.data_purged" },
+      orderBy: { createdAt: "desc" },
+    });
+    expect(audit).not.toBeNull();
+    expect(JSON.stringify(audit!.eventPayload)).not.toContain("secret issue text");
+
+    // The connection itself survives (purge is not disconnect); lastSyncAt cleared.
+    const connection = await prisma.integrationConnection.findUnique({
+      where: { companyId_provider: { companyId: coA, provider: "jira" } },
+    });
+    expect(connection).not.toBeNull();
+    expect(connection?.lastSyncAt).toBeNull();
+  });
+
+  it("is idempotent (a second purge deletes nothing)", async () => {
+    const result = await purgeJiraData(adminA);
+    expect(result.workItemsDeleted).toBe(0);
+    expect(result.syncRunsDeleted).toBe(0);
   });
 });

@@ -6,14 +6,16 @@ export type UseCase = {
 
 export const USE_CASES: UseCase[] = [
   {
-    id: "engineering-manager",
-    persona: "Engineering manager",
-    value: "See cost, risk, and review load before assigning platform work.",
+    id: "vp-engineering",
+    persona: "VP Engineering / CTO",
+    value:
+      "Commit a quarterly plan mixing engineers and AI agents — with review capacity and cost ranges computed, not guessed.",
   },
   {
-    id: "finance-analyst",
-    persona: "Finance analyst",
-    value: "Trace recommendations back to auditable cost assumptions.",
+    id: "eng-ops",
+    persona: "Head of Eng Operations",
+    value:
+      "Keep the plan honest week to week: recompute when scope, capacity, or agent spend changes.",
   },
   {
     id: "hr-legal",

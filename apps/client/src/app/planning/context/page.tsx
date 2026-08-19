@@ -9,8 +9,10 @@ import {
 } from "@/components/planning/ui";
 import { requireUser } from "@/lib/auth";
 import { dataSource } from "@/lib/planning-data-source";
+import { AiCostProfileForm } from "./ai-cost-profile-form";
 import { ContextImportForm } from "./context-import-form";
 import {
+  AiCostRatesSummary,
   ContextCompletenessCard,
   ContradictoryFactsList,
   contextViewState,
@@ -77,6 +79,38 @@ export default async function ContextHubPage() {
           </div>
         </div>
       )}
+
+      {/* AI cost rates (accuracy pass): the AI estimate on every analysis
+          tells the customer to "enter them in the AI cost profile" and links
+          here — and until now there was no such field anywhere in the
+          product. It sits above the import panel because it is the one part
+          of company context an engineering leader is likely to change on its
+          own, without re-authoring the whole JSON. */}
+      <div className="mt-stack-md" id="ai-cost-profile">
+        <Panel title="AI cost rates">
+          {contextResult.ok ? (
+            <>
+              <AiCostRatesSummary profile={contextResult.data.org.aiCostProfile} />
+              <div className="mt-stack-md">
+                {canImport ? (
+                  <AiCostProfileForm profile={contextResult.data.org.aiCostProfile} />
+                ) : (
+                  <p className="font-plan-sans text-body-sm text-on-surface-variant">
+                    Changing AI cost rates requires the finance analyst or admin
+                    role. Contact an administrator if these rates are out of date.
+                  </p>
+                )}
+              </div>
+            </>
+          ) : (
+            <p className="font-plan-sans text-body-sm text-on-surface-variant">
+              Import company context first — AI cost rates are saved as part of
+              it. Until then, AI work is priced at the provider&apos;s published
+              list prices, with cache rates derived from the input rate.
+            </p>
+          )}
+        </Panel>
+      </div>
 
       <div className="mt-stack-md">
         <Panel title="Import context">

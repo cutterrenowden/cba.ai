@@ -1,5 +1,6 @@
 import type { PublicExecutionPlan } from "@cba/contracts";
 
+import { nameItemRefs } from "./item-names";
 import { isCapacityWaitWarning } from "./scenario-notices";
 
 type PolicyRejection = PublicExecutionPlan["rejectionReasons"][number];
@@ -36,6 +37,12 @@ export type PlanConstraint = {
   guidanceHref?: { href: string; label: string };
   /** Raw engine values, surfaced only inside "Technical details". */
   technical: { code: string; message: string; bindingConstraint: string };
+  /**
+   * Same-code constraints beyond the first three collapse into this count
+   * on the last kept entry (evaluator panel: one card listed the identical
+   * policy constraint ten times).
+   */
+  moreCount?: number;
 };
 
 export type PlanAdjustmentStatus =
@@ -50,6 +57,7 @@ const CATEGORY_BY_CODE: Record<PolicyRejection["code"], ConstraintCategory> = {
   TOO_MANY_INTERNS: "capacity",
   MENTOR_CAPACITY_EXCEEDED: "capacity",
   REVIEWER_CAPACITY_EXCEEDED: "capacity",
+  AI_TOOLING_UNAVAILABLE: "policy",
   AI_ON_SECURITY_SENSITIVE: "policy",
   INTERN_ON_HIGH_BLAST_RADIUS: "policy",
   INTERN_ON_SECURITY_SENSITIVE: "policy",
@@ -156,26 +164,38 @@ function presentMentorCapacity(message: string): Presentation {
   };
 }
 
+/**
+ * Reached only when the team declares NO review hours at all. A plan that
+ * simply needs more review time than the team has is no longer blocked: the
+ * schedule stretches to fit the review budget and the delay shows up in the
+ * duration, so the old "exceeded / N additional hours required" framing no
+ * longer describes any state the engine produces.
+ */
 function presentReviewerCapacity(message: string): Presentation {
-  const match = message.match(/needs\s+([\d.]+)\s+review h\/wk but only\s+([\d.]+)/i);
-  let detail = message;
-
-  if (match) {
-    const required = Number(match[1]);
-    const available = Number(match[2]);
-    detail =
-      `This plan requires ${round(required)} review hours per week, but only ${round(available)} hours are available. ` +
-      `${round(required - available)} additional review hours per week would be required.`;
-  }
-
   return {
-    title: "Reviewer capacity exceeded",
-    detail,
+    title: "No review capacity declared",
+    detail: message,
     guidance: [
-      "Reduce the volume of AI-generated work that needs review.",
-      "Add reviewer availability, or choose a staffing option with less review load.",
+      "Declare weekly review capacity in Edit inputs and recompute.",
+      "Or give a reviewer weekly review hours in company context.",
     ],
     guidanceHref: CAPACITY_ROUTE,
+  };
+}
+
+/**
+ * The customer's own AI-availability setting removed this plan — a setting
+ * they can put back from Edit inputs, so the guidance says exactly that
+ * rather than sending them to company context.
+ */
+function presentAiToolingUnavailable(): Presentation {
+  return {
+    title: "AI tooling is turned off for this analysis",
+    detail:
+      "This plan staffs AI agents, and AI tooling is set to unavailable for this analysis version, so it was removed from the comparison.",
+    guidance: [
+      "Set AI tooling back to Available in Edit inputs and recompute to compare AI-assisted plans.",
+    ],
   };
 }
 
@@ -241,6 +261,7 @@ const PRESENTERS: Record<PolicyRejection["code"], (message: string) => Presentat
   TOO_MANY_INTERNS: presentInterns,
   MENTOR_CAPACITY_EXCEEDED: presentMentorCapacity,
   REVIEWER_CAPACITY_EXCEEDED: presentReviewerCapacity,
+  AI_TOOLING_UNAVAILABLE: presentAiToolingUnavailable,
   AI_ON_SECURITY_SENSITIVE: presentAiOnSensitive,
   INTERN_ON_SECURITY_SENSITIVE: presentInternOnSensitive,
   INTERN_ON_HIGH_BLAST_RADIUS: presentInternOnBlastRadius,
@@ -262,15 +283,34 @@ const CONTENTION_CONSTRAINT: Omit<PlanConstraint, "technical" | "key"> = {
  * structured reasons do not already cover. Warnings that restate a rejection
  * are dropped so the same condition is never shown twice.
  */
-export function planConstraints(plan: PublicExecutionPlan): PlanConstraint[] {
+export function planConstraints(
+  plan: PublicExecutionPlan,
+  itemTitles: Record<string, string> = {},
+  /** When known, capacity links open the PROJECTED board for this analysis
+   *  (four of five entry points used to drop the parameter — panel P2). */
+  analysisId?: string,
+): PlanConstraint[] {
   const constraints: PlanConstraint[] = [];
   const seen = new Set<string>();
+  const keptPerCode = new Map<string, number>();
+  const MAX_PER_CODE = 3;
 
   for (const reason of plan.rejectionReasons) {
     const presentation = PRESENTERS[reason.code](reason.message);
+    presentation.detail = nameItemRefs(presentation.detail, itemTitles);
     const key = `${reason.code}:${presentation.detail}`;
     if (seen.has(key)) continue;
     seen.add(key);
+
+    // Per-packet constraints repeat one message shape many times; past
+    // three, the extra entries collapse into a count on the last kept one.
+    const kept = keptPerCode.get(reason.code) ?? 0;
+    if (kept >= MAX_PER_CODE) {
+      const last = [...constraints].reverse().find((c) => c.technical.code === reason.code);
+      if (last) last.moreCount = (last.moreCount ?? 0) + 1;
+      continue;
+    }
+    keptPerCode.set(reason.code, kept + 1);
 
     constraints.push({
       key,
@@ -303,6 +343,16 @@ export function planConstraints(plan: PublicExecutionPlan): PlanConstraint[] {
     });
   }
 
+  if (analysisId) {
+    for (const constraint of constraints) {
+      if (constraint.guidanceHref?.href === "/planning/capacity") {
+        constraint.guidanceHref = {
+          ...constraint.guidanceHref,
+          href: `/planning/capacity?analysis=${encodeURIComponent(analysisId)}`,
+        };
+      }
+    }
+  }
   return constraints;
 }
 

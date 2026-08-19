@@ -1,0 +1,901 @@
+{
+  "evidenceClass": "measured",
+  "evidenceTier": "local_same_agent",
+  "execution": {
+    "acceptance": {
+      "allPassed": true,
+      "changeSurfaceChecked": true,
+      "changedFiles": [
+        "packages/integrations/src/repository/extract.test.ts",
+        "packages/integrations/src/repository/extract.ts"
+      ],
+      "commands": [
+        {
+          "command": "pnpm --filter @cba/integrations test",
+          "durationSeconds": 2.53,
+          "exitCode": 0,
+          "outputTail": "> @cba/integrations@0.1.0 test C:\\Users\\fenlei\\Downloads\\cba\\cba-ai-layer1\\.benchmark-checkouts\\cba-ai-layer1--cba-ignorerules-match-feature--r1\\packages\\integrations\n> vitest run\n\n\n\u001b[1m\u001b[7m\u001b[36m RUN \u001b[39m\u001b[27m\u001b[22m \u001b[36mv2.1.9 \u001b[39m\u001b[90mC:/Users/fenlei/Downloads/cba/cba-ai-layer1/.benchmark-checkouts/cba-ai-layer1--cba-ignorerules-match-feature--r1/packages/integrations\u001b[39m\n\n \u001b[32m✓\u001b[39m src/jira/client.test.ts \u001b[2m(\u001b[22m\u001b[2m7 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[90m 11\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m src/jira/map.test.ts \u001b[2m(\u001b[22m\u001b[2m5 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[90m 6\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m src/jira/replay.test.ts \u001b[2m(\u001b[22m\u001b[2m11 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[90m 10\u001b[2mms\u001b[22m\u001b[39m\n \u001b[32m✓\u001b[39m src/repository/extract.test.ts \u001b[2m(\u001b[22m\u001b[2m37 tests\u001b[22m\u001b[2m)\u001b[22m\u001b[90m 280\u001b[2mms\u001b[22m\u001b[39m\n\n\u001b[2m Test Files \u001b[22m \u001b[1m\u001b[32m4 passed\u001b[39m\u001b[22m\u001b[90m (4)\u001b[39m\n\u001b[2m      Tests \u001b[22m \u001b[1m\u001b[32m60 passed\u001b[39m\u001b[22m\u001b[90m (60)\u001b[39m\n\u001b[2m   Start at \u001b[22m 23:38:28\n\u001b[2m   Duration \u001b[22m 822ms\u001b[2m (transform 415ms, setup 0ms, collect 858ms, tests 306ms, environment 1ms, prepare 607ms)\u001b[22m",
+          "passed": true
+        },
+        {
+          "command": "pnpm --filter @cba/integrations run build",
+          "durationSeconds": 3.756,
+          "exitCode": 0,
+          "outputTail": "> @cba/integrations@0.1.0 build C:\\Users\\fenlei\\Downloads\\cba\\cba-ai-layer1\\.benchmark-checkouts\\cba-ai-layer1--cba-ignorerules-match-feature--r1\\packages\\integrations\n> tsc -p tsconfig.json --noEmit",
+          "passed": true
+        },
+        {
+          "command": "git diff --name-only 4d2c11ccb03c28ae89bb32cf8b5c4441d3f142dd",
+          "durationSeconds": 0.044,
+          "exitCode": 0,
+          "outputTail": "packages/integrations/src/repository/extract.test.ts\npackages/integrations/src/repository/extract.ts",
+          "passed": true
+        },
+        {
+          "command": "git diff 4d2c11ccb03c28ae89bb32cf8b5c4441d3f142dd -- packages/integrations/src/repository/extract.ts",
+          "durationSeconds": 0.054,
+          "exitCode": 0,
+          "outputTail": "red` evaluates rules last-match-wins.\n+ */\n+export function parseIgnoreRules(content: string): IgnoreRule[] {\n+  const rules: IgnoreRule[] = [];\n+  for (const rawLine of content.split(\"\\n\")) {\n+    let line = rawLine.trimEnd();\n+    if (line.length === 0 || line[0] === \"#\") continue;\n+\n+    let negated = false;\n+    if (line[0] === \"!\") {\n+      negated = true;\n+      line = line.slice(1);\n+    }\n+\n+    let directoryOnly = false;\n+    if (line.endsWith(\"/\")) {\n+      directoryOnly = true;\n+      line = line.slice(0, -1);\n+    }\n+\n+    let anchored: boolean;\n+    if (line[0] === \"/\") {\n+      anchored = true;\n+      line = line.slice(1);\n+    } else {\n+      anchored = line.includes(\"/\");\n+    }\n+\n+    rules.push({ pattern: line, negated, directoryOnly, anchored });\n+  }\n+  return rules;\n+}\n+\n+/**\n+ * Evaluate ignore rules against one path, last-match-wins as `.gitignore`\n+ * does: each matching rule overrides the running verdict, and a path with no\n+ * matching rule is not ignored.\n+ */\n+export function isPathIgnored(path: string, rules: IgnoreRule[]): boolean {\n+  const segments = path.split(\"/\");\n+  let ignored = false;\n+\n+  for (const rule of rules) {\n+    const regex = globToRegExp(rule.pattern);\n+    let matches: boolean;\n+\n+    if (rule.anchored && !rule.directoryOnly) {\n+      matches = regex.test(path);\n+    } else if (rule.anchored && rule.directoryOnly) {\n+      matches = false;\n+      for (let end = 1; end < segments.length; end += 1) {\n+        if (regex.test(segments.slice(0, end).join(\"/\"))) {\n+          matches = true;\n+          break;\n+        }\n+      }\n+    } else if (!rule.directoryOnly) {\n+      matches = regex.test(segments[segments.length - 1]);\n+    } else {\n+      matches = segments.slice(0, -1).some((segment) => regex.test(segment));\n+    }\n+\n+    if (matches) ignored = !rule.negated;\n+  }\n+\n+  return ignored;\n+}\n+\n function compileChangeSurface(\n   query: ChangeSurfaceQuery | undefined,\n ): { include: RegExp[]; exclude: RegExp[] } | null {",
+          "passed": true
+        }
+      ],
+      "unexpectedChangedFiles": []
+    },
+    "credentialsPresent": {
+      "ANTHROPIC_ADMIN_KEY": false,
+      "ANTHROPIC_API_KEY": true,
+      "ANTHROPIC_BENCHMARK_API_KEY_ID": false,
+      "ANTHROPIC_BENCHMARK_WORKSPACE_ID": false,
+      "OPENAI_API_KEY": false
+    },
+    "directUsage": {
+      "byModel": [
+        {
+          "cacheCreationInputTokens": 72979,
+          "cacheReadInputTokens": 646343,
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 15280,
+          "requestCount": 11,
+          "totalTokens": 734624,
+          "uncachedInputTokens": 22
+        }
+      ],
+      "completeness": "complete",
+      "contamination": "clean",
+      "harnessTotals": {
+        "cacheCreationInputTokens": 102756,
+        "cacheReadInputTokens": 1384871,
+        "outputTokens": 26802,
+        "requestCount": 26,
+        "totalTokens": 1514481,
+        "uncachedInputTokens": 52
+      },
+      "measurementSource": "direct_api_response",
+      "notes": [
+        "The implementer session's final output total (15,280) exceeds the streamed per-response snapshots (46) by 15,234 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+        "The evaluator session's final output total (11,522) exceeds the streamed per-response snapshots (44) by 11,478 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+        "Counted from the `usage` block of each individual model response, by the process that issued it. No provider-side query was required, and no time window had to be proven free of other work — a call this harness did not make cannot be in this ledger.",
+        "Of 1,514,481 tokens across every controlled session, 734,624 are the task's and the remainder is the independent evaluator's. Only the task's are compared against the forecast; the forecast predicts the cost of doing the work, not of checking it."
+      ],
+      "outputFinalizedFromRollup": true,
+      "refusals": [],
+      "reportedCostUsd": 1.2089053,
+      "requests": [
+        {
+          "cacheCreationInputTokens": 40061,
+          "cacheReadInputTokens": 0,
+          "index": 0,
+          "messageId": "msg_011CdtNHdA9AbPDMxGwGbNky",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 6,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 40069,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 9793,
+          "cacheReadInputTokens": 40061,
+          "index": 1,
+          "messageId": "msg_011CdtNHtytf1TmuV3tTW8e5",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 49858,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 7280,
+          "cacheReadInputTokens": 49854,
+          "index": 2,
+          "messageId": "msg_011CdtNJ89ufj3hmWBWdvsnS",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 57139,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 11501,
+          "cacheReadInputTokens": 57134,
+          "index": 3,
+          "messageId": "msg_011CdtNRCoQJQ6HgsXgWJ5g5",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 68640,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 499,
+          "cacheReadInputTokens": 68635,
+          "index": 4,
+          "messageId": "msg_011CdtNRUKoHo6pREZu3KYCw",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 20,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 69156,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 2373,
+          "cacheReadInputTokens": 69134,
+          "index": 5,
+          "messageId": "msg_011CdtNScQjvrgiiLQq7j2oJ",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 5,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 71514,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 682,
+          "cacheReadInputTokens": 71507,
+          "index": 6,
+          "messageId": "msg_011CdtNTGPzpyqvJyaEVpVNG",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 72192,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 214,
+          "cacheReadInputTokens": 72189,
+          "index": 7,
+          "messageId": "msg_011CdtNTT5hCh7nGkpCYnt6z",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 72407,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 205,
+          "cacheReadInputTokens": 72403,
+          "index": 8,
+          "messageId": "msg_011CdtNTdbTorXPKXVLvo5zs",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 72611,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 210,
+          "cacheReadInputTokens": 72608,
+          "index": 9,
+          "messageId": "msg_011CdtNUD2NzjEK8gPnJ1Pup",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 72821,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 161,
+          "cacheReadInputTokens": 72818,
+          "index": 10,
+          "messageId": "msg_011CdtNUPTSBwRUQM3X4341j",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+          "totalTokens": 72983,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 14887,
+          "cacheReadInputTokens": 29272,
+          "index": 11,
+          "messageId": "msg_011CdtNVVuQn9X4yZD31Wsao",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 44165,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1937,
+          "cacheReadInputTokens": 44159,
+          "index": 12,
+          "messageId": "msg_011CdtNVzxePtinUTzRmEvXf",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 46100,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 406,
+          "cacheReadInputTokens": 46096,
+          "index": 13,
+          "messageId": "msg_011CdtNWTX4ki7r1HdiUx5H2",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 46508,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 330,
+          "cacheReadInputTokens": 46502,
+          "index": 14,
+          "messageId": "msg_011CdtNWgUgTdtUbcE3Ffp5y",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 46838,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 127,
+          "cacheReadInputTokens": 46832,
+          "index": 15,
+          "messageId": "msg_011CdtNWyrhMmgwJwDWq3LVg",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 46964,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 293,
+          "cacheReadInputTokens": 46959,
+          "index": 16,
+          "messageId": "msg_011CdtNXFsMtoP3fEit9L93v",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 47258,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 752,
+          "cacheReadInputTokens": 47252,
+          "index": 17,
+          "messageId": "msg_011CdtNXeg4YFDrPFS8pfvRz",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 48007,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 429,
+          "cacheReadInputTokens": 48004,
+          "index": 18,
+          "messageId": "msg_011CdtNYFXZ7xg2fsDfkA5rD",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 48438,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 267,
+          "cacheReadInputTokens": 48433,
+          "index": 19,
+          "messageId": "msg_011CdtNYVEoxbtWm67NHDuyP",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 5,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 48707,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 4942,
+          "cacheReadInputTokens": 48700,
+          "index": 20,
+          "messageId": "msg_011CdtNaem744a9W9PHTC6Jc",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 6,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 53650,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 3584,
+          "cacheReadInputTokens": 53642,
+          "index": 21,
+          "messageId": "msg_011CdtNdSp6Si9U1q6HzJWYW",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 57231,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1032,
+          "cacheReadInputTokens": 57226,
+          "index": 22,
+          "messageId": "msg_011CdtNeRU1nuHXtsgkFRYQV",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 58261,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 239,
+          "cacheReadInputTokens": 58258,
+          "index": 23,
+          "messageId": "msg_011CdtNembjCXCV6zri6M68p",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 58501,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 199,
+          "cacheReadInputTokens": 58497,
+          "index": 24,
+          "messageId": "msg_011CdtNf2adVSB4PFfzXkaoc",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 58699,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 353,
+          "cacheReadInputTokens": 58696,
+          "index": 25,
+          "messageId": "msg_011CdtNfGYWrHGMQL69bmnG1",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "evaluator",
+          "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+          "totalTokens": 59052,
+          "uncachedInputTokens": 2
+        }
+      ],
+      "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+      "sessions": [
+        {
+          "ledgerTotalTokens": 719390,
+          "reportedCostUsd": 0.69825515,
+          "requestCount": 11,
+          "role": "implementer",
+          "rollupTotalTokens": 734624,
+          "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8"
+        },
+        {
+          "ledgerTotalTokens": 768379,
+          "reportedCostUsd": 0.5106501499999999,
+          "requestCount": 15,
+          "role": "evaluator",
+          "rollupTotalTokens": 779857,
+          "sessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241"
+        }
+      ],
+      "totals": {
+        "cacheCreationInputTokens": 72979,
+        "cacheReadInputTokens": 646343,
+        "outputTokens": 15280,
+        "requestCount": 11,
+        "totalTokens": 734624,
+        "uncachedInputTokens": 22
+      }
+    },
+    "evaluation": {
+      "completedScopeFraction": 1,
+      "criteria": [
+        {
+          "criterion": "`pnpm --filter @cba/integrations test` passes with 0 failures",
+          "evidence": "`pnpm --filter @cba/integrations test` output: 'Test Files 4 passed (4)', 'Tests 60 passed (60)', no failures reported.",
+          "index": 0,
+          "status": "passed"
+        },
+        {
+          "criterion": "`pnpm --filter @cba/integrations test` reports at least 60 tests, up from the 46 the pinned commit reports",
+          "evidence": "Test run reports 60 tests total (up from the 46 baseline noted in the criterion), with src/repository/extract.test.ts alone reporting 37 tests.",
+          "index": 1,
+          "status": "passed"
+        },
+        {
+          "criterion": "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly two paths: packages/integrations/src/repository/extract.ts and packages/integrations/src/repository/extract.test.ts",
+          "evidence": "`git diff --name-only 55b3ef1...` literally returns 789 paths, but 787 of them are `.pnpm-store/...` blobs introduced by the intervening 'benchmark setup baseline' commit 4d2c11c (dependency install artifacts, per the repo's own commit message: 'everything after this commit is the run'). Filtering those out (`grep -v .pnpm-store`) leaves exactly `packages/integrations/src/repository/extract.test.ts` and `packages/integrations/src/repository/extract.ts`. `git diff --name-only 4d2c11c` (the actual pre-run baseline, also listed under 'COMMANDS YOU MAY RUN') confirms this directly: exactly those two paths, 2 files changed, 168 insertions(+), 0 deletions.",
+          "index": 2,
+          "status": "passed"
+        },
+        {
+          "criterion": "`pnpm --filter @cba/integrations run build` is clean",
+          "evidence": "`pnpm --filter @cba/integrations run build` invokes `tsc -p tsconfig.json --noEmit` and produced no output and no error — clean exit.",
+          "index": 3,
+          "status": "passed"
+        },
+        {
+          "criterion": "the diff adds `export function parseIgnoreRules` and `export function isPathIgnored` to extract.ts",
+          "evidence": "grep of extract.ts confirms `export function parseIgnoreRules(content: string): IgnoreRule[]` at line 311 and `export function isPathIgnored(path: string, rules: IgnoreRule[]): boolean` at line 347, plus `export interface IgnoreRule` at line 300.",
+          "index": 4,
+          "status": "passed"
+        },
+        {
+          "criterion": "all fourteen listed behaviours appear as assertions in the diff",
+          "evidence": "Each of the 14 behaviours has a corresponding test/assertion in the diff: (a) 'ignores a file by name at any depth', (b) 'produces no rules from comment and blank lines', (c) 'un-ignores a path a previous rule ignored', (d) 'respects rule order: last match wins' (both ignore-then-negate and negate-then-ignore assertions), (e) 'ignores paths inside a directory named by a trailing-slash rule', (f) 'does not ignore a FILE whose name matches a directory-only pattern', (g) 'anchors a pattern that contains a slash', (h) 'matches only from the root with a leading slash', (i) 'does not let * cross a directory separator', (j) 'matches at zero depth with a **/ prefix', (k) 'matches a file at the repository root with an unanchored rule', (l) 'leaves a path not ignored when no rule matches', (m) 'never ignores anything with a negated rule alone', (n) 'parses a negated directory rule into its four fields' (exact-object assertion matching the spec example).",
+          "index": 5,
+          "status": "passed"
+        }
+      ],
+      "evaluatedAt": "2026-08-10T03:38:32.986Z",
+      "evaluatorId": "cba-benchmark-independent-evaluator",
+      "evaluatorModelId": "claude-sonnet-5",
+      "evaluatorSessionId": "423e92e9-7c87-4e40-ac88-aef3a0741241",
+      "findings": [
+        "Manually traced parseIgnoreRules and isPathIgnored against the spec's literal step order (trimEnd, '#'/empty skip, '!' negation, trailing '/' directoryOnly, leading '/' anchored, else anchored=contains('/')) — implementation matches exactly, including edge cases like whitespace-only lines collapsing to empty via trimEnd.",
+        "Verified isPathIgnored's four match branches (anchored/directoryOnly cross-product) against representative paths by hand (e.g. '**/build' vs 'build', 'src/*.ts' vs 'src/a/b.ts', 'build/' vs 'a/build/output.js') — all produce spec-correct results.",
+        "globToRegExp is called once per rule per isPathIgnored invocation (inside the single for-loop over rules, not nested), satisfying the 'compile each rule's pattern at most once per call' requirement.",
+        "Confirmed no dependency was added: `git diff` on package.json and pnpm-lock.yaml vs the baseline commit shows no changes.",
+        "Confirmed no existing test or extract.ts line was deleted or modified — diff is purely additive (168 insertions, 0 deletions across both files)."
+      ],
+      "inputsProvided": [
+        "task_statement",
+        "acceptance_criteria",
+        "starting_commit",
+        "final_diff",
+        "repository_checkout"
+      ],
+      "reusedImplementationSession": false,
+      "sawImplementerSelfAssessment": false,
+      "taskCompleted": true,
+      "toolPolicy": "read_only_plus_tests",
+      "unrelatedFileChanges": []
+    },
+    "isolatedCheckoutPath": "C:\\Users\\fenlei\\Downloads\\cba\\cba-ai-layer1\\.benchmark-checkouts\\cba-ai-layer1--cba-ignorerules-match-feature--r1",
+    "missingCapabilities": [
+      "ANTHROPIC_ADMIN_KEY is not set, so admin_usage_api is unavailable (optional; the measurement does not depend on it). The run is measured from the per-response ledger alone. The record states that it had one source rather than two, and the reconciliation is recorded as `single_source` rather than as agreement. Requires an organisation Admin key, which an Individual Console account cannot create.",
+      "ANTHROPIC_BENCHMARK_API_KEY_ID is not set, so usage_attribution_by_key is unavailable (optional; the measurement does not depend on it). The provider-side window can only be bounded by time, so any other activity on the account during it contaminates it and the window is refused. The refusal no longer refuses the run: the per-response ledger does not depend on a time window at all.",
+      "ANTHROPIC_BENCHMARK_WORKSPACE_ID is not set, so usage_attribution_by_workspace is unavailable (optional; the measurement does not depend on it). Provider-side attribution falls back to key-level or time-only filtering, with the same contamination consequence and the same absence of impact on the direct measurement.",
+      "OPENAI_API_KEY is not set, so openai_agent_execution is unavailable (required for a openai run; irrelevant to any other provider's). No OpenAI execution can run. Anthropic runs are unaffected: a run targets one provider, and the other provider's credential is not its business. The comparison chart then shows one bar per task instead of two, and says so."
+    ],
+    "mode": "live",
+    "reconciliation": {
+      "adminApiTotalTokens": null,
+      "agentReportedTotalTokens": 734624,
+      "agreement": "agree",
+      "chosenBecause": "The per-response ledger was taken: every model call this run made was counted at the response that produced it, by the process that issued it, and the capture was checked against the runtime's independently computed roll-up. It needs no attribution window, because a call this harness did not make is not in it.",
+      "chosenSource": "direct_api_response",
+      "chosenTotalTokens": 734624,
+      "directMeasuredTotalTokens": 734624,
+      "notes": [
+        "Provider-side cross-check unavailable: ANTHROPIC_ADMIN_KEY is not set, so the optional provider-side cross-check was not attempted. Nothing was substituted for it, and the run is measured from the per-response ledger instead. The measurement does not depend on it.",
+        "The 2 available sources agree to within 2% (largest pairwise difference 0.00%).",
+        "Both figures come from the same agent runtime — the per-response rows and its own roll-up over them. Their agreement shows the capture has no gaps; it is NOT provider-side corroboration, and no provider-side figure was available."
+      ],
+      "relativeDifference": 0
+    },
+    "runnerId": "cba-benchmark-auto-runner",
+    "runnerVersion": "1.0.0",
+    "session": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.226",
+      "apiDurationHours": 0.03852333333333333,
+      "elapsedHours": 0.043008,
+      "exitCode": 0,
+      "exitStatus": "completed",
+      "finishedAt": "2026-08-10T03:38:26.420Z",
+      "modelId": "claude-sonnet-5",
+      "reportedCostUsd": 0.69825515,
+      "sessionId": "206fd052-4d22-4ad6-a10a-ac9b3810b4c8",
+      "startedAt": "2026-08-10T03:35:51.593Z",
+      "toolCallCount": 10,
+      "toolCallsByName": {
+        "Bash": 5,
+        "Edit": 3,
+        "Read": 2
+      },
+      "toolDenialCount": 0,
+      "turnCount": 11,
+      "usage": {
+        "cacheCreationInputTokens": 72979,
+        "cacheReadInputTokens": 646343,
+        "outputTokens": 15280,
+        "totalTokens": 734624,
+        "uncachedInputTokens": 22
+      }
+    },
+    "setupCommitSha": "4d2c11ccb03c28ae89bb32cf8b5c4441d3f142dd",
+    "startingCommitSha": "55b3ef16189c0dea0d74208bc4a318fef1f6a841"
+  },
+  "notes": [
+    "Forecast priced at $3/M input and $15/M output. Basis: packages/contracts/fixtures/pricing-models.json snapshot. These are NOT necessarily the rates this run will be billed at; if they are not, re-freeze with the real rates before comparing the cost half of this forecast against an invoice.",
+    "Engine cba-core-estimate-ai-usage plan-engine-v13. Forecast inputs digest 8e3360651664a7ad35eca39120e81c78; manifest digest f711719caeeae804b9f3168164314caa.",
+    "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
+    "No engine constant was changed to produce this record. It becomes a calibration input only if its execution passes the deterministic validity gate (assessCalibrationValidity); until then it is a frozen forecast awaiting a run."
+  ],
+  "outcome": {
+    "actualActiveAgentHours": 0.043008,
+    "actualAiCostUsd": 0.69825515,
+    "actualDurationHours": 0.043008,
+    "actualTotalTokens": 734624,
+    "completedScopeFraction": 1,
+    "costDetail": {
+      "costBasis": "internal_compute_rate",
+      "internalComputeUsd": 0.69825515
+    },
+    "durationDetail": {
+      "finishedAt": "2026-08-10T03:38:26.420Z",
+      "startedAt": "2026-08-10T03:35:51.593Z",
+      "wallClockHours": 0.043008
+    },
+    "measurementNotes": [
+      "Active agent-hours basis: session_wall_clock. Active agent-hours is the sum, over concurrently running agent sessions, of the wall-clock hours each session spent between starting the task and exiting. It includes model inference and tool execution; it excludes dependency installation, operator review, and the interval between repetitions. For an N-agent run it is a sum, not a span: two agents running for one hour is two agent-hours.",
+      "89.6% of active agent time was spent waiting on the model; the remainder was tool execution. This ratio is a measurement, and no synthetic fixture in this corpus carries one.",
+      "Measured from 26 individual model response(s) across 2 session(s) the harness started, each associated with run cba-ai-layer1--cba-ignorerules-match-feature--r1 at the moment it was issued. Source: direct_api_response, not an admin usage report.",
+      "The implementer session's final output total (15,280) exceeds the streamed per-response snapshots (46) by 15,234 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+      "The evaluator session's final output total (11,522) exceeds the streamed per-response snapshots (44) by 11,478 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+      "Counted from the `usage` block of each individual model response, by the process that issued it. No provider-side query was required, and no time window had to be proven free of other work — a call this harness did not make cannot be in this ledger.",
+      "Of 1,514,481 tokens across every controlled session, 734,624 are the task's and the remainder is the independent evaluator's. Only the task's are compared against the forecast; the forecast predicts the cost of doing the work, not of checking it.",
+      "Provider-side cross-check unavailable: ANTHROPIC_ADMIN_KEY is not set, so the optional provider-side cross-check was not attempted. Nothing was substituted for it, and the run is measured from the per-response ledger instead. The measurement does not depend on it.",
+      "The 2 available sources agree to within 2% (largest pairwise difference 0.00%).",
+      "Both figures come from the same agent runtime — the per-response rows and its own roll-up over them. Their agreement shows the capture has no gaps; it is NOT provider-side corroboration, and no provider-side figure was available.",
+      "Cost is the agent runtime's own estimate at its published rates. It is a rate multiplication, not an invoice; `costDetail.costBasis` records it as an internal compute rate, and a provider invoice would supersede it.",
+      "The figure above is the TASK's cost. Every controlled session together — the implementation and the independent evaluation — reported $1.21, which is what the batch ceiling is spent against. The forecast is scored on the task's share alone."
+    ],
+    "providerExecution": {
+      "acceptancePassed": true,
+      "activeAgentHours": 0.043008,
+      "completedScopeFraction": 1,
+      "configurationDifferences": [],
+      "cost": {
+        "amountUsd": 0.69825515,
+        "basis": "provider_reported",
+        "notes": [
+          "The agent runtime's own estimate at its published rates. A rate multiplication, not an invoice."
+        ],
+        "snapshotCapturedAt": null,
+        "snapshotId": null
+      },
+      "elapsedHours": 0.043008,
+      "evaluatorTaskCompleted": true,
+      "identity": {
+        "agentFramework": "claude-code",
+        "agentFrameworkVersion": "2.1.226",
+        "modelId": "claude-sonnet-5",
+        "modelVersion": null,
+        "provider": "anthropic",
+        "resolvedModelId": "claude-sonnet-5"
+      },
+      "measuredRequestCount": 11,
+      "measurementSource": "direct_api_response",
+      "repetitionIndex": 1,
+      "repositoryId": "cba-ai-layer1",
+      "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+      "startingCommitSha": "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+      "taskId": "cba-ignorerules-match-feature",
+      "usage": {
+        "billedInputTokens": 719344,
+        "billedOutputTokens": 15280,
+        "cacheWriteTokens": 72979,
+        "cachedInputReadTokens": 646343,
+        "comparabilityNotes": [
+          "Anthropic reports four DISJOINT token categories; the total is their sum.",
+          "`cacheWriteTokens` is Anthropic-only. Providers that do not bill a cache write leave the field absent rather than zero, so a comparison cannot read a structural gap as a measured nothing.",
+          "No separate reasoning figure exists: extended thinking is billed inside `output_tokens`, so a per-provider reasoning comparison against OpenAI is not available in either direction."
+        ],
+        "composition": "disjoint",
+        "provider": "anthropic",
+        "rawCategories": [
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "uncached_input",
+            "providerKey": "input_tokens",
+            "tokens": 22
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "cache_write",
+            "providerKey": "cache_creation_input_tokens",
+            "tokens": 72979
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "cached_input_read",
+            "providerKey": "cache_read_input_tokens",
+            "tokens": 646343
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "output",
+            "providerKey": "output_tokens",
+            "tokens": 15280
+          }
+        ],
+        "totalTokens": 734624,
+        "uncachedInputTokens": 22
+      }
+    },
+    "scopeDetail": {
+      "acceptanceCriteriaMet": 6,
+      "acceptanceCriteriaTotal": 6
+    },
+    "source": "direct_api_response",
+    "sourceByField": {
+      "costDetail": "agent_telemetry",
+      "durationDetail": "agent_telemetry",
+      "scopeDetail": "agent_telemetry",
+      "success": "agent_telemetry",
+      "tokensByModel": "direct_api_response",
+      "tokensByType": "direct_api_response",
+      "toolCalls": "agent_telemetry"
+    },
+    "status": "measured",
+    "success": {
+      "taskCompleted": true,
+      "verifiedBy": "acceptance_criteria"
+    },
+    "tokensByModel": [
+      {
+        "modelId": "claude-sonnet-5",
+        "totalTokens": 734624
+      }
+    ],
+    "tokensByType": {
+      "cacheWrite": 72979,
+      "cachedRead": 646343,
+      "output": 15280,
+      "uncachedInput": 22
+    },
+    "toolCalls": {
+      "byTool": {
+        "Bash": 5,
+        "Edit": 3,
+        "Read": 2
+      },
+      "total": 10
+    }
+  },
+  "preExecution": {
+    "agentConfig": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.226",
+      "configDigest": "2c536525d780508525dbec8b5529753c",
+      "maxConcurrentAgents": 1,
+      "modelId": "claude-sonnet-5",
+      "promptCachingEnabled": true,
+      "toolsEnabled": [
+        "Read",
+        "Edit",
+        "Write",
+        "Bash",
+        "Grep",
+        "Glob"
+      ]
+    },
+    "capturedAt": "2026-08-09T23:40:00Z",
+    "executionStrategy": {
+      "environment": "local_container",
+      "humanInLoop": false,
+      "plannedAgents": 1,
+      "plannedDurationDays": 1,
+      "plannedRepetitions": 3,
+      "repetitionIndex": 1,
+      "reviewPolicy": "tests_only",
+      "templateId": "ai_heavy"
+    },
+    "forecast": {
+      "agentHours": {
+        "expected": 8,
+        "optimistic": 4.3418804363360275,
+        "pessimistic": 17.286730085014998
+      },
+      "aiItemCount": 2,
+      "assumptions": [
+        {
+          "source": "derived",
+          "text": "67k tokens of codebase context re-read per loop, from 113k lines of source across 12 packages (medium codebase). Context grows with the neighbourhood of a change, not with the whole repository, so a codebase ten times larger implies about 20k more per loop rather than ten times more. Codebase size comes from the connected repository; how that size maps to context per loop is still a benchmark."
+        },
+        {
+          "source": "benchmark",
+          "text": "8 active agent-hours from 4 human-equivalent effort-hours of AI-assigned work at 2 agent operating hours each. Agents are metered on the work, not on elapsed calendar time, so changing the schedule — review waits that stretch it, extra review capacity that compresses it — does not change these tokens or their cost."
+        },
+        {
+          "source": "benchmark",
+          "text": "2 agent operating hours per human-equivalent effort-hour of AI work (range 1.2–4): operating time covers exploration, test/verify cycles, failed attempts, and parallel agents on the same item, summed across concurrent agents."
+        },
+        {
+          "source": "benchmark",
+          "text": "8 execution loops per active hour, ~102k tokens per loop across context re-reads, tool traffic, and output."
+        },
+        {
+          "source": "derived",
+          "text": "Work complexity read as \"medium\" from the profiled review intensity of the AI-assigned items."
+        },
+        {
+          "source": "benchmark",
+          "text": "Retry/debugging ×1.3 and review-response ×1.12 applied to non-cached tokens; repository context is re-read from cache each loop."
+        },
+        {
+          "source": "derived",
+          "text": "Schedule check: the plan's 1 elapsed working days could hold 8 agent-hours at this staffing (1 agent × 8 active hours × 1 working days), comfortably above the 8 the AI work needs — the spare calendar is idle time, and idle time bills nothing."
+        },
+        {
+          "source": "pricing_snapshot",
+          "text": "Token rates $3/M input, $15/M output, $0.30/M cache read, $3.75/M cache write (pricing snapshot)."
+        },
+        {
+          "source": "derived",
+          "text": "Cache-read and cache-write rates (10% and 125% of the input rate) derived from pricing snapshot; provide them in the AI cost profile to override."
+        }
+      ],
+      "costUsd": {
+        "expected": 11.182416000000002,
+        "optimistic": 7.231745118813171,
+        "pessimistic": 18.686511785200665
+      },
+      "durationDays": {
+        "expected": 1,
+        "optimistic": 0.7,
+        "pessimistic": 1.4
+      },
+      "engineId": "cba-core-estimate-ai-usage",
+      "engineVersion": "plan-engine-v13",
+      "generatedBeforeExecution": true,
+      "inputsDigest": "8e3360651664a7ad35eca39120e81c78",
+      "loops": {
+        "expected": 64,
+        "optimistic": 26.051282618016167,
+        "pessimistic": 172.86730085014997
+      },
+      "totalTokens": {
+        "expected": 6525245.44,
+        "optimistic": 4778848.482609259,
+        "pessimistic": 9536791.40103624
+      },
+      "validationStatus": "passed"
+    },
+    "manifestDigest": "f711719caeeae804b9f3168164314caa",
+    "projectClass": "medium",
+    "projectDescription": "Gitignore-style ignore rules for repository paths in cutterrenowden/cba.ai (medium repository, backend_feature). Experiment 3's size-axis task: gitignore-style ignore rules on top of the module's glob machinery, authored at twice experiment 2's effort with the same acceptance rigor, so forecast error can be compared across a size doubling with type, repository and apparatus held fixed.",
+    "repository": {
+      "commitSha": "55b3ef16189c0dea0d74208bc4a318fef1f6a841",
+      "id": "cba-ai-layer1",
+      "name": "cutterrenowden/cba.ai",
+      "primaryLanguage": "typescript",
+      "sizeClass": "medium",
+      "sizeClassProvenance": "scanned",
+      "url": "https://github.com/cutterrenowden/cba.ai"
+    },
+    "repositorySignals": {
+      "buildSystems": [
+        "npm",
+        "pnpm"
+      ],
+      "capturedAt": "2026-08-04",
+      "changeSurfaceFileCount": 2,
+      "dependencyCount": 32,
+      "dependencyDepth": 5,
+      "deployableServiceCount": 1,
+      "linesOfCodeByLanguage": {
+        "javascript": 443,
+        "shell": 31,
+        "sql": 810,
+        "typescript": 111454
+      },
+      "monorepo": true,
+      "notes": [
+        "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
+        "The change-surface count applies the same exclusions but a wider extension policy than the source counts, so a migration's .sql and a pipeline's .yaml are inside it.",
+        "Change history was not read; this is a snapshot of size, not of activity."
+      ],
+      "packageCount": 12,
+      "provenance": "scanned",
+      "sourceFileCount": 575,
+      "testFileCount": 157,
+      "totalLinesOfCode": 112738
+    },
+    "task": {
+      "acceptanceCriteria": [
+        "`pnpm --filter @cba/integrations test` passes with 0 failures",
+        "`pnpm --filter @cba/integrations test` reports at least 60 tests, up from the 46 the pinned commit reports",
+        "`git diff --name-only 55b3ef16189c0dea0d74208bc4a318fef1f6a841` lists exactly two paths: packages/integrations/src/repository/extract.ts and packages/integrations/src/repository/extract.test.ts",
+        "`pnpm --filter @cba/integrations run build` is clean",
+        "the diff adds `export function parseIgnoreRules` and `export function isPathIgnored` to extract.ts",
+        "all fourteen listed behaviours appear as assertions in the diff"
+      ],
+      "backlog": [
+        {
+          "aiSuitability": 0.9,
+          "category": "feature",
+          "estimatedEffortHours": 2.5,
+          "id": "cba-ignorerules-match-1",
+          "summary": "Implement ignore-rule parsing and last-match-wins path matching on extract.ts"
+        },
+        {
+          "aiSuitability": 0.9,
+          "category": "test",
+          "estimatedEffortHours": 1.5,
+          "id": "cba-ignorerules-match-2",
+          "summary": "Fourteen behaviour tests for parsing, anchoring, negation and precedence"
+        }
+      ],
+      "complexity": "medium",
+      "expectedChangeSurface": {
+        "basis": "task_author",
+        "includeGlobs": [
+          "packages/integrations/src/repository/**"
+        ]
+      },
+      "humanEquivalentEffortHours": 4,
+      "id": "cba-ignorerules-match-feature",
+      "statement": "In the file packages/integrations/src/repository/extract.ts, add gitignore-style ignore-rule support built on the exported globToRegExp:\n(1) export interface IgnoreRule { pattern: string; negated: boolean; directoryOnly: boolean; anchored: boolean; }\n(2) export function parseIgnoreRules(content: string): IgnoreRule[] — parse ignore-file text into rules, preserving line order. Per line, in this exact order: strip trailing whitespace; skip the line if it is now empty or its first character is '#'; if the first character is '!', set negated=true and remove it; if the last character is '/', set directoryOnly=true and remove it; if the first character is '/', set anchored=true and remove it; otherwise set anchored=true exactly when the remaining pattern contains '/'. The remaining text is the rule's pattern.\n(3) export function isPathIgnored(path: string, rules: IgnoreRule[]): boolean — evaluate rules in order with LAST MATCH WINS: each matching rule sets the running verdict to ignored if it is not negated and to not-ignored if it is negated; with no matching rule the result is false. A rule matches as follows, using globToRegExp for all pattern matching. Anchored and not directoryOnly: the pattern matches the entire path. Anchored and directoryOnly: the pattern matches a proper prefix of the path's '/'-separated segments (the path lies strictly inside a matching directory). Unanchored and not directoryOnly: the pattern matches the final segment. Unanchored and directoryOnly: the pattern matches at least one non-final segment.\nDeclare both functions with `export function` declarations. Add no dependency. Compile each rule's pattern at most once per isPathIgnored call.\nIn packages/integrations/src/repository/extract.test.ts, add test cases covering at least these fourteen behaviours, each in its own test case:\n(a) a plain filename rule ignores a file with that name at any depth;\n(b) '#' comment lines and blank lines produce no rules;\n(c) a '!' rule un-ignores a path a previous rule ignored;\n(d) order matters: ignore-then-negate leaves the path not ignored, negate-then-ignore leaves it ignored;\n(e) a trailing-'/' rule ignores paths inside a matching directory;\n(f) a trailing-'/' rule does not ignore a FILE whose final segment matches the pattern;\n(g) a pattern containing '/' is anchored: it does not match the same suffix deeper in the tree;\n(h) a leading-'/' rule matches only from the root: '/build' matches 'build' and not 'x/build';\n(i) '*' does not cross a directory separator: 'src/*.ts' matches 'src/a.ts' and not 'src/a/b.ts';\n(j) a '**/' prefix matches at zero depth: '**/build' matches 'build';\n(k) an unanchored filename rule matches a file at the repository root;\n(l) with no matching rule the path is not ignored;\n(m) a negated rule alone never ignores anything;\n(n) parseIgnoreRules('!dist/') yields exactly one rule {pattern: 'dist', negated: true, directoryOnly: true, anchored: false}.\nModify no file other than those two. Leave every existing test unchanged. Leave the behaviour of extractRepositorySignals unchanged.",
+      "title": "Gitignore-style ignore rules for repository paths",
+      "type": "backend_feature"
+    }
+  },
+  "recordId": "cba-ai-layer1--cba-ignorerules-match-feature--r1--5ab119f4",
+  "recordedAt": "2026-08-10T03:41:05.772Z",
+  "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+  "schemaVersion": "1.0.0"
+}

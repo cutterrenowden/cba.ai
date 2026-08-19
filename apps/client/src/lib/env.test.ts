@@ -7,6 +7,10 @@ import {
   getAuthSecret,
 } from "./env";
 
+/** Build a ProcessEnv allowing non-standard NODE_ENV values (staging/unset). */
+const env = (o: Record<string, string | undefined>): NodeJS.ProcessEnv =>
+  o as NodeJS.ProcessEnv;
+
 const SAFE_PROD_ENV: NodeJS.ProcessEnv = {
   NODE_ENV: "production",
   AUTH_SECRET: "a".repeat(48),
@@ -115,5 +119,50 @@ describe("getAuthSecret", () => {
     expect(() =>
       getAuthSecret({ NODE_ENV: "production", AUTH_SECRET: "short" }),
     ).toThrowError(/missing or unsafe/);
+  });
+
+  // Regression: a staging/preview/unset NODE_ENV must NOT silently sign with
+  // the public dev secret. Only development/test or an explicit opt-in may.
+  it("does not fall back to the dev secret for staging/unset environments", () => {
+    expect(() => getAuthSecret(env({ NODE_ENV: "staging" }))).toThrowError(
+      /missing or unsafe/,
+    );
+    expect(() => getAuthSecret(env({}))).toThrowError(/missing or unsafe/);
+    expect(() =>
+      getAuthSecret(env({ NODE_ENV: "staging", AUTH_SECRET: DEV_AUTH_SECRET })),
+    ).toThrowError(/missing or unsafe/);
+  });
+
+  it("allows the dev secret only with an explicit ALLOW_DEV_AUTH_SECRET=1 opt-in", () => {
+    expect(getAuthSecret(env({ ALLOW_DEV_AUTH_SECRET: "1" }))).toBe(
+      DEV_AUTH_SECRET,
+    );
+    // A safe explicit secret is honored everywhere.
+    expect(
+      getAuthSecret(env({ NODE_ENV: "staging", AUTH_SECRET: "a".repeat(48) })),
+    ).toBe("a".repeat(48));
+  });
+});
+
+describe("assertProductionEnv hardening", () => {
+  // Regression: staging/preview/unset NODE_ENV must be validated (previously a
+  // no-op for anything != "production", which left those deployments unsafe).
+  it("validates a staging environment with unsafe config", () => {
+    expect(() => assertProductionEnv(env({ NODE_ENV: "staging" }))).toThrowError(
+      /Refusing to start/,
+    );
+    expect(() => assertProductionEnv(env({}))).toThrowError(/Refusing to start/);
+  });
+
+  it("passes a safe staging environment", () => {
+    expect(() =>
+      assertProductionEnv(env({ ...SAFE_PROD_ENV, NODE_ENV: "staging" })),
+    ).not.toThrow();
+  });
+
+  it("skips validation with ALLOW_DEV_AUTH_SECRET=1", () => {
+    expect(() =>
+      assertProductionEnv(env({ NODE_ENV: "staging", ALLOW_DEV_AUTH_SECRET: "1" })),
+    ).not.toThrow();
   });
 });

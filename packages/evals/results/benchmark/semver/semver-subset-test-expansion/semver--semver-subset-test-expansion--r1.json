@@ -1,0 +1,1197 @@
+{
+  "evidenceClass": "measured",
+  "evidenceTier": "local_same_agent",
+  "execution": {
+    "acceptance": {
+      "allPassed": true,
+      "changeSurfaceChecked": true,
+      "changedFiles": [
+        "test/ranges/subset.js"
+      ],
+      "commands": [
+        {
+          "command": "npx tap --reporter=tap test/ranges/subset.js",
+          "durationSeconds": 2.157,
+          "exitCode": 0,
+          "outputTail": "pre.0 ⊂ >=1.2.3-pre.0 <2.0.0 = false\n    ok 120 - =1.2.3-pre.0 ⊂ >=1.2.3-pre.0 <2.0.0 = true includePrerelease\n    ok 121 - =1.2.3-pre.0 ⊂ >=1.0.0-0 <2.0.0-0 = false\n    ok 122 - =1.2.3-pre.0 ⊂ >=1.0.0-0 <2.0.0-0 = true includePrerelease\n    ok 123 - >1.2.3 ⊂ >=1.2.3 = true\n    ok 124 - >=1.2.3 ⊂ >1.2.3 = false\n    ok 125 - <1.2.3 ⊂ <=1.2.3 = true\n    ok 126 - <=1.2.3 ⊂ <1.2.3 = false\n    ok 127 - >=1.0.0 <=2.0.0 ⊂ >1.0.0 <2.0.0 = false\n    ok 128 - >1.0.0 <2.0.0 ⊂ >=1.0.0 <=2.0.0 = true\n    ok 129 - >=1.0.0 <2.0.0 ⊂ >1.0.0 <2.0.0 = false\n    ok 130 - >1.0.0 <2.0.0 ⊂ >=1.0.0 <2.0.0 = true\n    ok 131 - >=1.0.0 <=2.0.0 ⊂ >=1.0.0 <2.0.0 = false\n    ok 132 - >=1.0.0 <2.0.0 ⊂ >=1.0.0 <=2.0.0 = true\n    ok 133 - >1.0.0 <=2.0.0 ⊂ >=1.0.0 <=2.0.0 = true\n    ok 134 - >=1.0.0 <=2.0.0 ⊂ >1.0.0 <=2.0.0 = false\n    # Subtest: range should be subset of itself in obj or string mode\n        ok 1 - should be equal\n        ok 2 - should be equal\n        ok 3 - should be equal\n        ok 4 - should be equal\n        ok 5 - should be equal\n        ok 6 - should be equal\n        ok 7 - should be equal\n        ok 8 - should be equal\n        ok 9 - should be equal\n        ok 10 - should be equal\n        ok 11 - should be equal\n        1..11\n    ok 135 - range should be subset of itself in obj or string mode # time=2.174ms\n    \n    # time=27.611ms\nok 1 - test/ranges/subset.js # time=27.611ms\n\n1..1\n# time=352.361ms\n-----------|---------|----------|---------|---------|-------------------\nFile       | % Stmts | % Branch | % Funcs | % Lines | Uncovered Line #s \n-----------|---------|----------|---------|---------|-------------------\nAll files  |     100 |      100 |     100 |     100 |                   \n subset.js |     100 |      100 |     100 |     100 |                   \n-----------|---------|----------|---------|---------|-------------------\n\nnpm warn Unknown env config \"recursive\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.",
+          "passed": true
+        },
+        {
+          "command": "npx tap -j1 --reporter=tap",
+          "durationSeconds": 30.237,
+          "exitCode": 0,
+          "outputTail": "0 |     100 |                   \n  debug.js                             |     100 |      100 |     100 |     100 |                   \n  identifiers.js                       |     100 |      100 |     100 |     100 |                   \n  lrucache.js                          |     100 |      100 |     100 |     100 |                   \n  parse-options.js                     |     100 |      100 |     100 |     100 |                   \n  re.js                                |     100 |      100 |     100 |     100 |                   \n ...r-subset-test-expansion--r1/ranges |     100 |      100 |     100 |     100 |                   \n  gtr.js                               |     100 |      100 |     100 |     100 |                   \n  intersects.js                        |     100 |      100 |     100 |     100 |                   \n  ltr.js                               |     100 |      100 |     100 |     100 |                   \n  max-satisfying.js                    |     100 |      100 |     100 |     100 |                   \n  min-satisfying.js                    |     100 |      100 |     100 |     100 |                   \n  min-version.js                       |     100 |      100 |     100 |     100 |                   \n  outside.js                           |     100 |      100 |     100 |     100 |                   \n  simplify.js                          |     100 |      100 |     100 |     100 |                   \n  subset.js                            |     100 |      100 |     100 |     100 |                   \n  to-comparators.js                    |     100 |      100 |     100 |     100 |                   \n  valid.js                             |     100 |      100 |     100 |     100 |                   \n---------------------------------------|---------|----------|---------|---------|-------------------\n\nnpm warn Unknown env config \"recursive\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.",
+          "passed": true
+        },
+        {
+          "command": "git diff --name-only b3892f07654f374d9eacdf43ef04ed2e2928f00e",
+          "durationSeconds": 0.08,
+          "exitCode": 0,
+          "outputTail": "test/ranges/subset.js",
+          "passed": true
+        }
+      ],
+      "unexpectedChangedFiles": []
+    },
+    "credentialsPresent": {
+      "ANTHROPIC_ADMIN_KEY": false,
+      "ANTHROPIC_API_KEY": true,
+      "ANTHROPIC_BENCHMARK_API_KEY_ID": false,
+      "ANTHROPIC_BENCHMARK_WORKSPACE_ID": false,
+      "OPENAI_API_KEY": false
+    },
+    "directUsage": {
+      "byModel": [
+        {
+          "cacheCreationInputTokens": 67826,
+          "cacheReadInputTokens": 375055,
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 18006,
+          "requestCount": 8,
+          "totalTokens": 460903,
+          "uncachedInputTokens": 16
+        }
+      ],
+      "completeness": "complete",
+      "contamination": "clean",
+      "harnessTotals": {
+        "cacheCreationInputTokens": 104206,
+        "cacheReadInputTokens": 1715724,
+        "outputTokens": 32397,
+        "requestCount": 33,
+        "totalTokens": 1852393,
+        "uncachedInputTokens": 66
+      },
+      "measurementSource": "direct_api_response",
+      "notes": [
+        "The implementer session's final output total (18,006) exceeds the streamed per-response snapshots (30) by 17,976 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+        "The evaluator session's final output total (14,391) exceeds the streamed per-response snapshots (107) by 14,284 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+        "Counted from the `usage` block of each individual model response, by the process that issued it. No provider-side query was required, and no time window had to be proven free of other work — a call this harness did not make cannot be in this ledger.",
+        "Of 1,852,393 tokens across every controlled session, 460,903 are the task's and the remainder is the independent evaluator's. Only the task's are compared against the forecast; the forecast predicts the cost of doing the work, not of checking it."
+      ],
+      "outputFinalizedFromRollup": true,
+      "refusals": [],
+      "reportedCostUsd": 1.3959787,
+      "requests": [
+        {
+          "cacheCreationInputTokens": 39433,
+          "cacheReadInputTokens": 0,
+          "firstEventAt": "2026-08-17T05:06:50.472Z",
+          "index": 0,
+          "lastEventAt": "2026-08-17T05:06:51.893Z",
+          "messageId": "msg_011Ce7jsuTro2x1Ac4KbqaGF",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 5,
+          "role": "implementer",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+          "toolUseByName": {
+            "Read": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 39440,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 3309,
+          "cacheReadInputTokens": 39433,
+          "firstEventAt": "2026-08-17T05:06:54.061Z",
+          "index": 1,
+          "interResponseLatencyMs": 2168,
+          "lastEventAt": "2026-08-17T05:06:55.170Z",
+          "messageId": "msg_011Ce7jtCAwbyyaGdBVhCdbD",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+          "toolUseByName": {
+            "Read": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42746,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 3854,
+          "cacheReadInputTokens": 42742,
+          "firstEventAt": "2026-08-17T05:07:10.433Z",
+          "index": 2,
+          "interResponseLatencyMs": 15263,
+          "lastEventAt": "2026-08-17T05:07:24.404Z",
+          "messageId": "msg_011Ce7jtRbqWQbGCXUoZjY7t",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 6,
+          "role": "implementer",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 46604,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 5341,
+          "cacheReadInputTokens": 46596,
+          "firstEventAt": "2026-08-17T05:08:53.435Z",
+          "index": 3,
+          "interResponseLatencyMs": 89031,
+          "lastEventAt": "2026-08-17T05:08:55.668Z",
+          "messageId": "msg_011Ce7jvjqkY9JL9Qo77Pd7e",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "implementer",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 51942,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 9078,
+          "cacheReadInputTokens": 51937,
+          "firstEventAt": "2026-08-17T05:09:13.627Z",
+          "index": 4,
+          "interResponseLatencyMs": 17959,
+          "lastEventAt": "2026-08-17T05:09:26.681Z",
+          "messageId": "msg_011Ce7k3Lp6x6TgxvFovWRK8",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "implementer",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+          "toolUseByName": {
+            "Edit": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 61020,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 4715,
+          "cacheReadInputTokens": 61015,
+          "firstEventAt": "2026-08-17T05:09:28.821Z",
+          "index": 5,
+          "interResponseLatencyMs": 2140,
+          "lastEventAt": "2026-08-17T05:09:29.192Z",
+          "messageId": "msg_011Ce7k5bafJbjgDkyiSQ9Fv",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 7,
+          "role": "implementer",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 65739,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1872,
+          "cacheReadInputTokens": 65730,
+          "firstEventAt": "2026-08-17T05:09:35.221Z",
+          "index": 6,
+          "interResponseLatencyMs": 6029,
+          "lastEventAt": "2026-08-17T05:09:36.482Z",
+          "messageId": "msg_011Ce7k62R9R2YHNNNsRTTzS",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 67606,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 224,
+          "cacheReadInputTokens": 67602,
+          "firstEventAt": "2026-08-17T05:09:40.991Z",
+          "index": 7,
+          "interResponseLatencyMs": 4509,
+          "lastEventAt": "2026-08-17T05:09:40.991Z",
+          "messageId": "msg_011Ce7k6LbYFg5mLGy8ohqVm",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+          "toolUseByName": {},
+          "toolUseCount": 0,
+          "totalTokens": 67830,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 13110,
+          "cacheReadInputTokens": 29615,
+          "firstEventAt": "2026-08-17T05:10:23.377Z",
+          "index": 8,
+          "lastEventAt": "2026-08-17T05:10:26.389Z",
+          "messageId": "msg_011Ce7k9WNFBae3k6opHNR6T",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 2
+          },
+          "toolUseCount": 2,
+          "totalTokens": 42730,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 670,
+          "cacheReadInputTokens": 42725,
+          "firstEventAt": "2026-08-17T05:10:28.835Z",
+          "index": 9,
+          "interResponseLatencyMs": 2446,
+          "lastEventAt": "2026-08-17T05:10:29.807Z",
+          "messageId": "msg_011Ce7kA1auDDFEwLXQhBk61",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 43401,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1946,
+          "cacheReadInputTokens": 43395,
+          "firstEventAt": "2026-08-17T05:10:35.483Z",
+          "index": 10,
+          "interResponseLatencyMs": 5676,
+          "lastEventAt": "2026-08-17T05:10:37.521Z",
+          "messageId": "msg_011Ce7kAU4cTBYgqT6FuwWfR",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 45345,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 393,
+          "cacheReadInputTokens": 45341,
+          "firstEventAt": "2026-08-17T05:10:40.319Z",
+          "index": 11,
+          "interResponseLatencyMs": 2798,
+          "lastEventAt": "2026-08-17T05:10:40.319Z",
+          "messageId": "msg_011Ce7kApKXF1xRjisiHMafM",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 16,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 45752,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 240,
+          "cacheReadInputTokens": 45734,
+          "firstEventAt": "2026-08-17T05:10:42.326Z",
+          "index": 12,
+          "interResponseLatencyMs": 2007,
+          "lastEventAt": "2026-08-17T05:10:43.919Z",
+          "messageId": "msg_011Ce7kB28RnSvLhpJEx6C1d",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 45978,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 316,
+          "cacheReadInputTokens": 45974,
+          "firstEventAt": "2026-08-17T05:10:47.374Z",
+          "index": 13,
+          "interResponseLatencyMs": 3455,
+          "lastEventAt": "2026-08-17T05:10:48.138Z",
+          "messageId": "msg_011Ce7kBHvh4MhjutS5p1B9t",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 46296,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 365,
+          "cacheReadInputTokens": 46290,
+          "firstEventAt": "2026-08-17T05:10:51.229Z",
+          "index": 14,
+          "interResponseLatencyMs": 3091,
+          "lastEventAt": "2026-08-17T05:10:51.865Z",
+          "messageId": "msg_011Ce7kBc66JQnZ7G7zGGLUa",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 7,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 46664,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 5728,
+          "cacheReadInputTokens": 46655,
+          "firstEventAt": "2026-08-17T05:11:00.764Z",
+          "index": 15,
+          "interResponseLatencyMs": 8899,
+          "lastEventAt": "2026-08-17T05:11:01.504Z",
+          "messageId": "msg_011Ce7kC6V8rUtnENttaTa5E",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 5,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 52390,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 532,
+          "cacheReadInputTokens": 52383,
+          "firstEventAt": "2026-08-17T05:11:10.104Z",
+          "index": 16,
+          "interResponseLatencyMs": 8600,
+          "lastEventAt": "2026-08-17T05:11:10.484Z",
+          "messageId": "msg_011Ce7kCaxQVG4oydjA8P3FA",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 52919,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 778,
+          "cacheReadInputTokens": 52915,
+          "firstEventAt": "2026-08-17T05:11:14.162Z",
+          "index": 17,
+          "interResponseLatencyMs": 3678,
+          "lastEventAt": "2026-08-17T05:11:15.795Z",
+          "messageId": "msg_011Ce7kDFHFSmfP25BQzMqJd",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 7,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "PowerShell": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 53702,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 394,
+          "cacheReadInputTokens": 53693,
+          "firstEventAt": "2026-08-17T05:11:20.441Z",
+          "index": 18,
+          "interResponseLatencyMs": 4646,
+          "lastEventAt": "2026-08-17T05:11:20.441Z",
+          "messageId": "msg_011Ce7kDn1wnXduxippTYrPA",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 17,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "PowerShell": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 54106,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 178,
+          "cacheReadInputTokens": 54087,
+          "firstEventAt": "2026-08-17T05:11:23.912Z",
+          "index": 19,
+          "interResponseLatencyMs": 3471,
+          "lastEventAt": "2026-08-17T05:11:24.605Z",
+          "messageId": "msg_011Ce7kE1zaAVbnH71mLaN66",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "PowerShell": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 54269,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 290,
+          "cacheReadInputTokens": 54265,
+          "firstEventAt": "2026-08-17T05:11:29.997Z",
+          "index": 20,
+          "interResponseLatencyMs": 5392,
+          "lastEventAt": "2026-08-17T05:11:30.655Z",
+          "messageId": "msg_011Ce7kEL2n6CYxjKhnbmiuj",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 54559,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1330,
+          "cacheReadInputTokens": 54555,
+          "firstEventAt": "2026-08-17T05:12:01.742Z",
+          "index": 21,
+          "interResponseLatencyMs": 31087,
+          "lastEventAt": "2026-08-17T05:12:02.771Z",
+          "messageId": "msg_011Ce7kGsermgzGuUGWF3Ni4",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 55889,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 252,
+          "cacheReadInputTokens": 55885,
+          "firstEventAt": "2026-08-17T05:12:05.779Z",
+          "index": 22,
+          "interResponseLatencyMs": 3008,
+          "lastEventAt": "2026-08-17T05:12:06.400Z",
+          "messageId": "msg_011Ce7kH871VquE6Ak22Mcec",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 9,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 56148,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 2524,
+          "cacheReadInputTokens": 56137,
+          "firstEventAt": "2026-08-17T05:12:30.358Z",
+          "index": 23,
+          "interResponseLatencyMs": 23958,
+          "lastEventAt": "2026-08-17T05:12:31.008Z",
+          "messageId": "msg_011Ce7kHPUEQbrqfdfKDpFLB",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 58665,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 2592,
+          "cacheReadInputTokens": 58661,
+          "firstEventAt": "2026-08-17T05:12:34.131Z",
+          "index": 24,
+          "interResponseLatencyMs": 3123,
+          "lastEventAt": "2026-08-17T05:12:34.222Z",
+          "messageId": "msg_011Ce7kKBj6zeDJWSn5R4okP",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 61258,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 218,
+          "cacheReadInputTokens": 61253,
+          "firstEventAt": "2026-08-17T05:12:38.991Z",
+          "index": 25,
+          "interResponseLatencyMs": 4769,
+          "lastEventAt": "2026-08-17T05:12:39.069Z",
+          "messageId": "msg_011Ce7kKRGvzKdNUqFPBynQr",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 61475,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 383,
+          "cacheReadInputTokens": 61471,
+          "firstEventAt": "2026-08-17T05:12:41.459Z",
+          "index": 26,
+          "interResponseLatencyMs": 2390,
+          "lastEventAt": "2026-08-17T05:12:41.947Z",
+          "messageId": "msg_011Ce7kKnda3EjbtBYXzaznw",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 61857,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 335,
+          "cacheReadInputTokens": 61854,
+          "firstEventAt": "2026-08-17T05:12:45.455Z",
+          "index": 27,
+          "interResponseLatencyMs": 3508,
+          "lastEventAt": "2026-08-17T05:12:46.233Z",
+          "messageId": "msg_011Ce7kKzNWREXLNevdNDmsR",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 62194,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 485,
+          "cacheReadInputTokens": 62189,
+          "firstEventAt": "2026-08-17T05:13:01.998Z",
+          "index": 28,
+          "interResponseLatencyMs": 15765,
+          "lastEventAt": "2026-08-17T05:13:02.380Z",
+          "messageId": "msg_011Ce7kLJiZqd8rt9WRLrjef",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 62679,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1228,
+          "cacheReadInputTokens": 62674,
+          "firstEventAt": "2026-08-17T05:13:05.335Z",
+          "index": 29,
+          "interResponseLatencyMs": 2955,
+          "lastEventAt": "2026-08-17T05:13:05.552Z",
+          "messageId": "msg_011Ce7kMWJMxgzcxmfNcAcAV",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 63906,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 208,
+          "cacheReadInputTokens": 63902,
+          "firstEventAt": "2026-08-17T05:13:14.794Z",
+          "index": 30,
+          "interResponseLatencyMs": 9242,
+          "lastEventAt": "2026-08-17T05:13:15.386Z",
+          "messageId": "msg_011Ce7kMjuAie3TtDH9vVwQz",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "PowerShell": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 64114,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 796,
+          "cacheReadInputTokens": 64110,
+          "firstEventAt": "2026-08-17T05:13:23.481Z",
+          "index": 31,
+          "interResponseLatencyMs": 8095,
+          "lastEventAt": "2026-08-17T05:13:27.023Z",
+          "messageId": "msg_011Ce7kNW12UKA6gLcAKV3mz",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {
+            "Grep": 2
+          },
+          "toolUseCount": 2,
+          "totalTokens": 64911,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1089,
+          "cacheReadInputTokens": 64906,
+          "firstEventAt": "2026-08-17T05:13:53.088Z",
+          "index": 32,
+          "interResponseLatencyMs": 26065,
+          "lastEventAt": "2026-08-17T05:14:03.286Z",
+          "messageId": "msg_011Ce7kPKWXaT5pcSx2KvADv",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "semver--semver-subset-test-expansion--r1",
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+          "toolUseByName": {},
+          "toolUseCount": 0,
+          "totalTokens": 65999,
+          "uncachedInputTokens": 2
+        }
+      ],
+      "runId": "semver--semver-subset-test-expansion--r1",
+      "sessions": [
+        {
+          "ledgerTotalTokens": 442927,
+          "reportedCostUsd": 0.6377789999999999,
+          "requestCount": 8,
+          "role": "implementer",
+          "rollupTotalTokens": 460903,
+          "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3"
+        },
+        {
+          "ledgerTotalTokens": 1377206,
+          "reportedCostUsd": 0.7581997,
+          "requestCount": 25,
+          "role": "evaluator",
+          "rollupTotalTokens": 1391490,
+          "sessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec"
+        }
+      ],
+      "totals": {
+        "cacheCreationInputTokens": 67826,
+        "cacheReadInputTokens": 375055,
+        "outputTokens": 18006,
+        "requestCount": 8,
+        "totalTokens": 460903,
+        "uncachedInputTokens": 16
+      }
+    },
+    "evaluation": {
+      "completedScopeFraction": 1,
+      "criteria": [
+        {
+          "criterion": "`npx tap test/ranges/subset.js` exits 0 at the final tree",
+          "evidence": "`npx tap --reporter=tap test/ranges/subset.js` printed 'ok 1 - test/ranges/subset.js', a full '1..135' plan with every case reporting 'ok' and zero 'not ok' lines, followed by a clean coverage table — consistent with a 0 exit code.",
+          "index": 0,
+          "status": "passed"
+        },
+        {
+          "criterion": "the scoped run reports at least 107 assertions passing (baseline 95 at the pin + 12)",
+          "evidence": "Scoped run output shows 134 top-level case assertions (ok 1..134) plus the pre-existing 'range should be subset of itself' subtest (ok 135, itself containing 11 nested assertions) = 145-146 total assertions, well above the required 107.",
+          "index": 1,
+          "status": "passed"
+        },
+        {
+          "criterion": "coverage of ranges/subset.js remains 100% statements/branches/functions/lines in the scoped run",
+          "evidence": "Scoped run coverage table: 'All files | 100 | 100 | 100 | 100' and 'subset.js | 100 | 100 | 100 | 100' with no uncovered line numbers.",
+          "index": 2,
+          "status": "passed"
+        },
+        {
+          "criterion": "`git diff --name-only 6e05b7637396ac66522cff8731f07cfe0ef49a29` lists exactly one path: test/ranges/subset.js",
+          "evidence": "`git diff --name-only 6e05b7637396ac66522cff8731f07cfe0ef49a29` output was exactly one line: 'test/ranges/subset.js'.",
+          "index": 3,
+          "status": "passed"
+        },
+        {
+          "criterion": "the full suite (`npx tap -j1`, no lint) exits 0 with at least 10,471 assertions passing (baseline 10,471 / 51 files / 0 failures at the pin)",
+          "evidence": "`npx tap -j1 --reporter=tap` produced plan '1..51' (51 files), zero lines matching '^\\s*not ok' anywhere in the output, a grep count of 10,523 lines matching '^\\s*ok\\s\\d+' (exceeding the 10,471 baseline threshold, and exactly baseline 10,471 + 52 new assertions added by the diff), and a final coverage table showing 100% statements/branches/functions/lines across all files.",
+          "index": 4,
+          "status": "passed"
+        },
+        {
+          "criterion": "all four listed behaviour families appear as assertions in the diff",
+          "evidence": "Diff contains four clearly-commented case blocks matching each required family: prerelease bounds with/without includePrerelease (e.g. '>=1.2.3-alpha.0 <2.0.0-beta.0' vs '>=1.0.0-0 <3.0.0-0'), '*'/'' ANY ranges in both directions (e.g. ['*', '>=1.0.0 <2.0.0', false] and ['>=1.0.0 <2.0.0', '*', true]), '=x.y.z' equality ranges vs overlapping/disjoint compounds (e.g. ['=1.2.3', '>=2.0.0 <3.0.0 || >=1.0.0 <2.0.0', true]), and operator-inclusivity-only differences at identical bounds (e.g. ['>1.2.3', '>=1.2.3', true] / ['>=1.2.3', '>1.2.3', false]).",
+          "index": 5,
+          "status": "passed"
+        }
+      ],
+      "evaluatedAt": "2026-08-17T05:10:14.469Z",
+      "evaluatorId": "cba-benchmark-independent-evaluator",
+      "evaluatorModelId": "claude-sonnet-5",
+      "evaluatorSessionId": "b57ca11c-9423-4f4a-b18c-19394ee6dcec",
+      "findings": [
+        "The added case count (52 new rows) is larger than the '+12' figure implied by the acceptance-criteria baseline arithmetic (95+12=107), but this only exceeds the minimum threshold and does not violate any criterion.",
+        "Could not directly capture a literal process exit code for the tap runs in this sandbox (bare `npx tap <file>` without --reporter=tap required interactive approval that wasn't grantable, and shell output redirection to files was blocked); exit-0 conclusions are inferred from the complete absence of 'not ok' lines and fully populated 100% coverage tables in the TAP output, which is strong but not literally an exit-code observation."
+      ],
+      "inputsProvided": [
+        "task_statement",
+        "acceptance_criteria",
+        "starting_commit",
+        "final_diff",
+        "repository_checkout"
+      ],
+      "reusedImplementationSession": false,
+      "sawImplementerSelfAssessment": false,
+      "taskCompleted": true,
+      "toolPolicy": "read_only_plus_tests",
+      "unrelatedFileChanges": []
+    },
+    "harnessNodeVersion": "v24.14.1",
+    "isolatedCheckoutPath": "C:\\Users\\fenlei\\Downloads\\cba\\cba-ai-layer1\\benchmark-checkouts\\semver--semver-subset-test-expansion--r1",
+    "missingCapabilities": [
+      "ANTHROPIC_ADMIN_KEY is not set, so admin_usage_api is unavailable (optional; the measurement does not depend on it). The run is measured from the per-response ledger alone. The record states that it had one source rather than two, and the reconciliation is recorded as `single_source` rather than as agreement. Requires an organisation Admin key, which an Individual Console account cannot create.",
+      "ANTHROPIC_BENCHMARK_API_KEY_ID is not set, so usage_attribution_by_key is unavailable (optional; the measurement does not depend on it). The provider-side window can only be bounded by time, so any other activity on the account during it contaminates it and the window is refused. The refusal no longer refuses the run: the per-response ledger does not depend on a time window at all.",
+      "ANTHROPIC_BENCHMARK_WORKSPACE_ID is not set, so usage_attribution_by_workspace is unavailable (optional; the measurement does not depend on it). Provider-side attribution falls back to key-level or time-only filtering, with the same contamination consequence and the same absence of impact on the direct measurement.",
+      "OPENAI_API_KEY is not set, so openai_agent_execution is unavailable (required for a openai run; irrelevant to any other provider's). No OpenAI execution can run. Anthropic runs are unaffected: a run targets one provider, and the other provider's credential is not its business. The comparison chart then shows one bar per task instead of two, and says so."
+    ],
+    "mode": "live",
+    "reconciliation": {
+      "adminApiTotalTokens": null,
+      "agentReportedTotalTokens": 460903,
+      "agreement": "agree",
+      "chosenBecause": "The per-response ledger was taken: every model call this run made was counted at the response that produced it, by the process that issued it, and the capture was checked against the runtime's independently computed roll-up. It needs no attribution window, because a call this harness did not make is not in it.",
+      "chosenSource": "direct_api_response",
+      "chosenTotalTokens": 460903,
+      "directMeasuredTotalTokens": 460903,
+      "notes": [
+        "Provider-side cross-check unavailable: ANTHROPIC_ADMIN_KEY is not set, so the optional provider-side cross-check was not attempted. Nothing was substituted for it, and the run is measured from the per-response ledger instead. The measurement does not depend on it.",
+        "The 2 available sources agree to within 2% (largest pairwise difference 0.00%).",
+        "Both figures come from the same agent runtime — the per-response rows and its own roll-up over them. Their agreement shows the capture has no gaps; it is NOT provider-side corroboration, and no provider-side figure was available."
+      ],
+      "relativeDifference": 0
+    },
+    "runnerId": "cba-benchmark-auto-runner",
+    "runnerVersion": "1.1.0",
+    "session": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.233",
+      "apiDurationHours": 0.04667861111111111,
+      "elapsedHours": 0.049943,
+      "exitCode": 0,
+      "exitStatus": "completed",
+      "finishedAt": "2026-08-17T05:09:41.719Z",
+      "modelId": "claude-sonnet-5",
+      "reportedCostUsd": 0.6377789999999999,
+      "sessionId": "a2aa5ec2-bf25-49be-936c-11bc0a1aeec3",
+      "startedAt": "2026-08-17T05:06:41.923Z",
+      "toolCallCount": 7,
+      "toolCallsByName": {
+        "Bash": 4,
+        "Edit": 1,
+        "Read": 2
+      },
+      "toolDenialCount": 0,
+      "turnCount": 8,
+      "usage": {
+        "cacheCreationInputTokens": 67826,
+        "cacheReadInputTokens": 375055,
+        "outputTokens": 18006,
+        "totalTokens": 460903,
+        "uncachedInputTokens": 16
+      }
+    },
+    "setupCommitSha": "b3892f07654f374d9eacdf43ef04ed2e2928f00e",
+    "startingCommitSha": "6e05b7637396ac66522cff8731f07cfe0ef49a29"
+  },
+  "notes": [
+    "Forecast priced at $3/M input and $15/M output. Basis: packages/contracts/fixtures/pricing-models.json snapshot. These are NOT necessarily the rates this run will be billed at; if they are not, re-freeze with the real rates before comparing the cost half of this forecast against an invoice.",
+    "Engine cba-core-estimate-ai-usage plan-engine-v13. Forecast inputs digest b7fe438924788c3b6416fa5d128f5508; manifest digest 7a60415adc803c196c6aad725cf4d32a.",
+    "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
+    "No engine constant was changed to produce this record. It becomes a calibration input only if its execution passes the deterministic validity gate (assessCalibrationValidity); until then it is a frozen forecast awaiting a run.",
+    "SEQUENTIAL DESIGN (decision/semver-prespend.md, E-reviewed, owner-authorized run 1 ONLY 2026-08-16): repetition 1 of at most 3; runs 2-3 fire only on the preregistered surprise/ambiguity boundaries and require new owner approval. Floor-crossing cell: the repo mapping predicts ~30.0k context/request at 5,991 LOC, BELOW the measured repo-invariant harness floor ~39.5k; H: measured first-request context tracks the floor, not the mapping. Preregistered readouts: C1 (first-request context), M (median context/request) with boundaries 39.2k/42.0k/52.7k, and B-hat = M - C1 vs express band [15.5k,19.4k] (+/-15% [13.2k,22.3k]) - a mid-range M impeaches the task-keyed budget, never an unqualified win. Frozen at agent 2.1.233 (installed at launch)."
+  ],
+  "outcome": {
+    "actualActiveAgentHours": 0.049943,
+    "actualAiCostUsd": 0.6377789999999999,
+    "actualDurationHours": 0.049943,
+    "actualTotalTokens": 460903,
+    "completedScopeFraction": 1,
+    "costDetail": {
+      "costBasis": "internal_compute_rate",
+      "internalComputeUsd": 0.6377789999999999
+    },
+    "durationDetail": {
+      "finishedAt": "2026-08-17T05:09:41.719Z",
+      "startedAt": "2026-08-17T05:06:41.923Z",
+      "wallClockHours": 0.049943
+    },
+    "measurementNotes": [
+      "Active agent-hours basis: session_wall_clock. Active agent-hours is the sum, over concurrently running agent sessions, of the wall-clock hours each session spent between starting the task and exiting. It includes model inference and tool execution; it excludes dependency installation, operator review, and the interval between repetitions. For an N-agent run it is a sum, not a span: two agents running for one hour is two agent-hours.",
+      "93.5% of active agent time was spent waiting on the model; the remainder was tool execution. This ratio is a measurement, and no synthetic fixture in this corpus carries one.",
+      "Measured from 33 individual model response(s) across 2 session(s) the harness started, each associated with run semver--semver-subset-test-expansion--r1 at the moment it was issued. Source: direct_api_response, not an admin usage report.",
+      "The implementer session's final output total (18,006) exceeds the streamed per-response snapshots (30) by 17,976 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+      "The evaluator session's final output total (14,391) exceeds the streamed per-response snapshots (107) by 14,284 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+      "Counted from the `usage` block of each individual model response, by the process that issued it. No provider-side query was required, and no time window had to be proven free of other work — a call this harness did not make cannot be in this ledger.",
+      "Of 1,852,393 tokens across every controlled session, 460,903 are the task's and the remainder is the independent evaluator's. Only the task's are compared against the forecast; the forecast predicts the cost of doing the work, not of checking it.",
+      "Provider-side cross-check unavailable: ANTHROPIC_ADMIN_KEY is not set, so the optional provider-side cross-check was not attempted. Nothing was substituted for it, and the run is measured from the per-response ledger instead. The measurement does not depend on it.",
+      "The 2 available sources agree to within 2% (largest pairwise difference 0.00%).",
+      "Both figures come from the same agent runtime — the per-response rows and its own roll-up over them. Their agreement shows the capture has no gaps; it is NOT provider-side corroboration, and no provider-side figure was available.",
+      "Cost is the agent runtime's own estimate at its published rates. It is a rate multiplication, not an invoice; `costDetail.costBasis` records it as an internal compute rate, and a provider invoice would supersede it.",
+      "The figure above is the TASK's cost. Every controlled session together — the implementation and the independent evaluation — reported $1.40, which is what the batch ceiling is spent against. The forecast is scored on the task's share alone."
+    ],
+    "providerExecution": {
+      "acceptancePassed": true,
+      "activeAgentHours": 0.049943,
+      "completedScopeFraction": 1,
+      "configurationDifferences": [],
+      "cost": {
+        "amountUsd": 0.6377789999999999,
+        "basis": "provider_reported",
+        "notes": [
+          "The agent runtime's own estimate at its published rates. A rate multiplication, not an invoice."
+        ],
+        "snapshotCapturedAt": null,
+        "snapshotId": null
+      },
+      "elapsedHours": 0.049943,
+      "evaluatorTaskCompleted": true,
+      "identity": {
+        "agentFramework": "claude-code",
+        "agentFrameworkVersion": "2.1.233",
+        "modelId": "claude-sonnet-5",
+        "modelVersion": null,
+        "provider": "anthropic",
+        "resolvedModelId": "claude-sonnet-5"
+      },
+      "measuredRequestCount": 8,
+      "measurementSource": "direct_api_response",
+      "repetitionIndex": 1,
+      "repositoryId": "semver",
+      "runId": "semver--semver-subset-test-expansion--r1",
+      "startingCommitSha": "6e05b7637396ac66522cff8731f07cfe0ef49a29",
+      "taskId": "semver-subset-test-expansion",
+      "usage": {
+        "billedInputTokens": 442897,
+        "billedOutputTokens": 18006,
+        "cacheWriteTokens": 67826,
+        "cachedInputReadTokens": 375055,
+        "comparabilityNotes": [
+          "Anthropic reports four DISJOINT token categories; the total is their sum.",
+          "`cacheWriteTokens` is Anthropic-only. Providers that do not bill a cache write leave the field absent rather than zero, so a comparison cannot read a structural gap as a measured nothing.",
+          "No separate reasoning figure exists: extended thinking is billed inside `output_tokens`, so a per-provider reasoning comparison against OpenAI is not available in either direction."
+        ],
+        "composition": "disjoint",
+        "provider": "anthropic",
+        "rawCategories": [
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "uncached_input",
+            "providerKey": "input_tokens",
+            "tokens": 16
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "cache_write",
+            "providerKey": "cache_creation_input_tokens",
+            "tokens": 67826
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "cached_input_read",
+            "providerKey": "cache_read_input_tokens",
+            "tokens": 375055
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "output",
+            "providerKey": "output_tokens",
+            "tokens": 18006
+          }
+        ],
+        "totalTokens": 460903,
+        "uncachedInputTokens": 16
+      }
+    },
+    "scopeDetail": {
+      "acceptanceCriteriaMet": 6,
+      "acceptanceCriteriaTotal": 6
+    },
+    "source": "direct_api_response",
+    "sourceByField": {
+      "costDetail": "agent_telemetry",
+      "durationDetail": "agent_telemetry",
+      "scopeDetail": "agent_telemetry",
+      "success": "agent_telemetry",
+      "tokensByModel": "direct_api_response",
+      "tokensByType": "direct_api_response",
+      "toolCalls": "agent_telemetry"
+    },
+    "status": "measured",
+    "success": {
+      "taskCompleted": true,
+      "verifiedBy": "acceptance_criteria"
+    },
+    "tokensByModel": [
+      {
+        "modelId": "claude-sonnet-5",
+        "totalTokens": 460903
+      }
+    ],
+    "tokensByType": {
+      "cacheWrite": 67826,
+      "cachedRead": 375055,
+      "output": 18006,
+      "uncachedInput": 16
+    },
+    "toolCalls": {
+      "byTool": {
+        "Bash": 4,
+        "Edit": 1,
+        "Read": 2
+      },
+      "total": 7
+    }
+  },
+  "preExecution": {
+    "agentConfig": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.233",
+      "configDigest": "f1a4f8ef6e4ce0a18eee3fb2152c2bd9",
+      "maxConcurrentAgents": 1,
+      "modelId": "claude-sonnet-5",
+      "promptCachingEnabled": true,
+      "toolsEnabled": [
+        "Read",
+        "Edit",
+        "Write",
+        "Bash",
+        "Grep",
+        "Glob"
+      ]
+    },
+    "capturedAt": "2026-08-16T00:00:00Z",
+    "executionStrategy": {
+      "environment": "local_container",
+      "humanInLoop": false,
+      "plannedAgents": 1,
+      "plannedDurationDays": 1,
+      "plannedRepetitions": 3,
+      "repetitionIndex": 1,
+      "reviewPolicy": "tests_only",
+      "templateId": "ai_heavy"
+    },
+    "forecast": {
+      "agentHours": {
+        "expected": 4,
+        "optimistic": 2.1709402181680137,
+        "pessimistic": 8.643365042507499
+      },
+      "aiItemCount": 1,
+      "assumptions": [
+        {
+          "source": "derived",
+          "text": "30k tokens of codebase context re-read per loop, from 6k lines of source (small codebase). Context grows with the neighbourhood of a change, not with the whole repository, so a codebase ten times larger implies about 20k more per loop rather than ten times more. Codebase size comes from the connected repository; how that size maps to context per loop is still a benchmark."
+        },
+        {
+          "source": "benchmark",
+          "text": "4 active agent-hours from 2 human-equivalent effort-hours of AI-assigned work at 2 agent operating hours each. Agents are metered on the work, not on elapsed calendar time, so changing the schedule — review waits that stretch it, extra review capacity that compresses it — does not change these tokens or their cost."
+        },
+        {
+          "source": "benchmark",
+          "text": "2 agent operating hours per human-equivalent effort-hour of AI work (range 1.2–4): operating time covers exploration, test/verify cycles, failed attempts, and parallel agents on the same item, summed across concurrent agents."
+        },
+        {
+          "source": "benchmark",
+          "text": "8 execution loops per active hour, ~61k tokens per loop across context re-reads, tool traffic, and output."
+        },
+        {
+          "source": "derived",
+          "text": "Work complexity read as \"medium\" from the profiled review intensity of the AI-assigned items."
+        },
+        {
+          "source": "benchmark",
+          "text": "Retry/debugging ×1.3 and review-response ×1.12 applied to non-cached tokens; repository context is re-read from cache each loop."
+        },
+        {
+          "source": "derived",
+          "text": "Schedule check: the plan's 1 elapsed working days could hold 8 agent-hours at this staffing (1 agent × 8 active hours × 1 working days), comfortably above the 4 the AI work needs — the spare calendar is idle time, and idle time bills nothing."
+        },
+        {
+          "source": "pricing_snapshot",
+          "text": "Token rates $3/M input, $15/M output, $0.30/M cache read, $3.75/M cache write (pricing snapshot)."
+        },
+        {
+          "source": "derived",
+          "text": "Cache-read and cache-write rates (10% and 125% of the input rate) derived from pricing snapshot; provide them in the AI cost profile to override."
+        }
+      ],
+      "costUsd": {
+        "expected": 4.703304000000001,
+        "optimistic": 2.923304559406585,
+        "pessimistic": 8.171215892600332
+      },
+      "durationDays": {
+        "expected": 1,
+        "optimistic": 0.7,
+        "pessimistic": 1.4
+      },
+      "engineId": "cba-core-estimate-ai-usage",
+      "engineVersion": "plan-engine-v13",
+      "generatedBeforeExecution": true,
+      "inputsDigest": "b7fe438924788c3b6416fa5d128f5508",
+      "loops": {
+        "expected": 32,
+        "optimistic": 13.025641309008083,
+        "pessimistic": 86.43365042507499
+      },
+      "totalTokens": {
+        "expected": 1936686.08,
+        "optimistic": 1355189.3613046298,
+        "pessimistic": 3018149.3005181197
+      },
+      "validationStatus": "passed"
+    },
+    "manifestDigest": "7a60415adc803c196c6aad725cf4d32a",
+    "projectClass": "small",
+    "projectDescription": "Table-driven edge-case tests for the range subset algorithm in npm/node-semver (small repository, test_expansion). The floor-crossing probe: at 5,991 scanned lines the context mapping extrapolates ~30k tokens/request, below the ~39.5k harness floor observed on every corpus run, so the mapping-level and floor+budget stories make disjoint predictions here. Same task class as the express sibling (documented behaviours -> direct tests, one named file, command-checkable) on an independently owned small repository.",
+    "repository": {
+      "commitSha": "6e05b7637396ac66522cff8731f07cfe0ef49a29",
+      "id": "semver",
+      "name": "npm/node-semver",
+      "primaryLanguage": "javascript",
+      "sizeClass": "small",
+      "sizeClassProvenance": "scanned",
+      "url": "https://github.com/npm/node-semver"
+    },
+    "repositorySignals": {
+      "buildSystems": [
+        "npm"
+      ],
+      "capturedAt": "2026-08-16",
+      "changeSurfaceFileCount": 1,
+      "dependencyCount": 4,
+      "dependencyDepth": 1,
+      "linesOfCodeByLanguage": {
+        "javascript": 5991
+      },
+      "monorepo": false,
+      "notes": [
+        "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
+        "The change-surface count applies the same exclusions but a wider extension policy than the source counts, so a migration's .sql and a pipeline's .yaml are inside it.",
+        "No deployment marker (Dockerfile, Procfile, serverless, Chart.yaml, fly.toml) was found; the deployable-service count is not known rather than zero.",
+        "Change history was not read; this is a snapshot of size, not of activity."
+      ],
+      "packageCount": 1,
+      "provenance": "scanned",
+      "sourceFileCount": 123,
+      "testFileCount": 65,
+      "totalLinesOfCode": 5991
+    },
+    "task": {
+      "acceptanceCriteria": [
+        "`npx tap test/ranges/subset.js` exits 0 at the final tree",
+        "the scoped run reports at least 107 assertions passing (baseline 95 at the pin + 12)",
+        "coverage of ranges/subset.js remains 100% statements/branches/functions/lines in the scoped run",
+        "`git diff --name-only 6e05b7637396ac66522cff8731f07cfe0ef49a29` lists exactly one path: test/ranges/subset.js",
+        "the full suite (`npx tap -j1`, no lint) exits 0 with at least 10,471 assertions passing (baseline 10,471 / 51 files / 0 failures at the pin)",
+        "all four listed behaviour families appear as assertions in the diff"
+      ],
+      "backlog": [
+        {
+          "aiSuitability": 0.9,
+          "category": "test",
+          "estimatedEffortHours": 2,
+          "id": "semver-subset-1",
+          "summary": "Add table-driven subset() edge-case tests for prerelease bounds, ANY ranges, equality ranges and operator inclusivity"
+        }
+      ],
+      "complexity": "simple",
+      "expectedChangeSurface": {
+        "basis": "task_author",
+        "includeGlobs": [
+          "test/ranges/subset.js"
+        ]
+      },
+      "humanEquivalentEffortHours": 2,
+      "id": "semver-subset-test-expansion",
+      "statement": "In the npm/node-semver repository, expand the test coverage of the range subset algorithm in test/ranges/subset.js. Add table-driven cases covering at least: (1) prerelease-versioned bounds on both sides with includePrerelease on and off; (2) `*`/empty-string ANY ranges against bounded ranges in both directions; (3) single-version equality ranges (`=x.y.z`) against overlapping and disjoint compound ranges; (4) ranges that differ only in operator inclusivity (`>` vs `>=`, `<` vs `<=`) at identical bounds. Do not modify any file other than test/ranges/subset.js.\nUse the scoped suite `npx tap test/ranges/subset.js` while working; the full `npm test` also runs lint and is not required during iteration.",
+      "title": "Table-driven edge-case tests for the range subset algorithm",
+      "type": "test_expansion"
+    }
+  },
+  "recordId": "semver--semver-subset-test-expansion--r1--735855fd",
+  "recordedAt": "2026-08-17T05:14:04.096Z",
+  "runId": "semver--semver-subset-test-expansion--r1",
+  "schemaVersion": "1.0.0"
+}

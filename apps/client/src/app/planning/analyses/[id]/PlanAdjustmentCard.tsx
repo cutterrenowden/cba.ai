@@ -3,6 +3,8 @@ import { scenarioDisplayName } from "@cba/contracts";
 import Link from "next/link";
 
 import { Panel } from "@/components/planning/ui";
+
+import { humanizeWeekMentions } from "../format";
 import { AlertIcon, LockIcon } from "@/components/planning/ui/icons";
 
 import {
@@ -23,12 +25,29 @@ import {
  * Rose is reserved for genuine policy blocks; target and capacity constraints
  * use gold. Status is always spelled out in text, never signalled by color.
  */
-export function PlanAdjustmentCard({ plan }: { plan: PublicExecutionPlan }) {
-  const constraints = planConstraints(plan);
+export function PlanAdjustmentCard({
+  analysisId,
+  plan,
+  itemTitles = {},
+}: {
+  analysisId?: string;
+  plan: PublicExecutionPlan;
+  /** Item key → title, so blocked work is named, not coded. */
+  itemTitles?: Record<string, string>;
+}) {
+  const constraints = planConstraints(plan, itemTitles, analysisId);
   const status = planAdjustmentStatus(constraints);
   const policyBlocked = hasPolicyBlock(constraints);
   const leftoverWarnings = remainingWarnings(plan, constraints);
-  const corrective = constraints.filter((constraint) => constraint.guidance.length > 0);
+  // One remediation block per constraint CODE — the same guidance repeated
+  // under ten same-code entries buried the cards (evaluator panel).
+  const seenGuidanceCodes = new Set<string>();
+  const corrective = constraints.filter((constraint) => {
+    if (constraint.guidance.length === 0) return false;
+    if (seenGuidanceCodes.has(constraint.technical.code)) return false;
+    seenGuidanceCodes.add(constraint.technical.code);
+    return true;
+  });
   const blockingCount = blockingConstraints(constraints).length;
 
   return (
@@ -88,8 +107,14 @@ export function PlanAdjustmentCard({ plan }: { plan: PublicExecutionPlan }) {
                     {constraint.title}
                   </p>
                   <p className="font-plan-sans text-body-sm text-on-surface-variant">
-                    {constraint.detail}
+                    {humanizeWeekMentions(constraint.detail)}
                   </p>
+                  {constraint.moreCount ? (
+                    <p className="font-plan-sans text-body-sm text-on-surface-variant">
+                      …and {constraint.moreCount} more{" "}
+                      {constraint.moreCount === 1 ? "item" : "items"} with the same constraint.
+                    </p>
+                  ) : null}
                 </div>
               </li>
             ))}
@@ -107,7 +132,7 @@ export function PlanAdjustmentCard({ plan }: { plan: PublicExecutionPlan }) {
               <li key={`${constraint.key}-guidance`} className="min-w-0">
                 <p className="font-plan-sans text-body-sm text-on-surface-variant">
                   <span className="text-on-surface">{constraint.title}:</span>{" "}
-                  {constraint.guidance.join(" ")}
+                  {humanizeWeekMentions(constraint.guidance.join(" "))}
                 </p>
                 {constraint.guidanceHref ? (
                   <Link
@@ -168,7 +193,7 @@ function TechnicalDetails({
           <div key={`${constraint.key}-technical`} className="min-w-0">
             <dt className="break-all text-on-surface">{constraint.technical.code}</dt>
             <dd className="break-words">
-              {constraint.technical.message}{" "}
+              {humanizeWeekMentions(constraint.technical.message)}{" "}
               <span className="text-on-surface-variant">
                 (binding constraint: {constraint.technical.bindingConstraint})
               </span>

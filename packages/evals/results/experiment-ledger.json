@@ -1,0 +1,332 @@
+{
+  "experimentId": "layer1-first-measured-benchmark",
+  "budgetUsd": 50,
+  "historical": [
+    {
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r2",
+      "estimatedUsd": 0.57,
+      "upperBoundUsd": 2.07,
+      "basis": "Recovered from the Claude Code session transcript and DEDUPLICATED by message id (the stream repeats each message's usage once per content block; the first recovery summed events and overstated by ~2x). True r2 consumption: 11 API messages, 22 uncached input, 37,025 cache-creation, 566,013 cache-read, 17,452 output = 620,512 tokens. Estimate prices cache writes at 1.25x and cache reads at 0.1x the $3/M input rate, output at $15/M; the upper bound charges all input-side tokens at the full input rate. The harness's own accounting was lost when the pipeline threw.",
+      "countsAgainstBudget": false
+    }
+  ],
+  "entries": [
+    {
+      "id": "smoke-1-smoke-tools",
+      "kind": "smoke",
+      "runId": "smoke-tools",
+      "maxExposureUsd": 2,
+      "actualUsd": 0.035424250000000004,
+      "status": "settled",
+      "startedAt": "2026-08-09T05:37:33.021Z",
+      "note": "two claude-haiku-4-5-20251001 sessions, 8-turn ceiling each, proving the Read,Edit,Write,Bash,Grep,Glob and evaluator-style grants",
+      "settledAt": "2026-08-09T05:37:55.458Z"
+    },
+    {
+      "id": "benchmark-2-cba-ai-layer1--cba-globtoregexp-test-expansion--r3",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r3",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.84727525,
+      "status": "settled",
+      "startedAt": "2026-08-09T05:53:55.568Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling. OUTCOME: executed and settled at $0.85 actual, but INVALID as calibration evidence — the parser counted each API message once per content block, inflating the recorded token total ~66% (889,378 recorded vs 536,614 true). The persisted record is refused by the duplicate-message-id contract backstop and excluded from the store; preserved on disk as history. validMeasurementRounds unchanged.",
+      "settledAt": "2026-08-09T05:58:43.075Z"
+    },
+    {
+      "id": "benchmark-3-cba-ai-layer1--cba-globtoregexp-test-expansion--r4",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r4",
+      "maxExposureUsd": 16,
+      "actualUsd": 1.0475453,
+      "status": "settled",
+      "startedAt": "2026-08-09T06:25:41.862Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-09T06:31:04.477Z"
+    },
+    {
+      "id": "benchmark-4-cba-ai-layer1--cba-globtoregexp-test-expansion--r5",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r5",
+      "maxExposureUsd": 16,
+      "actualUsd": 1.0776659499999999,
+      "status": "settled",
+      "startedAt": "2026-08-09T06:32:37.595Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-09T06:38:30.391Z"
+    },
+    {
+      "id": "benchmark-5-cba-ai-layer1--cba-globtoregexp-test-expansion--r6",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r6",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.8516131499999999,
+      "status": "settled",
+      "startedAt": "2026-08-09T06:39:15.160Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-09T06:44:01.174Z"
+    },
+    {
+      "id": "benchmark-6-cba-ai-layer1--cba-globtoregexp-test-expansion--r7",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r7",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.9296686499999999,
+      "status": "settled",
+      "startedAt": "2026-08-09T06:45:42.794Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-09T06:50:17.214Z"
+    },
+    {
+      "id": "benchmark-7-cba-ai-layer1--cba-globtoregexp-test-expansion--r8",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-globtoregexp-test-expansion--r8",
+      "maxExposureUsd": 16,
+      "actualUsd": 1.27819685,
+      "status": "settled",
+      "startedAt": "2026-08-09T06:50:53.411Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-09T06:57:22.054Z"
+    },
+    {
+      "id": "benchmark-8-cba-ai-layer1--cba-changesurface-match-feature--r1",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-changesurface-match-feature--r1",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.8795658499999999,
+      "status": "settled",
+      "startedAt": "2026-08-10T02:38:00.744Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T02:41:39.597Z"
+    },
+    {
+      "id": "benchmark-9-cba-ai-layer1--cba-changesurface-match-feature--r2",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-changesurface-match-feature--r2",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.88861605,
+      "status": "settled",
+      "startedAt": "2026-08-10T02:42:12.534Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T02:46:17.141Z"
+    },
+    {
+      "id": "benchmark-10-cba-ai-layer1--cba-changesurface-match-feature--r3",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-changesurface-match-feature--r3",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.8680724,
+      "status": "settled",
+      "startedAt": "2026-08-10T02:46:42.217Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T02:50:39.387Z"
+    },
+    {
+      "id": "benchmark-11-cba-ai-layer1--cba-ignorerules-match-feature--r1",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r1",
+      "maxExposureUsd": 30,
+      "actualUsd": 1.2089053,
+      "status": "settled",
+      "startedAt": "2026-08-10T03:35:36.857Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T03:41:05.775Z"
+    },
+    {
+      "id": "benchmark-12-cba-ai-layer1--cba-ignorerules-match-feature--r2",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r2",
+      "maxExposureUsd": 30,
+      "actualUsd": 0.8760748,
+      "status": "settled",
+      "startedAt": "2026-08-10T03:42:04.379Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T03:46:33.226Z"
+    },
+    {
+      "id": "benchmark-13-cba-ai-layer1--cba-ignorerules-match-feature--r3",
+      "kind": "benchmark",
+      "runId": "cba-ai-layer1--cba-ignorerules-match-feature--r3",
+      "maxExposureUsd": 30,
+      "actualUsd": 1.0709639000000002,
+      "status": "settled",
+      "startedAt": "2026-08-10T03:46:51.473Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-10T03:52:22.166Z"
+    },
+    {
+      "id": "smoke-14-smoke-tools-second-repo",
+      "kind": "smoke",
+      "runId": "smoke-tools-second-repo",
+      "maxExposureUsd": 2,
+      "actualUsd": 0.0631766,
+      "status": "settled",
+      "startedAt": "2026-08-11T13:05:25.967Z",
+      "note": "two claude-haiku-4-5-20251001 sessions, 8-turn ceiling each, proving the Read,Edit,Write,Bash,Grep,Glob and evaluator-style grants on the installed CLI",
+      "settledAt": "2026-08-11T13:05:52.954Z"
+    },
+    {
+      "id": "benchmark-15-express--express-utils-test-expansion--r1",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r1",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.5,
+      "status": "settled",
+      "startedAt": "2026-08-11T13:06:02.811Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-11T00:00:00Z"
+    },
+    {
+      "id": "benchmark-16-express--express-utils-test-expansion--r1",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r1",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.35,
+      "status": "settled",
+      "startedAt": "2026-08-12T00:43:46.796Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-12T00:00:00Z"
+    },
+    {
+      "id": "benchmark-17-express--express-utils-test-expansion--r1",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r1",
+      "maxExposureUsd": 16,
+      "actualUsd": 1.36045365,
+      "status": "settled",
+      "startedAt": "2026-08-13T04:47:21.102Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-13T05:09:05.083Z"
+    },
+    {
+      "id": "benchmark-18-express--express-utils-test-expansion--r1-valid",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r1-valid",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.9892887000000001,
+      "status": "settled",
+      "startedAt": "2026-08-14T11:57:30.635Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-14T12:01:25.847Z"
+    },
+    {
+      "id": "benchmark-19-express--express-utils-test-expansion--r2-valid",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r2-valid",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.9270699,
+      "status": "settled",
+      "startedAt": "2026-08-14T12:03:45.421Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-14T12:08:12.125Z"
+    },
+    {
+      "id": "benchmark-20-express--express-utils-test-expansion--r2-valid-b",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r2-valid-b",
+      "maxExposureUsd": 16,
+      "actualUsd": 0,
+      "status": "settled",
+      "startedAt": "2026-08-15T00:02:40.614Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling. SETTLED TO ZERO by manual reconciliation 2026-08-15: the detached runner was killed by a console control event (exit 0xC000013A, '^C' in the log) at 00:26:32Z, ~24 minutes into FREE setup (clone/install/warmup) - before any agent invocation. No model call was made; the per-run log shows no 'agent invocation:' line and no session. This reproduces the runner's own 'nothing was ever spawned -> settle to zero' branch, which the kill prevented from running. The consumed auth-6 slot (6 of 7) stands: quota counts launches, not spend, by owner design.",
+      "settledAt": "2026-08-15T00:26:32Z"
+    },
+    {
+      "id": "benchmark-21-express--express-utils-test-expansion--r2-valid-b",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r2-valid-b",
+      "maxExposureUsd": 16,
+      "actualUsd": 0.9124205500000001,
+      "status": "settled",
+      "startedAt": "2026-08-15T00:49:22.386Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-15T00:53:23.110Z"
+    },
+    {
+      "id": "benchmark-22-express--express-utils-test-expansion--r3-valid",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--r3-valid",
+      "maxExposureUsd": 16,
+      "actualUsd": 1.11761055,
+      "status": "settled",
+      "startedAt": "2026-08-15T00:54:32.180Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-15T01:00:14.719Z"
+    },
+    {
+      "id": "smoke-23-smoke-tools-semver",
+      "kind": "smoke",
+      "runId": "smoke-tools-semver",
+      "maxExposureUsd": 2,
+      "actualUsd": 0.06112235,
+      "status": "settled",
+      "startedAt": "2026-08-17T02:58:10.633Z",
+      "note": "two claude-haiku-4-5-20251001 sessions, 8-turn ceiling each, proving the Read,Edit,Write,Bash,Grep,Glob and evaluator-style grants on the installed CLI",
+      "settledAt": "2026-08-17T02:58:39.935Z"
+    },
+    {
+      "id": "benchmark-24-semver--semver-subset-test-expansion--r1",
+      "kind": "benchmark",
+      "runId": "semver--semver-subset-test-expansion--r1",
+      "maxExposureUsd": 3.9299999999999997,
+      "actualUsd": 1.3959787,
+      "status": "settled",
+      "startedAt": "2026-08-17T05:04:45.069Z",
+      "note": "worst case = implementation ceiling + evaluator ceiling",
+      "settledAt": "2026-08-17T05:14:04.101Z"
+    },
+    {
+      "id": "benchmark-25-express--express-utils-test-expansion--sub-c1",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--sub-c1",
+      "maxExposureUsd": 0,
+      "actualUsd": 0,
+      "status": "settled",
+      "startedAt": "2026-08-17T14:40:49.418Z",
+      "note": "claude_subscription: $0 invoice exposure (machine claude.ai login; marginal invoice ~zero); run-count quota consumed; tokens recorded at settle for quota governance",
+      "invoiceFree": true,
+      "settledAt": "2026-08-17T14:56:35.511Z",
+      "tokensConsumed": 2991059,
+      "quotaNote": "claude_subscription: invoice $0; notional rate-card cost $2.03"
+    },
+    {
+      "id": "benchmark-26-express--express-utils-test-expansion--sub-c2",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--sub-c2",
+      "maxExposureUsd": 1,
+      "actualUsd": 0.4751723,
+      "status": "settled",
+      "startedAt": "2026-08-17T17:12:10.285Z",
+      "note": "claude_subscription: invoice worst case = evaluator ceiling only (implementer rides the machine claude.ai login, ~zero marginal invoice); run-count quota consumed; implementer tokens recorded at settle for quota governance",
+      "settledAt": "2026-08-17T17:17:06.168Z",
+      "tokensConsumed": 294605,
+      "quotaNote": "claude_subscription: invoice = evaluator actual $0.48; implementer rode the login (notional rate-card $0.75 combined); tokensConsumed is the implementer's subscription-quota share"
+    },
+    {
+      "id": "benchmark-27-express--express-utils-test-expansion--sub-c3",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--sub-c3",
+      "maxExposureUsd": 1,
+      "actualUsd": 0.6471699499999999,
+      "status": "settled",
+      "startedAt": "2026-08-17T17:18:18.474Z",
+      "note": "claude_subscription: invoice worst case = evaluator ceiling only (implementer rides the machine claude.ai login, ~zero marginal invoice); run-count quota consumed; implementer tokens recorded at settle for quota governance",
+      "settledAt": "2026-08-17T17:22:27.936Z",
+      "tokensConsumed": 239271,
+      "quotaNote": "claude_subscription: invoice = evaluator actual $0.65; implementer rode the login (notional rate-card $0.92 combined); tokensConsumed is the implementer's subscription-quota share"
+    },
+    {
+      "id": "benchmark-28-express--express-utils-test-expansion--sub-c1-b",
+      "kind": "benchmark",
+      "runId": "express--express-utils-test-expansion--sub-c1-b",
+      "maxExposureUsd": 1,
+      "actualUsd": 0.7180441999999998,
+      "status": "settled",
+      "startedAt": "2026-08-17T17:36:38.667Z",
+      "note": "claude_subscription: invoice worst case = evaluator ceiling only (implementer rides the machine claude.ai login, ~zero marginal invoice); run-count quota consumed; implementer tokens recorded at settle for quota governance",
+      "settledAt": "2026-08-17T17:43:05.336Z",
+      "tokensConsumed": 286230,
+      "quotaNote": "claude_subscription: invoice = evaluator actual $0.72; implementer rode the login (notional rate-card $1.03 combined); tokensConsumed is the implementer's subscription-quota share"
+    }
+  ]
+}

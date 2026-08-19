@@ -39,6 +39,15 @@ export default async function IntegrationsPage() {
       <div className="py-stack-lg">
         {result.ok ? (
           <IntegrationsJiraCard
+            demoPrefill={
+              process.env.DEMO_JIRA === "1"
+                ? {
+                    baseUrl: "https://meridian-demo.atlassian.net",
+                    email: "planning-bot@meridian.example",
+                    apiToken: "demo-mode-token",
+                  }
+                : undefined
+            }
             initialStatus={result.data.integrations.find((integration) => integration.provider === "jira")}
           />
         ) : (

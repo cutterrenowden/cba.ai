@@ -13,6 +13,11 @@
  */
 import { z } from "zod";
 
+import {
+  AiUsageActualsRecordSchema,
+  AiUsageActualsSchema,
+} from "./ai-usage-actuals";
+
 export const OutcomeStatusSchema = z.enum([
   "delivered",
   "partially_delivered",
@@ -50,6 +55,12 @@ export const OutcomeInputSchema = z
     undeliveredPacketIds: z.array(z.string().min(1)).max(500).optional(),
     /** true = met, false = missed, omitted/null = unknown. */
     deadlineMet: z.boolean().nullable().optional(),
+    /**
+     * Recorded ACTUAL AI usage for the delivery (workspace/analysis-level
+     * aggregates only; source is manual entry or a synthetic export
+     * fixture — no live tracking exists). Additive in 1.9.0.
+     */
+    aiUsageActuals: AiUsageActualsSchema.optional(),
     notes: z.string().max(4000).optional(),
   })
   // Strict: a typo'd optional field name must fail loudly, not vanish.
@@ -72,6 +83,11 @@ export const OutcomeRecordSchema = z.object({
   unplannedHours: z.number().nullable(),
   undeliveredPacketIds: z.array(z.string()).nullable(),
   deadlineMet: z.boolean().nullable(),
+  /**
+   * Recorded AI-usage actuals with the derived tokensPerAgentHour. Null =
+   * none recorded. Optional so payloads produced before 1.9.0 still parse.
+   */
+  aiUsageActuals: AiUsageActualsRecordSchema.nullable().optional(),
   notes: z.string().nullable(),
   loggedBy: z.object({ name: z.string(), email: z.string() }).nullable(),
   createdAt: z.string(),
@@ -212,6 +228,23 @@ export const CalibrationOverviewSchema = z.object({
    * per-sample costRatio/effortRatio); diagnostic only.
    */
   costResidualFactor: z.number().nullable().optional(),
+  /**
+   * OBSERVED AI-usage calibration derived from recorded actuals on logged
+   * outcomes (additive in 1.9.0). Observation only — nothing here is
+   * applied to estimates automatically; application follows the same
+   * approval-gated company-parameter path as the effort correction.
+   * Metrics stay null below the minimum sample gate.
+   */
+  aiCalibration: z
+    .object({
+      tokensPerAgentHour: z.number().nullable(),
+      retryFactor: z.number().nullable(),
+      loopsPerHour: z.number().nullable(),
+      sampleSize: z.number().int().nonnegative(),
+      confidenceNote: z.string(),
+    })
+    .nullable()
+    .optional(),
 });
 export type CalibrationOverview = z.infer<typeof CalibrationOverviewSchema>;
 

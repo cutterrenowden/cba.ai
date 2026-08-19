@@ -50,15 +50,31 @@ describe("anthropic provider (injected fetch, no real key or network)", () => {
     expect(result.provider).toBe("anthropic");
   });
 
-  it("maps non-2xx to LlmUnavailableError without echoing the key", async () => {
-    const fetchImpl = vi.fn(async () => new Response("overloaded", { status: 529 }));
+  it("maps non-retryable non-2xx to LlmUnavailableError without echoing the key", async () => {
+    const fetchImpl = vi.fn(async () => new Response("bad request", { status: 400 }));
     const client = createLlmClient(config, { fetchImpl: fetchImpl as unknown as typeof fetch });
     const error = await client
       .complete({ system: "s", user: "u", schema: OutputSchema })
       .catch((e: unknown) => e);
     expect(error).toBeInstanceOf(LlmUnavailableError);
     expect((error as Error).message).not.toContain("test-key-not-real");
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
   });
+
+  it("retries transient 529/429 with backoff and succeeds", async () => {
+    let calls = 0;
+    const fetchImpl = vi.fn(async () => {
+      calls += 1;
+      if (calls === 1) {
+        return new Response("overloaded", { status: 529, headers: { "retry-after": "0" } });
+      }
+      return anthropicResponse(JSON.stringify({ answer: "recovered" }));
+    });
+    const client = createLlmClient(config, { fetchImpl: fetchImpl as unknown as typeof fetch });
+    const result = await client.complete({ system: "s", user: "u", schema: OutputSchema });
+    expect(result.parsed).toEqual({ answer: "recovered" });
+    expect(fetchImpl).toHaveBeenCalledTimes(2);
+  }, 15_000);
 
   it("fails with LlmUnavailableError when the key env var is missing", async () => {
     delete process.env.ANTHROPIC_API_KEY_TEST;

@@ -17,6 +17,25 @@ export interface PolicyContext {
   riskTolerance: "low" | "medium" | "high";
   /** From org.aiUsagePolicy: whether AI may implement security-sensitive work. */
   allowAiOnSecuritySensitive: boolean;
+  /**
+   * Whether AI coding tooling is available to this analysis at all.
+   *
+   * A REVERSIBLE input, not a fact about the stored profile list. It used
+   * to be applied by DELETING the ai_agent resource profiles (and the
+   * pinned AI pricing) from the analysis's normalized inputs — and because
+   * every recompute starts from its parent's stored inputs, that deletion
+   * was permanent: a later version that set AI tooling back to available
+   * had nothing to restore, so the engine kept excluding every AI plan
+   * while the version banner reported "changed in this version: AI tooling
+   * available" (evaluator P0, reproduced on the rendered app: v3 said it
+   * had enabled AI and still recommended the all-human plan).
+   *
+   * Carrying it here keeps the profiles intact and lets it flip either way
+   * for any number of versions. `undefined` means "no opinion recorded" and
+   * preserves the historical behavior (AI eligible whenever an ai_agent
+   * profile exists).
+   */
+  aiToolingAvailable?: boolean;
   /** Budget cap (expected-cost basis); null = no cap. */
   budgetUsd: number | null;
   /** Deadline in weeks from start (expected-duration basis); null = none. */
@@ -38,11 +57,36 @@ export interface PolicyContext {
   reviewCapacityDeclared?: boolean;
   /** Max interns supported (from the capacity engine). */
   maxSupportedInterns: number;
+  /**
+   * What binds maxSupportedInterns: mentor hours, or the volume of
+   * intern-suitable work in THIS backlog. The rejection message must name
+   * the real binder — "the team can support at most 0" blamed team
+   * capacity for a small-backlog fact (rendered-contradiction finding:
+   * the capacity board simultaneously said mentors support 1).
+   */
+  internLimitReason?: "mentor_capacity" | "work_volume";
   prohibitedDataDetected: boolean;
+}
+
+/**
+ * How far a plan exceeds a customer TARGET (budget or deadline). Targets
+ * are preferences the customer may trade off; exceeding one keeps the plan
+ * presentable with the overage quantified and disclosed. Hard constraints
+ * (safety, policy, capacity physics) never produce an overage — they
+ * reject the plan outright.
+ */
+export interface TargetOverage {
+  target: "budget" | "deadline";
+  limitValue: number;
+  actualValue: number;
+  overBy: number;
+  overPct: number;
+  unit: "usd" | "weeks";
 }
 
 export interface PolicyRejection {
   code:
+    | "AI_TOOLING_UNAVAILABLE"
     | "AI_ON_SECURITY_SENSITIVE"
     | "INTERN_ON_HIGH_BLAST_RADIUS"
     | "INTERN_ON_SECURITY_SENSITIVE"
@@ -54,11 +98,22 @@ export interface PolicyRejection {
     | "PROHIBITED_DATA";
   message: string;
   bindingConstraint: string;
+  /** "hard" removes the plan; "target" keeps it with disclosure. */
+  kind: "hard" | "target";
+  /** Present exactly when kind === "target". */
+  overage?: TargetOverage;
 }
 
 export interface PolicyEvaluation {
+  /** True when the plan violates nothing at all (no hard, no target). */
   allowed: boolean;
+  /** True when a hard constraint removes the plan from consideration. */
+  hardBlocked: boolean;
+  /** True when every submitted target (budget, deadline) is met. */
+  withinTargets: boolean;
   rejections: PolicyRejection[];
+  /** Quantified budget/deadline overages (kind === "target" rejections). */
+  targetOverages: TargetOverage[];
   /** Non-blocking flags, e.g. staffing review requirements. */
   requiresHumanReview: boolean;
   reviewReasons: string[];
@@ -67,7 +122,13 @@ export interface PolicyEvaluation {
 const SENSITIVITY_ORDER: SensitivityLevel[] = ["none", "low", "medium", "high"];
 
 function atLeast(level: SensitivityLevel, threshold: SensitivityLevel): boolean {
-  return SENSITIVITY_ORDER.indexOf(level) >= SENSITIVITY_ORDER.indexOf(threshold);
+  // An unknown level fails CLOSED (treated as maximally sensitive). Bare
+  // indexOf returns -1 for a level this list does not know, which would read
+  // as LESS sensitive than "none" and wave the packet past a security gate.
+  // Unreachable via the validated API path; programmatic callers are why the
+  // fallback exists. Mirrored in scenario.ts's template routing.
+  const levelIndex = SENSITIVITY_ORDER.indexOf(level);
+  return (levelIndex === -1 ? Number.MAX_SAFE_INTEGER : levelIndex) >= SENSITIVITY_ORDER.indexOf(threshold);
 }
 
 export interface PlanFacts {
@@ -90,10 +151,30 @@ export function evaluatePlanPolicy(
       code: "PROHIBITED_DATA",
       message: "Prohibited data (protected traits or proxies) detected in the planning input.",
       bindingConstraint: "prohibited-data policy",
+      kind: "hard",
     });
   }
 
   const resourceByRef = new Map(plan.resources.map((r) => [r.ref, r]));
+
+  // AI tooling switched off for this analysis. The templates already skip
+  // the AI pool (buildCandidateDrafts), so nothing should reach here — this
+  // is the safety net, mirroring the AI-security rule below: a composition
+  // that staffs agents anyway must be REMOVED and say why, never priced and
+  // recommended under a setting the customer turned off.
+  if (context.aiToolingAvailable === false) {
+    const aiAssigned = plan.assignments.some((a) => a.executionMode === "ai_generation");
+    const aiStaffed = plan.resources.some((r) => r.profile.type === "ai_agent");
+    if (aiAssigned || aiStaffed) {
+      rejections.push({
+        code: "AI_TOOLING_UNAVAILABLE",
+        message:
+          "This plan uses AI agents, and AI tooling is set to unavailable for this analysis.",
+        bindingConstraint: "AI tooling availability",
+        kind: "hard",
+      });
+    }
+  }
 
   // AI implementation on security-sensitive packets.
   const aiSecurityThreshold: SensitivityLevel = context.riskTolerance === "high" ? "high" : "medium";
@@ -106,6 +187,7 @@ export function evaluatePlanPolicy(
         code: "AI_ON_SECURITY_SENSITIVE",
         message: `Packet ${packet.id} is ${packet.securitySensitivity}-sensitivity and assigned to AI implementation; company policy does not allow this.`,
         bindingConstraint: "AI usage policy (security sensitivity)",
+        kind: "hard",
       });
     }
   }
@@ -125,6 +207,7 @@ export function evaluatePlanPolicy(
         code: "INTERN_ON_HIGH_BLAST_RADIUS",
         message: `Packet ${packet.id} has high production blast radius and is assigned to interns.`,
         bindingConstraint: "intern suitability policy (blast radius)",
+        kind: "hard",
       });
     }
     if (atLeast(packet.securitySensitivity, "medium")) {
@@ -132,15 +215,20 @@ export function evaluatePlanPolicy(
         code: "INTERN_ON_SECURITY_SENSITIVE",
         message: `Packet ${packet.id} is ${packet.securitySensitivity}-sensitivity and is assigned to interns.`,
         bindingConstraint: "intern suitability policy (security)",
+        kind: "hard",
       });
     }
   }
 
   if (internHeads > context.maxSupportedInterns) {
+    const volumeBound = context.internLimitReason === "work_volume";
     rejections.push({
       code: "TOO_MANY_INTERNS",
-      message: `Plan staffs ${internHeads} ${internHeads === 1 ? "intern" : "interns"} but capacity supports at most ${context.maxSupportedInterns}.`,
-      bindingConstraint: "mentor capacity",
+      message: volumeBound
+        ? `Plan staffs ${internHeads} ${internHeads === 1 ? "intern" : "interns"} but this backlog has enough intern-suitable work for at most ${context.maxSupportedInterns} (mentor capacity is not the binder).`
+        : `Plan staffs ${internHeads} ${internHeads === 1 ? "intern" : "interns"} but mentor capacity supports at most ${context.maxSupportedInterns}.`,
+      bindingConstraint: volumeBound ? "intern-suitable work volume" : "mentor capacity",
+      kind: "hard",
     });
   }
 
@@ -151,42 +239,84 @@ export function evaluatePlanPolicy(
       code: "MENTOR_CAPACITY_EXCEEDED",
       message: `Plan needs ${mentorHoursRequired} mentor h/wk but only ${context.mentorHoursPerWeekAvailable} are available.`,
       bindingConstraint: "mentor hours per week",
+      kind: "hard",
     });
   }
 
-  // Skip the reviewer gate when capacity was never configured: rejecting
-  // every plan against an unconfigured zero punished missing input as if
-  // it were fact (eval finding: a two-founder org with undeclared review
+  // Reviewer capacity is a SCHEDULING constraint, not a feasibility gate.
+  //
+  // The timeline already models it: review steps run at the reviewers'
+  // weekly review budget, so a plan the org cannot review quickly simply
+  // takes longer — the wait is inside durationWeeks, and the consequence
+  // surfaces as a deadline/budget overage the customer can weigh. Rejecting
+  // on "demand exceeds capacity" ALSO removed the plan, which contradicted
+  // both the product's stated model ("plans held back by review capacity
+  // stretch to fit it") and the schedule the engine had just computed: at a
+  // low declared capacity, every plan was hard-rejected while 45 weeks of
+  // deadline headroom and $250k of budget headroom sat unused (evaluator
+  // panel: VP, planning-engine reviewer, designer).
+  //
+  // What stays hard: capacity that cannot stretch. A schedule can absorb any
+  // positive review rate by taking longer; it cannot absorb ZERO. An org
+  // that declares no review hours at all, on a plan whose work requires
+  // human review, is genuinely infeasible — not slow.
+  //
+  // The gate is still skipped entirely when capacity was never configured:
+  // rejecting against an unconfigured zero punished missing input as if it
+  // were fact (eval finding: a two-founder org with undeclared review
   // capacity got "no viable plan" instead of a provisional plan plus a
   // question).
   if (
     context.reviewCapacityDeclared !== false &&
-    facts.reviewHoursPerWeekRequired > context.reviewerHoursPerWeekAvailable
+    facts.reviewHoursPerWeekRequired > 0 &&
+    context.reviewerHoursPerWeekAvailable <= 0
   ) {
-    const sustainablePct =
-      facts.reviewHoursPerWeekRequired > 0
-        ? Math.round((context.reviewerHoursPerWeekAvailable / facts.reviewHoursPerWeekRequired) * 100)
-        : 0;
     rejections.push({
       code: "REVIEWER_CAPACITY_EXCEEDED",
-      message: `Plan needs ${round2(facts.reviewHoursPerWeekRequired)} review h/wk but the org sustains ${round2(context.reviewerHoursPerWeekAvailable)} (review capacity supports ${sustainablePct}% of the plan's demand). This plan is infeasible at current review capacity: reduce the agent share or scope, or add review capacity. (Reviewer-bound plans that CAN stretch their timeline are not rejected - they carry a timeline warning instead.)`,
+      message:
+        "This plan's work requires human review, and the team declares no review hours at all. A schedule can stretch to fit a small review budget by taking longer; it cannot stretch to fit zero. Declare review capacity (or give a reviewer weekly review hours) to plan this backlog.",
       bindingConstraint: "reviewer hours per week",
+      kind: "hard",
     });
   }
 
+  // Budget and deadline are TARGETS, not hard constraints: a plan that
+  // exceeds one stays presentable with the overage quantified. Treating
+  // them as hard gates turned ordinary business tradeoffs ("2.9% over
+  // budget") into "no viable plan" dead ends (rescue baseline, RC1).
   if (context.budgetUsd !== null && facts.costTotal.expected > context.budgetUsd) {
+    const overBy = round2(facts.costTotal.expected - context.budgetUsd);
     rejections.push({
       code: "BUDGET_EXCEEDED",
-      message: `Expected cost $${round2(facts.costTotal.expected)} exceeds the $${context.budgetUsd} budget.`,
+      message: `Expected cost $${round2(facts.costTotal.expected)} exceeds the $${context.budgetUsd} budget target by $${overBy}.`,
       bindingConstraint: "budget",
+      kind: "target",
+      overage: {
+        target: "budget",
+        limitValue: context.budgetUsd,
+        actualValue: round2(facts.costTotal.expected),
+        overBy,
+        overPct: context.budgetUsd > 0 ? round4(overBy / context.budgetUsd) : 1,
+        unit: "usd",
+      },
     });
   }
 
   if (context.deadlineWeeks !== null && facts.durationWeeks.expected > context.deadlineWeeks) {
+    const overBy = round2(facts.durationWeeks.expected - context.deadlineWeeks);
     rejections.push({
       code: "DEADLINE_EXCEEDED",
-      message: `Expected duration ${facts.durationWeeks.expected} weeks exceeds the ${context.deadlineWeeks}-week deadline.`,
+      message: `Expected duration ${facts.durationWeeks.expected} weeks exceeds the ${context.deadlineWeeks}-week deadline target by ${overBy} weeks.`,
       bindingConstraint: "deadline",
+      kind: "target",
+      overage: {
+        target: "deadline",
+        limitValue: context.deadlineWeeks,
+        actualValue: facts.durationWeeks.expected,
+        overBy,
+        overPct: context.deadlineWeeks > 0 ? round4(overBy / context.deadlineWeeks) : 1,
+        unit: "weeks",
+      },
     });
   }
 
@@ -208,9 +338,14 @@ export function evaluatePlanPolicy(
     reviewReasons.push("AI implements security-sensitive work; requires explicit human approval.");
   }
 
+  const hardBlocked = rejections.some((r) => r.kind === "hard");
+  const targetOverages = rejections.flatMap((r) => (r.overage ? [r.overage] : []));
   return {
     allowed: rejections.length === 0,
+    hardBlocked,
+    withinTargets: targetOverages.length === 0,
     rejections,
+    targetOverages,
     requiresHumanReview: reviewReasons.length > 0,
     reviewReasons,
   };
@@ -218,4 +353,8 @@ export function evaluatePlanPolicy(
 
 function round2(value: number): number {
   return Math.round(value * 100) / 100;
+}
+
+function round4(value: number): number {
+  return Math.round(value * 10_000) / 10_000;
 }

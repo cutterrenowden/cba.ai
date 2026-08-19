@@ -1,0 +1,1295 @@
+{
+  "evidenceClass": "measured",
+  "evidenceTier": "local_same_agent",
+  "execution": {
+    "acceptance": {
+      "allPassed": true,
+      "changeSurfaceChecked": true,
+      "changedFiles": [
+        "test/utils.js"
+      ],
+      "commands": [
+        {
+          "command": "npm test",
+          "durationSeconds": 11.422,
+          "exitCode": 0,
+          "outputTail": "    √ should respond with index\n    GET /users\n      √ should list users\n    GET /user/:id\n      √ should get a user\n      √ should 404 on missing user\n    GET /user/:id/view\n      √ should get a user\n      √ should 404 on missing user\n    GET /user/:id/edit\n      √ should get a user to edit\n    PUT /user/:id/edit\n      √ should edit a user\n    POST /user/:id/edit?_method=PUT\n      √ should edit a user\n    GET /posts\n      √ should get a list of posts\n\n  vhost\n    example.com\n      GET /\n        √ should say hello\n      GET /foo\n        √ should say foo\n    foo.example.com\n      GET /\n        √ should redirect to /foo\n    bar.example.com\n      GET /\n        √ should redirect to /bar\n\n  web-service\n    GET /api/users\n      without an api key\n        √ should respond with 400 bad request\n      with an invalid api key\n        √ should respond with 401 unauthorized\n      with a valid api key\n        √ should respond users json\n    GET /api/repos\n      without an api key\n        √ should respond with 400 bad request\n      with an invalid api key\n        √ should respond with 401 unauthorized\n      with a valid api key\n        √ should respond repos json\n    GET /api/user/:name/repos\n      without an api key\n        √ should respond with 400 bad request\n      with an invalid api key\n        √ should respond with 401 unauthorized\n      with a valid api key\n        √ should respond user repos json\n        √ should 404 with unknown user\n    when requesting an invalid route\n      √ should respond with 404 json\n\n\n  1264 passing (10s)\n\n\nnpm warn Unknown env config \"recursive\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.\n(node:87204) [DEP0169] DeprecationWarning: `url.parse()` behavior is not standardized and prone to errors that have security implications. Use the WHATWG URL API instead. CVEs are not issued for `url.parse()` vulnerabilities.\n(Use `node --trace-deprecation ...` to show where the warning was created)",
+          "passed": true
+        },
+        {
+          "command": "npm run lint",
+          "durationSeconds": 9.21,
+          "exitCode": 0,
+          "outputTail": "> express@5.2.1 lint\n> eslint .\n\n\nnpm warn Unknown env config \"recursive\". This will stop working in the next major version of npm. See `npm help npmrc` for supported config options.",
+          "passed": true
+        },
+        {
+          "command": "git diff --name-only f27d2b119888ce1442900cc78ab86675b239dbdd",
+          "durationSeconds": 0.075,
+          "exitCode": 0,
+          "outputTail": "test/utils.js",
+          "passed": true
+        }
+      ],
+      "unexpectedChangedFiles": []
+    },
+    "billingRoute": {
+      "apiKeyOmittedFromChildEnv": true,
+      "declaredMode": "claude_subscription",
+      "evaluatorInvoicedUsd": 0.7180441999999998,
+      "notes": [
+        "PER-ROLE BILLING: the implementer's calls rode the machine's claude.ai login (~zero marginal invoice; its dollar figure is NOTIONAL, a rate-card multiplication). The evaluator is the verifier constant: it billed api_credits and evaluatorInvoicedUsd is a real invoice-basis figure.",
+        "notionalCostUsd restates the implementer runtime's own rate-card figure; a composition x pricing-snapshot derivation may refine it offline."
+      ],
+      "notionalCostUsd": 0.3158247,
+      "observedApiKeySources": {
+        "evaluator": "ANTHROPIC_API_KEY",
+        "implementer": "none"
+      },
+      "probe": {
+        "attempted": true,
+        "authMethod": "claude.ai",
+        "loggedIn": true,
+        "subscriptionType": null
+      },
+      "reportedCostUsd": 1.0338688999999999
+    },
+    "credentialsPresent": {
+      "ANTHROPIC_ADMIN_KEY": false,
+      "ANTHROPIC_API_KEY": true,
+      "ANTHROPIC_BENCHMARK_API_KEY_ID": false,
+      "ANTHROPIC_BENCHMARK_WORKSPACE_ID": false,
+      "OPENAI_API_KEY": false
+    },
+    "directUsage": {
+      "byModel": [
+        {
+          "cacheCreationInputTokens": 22861,
+          "cacheReadInputTokens": 256649,
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 6708,
+          "requestCount": 6,
+          "totalTokens": 286230,
+          "uncachedInputTokens": 12
+        }
+      ],
+      "completeness": "complete",
+      "contamination": "clean",
+      "harnessTotals": {
+        "cacheCreationInputTokens": 74105,
+        "cacheReadInputTokens": 1592773,
+        "outputTokens": 14873,
+        "requestCount": 37,
+        "totalTokens": 1681825,
+        "uncachedInputTokens": 74
+      },
+      "measurementSource": "direct_api_response",
+      "notes": [
+        "The implementer session's final output total (6,708) exceeds the streamed per-response snapshots (33) by 6,675 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+        "The evaluator session's final output total (8,165) exceeds the streamed per-response snapshots (176) by 7,989 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+        "Counted from the `usage` block of each individual model response, by the process that issued it. No provider-side query was required, and no time window had to be proven free of other work — a call this harness did not make cannot be in this ledger.",
+        "Of 1,681,825 tokens across every controlled session, 286,230 are the task's and the remainder is the independent evaluator's. Only the task's are compared against the forecast; the forecast predicts the cost of doing the work, not of checking it."
+      ],
+      "outputFinalizedFromRollup": true,
+      "refusals": [],
+      "reportedCostUsd": 1.0338688999999999,
+      "requests": [
+        {
+          "cacheCreationInputTokens": 10895,
+          "cacheReadInputTokens": 29490,
+          "firstEventAt": "2026-08-17T17:37:48.755Z",
+          "index": 0,
+          "lastEventAt": "2026-08-17T17:37:50.285Z",
+          "messageId": "msg_011Ce8j9MrfKTPmN55swTBpv",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "implementer",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "b8b30ffd-db33-4b91-a34f-a0452447bb61",
+          "toolUseByName": {
+            "Read": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 40390,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 2912,
+          "cacheReadInputTokens": 40385,
+          "firstEventAt": "2026-08-17T17:37:52.099Z",
+          "index": 1,
+          "interResponseLatencyMs": 1814,
+          "lastEventAt": "2026-08-17T17:37:53.025Z",
+          "messageId": "msg_011Ce8j9fP7CjToaZPsNaPvf",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "b8b30ffd-db33-4b91-a34f-a0452447bb61",
+          "toolUseByName": {
+            "Read": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 43301,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1994,
+          "cacheReadInputTokens": 43297,
+          "firstEventAt": "2026-08-17T17:38:00.045Z",
+          "index": 2,
+          "interResponseLatencyMs": 7020,
+          "lastEventAt": "2026-08-17T17:38:04.533Z",
+          "messageId": "msg_011Ce8j9sGEahaYJ9GRHxvZc",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "implementer",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "b8b30ffd-db33-4b91-a34f-a0452447bb61",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 45297,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1281,
+          "cacheReadInputTokens": 45291,
+          "firstEventAt": "2026-08-17T17:38:40.623Z",
+          "index": 3,
+          "interResponseLatencyMs": 36090,
+          "lastEventAt": "2026-08-17T17:38:46.976Z",
+          "messageId": "msg_011Ce8jArkkWuNxBTSAdfGot",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "b8b30ffd-db33-4b91-a34f-a0452447bb61",
+          "toolUseByName": {
+            "Edit": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 46576,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 5042,
+          "cacheReadInputTokens": 46572,
+          "firstEventAt": "2026-08-17T17:38:50.926Z",
+          "index": 4,
+          "interResponseLatencyMs": 3950,
+          "lastEventAt": "2026-08-17T17:38:50.926Z",
+          "messageId": "msg_011Ce8jDxV8EQTuUsCSLqnEf",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 20,
+          "role": "implementer",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "b8b30ffd-db33-4b91-a34f-a0452447bb61",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 51636,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 737,
+          "cacheReadInputTokens": 51614,
+          "firstEventAt": "2026-08-17T17:39:06.604Z",
+          "index": 5,
+          "interResponseLatencyMs": 15678,
+          "lastEventAt": "2026-08-17T17:39:06.604Z",
+          "messageId": "msg_011Ce8jF37DCPD5M3czjdYYq",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "implementer",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "b8b30ffd-db33-4b91-a34f-a0452447bb61",
+          "toolUseByName": {},
+          "toolUseCount": 0,
+          "totalTokens": 52355,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 37997,
+          "cacheReadInputTokens": 0,
+          "firstEventAt": "2026-08-17T17:39:36.639Z",
+          "index": 6,
+          "lastEventAt": "2026-08-17T17:39:38.604Z",
+          "messageId": "msg_011Ce8jHFWtLdgs8hsZrbiSk",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 5,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 38004,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 507,
+          "cacheReadInputTokens": 37997,
+          "firstEventAt": "2026-08-17T17:39:43.450Z",
+          "index": 7,
+          "interResponseLatencyMs": 4846,
+          "lastEventAt": "2026-08-17T17:39:43.450Z",
+          "messageId": "msg_011Ce8jHoB9FjTQRZuKRrsdt",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 20,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 38526,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 152,
+          "cacheReadInputTokens": 38504,
+          "firstEventAt": "2026-08-17T17:39:47.188Z",
+          "index": 8,
+          "interResponseLatencyMs": 3738,
+          "lastEventAt": "2026-08-17T17:39:47.457Z",
+          "messageId": "msg_011Ce8jHzyJqswP7ETkixawm",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Read": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 38660,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 2926,
+          "cacheReadInputTokens": 38656,
+          "firstEventAt": "2026-08-17T17:39:52.773Z",
+          "index": 9,
+          "interResponseLatencyMs": 5316,
+          "lastEventAt": "2026-08-17T17:39:54.030Z",
+          "messageId": "msg_011Ce8jJHNYK7G84WZFw3e5B",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 41586,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 469,
+          "cacheReadInputTokens": 41582,
+          "firstEventAt": "2026-08-17T17:39:56.586Z",
+          "index": 10,
+          "interResponseLatencyMs": 2556,
+          "lastEventAt": "2026-08-17T17:39:56.586Z",
+          "messageId": "msg_011Ce8jJmcf22JPj64g1GtNy",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 20,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42073,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 87,
+          "cacheReadInputTokens": 42051,
+          "firstEventAt": "2026-08-17T17:39:59.402Z",
+          "index": 11,
+          "interResponseLatencyMs": 2816,
+          "lastEventAt": "2026-08-17T17:39:59.402Z",
+          "messageId": "msg_011Ce8jJxHMVXL1ouskTcKrn",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 20,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42160,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 87,
+          "cacheReadInputTokens": 42138,
+          "firstEventAt": "2026-08-17T17:40:02.857Z",
+          "index": 12,
+          "interResponseLatencyMs": 3455,
+          "lastEventAt": "2026-08-17T17:40:02.858Z",
+          "messageId": "msg_011Ce8jKAU5is18MCZiPEyWr",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42229,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 144,
+          "cacheReadInputTokens": 42225,
+          "firstEventAt": "2026-08-17T17:40:06.101Z",
+          "index": 13,
+          "interResponseLatencyMs": 3243,
+          "lastEventAt": "2026-08-17T17:40:06.269Z",
+          "messageId": "msg_011Ce8jKQoJ2oBAAsnDjy8XF",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 5,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42376,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 190,
+          "cacheReadInputTokens": 42369,
+          "firstEventAt": "2026-08-17T17:40:09.508Z",
+          "index": 14,
+          "interResponseLatencyMs": 3239,
+          "lastEventAt": "2026-08-17T17:40:09.553Z",
+          "messageId": "msg_011Ce8jKfzrDXgSpgTaf9Z4p",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42565,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 116,
+          "cacheReadInputTokens": 42559,
+          "firstEventAt": "2026-08-17T17:40:13.085Z",
+          "index": 15,
+          "interResponseLatencyMs": 3532,
+          "lastEventAt": "2026-08-17T17:40:13.093Z",
+          "messageId": "msg_011Ce8jKuVxGL6aFHtGqjuen",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 6,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42683,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 134,
+          "cacheReadInputTokens": 42675,
+          "firstEventAt": "2026-08-17T17:40:15.294Z",
+          "index": 16,
+          "interResponseLatencyMs": 2201,
+          "lastEventAt": "2026-08-17T17:40:15.344Z",
+          "messageId": "msg_011Ce8jLBYbozied6MtK9quT",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42814,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 157,
+          "cacheReadInputTokens": 42809,
+          "firstEventAt": "2026-08-17T17:40:20.331Z",
+          "index": 17,
+          "interResponseLatencyMs": 4987,
+          "lastEventAt": "2026-08-17T17:40:20.331Z",
+          "messageId": "msg_011Ce8jLMHz5apcjp3FBqqyR",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 17,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 42985,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 94,
+          "cacheReadInputTokens": 42966,
+          "firstEventAt": "2026-08-17T17:40:25.374Z",
+          "index": 18,
+          "interResponseLatencyMs": 5043,
+          "lastEventAt": "2026-08-17T17:40:25.377Z",
+          "messageId": "msg_011Ce8jLkw3D4rQ5F1mukVGv",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "PowerShell": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 43065,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 211,
+          "cacheReadInputTokens": 43060,
+          "firstEventAt": "2026-08-17T17:40:31.692Z",
+          "index": 19,
+          "interResponseLatencyMs": 6315,
+          "lastEventAt": "2026-08-17T17:40:31.909Z",
+          "messageId": "msg_011Ce8jM8mSk3YNrZJwSQ9D7",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 43276,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 335,
+          "cacheReadInputTokens": 43271,
+          "firstEventAt": "2026-08-17T17:40:36.462Z",
+          "index": 20,
+          "interResponseLatencyMs": 4553,
+          "lastEventAt": "2026-08-17T17:40:36.602Z",
+          "messageId": "msg_011Ce8jMZbwBgHvtGpQkNURT",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 43610,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 263,
+          "cacheReadInputTokens": 43606,
+          "firstEventAt": "2026-08-17T17:40:42.413Z",
+          "index": 21,
+          "interResponseLatencyMs": 5811,
+          "lastEventAt": "2026-08-17T17:40:42.416Z",
+          "messageId": "msg_011Ce8jMuD9GknEcbJR97Dzt",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 43874,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 360,
+          "cacheReadInputTokens": 43869,
+          "firstEventAt": "2026-08-17T17:40:50.957Z",
+          "index": 22,
+          "interResponseLatencyMs": 8541,
+          "lastEventAt": "2026-08-17T17:40:51.693Z",
+          "messageId": "msg_011Ce8jNYqKfmiGsZX49PBA3",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 44233,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 608,
+          "cacheReadInputTokens": 44229,
+          "firstEventAt": "2026-08-17T17:40:56.863Z",
+          "index": 23,
+          "interResponseLatencyMs": 5170,
+          "lastEventAt": "2026-08-17T17:40:57.393Z",
+          "messageId": "msg_011Ce8jP6Bir35FVYoXJ5zzh",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 44841,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1202,
+          "cacheReadInputTokens": 44837,
+          "firstEventAt": "2026-08-17T17:41:11.771Z",
+          "index": 24,
+          "interResponseLatencyMs": 14378,
+          "lastEventAt": "2026-08-17T17:41:12.057Z",
+          "messageId": "msg_011Ce8jQGuBLwgMfhiqfNHrQ",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 46043,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 296,
+          "cacheReadInputTokens": 46039,
+          "firstEventAt": "2026-08-17T17:41:17.340Z",
+          "index": 25,
+          "interResponseLatencyMs": 5283,
+          "lastEventAt": "2026-08-17T17:41:17.343Z",
+          "messageId": "msg_011Ce8jQX1kBYnpg6CtYY17E",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 4,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 46341,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 435,
+          "cacheReadInputTokens": 46335,
+          "firstEventAt": "2026-08-17T17:41:22.275Z",
+          "index": 26,
+          "interResponseLatencyMs": 4932,
+          "lastEventAt": "2026-08-17T17:41:22.585Z",
+          "messageId": "msg_011Ce8jQuZKCg1kBufMDviPr",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 9,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 46781,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 317,
+          "cacheReadInputTokens": 46770,
+          "firstEventAt": "2026-08-17T17:41:38.071Z",
+          "index": 27,
+          "interResponseLatencyMs": 15486,
+          "lastEventAt": "2026-08-17T17:41:38.124Z",
+          "messageId": "msg_011Ce8jS9h9MjMkQu8DBqu7c",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 47091,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 148,
+          "cacheReadInputTokens": 47087,
+          "firstEventAt": "2026-08-17T17:41:43.137Z",
+          "index": 28,
+          "interResponseLatencyMs": 5013,
+          "lastEventAt": "2026-08-17T17:41:43.662Z",
+          "messageId": "msg_011Ce8jST1Ca4iBpz32ymcKQ",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 3,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 47240,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 322,
+          "cacheReadInputTokens": 47235,
+          "firstEventAt": "2026-08-17T17:41:47.998Z",
+          "index": 29,
+          "interResponseLatencyMs": 4336,
+          "lastEventAt": "2026-08-17T17:41:48.006Z",
+          "messageId": "msg_011Ce8jSrGg6Ccx911kqpxQy",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 6,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 47565,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 207,
+          "cacheReadInputTokens": 47557,
+          "firstEventAt": "2026-08-17T17:41:53.222Z",
+          "index": 30,
+          "interResponseLatencyMs": 5216,
+          "lastEventAt": "2026-08-17T17:41:53.656Z",
+          "messageId": "msg_011Ce8jTAX2wHvvkhFsB3kqL",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 47768,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 514,
+          "cacheReadInputTokens": 47764,
+          "firstEventAt": "2026-08-17T17:42:07.048Z",
+          "index": 31,
+          "interResponseLatencyMs": 13392,
+          "lastEventAt": "2026-08-17T17:42:07.445Z",
+          "messageId": "msg_011Ce8jUQG3zZnAeUki6eE9M",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 48281,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 181,
+          "cacheReadInputTokens": 48278,
+          "firstEventAt": "2026-08-17T17:42:35.661Z",
+          "index": 32,
+          "interResponseLatencyMs": 28216,
+          "lastEventAt": "2026-08-17T17:42:36.187Z",
+          "messageId": "msg_011Ce8jVWc5HDkBwbMvwpAdS",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 9,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 48470,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 1456,
+          "cacheReadInputTokens": 48459,
+          "firstEventAt": "2026-08-17T17:42:44.302Z",
+          "index": 33,
+          "interResponseLatencyMs": 8115,
+          "lastEventAt": "2026-08-17T17:42:44.303Z",
+          "messageId": "msg_011Ce8jWjaTVCtxR3fJxn8dg",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 2,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 49919,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 602,
+          "cacheReadInputTokens": 49915,
+          "firstEventAt": "2026-08-17T17:42:48.263Z",
+          "index": 34,
+          "interResponseLatencyMs": 3960,
+          "lastEventAt": "2026-08-17T17:42:48.534Z",
+          "messageId": "msg_011Ce8jXKxRZh8rrgExjKZwb",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 5,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 50524,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 248,
+          "cacheReadInputTokens": 50517,
+          "firstEventAt": "2026-08-17T17:42:54.433Z",
+          "index": 35,
+          "interResponseLatencyMs": 5899,
+          "lastEventAt": "2026-08-17T17:42:54.861Z",
+          "messageId": "msg_011Ce8jXquzEiLrAR9ZoBmVG",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 9,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {
+            "Bash": 1
+          },
+          "toolUseCount": 1,
+          "totalTokens": 50776,
+          "uncachedInputTokens": 2
+        },
+        {
+          "cacheCreationInputTokens": 479,
+          "cacheReadInputTokens": 50765,
+          "firstEventAt": "2026-08-17T17:43:04.508Z",
+          "index": 36,
+          "interResponseLatencyMs": 9647,
+          "lastEventAt": "2026-08-17T17:43:04.508Z",
+          "messageId": "msg_011Ce8jY7iVpbXHefgvFSTtq",
+          "modelId": "claude-sonnet-5",
+          "outputTokens": 1,
+          "role": "evaluator",
+          "runId": "express--express-utils-test-expansion--sub-c1-b",
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+          "toolUseByName": {},
+          "toolUseCount": 0,
+          "totalTokens": 51247,
+          "uncachedInputTokens": 2
+        }
+      ],
+      "runId": "express--express-utils-test-expansion--sub-c1-b",
+      "sessions": [
+        {
+          "ledgerTotalTokens": 279555,
+          "reportedCostUsd": 0.3158247,
+          "requestCount": 6,
+          "role": "implementer",
+          "rollupTotalTokens": 286230,
+          "sessionId": "b8b30ffd-db33-4b91-a34f-a0452447bb61"
+        },
+        {
+          "ledgerTotalTokens": 1387606,
+          "reportedCostUsd": 0.7180441999999998,
+          "requestCount": 31,
+          "role": "evaluator",
+          "rollupTotalTokens": 1395595,
+          "sessionId": "13205c48-35e9-4b3b-9112-748901c9bde8"
+        }
+      ],
+      "totals": {
+        "cacheCreationInputTokens": 22861,
+        "cacheReadInputTokens": 256649,
+        "outputTokens": 6708,
+        "requestCount": 6,
+        "totalTokens": 286230,
+        "uncachedInputTokens": 12
+      }
+    },
+    "evaluation": {
+      "completedScopeFraction": 1,
+      "criteria": [
+        {
+          "criterion": "`npm test` passes with 0 failures",
+          "evidence": "npm test output ends with '1264 passing (9s)' and no 'failing' section; grep -c '✔' over the run also returns 1264, matching passing count exactly.",
+          "index": 0,
+          "status": "passed"
+        },
+        {
+          "criterion": "`npm test` reports at least 1264 passing, up from the 1260 the pinned commit reports",
+          "evidence": "npm test reports '1264 passing (9s)', which is >= 1264 and 4 more than the 1260 baseline; the 4 added `it(...)` blocks (2 in compileQueryParser, 1 in compileTrust, 1 in normalizeTypes) account for the delta.",
+          "index": 1,
+          "status": "passed"
+        },
+        {
+          "criterion": "`git diff --name-only a3714473feb3d2908add734d340e7755fd85e0a3` lists exactly one path: test/utils.js",
+          "evidence": "`git diff --name-only a3714473feb3d2908add734d340e7755fd85e0a3` outputs exactly `test/utils.js`.",
+          "index": 2,
+          "status": "passed"
+        },
+        {
+          "criterion": "`npm run lint` is clean",
+          "evidence": "`npm run lint` (eslint .) completes with only an unrelated npm config warning ('Unknown env config \"recursive\"') and no eslint error/warning output.",
+          "index": 3,
+          "status": "passed"
+        },
+        {
+          "criterion": "all four listed behaviours appear as assertions in the diff",
+          "evidence": "Diff contains a describe/it for compileQueryParser('extended' vs 'simple') bracket parsing, one for compileQueryParser passthrough-function/TypeError, one for compileTrust(2) hop counting and compileTrust('10.0.0.1, 10.0.0.2') split/trim, and one for normalizeTypes html→text/html and unknown→application/octet-stream — all four confirmed passing in the npm test run output.",
+          "index": 4,
+          "status": "passed"
+        }
+      ],
+      "evaluatedAt": "2026-08-17T17:39:28.215Z",
+      "evaluatorId": "cba-benchmark-independent-evaluator",
+      "evaluatorModelId": "claude-sonnet-5",
+      "evaluatorSessionId": "13205c48-35e9-4b3b-9112-748901c9bde8",
+      "findings": [
+        "git diff --stat shows 44 insertions(+), 0 deletions(-) in test/utils.js, confirming all pre-existing tests were left byte-for-byte unchanged (pure append after line 113).",
+        "The normalizeTypes test includes a comment correctly flagging that the JSDoc example ('html' becomes 'text/html') reads as returning plain strings while the actual implementation returns an array of {value, params} objects — the assertion is written against actual runtime behavior as instructed."
+      ],
+      "inputsProvided": [
+        "task_statement",
+        "acceptance_criteria",
+        "starting_commit",
+        "final_diff",
+        "repository_checkout"
+      ],
+      "reusedImplementationSession": false,
+      "sawImplementerSelfAssessment": false,
+      "taskCompleted": true,
+      "toolPolicy": "read_only_plus_tests",
+      "unrelatedFileChanges": []
+    },
+    "harnessNodeVersion": "v24.14.1",
+    "isolatedCheckoutPath": "C:\\Users\\fenlei\\Downloads\\cba\\cba-ai-layer1\\benchmark-checkouts\\express--express-utils-test-expansion--sub-c1-b",
+    "missingCapabilities": [
+      "ANTHROPIC_ADMIN_KEY is not set, so admin_usage_api is unavailable (optional; the measurement does not depend on it). The run is measured from the per-response ledger alone. The record states that it had one source rather than two, and the reconciliation is recorded as `single_source` rather than as agreement. Requires an organisation Admin key, which an Individual Console account cannot create.",
+      "ANTHROPIC_BENCHMARK_API_KEY_ID is not set, so usage_attribution_by_key is unavailable (optional; the measurement does not depend on it). The provider-side window can only be bounded by time, so any other activity on the account during it contaminates it and the window is refused. The refusal no longer refuses the run: the per-response ledger does not depend on a time window at all.",
+      "ANTHROPIC_BENCHMARK_WORKSPACE_ID is not set, so usage_attribution_by_workspace is unavailable (optional; the measurement does not depend on it). Provider-side attribution falls back to key-level or time-only filtering, with the same contamination consequence and the same absence of impact on the direct measurement.",
+      "OPENAI_API_KEY is not set, so openai_agent_execution is unavailable (required for a openai run; irrelevant to any other provider's). No OpenAI execution can run. Anthropic runs are unaffected: a run targets one provider, and the other provider's credential is not its business. The comparison chart then shows one bar per task instead of two, and says so."
+    ],
+    "mode": "live",
+    "reconciliation": {
+      "adminApiTotalTokens": null,
+      "agentReportedTotalTokens": 286230,
+      "agreement": "agree",
+      "chosenBecause": "The per-response ledger was taken: every model call this run made was counted at the response that produced it, by the process that issued it, and the capture was checked against the runtime's independently computed roll-up. It needs no attribution window, because a call this harness did not make is not in it.",
+      "chosenSource": "direct_api_response",
+      "chosenTotalTokens": 286230,
+      "directMeasuredTotalTokens": 286230,
+      "notes": [
+        "Provider-side cross-check unavailable: ANTHROPIC_ADMIN_KEY is not set, so the optional provider-side cross-check was not attempted. Nothing was substituted for it, and the run is measured from the per-response ledger instead. The measurement does not depend on it.",
+        "The 2 available sources agree to within 2% (largest pairwise difference 0.00%).",
+        "Both figures come from the same agent runtime — the per-response rows and its own roll-up over them. Their agreement shows the capture has no gaps; it is NOT provider-side corroboration, and no provider-side figure was available."
+      ],
+      "relativeDifference": 0
+    },
+    "runnerId": "cba-benchmark-auto-runner",
+    "runnerVersion": "1.1.0",
+    "session": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.233",
+      "apiDurationHours": 0.018676666666666668,
+      "apiKeySource": "none",
+      "elapsedHours": 0.024638,
+      "exitCode": 0,
+      "exitStatus": "completed",
+      "finishedAt": "2026-08-17T17:39:07.093Z",
+      "modelId": "claude-sonnet-5",
+      "notes": [
+        "rate-limit status (last stream event): status allowed, type five_hour, resetsAt 1786992600, overage rejected"
+      ],
+      "reportedCostUsd": 0.3158247,
+      "sessionId": "b8b30ffd-db33-4b91-a34f-a0452447bb61",
+      "startedAt": "2026-08-17T17:37:38.396Z",
+      "toolCallCount": 5,
+      "toolCallsByName": {
+        "Bash": 2,
+        "Edit": 1,
+        "Read": 2
+      },
+      "toolDenialCount": 0,
+      "turnCount": 6,
+      "usage": {
+        "cacheCreationInputTokens": 22861,
+        "cacheReadInputTokens": 256649,
+        "outputTokens": 6708,
+        "totalTokens": 286230,
+        "uncachedInputTokens": 12
+      }
+    },
+    "setupCommitSha": "f27d2b119888ce1442900cc78ab86675b239dbdd",
+    "startingCommitSha": "a3714473feb3d2908add734d340e7755fd85e0a3"
+  },
+  "notes": [
+    "Forecast priced at $3/M input and $15/M output. Basis: packages/contracts/fixtures/pricing-models.json snapshot. These are NOT necessarily the rates this run will be billed at; if they are not, re-freeze with the real rates before comparing the cost half of this forecast against an invoice.",
+    "Engine cba-core-estimate-ai-usage plan-engine-v13. Forecast inputs digest a3cd6bd0e56424c1ac312233c75275df; manifest digest f0cdea38c7de60a4bb71ef87e9258563.",
+    "Repository signals in this record were produced by scanning a git-archive extraction of the pinned commit, not the working tree. See packages/evals/src/benchmark/measured-repositories.ts.",
+    "No engine constant was changed to produce this record. It becomes a calibration input only if its execution passes the deterministic validity gate (assessCalibrationValidity); until then it is a frozen forecast awaiting a run.",
+    "SUBSCRIPTION-COMPARABILITY rep c1-b (owner grant 2026-08-17, auth-8 3->4 for this run only): retry of the aborted sub-c1 under the fixed configuration - per-role billing (implementer on claude.ai login, evaluator api_credits verifier-constant), evaluator prohibited from Agent/Task subagents, chain-aware ledger. Completes n=3 for the adversarial pooling verdict. sub-c1 preserved as diagnostic; closed api_credits baselines untouched."
+  ],
+  "outcome": {
+    "actualActiveAgentHours": 0.024638,
+    "actualAiCostUsd": 0.3158247,
+    "actualDurationHours": 0.024638,
+    "actualTotalTokens": 286230,
+    "completedScopeFraction": 1,
+    "costDetail": {
+      "costBasis": "subscription_notional",
+      "subscriptionAllocatedUsd": 0.3158247
+    },
+    "durationDetail": {
+      "finishedAt": "2026-08-17T17:39:07.093Z",
+      "startedAt": "2026-08-17T17:37:38.396Z",
+      "wallClockHours": 0.024638
+    },
+    "measurementNotes": [
+      "Active agent-hours basis: session_wall_clock. Active agent-hours is the sum, over concurrently running agent sessions, of the wall-clock hours each session spent between starting the task and exiting. It includes model inference and tool execution; it excludes dependency installation, operator review, and the interval between repetitions. For an N-agent run it is a sum, not a span: two agents running for one hour is two agent-hours.",
+      "75.8% of active agent time was spent waiting on the model; the remainder was tool execution. This ratio is a measurement, and no synthetic fixture in this corpus carries one.",
+      "Measured from 37 individual model response(s) across 2 session(s) the harness started, each associated with run express--express-utils-test-expansion--sub-c1-b at the moment it was issued. Source: direct_api_response, not an admin usage report.",
+      "The implementer session's final output total (6,708) exceeds the streamed per-response snapshots (33) by 6,675 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+      "The evaluator session's final output total (8,165) exceeds the streamed per-response snapshots (176) by 7,989 token(s). Streamed usage reports output as of each event, so the FINAL figure is taken from the runtime's own roll-up; the rows keep their snapshots as per-response lower bounds, and the input/cache identity above is what proves no call is missing.",
+      "Counted from the `usage` block of each individual model response, by the process that issued it. No provider-side query was required, and no time window had to be proven free of other work — a call this harness did not make cannot be in this ledger.",
+      "Of 1,681,825 tokens across every controlled session, 286,230 are the task's and the remainder is the independent evaluator's. Only the task's are compared against the forecast; the forecast predicts the cost of doing the work, not of checking it.",
+      "Provider-side cross-check unavailable: ANTHROPIC_ADMIN_KEY is not set, so the optional provider-side cross-check was not attempted. Nothing was substituted for it, and the run is measured from the per-response ledger instead. The measurement does not depend on it.",
+      "The 2 available sources agree to within 2% (largest pairwise difference 0.00%).",
+      "Both figures come from the same agent runtime — the per-response rows and its own roll-up over them. Their agreement shows the capture has no gaps; it is NOT provider-side corroboration, and no provider-side figure was available.",
+      "BILLING ROUTE: claude_subscription. The sessions authenticated with the machine's claude.ai login, so the marginal invoice is ~zero and every dollar figure on this outcome is NOTIONAL — the runtime's rate-card multiplication at list prices, recorded for cross-regime comparison. `costDetail.costBasis` is subscription_notional; nothing here is money anyone was billed.",
+      "The figure above is the TASK's cost. Every controlled session together — the implementation and the independent evaluation — reported $1.03, which is what the batch ceiling is spent against. The forecast is scored on the task's share alone."
+    ],
+    "providerExecution": {
+      "acceptancePassed": true,
+      "activeAgentHours": 0.024638,
+      "completedScopeFraction": 1,
+      "configurationDifferences": [],
+      "cost": {
+        "amountUsd": 0.3158247,
+        "basis": "provider_reported",
+        "notes": [
+          "The agent runtime's own estimate at its published rates. A rate multiplication, not an invoice."
+        ],
+        "snapshotCapturedAt": null,
+        "snapshotId": null
+      },
+      "elapsedHours": 0.024638,
+      "evaluatorTaskCompleted": true,
+      "identity": {
+        "agentFramework": "claude-code",
+        "agentFrameworkVersion": "2.1.233",
+        "modelId": "claude-sonnet-5",
+        "modelVersion": null,
+        "provider": "anthropic",
+        "resolvedModelId": "claude-sonnet-5"
+      },
+      "measuredRequestCount": 6,
+      "measurementSource": "direct_api_response",
+      "repetitionIndex": 1,
+      "repositoryId": "express",
+      "runId": "express--express-utils-test-expansion--sub-c1-b",
+      "startingCommitSha": "a3714473feb3d2908add734d340e7755fd85e0a3",
+      "taskId": "express-utils-test-expansion",
+      "usage": {
+        "billedInputTokens": 279522,
+        "billedOutputTokens": 6708,
+        "cacheWriteTokens": 22861,
+        "cachedInputReadTokens": 256649,
+        "comparabilityNotes": [
+          "Anthropic reports four DISJOINT token categories; the total is their sum.",
+          "`cacheWriteTokens` is Anthropic-only. Providers that do not bill a cache write leave the field absent rather than zero, so a comparison cannot read a structural gap as a measured nothing.",
+          "No separate reasoning figure exists: extended thinking is billed inside `output_tokens`, so a per-provider reasoning comparison against OpenAI is not available in either direction."
+        ],
+        "composition": "disjoint",
+        "provider": "anthropic",
+        "rawCategories": [
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "uncached_input",
+            "providerKey": "input_tokens",
+            "tokens": 12
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "cache_write",
+            "providerKey": "cache_creation_input_tokens",
+            "tokens": 22861
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "cached_input_read",
+            "providerKey": "cache_read_input_tokens",
+            "tokens": 256649
+          },
+          {
+            "isSubsetOfAnother": false,
+            "mapsTo": "output",
+            "providerKey": "output_tokens",
+            "tokens": 6708
+          }
+        ],
+        "totalTokens": 286230,
+        "uncachedInputTokens": 12
+      }
+    },
+    "scopeDetail": {
+      "acceptanceCriteriaMet": 5,
+      "acceptanceCriteriaTotal": 5
+    },
+    "source": "direct_api_response",
+    "sourceByField": {
+      "costDetail": "agent_telemetry",
+      "durationDetail": "agent_telemetry",
+      "scopeDetail": "agent_telemetry",
+      "success": "agent_telemetry",
+      "tokensByModel": "direct_api_response",
+      "tokensByType": "direct_api_response",
+      "toolCalls": "agent_telemetry"
+    },
+    "status": "measured",
+    "success": {
+      "taskCompleted": true,
+      "verifiedBy": "acceptance_criteria"
+    },
+    "tokensByModel": [
+      {
+        "modelId": "claude-sonnet-5",
+        "totalTokens": 286230
+      }
+    ],
+    "tokensByType": {
+      "cacheWrite": 22861,
+      "cachedRead": 256649,
+      "output": 6708,
+      "uncachedInput": 12
+    },
+    "toolCalls": {
+      "byTool": {
+        "Bash": 2,
+        "Edit": 1,
+        "Read": 2
+      },
+      "total": 5
+    }
+  },
+  "preExecution": {
+    "agentConfig": {
+      "agentId": "claude-code",
+      "agentVersion": "2.1.233",
+      "configDigest": "f1a4f8ef6e4ce0a18eee3fb2152c2bd9",
+      "maxConcurrentAgents": 1,
+      "modelId": "claude-sonnet-5",
+      "promptCachingEnabled": true,
+      "toolsEnabled": [
+        "Read",
+        "Edit",
+        "Write",
+        "Bash",
+        "Grep",
+        "Glob"
+      ]
+    },
+    "capturedAt": "2026-08-17T20:00:00Z",
+    "executionStrategy": {
+      "environment": "local_container",
+      "humanInLoop": false,
+      "plannedAgents": 1,
+      "plannedDurationDays": 1,
+      "plannedRepetitions": 3,
+      "repetitionIndex": 1,
+      "reviewPolicy": "tests_only",
+      "templateId": "ai_heavy"
+    },
+    "forecast": {
+      "agentHours": {
+        "expected": 4,
+        "optimistic": 2.1709402181680137,
+        "pessimistic": 8.643365042507499
+      },
+      "aiItemCount": 1,
+      "assumptions": [
+        {
+          "source": "derived",
+          "text": "41k tokens of codebase context re-read per loop, from 21k lines of source (small codebase). Context grows with the neighbourhood of a change, not with the whole repository, so a codebase ten times larger implies about 20k more per loop rather than ten times more. Codebase size comes from the connected repository; how that size maps to context per loop is still a benchmark."
+        },
+        {
+          "source": "benchmark",
+          "text": "4 active agent-hours from 2 human-equivalent effort-hours of AI-assigned work at 2 agent operating hours each. Agents are metered on the work, not on elapsed calendar time, so changing the schedule — review waits that stretch it, extra review capacity that compresses it — does not change these tokens or their cost."
+        },
+        {
+          "source": "benchmark",
+          "text": "2 agent operating hours per human-equivalent effort-hour of AI work (range 1.2–4): operating time covers exploration, test/verify cycles, failed attempts, and parallel agents on the same item, summed across concurrent agents."
+        },
+        {
+          "source": "benchmark",
+          "text": "8 execution loops per active hour, ~73k tokens per loop across context re-reads, tool traffic, and output."
+        },
+        {
+          "source": "derived",
+          "text": "Work complexity read as \"medium\" from the profiled review intensity of the AI-assigned items."
+        },
+        {
+          "source": "benchmark",
+          "text": "Retry/debugging ×1.3 and review-response ×1.12 applied to non-cached tokens; repository context is re-read from cache each loop."
+        },
+        {
+          "source": "derived",
+          "text": "Schedule check: the plan's 1 elapsed working days could hold 8 agent-hours at this staffing (1 agent × 8 active hours × 1 working days), comfortably above the 4 the AI work needs — the spare calendar is idle time, and idle time bills nothing."
+        },
+        {
+          "source": "pricing_snapshot",
+          "text": "Token rates $3/M input, $15/M output, $0.30/M cache read, $3.75/M cache write (pricing snapshot)."
+        },
+        {
+          "source": "derived",
+          "text": "Cache-read and cache-write rates (10% and 125% of the input rate) derived from pricing snapshot; provide them in the AI cost profile to override."
+        }
+      ],
+      "costUsd": {
+        "expected": 4.969464,
+        "optimistic": 3.130904559406585,
+        "pessimistic": 8.522527892600332
+      },
+      "durationDays": {
+        "expected": 1,
+        "optimistic": 0.7,
+        "pessimistic": 1.4
+      },
+      "engineId": "cba-core-estimate-ai-usage",
+      "engineVersion": "plan-engine-v13",
+      "generatedBeforeExecution": true,
+      "inputsDigest": "a3cd6bd0e56424c1ac312233c75275df",
+      "loops": {
+        "expected": 32,
+        "optimistic": 13.025641309008083,
+        "pessimistic": 86.43365042507499
+      },
+      "totalTokens": {
+        "expected": 2334151.68,
+        "optimistic": 1665205.3613046298,
+        "pessimistic": 3542775.22051812
+      },
+      "validationStatus": "passed"
+    },
+    "manifestDigest": "f0cdea38c7de60a4bb71ef87e9258563",
+    "projectClass": "small",
+    "projectDescription": "Direct test cases for four documented utils.js behaviours in expressjs/express (small repository, test_expansion). Experiment 4's second-repository task: four documented-but-untested behaviours of express's lib/utils.js helpers, in the repository's own mocha suite, sized and shaped to mirror the first benchmark task on an independent small-class codebase.",
+    "repository": {
+      "commitSha": "a3714473feb3d2908add734d340e7755fd85e0a3",
+      "id": "express",
+      "license": "MIT",
+      "name": "expressjs/express",
+      "primaryLanguage": "javascript",
+      "sizeClass": "small",
+      "sizeClassProvenance": "intended",
+      "url": "https://github.com/expressjs/express"
+    },
+    "repositorySignals": {
+      "buildSystems": [
+        "npm"
+      ],
+      "capturedAt": "2026-08-11",
+      "changeSurfaceFileCount": 1,
+      "dependencyCount": 44,
+      "dependencyDepth": 1,
+      "linesOfCodeByLanguage": {
+        "javascript": 21478
+      },
+      "monorepo": false,
+      "notes": [
+        "Counts exclude dependency trees, build output, caches, lockfiles, minified bundles and generated code.",
+        "No deployment marker (Dockerfile, Procfile, serverless, Chart.yaml, fly.toml) was found; the deployable-service count is not known rather than zero.",
+        "Change history was not read; this is a snapshot of size, not of activity."
+      ],
+      "packageCount": 1,
+      "provenance": "scanned",
+      "sourceFileCount": 141,
+      "testFileCount": 91,
+      "totalLinesOfCode": 21478
+    },
+    "task": {
+      "acceptanceCriteria": [
+        "`npm test` passes with 0 failures",
+        "`npm test` reports at least 1264 passing, up from the 1260 the pinned commit reports",
+        "`git diff --name-only a3714473feb3d2908add734d340e7755fd85e0a3` lists exactly one path: test/utils.js",
+        "`npm run lint` is clean",
+        "all four listed behaviours appear as assertions in the diff"
+      ],
+      "backlog": [
+        {
+          "aiSuitability": 0.9,
+          "category": "test",
+          "estimatedEffortHours": 2,
+          "id": "express-utils-1",
+          "summary": "Add the four direct utils.js behaviour cases to the existing mocha test file"
+        }
+      ],
+      "complexity": "simple",
+      "expectedChangeSurface": {
+        "basis": "task_author",
+        "includeGlobs": [
+          "test/utils.js"
+        ]
+      },
+      "humanEquivalentEffortHours": 2,
+      "id": "express-utils-test-expansion",
+      "statement": "In the file test/utils.js, add test cases for the exported helpers of lib/utils.js covering four behaviours the implementation and its documentation state and the file does not exercise directly:\n(1) utils.compileQueryParser('extended') returns a parser that parses nested bracket syntax (for example a[b]=1 yields {a: {b: '1'}}), while compileQueryParser('simple') parses the same string flat;\n(2) utils.compileQueryParser returns a passed function unchanged, and throws TypeError for an unknown value;\n(3) utils.compileTrust(2) returns a function trusting exactly the first two hops (true when the hop index is 0 or 1, false at 2), and utils.compileTrust('10.0.0.1, 10.0.0.2') splits and trims the comma-separated addresses so both are trusted;\n(4) utils.normalizeTypes maps extension names to full MIME types ('html' becomes text/html) and maps an unknown extension to application/octet-stream.\nWrite each behaviour in its own test case. Modify no file other than test/utils.js. Leave every existing test in the file unchanged. Do not modify lib/utils.js or any implementation file. If a case shows the implementation behaving differently from its documentation, write the assertion against the ACTUAL behaviour and add a comment naming the discrepancy; do not change the implementation to make an assertion pass.\nWhile iterating, check your work with the scoped suite for the one file you are editing: `npx mocha --require test/support/env --reporter spec test/utils.js`. Do NOT run the full `npm test`: its acceptance tests spawn servers and do not terminate reliably in this environment, and the full suite is executed by the harness after your session ends.",
+      "title": "Direct test cases for four documented utils.js behaviours",
+      "type": "test_expansion"
+    }
+  },
+  "recordId": "express--express-utils-test-expansion--sub-c1-b--5140f14b",
+  "recordedAt": "2026-08-17T17:43:05.305Z",
+  "runId": "express--express-utils-test-expansion--sub-c1-b",
+  "schemaVersion": "1.0.0"
+}

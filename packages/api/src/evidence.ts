@@ -186,7 +186,7 @@ export function deriveEvidence(args: DeriveEvidenceArgs): EvidenceSummary {
         : "heuristic task profiles";
   const calibrationText = calibrated
     ? "forecasts calibrated from logged outcomes"
-    : `forecasts not yet calibrated (${loggedOutcomes ?? 0} logged outcomes)`;
+    : `forecasts not yet calibrated (${loggedOutcomes ?? 0} logged ${(loggedOutcomes ?? 0) === 1 ? "outcome" : "outcomes"})`;
   const basis = `Estimates for ${total} ${total === 1 ? "item" : "items"}: ${estimateParts.join(", ") || "none"}; ${profileText}; ${calibrationText}.`;
 
   return {

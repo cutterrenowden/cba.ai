@@ -1,6 +1,8 @@
-import type { ApiError, CompanyContext, FactMeta } from "@cba/contracts";
+import type { AiCostProfile, ApiError, CompanyContext, FactMeta } from "@cba/contracts";
 import type { ReactNode } from "react";
 import { Panel, ProgressBar, ProvenanceChip, StatCard } from "@/components/planning/ui";
+
+import { derivedCacheRates, formatRate } from "./ai-cost-profile";
 
 /**
  * Plain-language labels for the weighted fact paths `buildCompanyContext`
@@ -274,6 +276,100 @@ export function OrgHighlightsPanel({ context }: { context: CompanyContext }) {
         )}
       </FactRow>
     </Panel>
+  );
+}
+
+/**
+ * Read-only view of `org.aiCostProfile` — what the AI estimate on every
+ * analysis is priced with. Rendered for every viewing role (the editing
+ * form below it needs `manageAssumptions`), for the same reason budgets and
+ * the rate card render read-only: the numbers on a scenario card should be
+ * checkable against something on screen.
+ *
+ * Every unsupplied rate says what stands in for it, with the figure. Cache
+ * reads and cache writes are DERIVED from the input rate when absent, and
+ * that derivation is shown rather than silently applied — a customer cannot
+ * decide whether to override a number they were never shown.
+ */
+export function AiCostRatesSummary({ profile }: { profile?: AiCostProfile | null }) {
+  const rates = profile?.rates;
+  const derived = derivedCacheRates(rates?.inputPer1M);
+
+  const listPrice = (
+    <span className="text-on-surface-variant">
+      Not provided — the provider&apos;s published price is used
+    </span>
+  );
+
+  function cacheRow(
+    supplied: number | undefined,
+    fallback: number | undefined,
+    share: string,
+  ): ReactNode {
+    if (supplied !== undefined) return `${formatRate(supplied)} per million`;
+    if (fallback !== undefined) {
+      return (
+        <span className="text-on-surface-variant">
+          Derived — {formatRate(fallback)} per million ({share} of your input rate)
+        </span>
+      );
+    }
+    return (
+      <span className="text-on-surface-variant">
+        Derived — {share} of whichever input rate applies
+      </span>
+    );
+  }
+
+  return (
+    <>
+      <FactRow label="Input tokens">
+        {rates?.inputPer1M !== undefined ? `${formatRate(rates.inputPer1M)} per million` : listPrice}
+      </FactRow>
+      <FactRow label="Output tokens">
+        {rates?.outputPer1M !== undefined ? `${formatRate(rates.outputPer1M)} per million` : listPrice}
+      </FactRow>
+      <FactRow label="Cache reads">
+        {cacheRow(rates?.cacheReadPer1M, derived?.cacheReadPer1M, "10%")}
+      </FactRow>
+      <FactRow label="Cache writes">
+        {cacheRow(rates?.cacheWritePer1M, derived?.cacheWritePer1M, "125%")}
+      </FactRow>
+      <FactRow label="Enterprise discount">
+        {profile?.discountPct !== undefined ? (
+          `${Math.round(profile.discountPct * 10000) / 100}% off provider token spend`
+        ) : (
+          <span className="text-on-surface-variant">None on file</span>
+        )}
+      </FactRow>
+      <FactRow label="Internal inference">
+        {profile?.internalComputePerAgentHourUsd !== undefined ? (
+          `${formatRate(profile.internalComputePerAgentHourUsd)} per agent-hour`
+        ) : (
+          <span className="text-on-surface-variant">Not used</span>
+        )}
+      </FactRow>
+      <FactRow label="AI subscription">
+        {profile?.subscriptionMonthlyUsd !== undefined ? (
+          `${formatRate(profile.subscriptionMonthlyUsd)} per month · ${
+            profile.subscriptionAttributionPct === undefined
+              ? "100"
+              : Math.round(profile.subscriptionAttributionPct * 10000) / 100
+          }% charged to a project`
+        ) : (
+          <span className="text-on-surface-variant">None on file</span>
+        )}
+      </FactRow>
+      <FactRow label="Committed spend">
+        {profile?.committedSpend ? (
+          "Provider tokens are covered by a committed-spend agreement"
+        ) : (
+          <span className="text-on-surface-variant">
+            Not declared — all provider tokens count as added cost
+          </span>
+        )}
+      </FactRow>
+    </>
   );
 }
 

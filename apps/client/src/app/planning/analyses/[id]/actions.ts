@@ -244,3 +244,35 @@ export async function logOutcomeAction(
   revalidatePath(`/planning/analyses/${encodeURIComponent(id)}`);
   return { status: "success" };
 }
+
+// ---------------------------------------------------------------------------
+// Delete analysis
+// ---------------------------------------------------------------------------
+
+export type DeleteAnalysisActionState =
+  | { status: "idle" }
+  | { status: "error"; message: string };
+
+/**
+ * Permanently deletes this analysis and its recompute lineage, then redirects
+ * to the analyses list. Auth: deleteAnalyses.
+ */
+export async function deleteAnalysisAction(
+  _prevState: DeleteAnalysisActionState,
+  formData: FormData,
+): Promise<DeleteAnalysisActionState> {
+  const user = await requireUser();
+  if (!can(user, "deleteAnalyses")) {
+    return { status: "error", message: "Your role cannot delete analyses." };
+  }
+  const id = String(formData.get("analysisId") ?? "");
+  if (!id) return { status: "error", message: "Missing analysis id." };
+
+  const result = await dataSource.deleteAnalysis(id);
+  if (!result.ok) {
+    return { status: "error", message: result.error.message };
+  }
+
+  revalidatePath("/planning/analyses");
+  redirect("/planning/analyses?deleted=1");
+}

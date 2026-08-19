@@ -86,6 +86,16 @@ describe("NewAnalysisForm", () => {
     expect(backlogTab).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("pre-fills the goal from initialGoal (preserved via Back to backlog)", () => {
+    render(<NewAnalysisForm workItems={[]} initialGoal="Deliver the portal rebuild" />);
+    expect(screen.getByLabelText("Goal")).toHaveValue("Deliver the portal rebuild");
+  });
+
+  it("leaves the goal empty when no initialGoal is provided", () => {
+    render(<NewAnalysisForm workItems={[]} />);
+    expect(screen.getByLabelText("Goal")).toHaveValue("");
+  });
+
   it("switches to the structured work-items tab and shows per-item fields", async () => {
     const user = userEvent.setup();
     render(<NewAnalysisForm workItems={[]} />);

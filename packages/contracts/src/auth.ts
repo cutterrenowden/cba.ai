@@ -26,6 +26,17 @@ export const ChangePasswordResponseSchema = z.object({
 });
 export type ChangePasswordResponse = z.infer<typeof ChangePasswordResponseSchema>;
 
+/**
+ * DELETE /api/v1/account — permanently deletes the caller's entire workspace.
+ * Irreversible, so it is double-confirmed: the current password must be
+ * re-entered AND the exact workspace name typed back.
+ */
+export const DeleteAccountRequestSchema = z.object({
+  password: z.string().min(1),
+  confirmationName: z.string().min(1).max(200),
+});
+export type DeleteAccountRequest = z.infer<typeof DeleteAccountRequestSchema>;
+
 // ---------------------------------------------------------------------------
 // Password reset (added in 1.3.0)
 //   POST /api/v1/auth/password/forgot — request a reset link
@@ -131,3 +142,37 @@ export const AcceptInvitationResponseSchema = z.object({
 export type AcceptInvitationResponse = z.infer<
   typeof AcceptInvitationResponseSchema
 >;
+
+// ---------------------------------------------------------------------------
+// Internal client provisioning (operator-only)
+//   Creates a new tenant workspace and invites its first administrator.
+//   No password is ever generated; the admin sets their own on accept.
+// ---------------------------------------------------------------------------
+
+export const ProvisionWorkspaceSchema = z.object({
+  companyName: z.string().min(1, "Enter a workspace name.").max(200).trim(),
+  adminEmail: z.string().email("Enter a valid email address.").max(320),
+  adminName: z.string().min(1, "Enter the administrator's name.").max(200).trim(),
+});
+export type ProvisionWorkspace = z.infer<typeof ProvisionWorkspaceSchema>;
+
+/** Operator view of a provisioned workspace and its bootstrap-admin status. */
+export const WorkspaceSummarySchema = z.object({
+  companyId: z.string(),
+  companyName: z.string(),
+  createdAt: z.string(),
+  /** True once at least one user exists (the first admin has accepted). */
+  activated: z.boolean(),
+  userCount: z.number().int(),
+  /** The bootstrap admin invitation, when the workspace is not yet activated. */
+  pendingAdminInvite: z
+    .object({
+      invitationId: z.string(),
+      email: z.string(),
+      name: z.string(),
+      status: InvitationStatusSchema,
+      expiresAt: z.string(),
+    })
+    .nullable(),
+});
+export type WorkspaceSummary = z.infer<typeof WorkspaceSummarySchema>;

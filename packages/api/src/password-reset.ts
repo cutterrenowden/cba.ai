@@ -11,6 +11,7 @@ import { prisma } from "@cba/db";
 import bcrypt from "bcryptjs";
 
 import { writeAuditLog } from "./audit";
+import { PASSWORD_BCRYPT_COST } from "./password";
 import { generateToken, hashToken } from "./tokens";
 
 /** The presented reset token is unknown, expired, or already used. */
@@ -86,7 +87,7 @@ export async function resetPasswordWithToken(
 
   // Hashing is deliberately outside the transaction: bcrypt takes ~100ms and
   // would otherwise hold the row lock for its duration.
-  const passwordHash = await bcrypt.hash(input.newPassword, 10);
+  const passwordHash = await bcrypt.hash(input.newPassword, PASSWORD_BCRYPT_COST);
 
   const userId = await prisma.$transaction(async (tx) => {
     const claimed = await tx.passwordResetToken.updateMany({

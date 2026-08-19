@@ -71,20 +71,12 @@ export default async function LoginPage({
               />
             </div>
             <div>
-              <div className="mb-1 flex items-baseline justify-between gap-3">
-                <label
-                  htmlFor="password"
-                  className="block font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant"
-                >
-                  Password
-                </label>
-                <Link
-                  href="/forgot-password"
-                  className="rounded-plan font-plan-sans text-xs text-gold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
-                >
-                  Forgot password?
-                </Link>
-              </div>
+              <label
+                htmlFor="password"
+                className="mb-1 block font-plan-sans text-label-caps uppercase tracking-widest text-on-surface-variant"
+              >
+                Password
+              </label>
               <input
                 className="w-full rounded-plan border border-outline-variant bg-background px-3 py-2 font-plan-sans text-body-sm text-on-surface placeholder:text-on-surface-variant/60 focus:border-gold focus:outline-none focus:ring-1 focus:ring-gold"
                 id="password"
@@ -95,6 +87,17 @@ export default async function LoginPage({
                 aria-describedby={hasError ? "login-error" : undefined}
                 required
               />
+              {/* After the input in DOM order: tabbing from email lands on
+                  the password field, not a link (a11y pass: typing after
+                  one Tab put the password into a focused link). */}
+              <p className="mt-1 text-right">
+                <Link
+                  href="/forgot-password"
+                  className="rounded-plan font-plan-sans text-xs text-gold underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold"
+                >
+                  Forgot password?
+                </Link>
+              </p>
             </div>
             <button
               className="w-full rounded-plan bg-gold px-6 py-2 font-plan-sans text-label-caps font-bold uppercase tracking-widest text-black transition-colors hover:bg-white"

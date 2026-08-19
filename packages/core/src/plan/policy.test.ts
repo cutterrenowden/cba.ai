@@ -134,13 +134,48 @@ describe("evaluatePlanPolicy", () => {
     expect(byCode.get("DEADLINE_EXCEEDED")?.bindingConstraint).toBe("deadline");
   });
 
-  it("rejects reviewer capacity violations", () => {
+  it("does NOT reject a plan whose review demand exceeds capacity — the schedule stretches instead", () => {
+    // The product's stated model, and the one the timeline implements:
+    // "plans held back by review capacity stretch to fit it". Rejecting on
+    // demand > capacity removed every plan at a low declared capacity while
+    // deadline and budget headroom sat unused (evaluator panel: VP,
+    // planning-engine reviewer, designer).
     const result = evaluatePlanPolicy(
       engineerPlan(),
       { ...baseFacts, reviewHoursPerWeekRequired: 30 },
       baseContext,
     );
-    expect(result.rejections.map((r) => r.code)).toContain("REVIEWER_CAPACITY_EXCEEDED");
+    expect(result.rejections.map((r) => r.code)).not.toContain("REVIEWER_CAPACITY_EXCEEDED");
+    expect(result.hardBlocked).toBe(false);
+  });
+
+  it("rejects only when review capacity is zero — a schedule cannot stretch to fit nothing", () => {
+    const result = evaluatePlanPolicy(
+      engineerPlan(),
+      { ...baseFacts, reviewHoursPerWeekRequired: 2 },
+      { ...baseContext, reviewerHoursPerWeekAvailable: 0 },
+    );
+    const rejection = result.rejections.find((r) => r.code === "REVIEWER_CAPACITY_EXCEEDED");
+    expect(rejection?.kind).toBe("hard");
+    expect(rejection?.bindingConstraint).toBe("reviewer hours per week");
+  });
+
+  it("skips the reviewer gate entirely when capacity was never declared", () => {
+    const result = evaluatePlanPolicy(
+      engineerPlan(),
+      { ...baseFacts, reviewHoursPerWeekRequired: 2 },
+      { ...baseContext, reviewerHoursPerWeekAvailable: 0, reviewCapacityDeclared: false },
+    );
+    expect(result.rejections.map((r) => r.code)).not.toContain("REVIEWER_CAPACITY_EXCEEDED");
+  });
+
+  it("does not reject a plan with no review work even at zero review capacity", () => {
+    const result = evaluatePlanPolicy(
+      engineerPlan(),
+      { ...baseFacts, reviewHoursPerWeekRequired: 0 },
+      { ...baseContext, reviewerHoursPerWeekAvailable: 0 },
+    );
+    expect(result.rejections.map((r) => r.code)).not.toContain("REVIEWER_CAPACITY_EXCEEDED");
   });
 
   it("blocks on prohibited data", () => {

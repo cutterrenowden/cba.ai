@@ -38,10 +38,14 @@ function downloadHref(content: string, format: ReportFormat): string {
 export function ExportPanel({
   analysisId,
   canReview,
+  reviewPending = false,
 }: {
   analysisId: string;
   /** Whether the viewer's role can record review decisions. */
   canReview: boolean;
+  /** True while the analysis still needs review approval: export is
+   *  disclosed as locked upfront instead of enabled-then-error. */
+  reviewPending?: boolean;
 }) {
   const [state, formAction, isPending] = useActionState(exportAction, initialExportActionState);
   const [format, setFormat] = useState<ReportFormat>("markdown");
@@ -100,9 +104,14 @@ export function ExportPanel({
         </FormField>
 
         <div className="flex flex-wrap items-center gap-stack-sm">
-          <Button type="submit" variant="secondary" pending={isPending}>
+          <Button type="submit" variant="secondary" pending={isPending} disabled={reviewPending}>
             Export report
           </Button>
+          {reviewPending ? (
+            <p className="font-plan-sans text-body-sm text-on-surface-variant">
+              Export unlocks once a reviewer approves this analysis.
+            </p>
+          ) : null}
           {/* Polite announcer for submit/completion (07-accessibility-16);
               the success Banner below is role="note" and silent in AT. */}
           <p aria-live="polite" className="font-plan-sans text-body-sm text-on-surface-variant">

@@ -6,6 +6,8 @@ import {
   SensitivityLevelSchema,
   TripletSchema,
 } from "./common";
+import { CompanyAiEnvironmentSchema, RepositorySignalsSchema } from "./ai-environment";
+import { AiCostProfileSchema } from "./plan";
 import { ResourceProfileSchema } from "./resources";
 
 /**
@@ -25,11 +27,17 @@ import { ResourceProfileSchema } from "./resources";
 export const ImpactLevelSchema = z.enum(["low", "medium", "high"]);
 export const WorkPrioritySchema = z.enum(["critical", "high", "medium", "low"]);
 
+// Per-field caps bound both request size and the size of any single prompt an
+// item can produce (defense in depth against DoS and oversized prompt-injection
+// payloads). Generous relative to real Jira issues.
+export const MAX_WORK_ITEM_TITLE_CHARS = 2_000;
+export const MAX_WORK_ITEM_DESCRIPTION_CHARS = 50_000;
+
 export const WorkItemInputSchema = z.object({
   /** Stable key, e.g. a Jira issue key. Generated when absent. */
   externalKey: z.string().optional(),
-  title: z.string().min(1),
-  description: z.string().default(""),
+  title: z.string().min(1).max(MAX_WORK_ITEM_TITLE_CHARS),
+  description: z.string().max(MAX_WORK_ITEM_DESCRIPTION_CHARS).default(""),
   acceptanceCriteria: z.array(z.string()).default([]),
   labels: z.array(z.string()).default([]),
   /** externalKeys (or titles) of items this one depends on. */
@@ -74,6 +82,35 @@ export const OrgContextInputSchema = z.object({
   privacyPolicies: z.array(z.string()).default([]),
   complianceRequirements: z.array(z.string()).default([]),
   aiUsagePolicy: AiUsagePolicySchema.optional(),
+  /**
+   * Company AI-cost economics (added in 1.9.0): contract token rates,
+   * discounts, internal inference, subscriptions. Feeds Layer 2 of the
+   * AI usage estimate; absent fields fall back to the pricing snapshot.
+   */
+  aiCostProfile: AiCostProfileSchema.optional(),
+  /**
+   * Aggregate metadata about the codebase this company's work lands in
+   * (added in 1.11.0). Sizes the codebase context an agent re-reads each
+   * loop — the largest single term in the AI forecast, and a flat benchmark
+   * whenever this is absent.
+   *
+   * Counts only. There is no field here for a path, an identifier, a
+   * dependency name or a line of source, so a company whose policy forbids
+   * code leaving its network can fill this in without breaking it —
+   * `@cba/integrations` extracts these numbers locally by walking a
+   * checkout, and nothing but the numbers travels.
+   *
+   * Absent means no repository is known, which is the honest state of a
+   * workspace that has not connected one. The forecast then keeps its
+   * labeled benchmark and says so rather than assuming a size.
+   */
+  repositorySignals: RepositorySignalsSchema.optional(),
+  /**
+   * Approved AI tools, models, providers, commercial terms, operating limits
+   * and handling policy (added in 1.12.0). The concurrency limit here is the
+   * one the engine schedules and prices at.
+   */
+  aiEnvironment: CompanyAiEnvironmentSchema.optional(),
   techStack: z.array(z.string()).default([]),
   domainNotes: z.array(z.string()).default([]),
 });
@@ -99,7 +136,7 @@ export type TeamContextInput = z.infer<typeof TeamContextInputSchema>;
 
 export const WorkContextInputSchema = z.object({
   initiatives: z.array(z.object({ name: z.string(), description: z.string().default("") })).default([]),
-  items: z.array(WorkItemInputSchema).default([]),
+  items: z.array(WorkItemInputSchema).max(5_000).default([]),
 });
 export type WorkContextInput = z.infer<typeof WorkContextInputSchema>;
 
