@@ -8,28 +8,28 @@ export const metadata: Metadata = {
 
 const principles = [
   {
-    title: "Confirmed inputs",
-    body: "ARCHITECT works from your backlog and company context — rates, capacity, policies — confirmed by you before anything enters the math.",
-  },
-  {
-    title: "Deterministic decisions",
-    body: "Language models draft structure and profiles; every cost, schedule, ranking, and policy decision is recomputed deterministically.",
+    title: "Clear inputs",
+    body: "ARCHITECT works from backlog items, team context, pricing, and delivery constraints.",
   },
   {
     title: "Visible assumptions",
-    body: "Every scenario shows optimistic, expected, and pessimistic ranges, the assumptions behind them, and the flip points where the recommendation changes.",
+    body: "Every comparison shows the cost, timing, confidence, and assumptions behind it.",
   },
   {
-    title: "Policy gates",
-    body: "AI-usage, security-sensitivity, and capacity rules reject plans with structured reasons — rejected plans stay visible, never silently dropped.",
+    title: "Traceable outputs",
+    body: "Reports connect each recommendation to source context and calculated tradeoffs.",
   },
   {
-    title: "Review-gated export",
-    body: "Plans leave the product only after a reviewer approves, rejects, or overrides them, with the decision and rationale recorded.",
+    title: "Scoped data",
+    body: "The product keeps work-routing signals separate from personal traits and unrelated HR data.",
   },
   {
-    title: "Append-only audit",
-    body: "Material events — imports, recomputes, reviews, exports — are audit logged with human attribution and viewable rationale.",
+    title: "Accountable workflow",
+    body: "Teams can record rationale, inspect audit history, and export the answer they stand behind.",
+  },
+  {
+    title: "Controlled rollout",
+    body: "Pilot teams start with defined workflows, known integrations, and clear success measures.",
   },
 ];
 
@@ -39,14 +39,14 @@ export default function SafetyPage() {
       <PageHeader
         eyebrow="Trust controls"
         title="Control the inputs. Trust the output."
-        description="ARCHITECT turns your backlog and confirmed context into plans your team can inspect, challenge, and stand behind."
+        description="ARCHITECT turns real work context into recommendations your team can inspect, compare, and use."
       />
 
       <Section>
         <div className="mb-stack-md max-w-2xl">
           <span className="eyebrow">Principles</span>
           <h2 className="mt-2 font-display text-headline-lg text-on-surface">
-            Built for plans that get challenged.
+            Built for confident routing.
           </h2>
         </div>
         <div className="grid gap-x-stack-lg border-y border-outline-variant md:grid-cols-2">
@@ -85,14 +85,14 @@ export default function SafetyPage() {
               Ready for a pilot?
             </h2>
             <p className="mt-3 font-sans text-body-sm text-on-surface-variant">
-              Walk through a planning cycle — import, scenarios, review, and
-              export — with your team.
+              Walk through routing questions, audit logs, and report export
+              with your team.
             </p>
             <Link
               href="/request-demo"
               className="mt-5 inline-flex font-sans text-body-sm font-semibold text-gold hover:text-on-surface"
             >
-              Request a demo -&gt;
+              Talk with us about a pilot -&gt;
             </Link>
           </div>
         </div>
@@ -100,7 +100,7 @@ export default function SafetyPage() {
 
       <CtaSection
         eyebrow="PILOT"
-        title="Evaluate the platform on a real planning cycle."
+        title="Evaluate the platform on a real workflow."
         primaryLabel="Request demo"
         primaryHref="/request-demo"
       />

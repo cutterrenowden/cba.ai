@@ -12,8 +12,8 @@ export default function RequestDemoPage() {
     <>
       <PageHeader
         eyebrow="Request demo"
-        title="See ARCHITECT on your own planning question."
-        description="Walk through backlog import, ranked staffing scenarios, review controls, and audit-ready reporting."
+        title="See ARCHITECT with real work context."
+        description="Walk through task routing, review controls, and audit-ready reporting."
       />
 
       <Section>
@@ -25,11 +25,11 @@ export default function RequestDemoPage() {
               {[
                 [
                   "Context review",
-                  "We define the planning question your team needs answered — deadline, budget, capacity, or all three.",
+                  "We define the routing questions your team needs answered.",
                 ],
                 [
                   "Workflow walkthrough",
-                  "We rank staffing scenarios on a realistic backlog with policy gates and review controls visible.",
+                  "We compare AI, human, and hybrid routes with review controls visible.",
                 ],
                 [
                   "Pilot fit",
